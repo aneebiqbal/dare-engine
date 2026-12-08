@@ -1,0 +1,2305 @@
+{
+  "journey": "breakthrough-pulse",
+  "channel_id": "950d73aa-211a-4ba8-8809-10e2c4dd6007",
+  "topic_id": "c0e3644d-eb1c-429e-99f5-43b7c78b5861",
+  "run_id": "3b7caa29-eb30-4f05-bd3f-a5bf9265da49",
+  "status": "done",
+  "stage": "save",
+  "counters": {
+    "brief": true,
+    "ideas": 1,
+    "angles": 2,
+    "stored": 51,
+    "queries": 4,
+    "rescued": 1,
+    "scripts": 0,
+    "skipped": {},
+    "clusters": 28,
+    "coverage": {
+      "news": 17,
+      "total": 53,
+      "video": 28,
+      "official": 0,
+      "authoritative": 0,
+      "social_discussion": 8
+    },
+    "evidence": 53,
+    "failures": {
+      "gdelt": {
+        "count": 1,
+        "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+        "reason": "network"
+      },
+      "tavily": {
+        "count": 2,
+        "detail": "HTTPError: HTTP Error 401: Unauthorized",
+        "reason": "unauthorized"
+      },
+      "searxng": {
+        "count": 1,
+        "detail": "SearxngError: SearXNG host does not resolve: host.docker.internal",
+        "reason": "unknown"
+      }
+    },
+    "rejected": 4,
+    "requests": 15,
+    "freshness": {
+      "label": "INSUFFICIENT_EVIDENCE",
+      "current_version": null,
+      "outdated_records": 0,
+      "versioned_records": 0
+    },
+    "gap_added": 0,
+    "generated": 4,
+    "providers": {
+      "exa": 8,
+      "rss": 9,
+      "youtube": 28,
+      "stackexchange": 8
+    },
+    "qualified": 1,
+    "retrieved": 55,
+    "candidates": 1,
+    "gap_rounds": 0,
+    "developable": 1,
+    "gap_skipped": "the evidence already holds 36 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+    "source_plan": [
+      {
+        "role": "audience",
+        "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+        "source": "youtube"
+      },
+      {
+        "role": "news",
+        "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+        "source": "gdelt"
+      },
+      {
+        "role": "facts",
+        "feeds": 5,
+        "reason": "0 official and research feed(s) and 5 news feed(s) for technology",
+        "source": "rss",
+        "categories": [
+          "technology"
+        ],
+        "feed_classes": {
+          "news": 5
+        }
+      },
+      {
+        "role": "audience",
+        "reason": "public GitHub issues naming this subject (audience problems; keyless, rate limited)",
+        "source": "github_issues"
+      },
+      {
+        "role": "audience",
+        "reason": "Stack Exchange questions on this subject (audience problems; keyless, rate limited)",
+        "source": "stackexchange"
+      },
+      {
+        "role": "audience",
+        "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+        "source": "hackernews"
+      },
+      {
+        "role": "facts",
+        "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+        "source": "searxng",
+        "provider": "searxng"
+      },
+      {
+        "role": "facts",
+        "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+        "source": "tavily",
+        "provider": "tavily"
+      },
+      {
+        "role": "facts",
+        "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+        "source": "exa",
+        "provider": "exa"
+      },
+      {
+        "role": "facts",
+        "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+        "source": "firecrawl",
+        "provider": "firecrawl"
+      }
+    ],
+    "unavailable": [],
+    "video_counts": {
+      "units": 500,
+      "budget": 5,
+      "unique": 28,
+      "queries": 5,
+      "results": 30,
+      "failures": {},
+      "relevant": 26,
+      "per_query": [
+        {
+          "error": null,
+          "order": "viewCount",
+          "query": "What can an old smartphone do that a new one cannot",
+          "units": 100,
+          "family": "subject",
+          "unique": 6,
+          "relevant": 6,
+          "returned": 6,
+          "strategy": "evergreen",
+          "duplicates": 0,
+          "latency_ms": 672,
+          "window_days": null,
+          "matched_terms": [
+            "can",
+            "cannot",
+            "new",
+            "old",
+            "one",
+            "smartphone"
+          ],
+          "information_gain": 6
+        },
+        {
+          "error": null,
+          "order": "viewCount",
+          "query": "old smartphone new one cannot",
+          "units": 100,
+          "family": "keyword",
+          "unique": 3,
+          "relevant": 3,
+          "returned": 4,
+          "strategy": "evergreen",
+          "duplicates": 1,
+          "latency_ms": 667,
+          "window_days": null,
+          "matched_terms": [
+            "can",
+            "new",
+            "old",
+            "smartphone"
+          ],
+          "information_gain": 3
+        },
+        {
+          "error": null,
+          "order": "viewCount",
+          "query": "What can an old smartphone do that a new one cannot challenge",
+          "units": 100,
+          "family": "challenge",
+          "unique": 0,
+          "relevant": 0,
+          "returned": 0,
+          "strategy": "evergreen",
+          "duplicates": 0,
+          "latency_ms": 631,
+          "window_days": null,
+          "matched_terms": [],
+          "information_gain": 0
+        },
+        {
+          "error": null,
+          "order": "relevance",
+          "query": "Repurposing old smartphones",
+          "units": 100,
+          "family": "keyword",
+          "unique": 9,
+          "relevant": 8,
+          "returned": 10,
+          "strategy": "relevance",
+          "duplicates": 1,
+          "latency_ms": 792,
+          "window_days": null,
+          "matched_terms": [
+            "can",
+            "old",
+            "smartphone",
+            "smartphones"
+          ],
+          "information_gain": 8
+        },
+        {
+          "error": null,
+          "order": "relevance",
+          "query": "What can an old smartphone do that a new one cannot before and after",
+          "units": 100,
+          "family": "transformation",
+          "unique": 10,
+          "relevant": 9,
+          "returned": 10,
+          "strategy": "relevance",
+          "duplicates": 0,
+          "latency_ms": 761,
+          "window_days": null,
+          "matched_terms": [
+            "can",
+            "new",
+            "old",
+            "one",
+            "smartphone",
+            "smartphones"
+          ],
+          "information_gain": 9
+        }
+      ],
+      "duplicates": 2,
+      "strategies": {
+        "evergreen": 9,
+        "relevance": 17
+      },
+      "remaining_units": 7999
+    },
+    "wall_seconds": 684.74,
+    "angles_source": "deterministic",
+    "fallback_used": 0,
+    "idea_progress": [
+      {
+        "error": null,
+        "title": "I Turned An Old Phone Into A Secret Doorbell",
+        "words": 0,
+        "idea_id": "ddd89259-0bef-4c05-9935-8f4bb5e95943",
+        "script_state": "generating"
+      }
+    ],
+    "stage_seconds": {
+      "gap": 0.01,
+      "gate": 0.01,
+      "plan": 0.0,
+      "save": 0.02,
+      "angle": 0.0,
+      "demand": 1.26,
+      "ideate": 667.18,
+      "cluster": 0.0,
+      "qualify": 0.0,
+      "critique": 0.0,
+      "retrieve": 15.94,
+      "validate": 0.0,
+      "ideate_context": 0.01
+    },
+    "started_epoch": 1796741102.449668,
+    "active_seconds": 684.53,
+    "budget_seconds": 900,
+    "deadline_epoch": 1796742002.652579,
+    "demand_sources": [
+      {
+        "found": 53,
+        "label": "Retrieved titles",
+        "detail": "question-shaped titles among retrieved records",
+        "source": "titles",
+        "outcome": "ok"
+      },
+      {
+        "label": "Reddit (official API)",
+        "detail": "no Reddit app credentials configured",
+        "source": "reddit",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Quora (indexed via Brave; not an official Quora API)",
+        "detail": "needs a Brave Search key (Quora has no official API)",
+        "source": "quora_indexed",
+        "outcome": "skipped"
+      },
+      {
+        "label": "GitHub issue (public search)",
+        "detail": "not a software or tool topic",
+        "source": "github_issues",
+        "outcome": "skipped"
+      },
+      {
+        "found": 16,
+        "label": "YouTube comment under a top video",
+        "source": "youtube_comments",
+        "outcome": "ok"
+      }
+    ],
+    "flagged_claims": 0,
+    "queued_seconds": 0.21,
+    "rejected_gates": 4,
+    "scripts_failed": 0,
+    "time_breakdown": {
+      "queue": 0.0,
+      "parked": null,
+      "admission": 0.2,
+      "inference": 667.2,
+      "retrieval": 17.2
+    },
+    "video_channels": 27,
+    "angles_modelled": 0,
+    "demand_indirect": 1,
+    "demand_observed": 12,
+    "extracted_pages": 2,
+    "ideation_rounds": 2,
+    "recovery_rounds": 0,
+    "sources_queried": [
+      {
+        "failed": 0,
+        "source": "youtube",
+        "evidence": 28,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 1,
+        "source": "gdelt",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 0
+      },
+      {
+        "failed": 0,
+        "source": "rss",
+        "evidence": 9,
+        "requests": 5,
+        "successful": 5
+      },
+      {
+        "failed": 0,
+        "source": "github_issues",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 0,
+        "source": "stackexchange",
+        "evidence": 8,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 0,
+        "source": "hackernews",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 1,
+        "source": "searxng",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 0
+      },
+      {
+        "failed": 2,
+        "source": "tavily",
+        "evidence": 0,
+        "requests": 2,
+        "successful": 0
+      },
+      {
+        "failed": 0,
+        "source": "exa",
+        "evidence": 8,
+        "requests": 2,
+        "successful": 2
+      },
+      {
+        "failed": 0,
+        "source": "firecrawl",
+        "evidence": 0,
+        "requests": 0,
+        "successful": 0
+      }
+    ],
+    "sources_skipped": [
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      },
+      {
+        "reason": "not a software / developer topic",
+        "source": "github_releases"
+      },
+      {
+        "reason": "not integrated",
+        "source": "x"
+      },
+      {
+        "reason": "not integrated",
+        "source": "instagram"
+      },
+      {
+        "reason": "not integrated",
+        "source": "tiktok"
+      },
+      {
+        "reason": "no documented public RSS or export; scraping is not used",
+        "source": "google_trends"
+      }
+    ],
+    "private_concepts": 0,
+    "recovery_pending": 4,
+    "rejected_generic": 0,
+    "admission_seconds": 0.2,
+    "critique_fallback": true,
+    "passages_attached": 2,
+    "videos_discovered": 28,
+    "duplicates_removed": 2,
+    "evidence_by_source": {
+      "exa": 10,
+      "youtube": 28,
+      "stackexchange": 8,
+      "rss:www.theguardian.com/technology/rss": 6,
+      "rss:feeds.bbci.co.uk/news/technology/rss.xml": 1,
+      "rss:techcrunch.com/category/artificial-intelligence/feed": 2
+    },
+    "first_idea_seconds": 684.49,
+    "rejected_duplicate": 0,
+    "scripts_generating": 1,
+    "tournament_winners": 0,
+    "deadline_base_epoch": 1796742002.652579,
+    "missing_credentials": [
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      }
+    ],
+    "successful_requests": 11,
+    "tournament_premises": 0,
+    "rejected_sensational": 0,
+    "requests_by_provider": {
+      "exa": 2,
+      "rss": 5,
+      "gdelt": 1,
+      "tavily": 2,
+      "searxng": 1,
+      "youtube": 1,
+      "hackernews": 1,
+      "github_issues": 1,
+      "stackexchange": 1
+    },
+    "demand_search_skipped": null,
+    "development_threshold": 85,
+    "enriched_by_firecrawl": 0,
+    "batch_complete_seconds": 684.49,
+    "skipped_for_sufficiency": 0,
+    "budget_remaining_seconds": 215.47,
+    "rejected_already_covered": 0,
+    "first_visible_idea_seconds": 684.49,
+    "development_threshold_relaxed": true
+  },
+  "stage_seconds": {
+    "gap": 0.01,
+    "gate": 0.01,
+    "plan": 0.0,
+    "save": 0.02,
+    "angle": 0.0,
+    "demand": 1.26,
+    "ideate": 667.18,
+    "cluster": 0.0,
+    "qualify": 0.0,
+    "critique": 0.0,
+    "retrieve": 15.94,
+    "validate": 0.0,
+    "ideate_context": 0.01
+  },
+  "demand_counts": null,
+  "demand_signals": null,
+  "coverage": {
+    "news": 17,
+    "total": 53,
+    "video": 28,
+    "official": 0,
+    "authoritative": 0,
+    "social_discussion": 8
+  },
+  "source_plan": [
+    {
+      "role": "audience",
+      "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+      "source": "youtube"
+    },
+    {
+      "role": "news",
+      "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+      "source": "gdelt"
+    },
+    {
+      "role": "facts",
+      "feeds": 5,
+      "reason": "0 official and research feed(s) and 5 news feed(s) for technology",
+      "source": "rss",
+      "categories": [
+        "technology"
+      ],
+      "feed_classes": {
+        "news": 5
+      }
+    },
+    {
+      "role": "audience",
+      "reason": "public GitHub issues naming this subject (audience problems; keyless, rate limited)",
+      "source": "github_issues"
+    },
+    {
+      "role": "audience",
+      "reason": "Stack Exchange questions on this subject (audience problems; keyless, rate limited)",
+      "source": "stackexchange"
+    },
+    {
+      "role": "audience",
+      "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+      "source": "hackernews"
+    },
+    {
+      "role": "facts",
+      "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+      "source": "searxng",
+      "provider": "searxng"
+    },
+    {
+      "role": "facts",
+      "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+      "source": "tavily",
+      "provider": "tavily"
+    },
+    {
+      "role": "facts",
+      "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+      "source": "exa",
+      "provider": "exa"
+    },
+    {
+      "role": "facts",
+      "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+      "source": "firecrawl",
+      "provider": "firecrawl"
+    }
+  ],
+  "sources_skipped": [
+    {
+      "reason": "key configured but SocialCrawl disabled in admin",
+      "source": "socialcrawl"
+    },
+    {
+      "reason": "no credentials",
+      "source": "reddit"
+    },
+    {
+      "reason": "no credentials",
+      "source": "web_search"
+    },
+    {
+      "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+      "source": "quora"
+    },
+    {
+      "reason": "not a software / developer topic",
+      "source": "github_releases"
+    },
+    {
+      "reason": "not integrated",
+      "source": "x"
+    },
+    {
+      "reason": "not integrated",
+      "source": "instagram"
+    },
+    {
+      "reason": "not integrated",
+      "source": "tiktok"
+    },
+    {
+      "reason": "no documented public RSS or export; scraping is not used",
+      "source": "google_trends"
+    }
+  ],
+  "ideas": [
+    {
+      "id": "ddd89259-0bef-4c05-9935-8f4bb5e95943",
+      "title": "I Turned An Old Phone Into A Secret Doorbell",
+      "score": 83.75,
+      "script_state": null,
+      "readiness": "NEEDS_FACT_CHECK",
+      "package_state": null,
+      "script": null,
+      "claims": [],
+      "plan": null,
+      "package": null,
+      "shorts": null
+    }
+  ],
+  "result": {
+    "steer": {
+      "more": false,
+      "note": null,
+      "feedback": [],
+      "prior_titles": 0,
+      "rejected_concepts": 0
+    },
+    "outcome": "EXPLORATORY",
+    "clusters": [
+      {
+        "key": "c3",
+        "score": 33,
+        "title": "How to use your Old Smartphone",
+        "newest": "2026-11-09T15:18:40+00:00",
+        "members": 5,
+        "age_days": 28.98,
+        "freshness": 0,
+        "providers": [
+          "exa",
+          "stackexchange",
+          "youtube"
+        ],
+        "corroboration": 11,
+        "authority_signals": 0
+      },
+      {
+        "key": "c10",
+        "score": 29,
+        "title": "5 Cool things to do with your Old Phone! \ud83d\udd25",
+        "newest": "2026-12-01T19:30:00+00:00",
+        "members": 5,
+        "age_days": 6.8,
+        "freshness": 2,
+        "providers": [
+          "exa",
+          "youtube"
+        ],
+        "corroboration": 9,
+        "authority_signals": 0
+      },
+      {
+        "key": "c9",
+        "score": 27,
+        "title": "The best ways to reuse old smart phones",
+        "newest": "2026-11-07T18:45:10+00:00",
+        "members": 9,
+        "age_days": 30.83,
+        "freshness": 0,
+        "providers": [
+          "exa",
+          "youtube"
+        ],
+        "corroboration": 9,
+        "authority_signals": 0
+      },
+      {
+        "key": "c11",
+        "score": 21,
+        "title": "How to restore an Android phone from a Google backup",
+        "newest": "2026-06-25T17:31:17+00:00",
+        "members": 3,
+        "age_days": 165.88,
+        "freshness": 0,
+        "providers": [
+          "exa",
+          "youtube"
+        ],
+        "corroboration": 7,
+        "authority_signals": 0
+      },
+      {
+        "key": "c6",
+        "score": 18,
+        "title": "Don't Throw Away Your Old Android Phones...",
+        "newest": "2026-06-27T18:33:48Z",
+        "members": 2,
+        "age_days": 163.84,
+        "freshness": 0,
+        "providers": [
+          "stackexchange",
+          "youtube"
+        ],
+        "corroboration": 6,
+        "authority_signals": 0
+      },
+      {
+        "key": "c13",
+        "score": 18,
+        "title": "Delete Phone Data Forever | No One can get that Back",
+        "newest": "2026-08-04T11:00:10+00:00",
+        "members": 2,
+        "age_days": 126.16,
+        "freshness": 0,
+        "providers": [
+          "exa",
+          "youtube"
+        ],
+        "corroboration": 6,
+        "authority_signals": 0
+      },
+      {
+        "key": "c7",
+        "score": 15,
+        "title": "What is worth salvaging from an old smartphone?",
+        "newest": "2023-10-24T16:24:42Z",
+        "members": 3,
+        "age_days": 1140.93,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 5,
+        "authority_signals": 0
+      },
+      {
+        "key": "c24",
+        "score": 14,
+        "title": "Suno wants to redefine what counts as AI-generated music with new label",
+        "newest": "2026-12-07T20:00:00+00:00",
+        "members": 1,
+        "age_days": 0.78,
+        "freshness": 5,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c25",
+        "score": 14,
+        "title": "Inco AI wants to speed up AI inference using, you guessed it, AI agents",
+        "newest": "2026-12-08T11:00:00+00:00",
+        "members": 1,
+        "age_days": 0.16,
+        "freshness": 5,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c26",
+        "score": 14,
+        "title": "OpenAI claims breakthrough on century-old mathematics question",
+        "newest": "2026-12-08T11:00:48+00:00",
+        "members": 1,
+        "age_days": 0.16,
+        "freshness": 5,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c27",
+        "score": 14,
+        "title": "\u2018It felt like magic, a glimpse of the future\u2019: the Nintendo Wii at 20",
+        "newest": "2026-12-08T12:00:38+00:00",
+        "members": 1,
+        "age_days": 0.11,
+        "freshness": 5,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c28",
+        "score": 14,
+        "title": "Microsoft calls for urgent safety laws as it says AI is \u2018slipping beyond our control\u2019",
+        "newest": "2026-12-08T14:22:39+00:00",
+        "members": 1,
+        "age_days": 0.02,
+        "freshness": 5,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c14",
+        "score": 12,
+        "title": "I Turned This Broken Phone Into A Home Server",
+        "newest": "2025-11-21T22:00:47Z",
+        "members": 2,
+        "age_days": 381.7,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 4,
+        "authority_signals": 0
+      },
+      {
+        "key": "c15",
+        "score": 12,
+        "title": "What if you could get a smartphone and a dumb phone in one? | Fairphone",
+        "newest": "2026-06-20T06:30:04Z",
+        "members": 2,
+        "age_days": 171.34,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 4,
+        "authority_signals": 0
+      },
+      {
+        "key": "c17",
+        "score": 12,
+        "title": "How to transfer eSIM from old to new iPhone: Quickly transfer eSIM",
+        "newest": "2025-10-23T03:20:21Z",
+        "members": 2,
+        "age_days": 411.48,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 4,
+        "authority_signals": 0
+      },
+      {
+        "key": "c21",
+        "score": 12,
+        "title": "Tech Now",
+        "newest": "2026-11-28T01:00:00+00:00",
+        "members": 1,
+        "age_days": 10.57,
+        "freshness": 1,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 1
+      },
+      {
+        "key": "c23",
+        "score": 12,
+        "title": "3 OLD PHONES That Did Things Smartphones CAN'T! \ud83d\ude31\ud83d\udcf1",
+        "newest": "2026-12-07T11:00:13Z",
+        "members": 1,
+        "age_days": 1.16,
+        "freshness": 3,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c22",
+        "score": 11,
+        "title": "\u2018Trump loves a bad boy\u2019: why sex scandals fail to topple powerful men in the US",
+        "newest": "2026-12-05T10:00:24+00:00",
+        "members": 1,
+        "age_days": 3.2,
+        "freshness": 2,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c1",
+        "score": 9,
+        "title": "Flex Mobile Web Application - Native Camera and GPS Access",
+        "newest": "2012-10-07T09:40:36+00:00",
+        "members": 1,
+        "age_days": 5175.21,
+        "freshness": 0,
+        "providers": [
+          "stackexchange"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c2",
+        "score": 9,
+        "title": "<fieldset> resizes wrong; appears to have unremovable `min-width: min-content`",
+        "newest": "2013-07-01T16:01:41+00:00",
+        "members": 1,
+        "age_days": 4907.95,
+        "freshness": 0,
+        "providers": [
+          "stackexchange"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c4",
+        "score": 9,
+        "title": "Cannot connect to IBM Watson IoT Platform using Eclipse PAHO MQTT Library for JavaScript",
+        "newest": "2017-08-19T18:37:35+00:00",
+        "members": 1,
+        "age_days": 3397.84,
+        "freshness": 0,
+        "providers": [
+          "stackexchange"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c5",
+        "score": 9,
+        "title": "ExtJS 4 smartphone size",
+        "newest": "2017-12-05T08:56:59+00:00",
+        "members": 1,
+        "age_days": 3290.24,
+        "freshness": 0,
+        "providers": [
+          "stackexchange"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c8",
+        "score": 9,
+        "title": "QR Code: Is there a way to open an Email app Microsoft Exchange Server Settings by flashing a QR code?",
+        "newest": "2019-08-24T16:32:35+00:00",
+        "members": 1,
+        "age_days": 2662.93,
+        "freshness": 0,
+        "providers": [
+          "stackexchange"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c12",
+        "score": 9,
+        "title": "I used a flip phone for a week #shorts",
+        "newest": "2024-07-08T11:00:11Z",
+        "members": 1,
+        "age_days": 883.16,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c16",
+        "score": 9,
+        "title": "MKBHD: iPhone No Longer the Best Smartphone? 2025 Awards Shock",
+        "newest": "2025-09-28T17:42:59Z",
+        "members": 1,
+        "age_days": 435.88,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c18",
+        "score": 9,
+        "title": "Why New Smartphone Cameras Feel Worse",
+        "newest": "2026-05-11T20:14:03Z",
+        "members": 1,
+        "age_days": 210.77,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c19",
+        "score": 9,
+        "title": "Apple iPhone 18 Pro review: big changes for small differences",
+        "newest": "2026-10-05T06:00:49+00:00",
+        "members": 1,
+        "age_days": 64.36,
+        "freshness": 0,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c20",
+        "score": 9,
+        "title": "Googlebook review: Google\u2019s new laptops are woefully underbaked",
+        "newest": "2026-10-20T06:00:18+00:00",
+        "members": 1,
+        "age_days": 49.36,
+        "freshness": 0,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      }
+    ],
+    "counters": {
+      "brief": true,
+      "ideas": 1,
+      "angles": 2,
+      "stored": 51,
+      "queries": 4,
+      "rescued": 1,
+      "scripts": 0,
+      "skipped": {},
+      "clusters": 28,
+      "coverage": {
+        "news": 17,
+        "total": 53,
+        "video": 28,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 8
+      },
+      "evidence": 53,
+      "failures": {
+        "gdelt": {
+          "count": 1,
+          "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+          "reason": "network"
+        },
+        "tavily": {
+          "count": 2,
+          "detail": "HTTPError: HTTP Error 401: Unauthorized",
+          "reason": "unauthorized"
+        },
+        "searxng": {
+          "count": 1,
+          "detail": "SearxngError: SearXNG host does not resolve: host.docker.internal",
+          "reason": "unknown"
+        }
+      },
+      "rejected": 4,
+      "requests": 15,
+      "freshness": {
+        "label": "INSUFFICIENT_EVIDENCE",
+        "current_version": null,
+        "outdated_records": 0,
+        "versioned_records": 0
+      },
+      "gap_added": 0,
+      "generated": 4,
+      "providers": {
+        "exa": 8,
+        "rss": 9,
+        "youtube": 28,
+        "stackexchange": 8
+      },
+      "qualified": 1,
+      "retrieved": 55,
+      "candidates": 1,
+      "gap_rounds": 0,
+      "developable": 1,
+      "gap_skipped": "the evidence already holds 36 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+      "source_plan": [
+        {
+          "role": "audience",
+          "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+          "source": "youtube"
+        },
+        {
+          "role": "news",
+          "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+          "source": "gdelt"
+        },
+        {
+          "role": "facts",
+          "feeds": 5,
+          "reason": "0 official and research feed(s) and 5 news feed(s) for technology",
+          "source": "rss",
+          "categories": [
+            "technology"
+          ],
+          "feed_classes": {
+            "news": 5
+          }
+        },
+        {
+          "role": "audience",
+          "reason": "public GitHub issues naming this subject (audience problems; keyless, rate limited)",
+          "source": "github_issues"
+        },
+        {
+          "role": "audience",
+          "reason": "Stack Exchange questions on this subject (audience problems; keyless, rate limited)",
+          "source": "stackexchange"
+        },
+        {
+          "role": "audience",
+          "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+          "source": "hackernews"
+        },
+        {
+          "role": "facts",
+          "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+          "source": "searxng",
+          "provider": "searxng"
+        },
+        {
+          "role": "facts",
+          "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+          "source": "tavily",
+          "provider": "tavily"
+        },
+        {
+          "role": "facts",
+          "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+          "source": "exa",
+          "provider": "exa"
+        },
+        {
+          "role": "facts",
+          "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+          "source": "firecrawl",
+          "provider": "firecrawl"
+        }
+      ],
+      "unavailable": [],
+      "video_counts": {
+        "units": 500,
+        "budget": 5,
+        "unique": 28,
+        "queries": 5,
+        "results": 30,
+        "failures": {},
+        "relevant": 26,
+        "per_query": [
+          {
+            "error": null,
+            "order": "viewCount",
+            "query": "What can an old smartphone do that a new one cannot",
+            "units": 100,
+            "family": "subject",
+            "unique": 6,
+            "relevant": 6,
+            "returned": 6,
+            "strategy": "evergreen",
+            "duplicates": 0,
+            "latency_ms": 672,
+            "window_days": null,
+            "matched_terms": [
+              "can",
+              "cannot",
+              "new",
+              "old",
+              "one",
+              "smartphone"
+            ],
+            "information_gain": 6
+          },
+          {
+            "error": null,
+            "order": "viewCount",
+            "query": "old smartphone new one cannot",
+            "units": 100,
+            "family": "keyword",
+            "unique": 3,
+            "relevant": 3,
+            "returned": 4,
+            "strategy": "evergreen",
+            "duplicates": 1,
+            "latency_ms": 667,
+            "window_days": null,
+            "matched_terms": [
+              "can",
+              "new",
+              "old",
+              "smartphone"
+            ],
+            "information_gain": 3
+          },
+          {
+            "error": null,
+            "order": "viewCount",
+            "query": "What can an old smartphone do that a new one cannot challenge",
+            "units": 100,
+            "family": "challenge",
+            "unique": 0,
+            "relevant": 0,
+            "returned": 0,
+            "strategy": "evergreen",
+            "duplicates": 0,
+            "latency_ms": 631,
+            "window_days": null,
+            "matched_terms": [],
+            "information_gain": 0
+          },
+          {
+            "error": null,
+            "order": "relevance",
+            "query": "Repurposing old smartphones",
+            "units": 100,
+            "family": "keyword",
+            "unique": 9,
+            "relevant": 8,
+            "returned": 10,
+            "strategy": "relevance",
+            "duplicates": 1,
+            "latency_ms": 792,
+            "window_days": null,
+            "matched_terms": [
+              "can",
+              "old",
+              "smartphone",
+              "smartphones"
+            ],
+            "information_gain": 8
+          },
+          {
+            "error": null,
+            "order": "relevance",
+            "query": "What can an old smartphone do that a new one cannot before and after",
+            "units": 100,
+            "family": "transformation",
+            "unique": 10,
+            "relevant": 9,
+            "returned": 10,
+            "strategy": "relevance",
+            "duplicates": 0,
+            "latency_ms": 761,
+            "window_days": null,
+            "matched_terms": [
+              "can",
+              "new",
+              "old",
+              "one",
+              "smartphone",
+              "smartphones"
+            ],
+            "information_gain": 9
+          }
+        ],
+        "duplicates": 2,
+        "strategies": {
+          "evergreen": 9,
+          "relevance": 17
+        },
+        "remaining_units": 7999
+      },
+      "wall_seconds": 684.74,
+      "angles_source": "deterministic",
+      "fallback_used": 0,
+      "idea_progress": [
+        {
+          "error": null,
+          "title": "I Turned An Old Phone Into A Secret Doorbell",
+          "words": 0,
+          "idea_id": "ddd89259-0bef-4c05-9935-8f4bb5e95943",
+          "script_state": "generating"
+        }
+      ],
+      "stage_seconds": {
+        "gap": 0.01,
+        "gate": 0.01,
+        "plan": 0.0,
+        "angle": 0.0,
+        "demand": 1.26,
+        "ideate": 667.18,
+        "cluster": 0.0,
+        "qualify": 0.0,
+        "critique": 0.0,
+        "retrieve": 15.94,
+        "validate": 0.0,
+        "ideate_context": 0.01
+      },
+      "started_epoch": 1796741102.449668,
+      "active_seconds": 684.53,
+      "budget_seconds": 900,
+      "deadline_epoch": 1796742002.652579,
+      "demand_sources": [
+        {
+          "found": 53,
+          "label": "Retrieved titles",
+          "detail": "question-shaped titles among retrieved records",
+          "source": "titles",
+          "outcome": "ok"
+        },
+        {
+          "label": "Reddit (official API)",
+          "detail": "no Reddit app credentials configured",
+          "source": "reddit",
+          "outcome": "skipped"
+        },
+        {
+          "label": "Quora (indexed via Brave; not an official Quora API)",
+          "detail": "needs a Brave Search key (Quora has no official API)",
+          "source": "quora_indexed",
+          "outcome": "skipped"
+        },
+        {
+          "label": "GitHub issue (public search)",
+          "detail": "not a software or tool topic",
+          "source": "github_issues",
+          "outcome": "skipped"
+        },
+        {
+          "found": 16,
+          "label": "YouTube comment under a top video",
+          "source": "youtube_comments",
+          "outcome": "ok"
+        }
+      ],
+      "flagged_claims": 0,
+      "queued_seconds": 0.21,
+      "rejected_gates": 4,
+      "scripts_failed": 0,
+      "time_breakdown": {
+        "queue": 0.0,
+        "parked": null,
+        "admission": 0.2,
+        "inference": 667.2,
+        "retrieval": 17.2
+      },
+      "video_channels": 27,
+      "angles_modelled": 0,
+      "demand_indirect": 1,
+      "demand_observed": 12,
+      "extracted_pages": 2,
+      "ideation_rounds": 2,
+      "recovery_rounds": 0,
+      "sources_queried": [
+        {
+          "failed": 0,
+          "source": "youtube",
+          "evidence": 28,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 1,
+          "source": "gdelt",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 0
+        },
+        {
+          "failed": 0,
+          "source": "rss",
+          "evidence": 9,
+          "requests": 5,
+          "successful": 5
+        },
+        {
+          "failed": 0,
+          "source": "github_issues",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 0,
+          "source": "stackexchange",
+          "evidence": 8,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 0,
+          "source": "hackernews",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 1,
+          "source": "searxng",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 0
+        },
+        {
+          "failed": 2,
+          "source": "tavily",
+          "evidence": 0,
+          "requests": 2,
+          "successful": 0
+        },
+        {
+          "failed": 0,
+          "source": "exa",
+          "evidence": 8,
+          "requests": 2,
+          "successful": 2
+        },
+        {
+          "failed": 0,
+          "source": "firecrawl",
+          "evidence": 0,
+          "requests": 0,
+          "successful": 0
+        }
+      ],
+      "sources_skipped": [
+        {
+          "reason": "key configured but SocialCrawl disabled in admin",
+          "source": "socialcrawl"
+        },
+        {
+          "reason": "no credentials",
+          "source": "reddit"
+        },
+        {
+          "reason": "no credentials",
+          "source": "web_search"
+        },
+        {
+          "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+          "source": "quora"
+        },
+        {
+          "reason": "not a software / developer topic",
+          "source": "github_releases"
+        },
+        {
+          "reason": "not integrated",
+          "source": "x"
+        },
+        {
+          "reason": "not integrated",
+          "source": "instagram"
+        },
+        {
+          "reason": "not integrated",
+          "source": "tiktok"
+        },
+        {
+          "reason": "no documented public RSS or export; scraping is not used",
+          "source": "google_trends"
+        }
+      ],
+      "private_concepts": 0,
+      "recovery_pending": 4,
+      "rejected_generic": 0,
+      "admission_seconds": 0.2,
+      "critique_fallback": true,
+      "passages_attached": 2,
+      "videos_discovered": 28,
+      "duplicates_removed": 2,
+      "evidence_by_source": {
+        "exa": 10,
+        "youtube": 28,
+        "stackexchange": 8,
+        "rss:www.theguardian.com/technology/rss": 6,
+        "rss:feeds.bbci.co.uk/news/technology/rss.xml": 1,
+        "rss:techcrunch.com/category/artificial-intelligence/feed": 2
+      },
+      "first_idea_seconds": 684.49,
+      "rejected_duplicate": 0,
+      "scripts_generating": 1,
+      "tournament_winners": 0,
+      "deadline_base_epoch": 1796742002.652579,
+      "missing_credentials": [
+        {
+          "reason": "key configured but SocialCrawl disabled in admin",
+          "source": "socialcrawl"
+        },
+        {
+          "reason": "no credentials",
+          "source": "reddit"
+        },
+        {
+          "reason": "no credentials",
+          "source": "web_search"
+        },
+        {
+          "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+          "source": "quora"
+        }
+      ],
+      "successful_requests": 11,
+      "tournament_premises": 0,
+      "rejected_sensational": 0,
+      "requests_by_provider": {
+        "exa": 2,
+        "rss": 5,
+        "gdelt": 1,
+        "tavily": 2,
+        "searxng": 1,
+        "youtube": 1,
+        "hackernews": 1,
+        "github_issues": 1,
+        "stackexchange": 1
+      },
+      "demand_search_skipped": null,
+      "development_threshold": 85,
+      "enriched_by_firecrawl": 0,
+      "batch_complete_seconds": 684.49,
+      "skipped_for_sufficiency": 0,
+      "budget_remaining_seconds": 215.47,
+      "rejected_already_covered": 0,
+      "first_visible_idea_seconds": 684.49,
+      "development_threshold_relaxed": true
+    },
+    "idea_ids": [
+      "ddd89259-0bef-4c05-9935-8f4bb5e95943"
+    ],
+    "rejected": [
+      {
+        "gates": [
+          "unsupported_urgency"
+        ],
+        "round": 1,
+        "stage": "hard_gate",
+        "title": "Turning Old Androids Into Smart Home Beacons",
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "creative_defects": []
+      },
+      {
+        "gates": [],
+        "round": 1,
+        "stage": "repairable",
+        "title": "Why Your Old Phone Beats Buying A $20 Gadget",
+        "classification": "PRACTICAL_PROBLEM",
+        "creative_defects": [
+          "EMPTY_HUMOR",
+          "INVENTED_EXPERIENCE",
+          "empty_humor"
+        ]
+      },
+      {
+        "gates": [],
+        "round": 2,
+        "stage": "repairable",
+        "title": "I Turned An Old Phone Into A Secret Doorbell",
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "creative_defects": [
+          "INVENTED_EXPERIENCE"
+        ]
+      },
+      {
+        "gates": [],
+        "round": 2,
+        "stage": "repairable",
+        "title": "Why Your Dumb Phone Is Smarter Than Your Smartphone",
+        "classification": "EMERGING_TOPIC",
+        "creative_defects": [
+          "EMPTY_HUMOR",
+          "empty_humor"
+        ]
+      }
+    ],
+    "topic_id": "c0e3644d-eb1c-429e-99f5-43b7c78b5861",
+    "gap_trace": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "the evidence already holds 36 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "lifecycle": {
+      "note": "fewer than two comparable observations",
+      "lifecycle": "INSUFFICIENT_EVIDENCE",
+      "observations": 0,
+      "fresh_evidence": 53,
+      "fresh_providers": 4,
+      "relative_growth": null,
+      "velocity_per_day": null,
+      "algorithm_version": "ccie-editorial-1",
+      "missing_observations": 0
+    },
+    "candidates": [
+      {
+        "hook": "I dug a broken phone out of my junk drawer and realized it was the only device in the house with its own independent power source and internet connection.",
+        "angle": "Hidden Discovery / Practical Experiment",
+        "title": "I Turned An Old Phone Into A Secret Doorbell",
+        "angles": [
+          {
+            "angle": "Open on this frustration: Viewers are frustrated by smart home devices that require constant cloud connections or subscription services for basic functions like doorbells or security beacons.. Show one fix a stranger can follow in one sitting",
+            "source": "deterministic_fallback",
+            "approach": "audience_frustration",
+            "why_original": "the video starts from a problem a person hit, not a spec sheet"
+          },
+          {
+            "angle": "Make I Turned An Old Phone Into A Secret Doorbell visible and entertaining in one sitting, with one payoff a stranger understands",
+            "source": "deterministic_fallback",
+            "approach": "accessible_demonstration",
+            "why_original": "accessible and filmable, not a technical comparison"
+          }
+        ],
+        "signal": {
+          "score": 19,
+          "records": 2,
+          "age_days": 169.81,
+          "freshness": 1,
+          "providers": 2,
+          "authority_signals": 0
+        },
+        "concept": {
+          "effort": "quick",
+          "premise": "I test whether an old Android phone, which defaults to Developer Mode, can act as a local Bluetooth beacon to trigger notifications on a newer phone without using the internet.",
+          "archetype": "technology_behaving_unexpectedly",
+          "mechanism": "e1",
+          "demonstration": "I set up the old phone on my desk to simulate a 'beacon' signal while placing the new phone across the room. I then walk back and forth between them to check if the notification triggers automatically based on proximity alone.",
+          "visible_result": "The new phone successfully receives an automatic notification only when the old phone's beacon signal is detected, proving it works as a local presence sensor without cloud dependency.",
+          "humor_mechanism": "misunderstanding",
+          "audience_problem": "Viewers are frustrated by smart home devices that require constant cloud connections or subscription services for basic functions like doorbells or security beacons.",
+          "existing_coverage": [
+            {
+              "url": "https://www.youtube.com/watch?v=OBOoDffWF0Y",
+              "title": "I Turned This Broken Phone Into A Home Server",
+              "published_at": "2025-08-09T14:59:42Z",
+              "shared_terms": 3
+            }
+          ],
+          "experiment_status": "PROPOSED_EXPERIMENT",
+          "why_keep_watching": "The experiment hinges on whether the 'beacon' logic actually survives the transition from old Android to new smartphone, creating uncertainty about if it will work at all.",
+          "unique_contribution": "Most videos show generic 'reuse' ideas; this focuses on the specific technical capability of local Bluetooth beaconing found in old Androids (e1) to solve a specific pain point (privacy/dependency).",
+          "viewer_transformation": "They see a piece of e-waste transformed into a functional, privacy-focused security tool that requires no monthly fees or internet access."
+        },
+        "promise": "A simple, one-sitting experiment to see if an obsolete gadget can perform a secure, offline task that modern Wi-Fi gadgets fail at.",
+        "rescued": true,
+        "sources": [
+          "https://stackoverflow.com/questions/78502297/how-to-simulate-a-beacon-on-one-smartphone-and-to-detect-it-on-a-second-smartpho",
+          "https://www.makeuseof.com/6-jobs-for-the-old-phone-in-your-drawer-that-beat-buying-a-gadget/"
+        ],
+        "why_now": "Old smartphones are frequently discarded despite having powerful sensors and wireless capabilities that modern smart homes often ignore.",
+        "audience": "Curious non-engineers who enjoy technology and surprising results",
+        "creative": {
+          "defects": [
+            "INVENTED_EXPERIENCE"
+          ],
+          "rescued": true,
+          "concept_score": 3,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "editorial": {
+          "score": 83.75,
+          "verdict": "VIABLE",
+          "coverage": 0.7,
+          "rejected": false,
+          "breakdown": {
+            "timeliness": {
+              "rating": 4.0,
+              "weight": 5,
+              "anchor_4": "it matters this week, not last year",
+              "weighted": 5.0,
+              "evidenced": true
+            },
+            "evidence_quality": {
+              "rating": 3.0,
+              "weight": 5,
+              "anchor_4": "claims trace to legitimate sources",
+              "weighted": 3.75,
+              "evidenced": true
+            },
+            "audience_relevance": {
+              "rating": 4.0,
+              "weight": 20,
+              "anchor_4": "the intended audience clearly wants this",
+              "weighted": 20.0,
+              "evidenced": true
+            },
+            "viewer_value_payoff": {
+              "rating": 3.0,
+              "weight": 15,
+              "anchor_4": "the promised value is delivered inside",
+              "weighted": 11.25,
+              "evidenced": false
+            },
+            "creator_production_fit": {
+              "rating": 1.0,
+              "weight": 10,
+              "anchor_4": "the creator can actually make it",
+              "weighted": 2.5,
+              "evidenced": true
+            },
+            "verified_current_demand": {
+              "rating": 4.0,
+              "weight": 15,
+              "anchor_4": "permitted current evidence shows demand",
+              "weighted": 15.0,
+              "evidenced": true
+            },
+            "hook_packaging_potential": {
+              "rating": 3.0,
+              "weight": 15,
+              "anchor_4": "a strong opening and an honest title",
+              "weighted": 11.25,
+              "evidenced": false
+            },
+            "originality_differentiation": {
+              "rating": 4.0,
+              "weight": 15,
+              "anchor_4": "a distinguishable take, not a copy",
+              "weighted": 15.0,
+              "evidenced": true
+            }
+          },
+          "score_max": 100,
+          "uncertainty": 0.3,
+          "qualification": {
+            "gates": [],
+            "demand": {
+              "indirect": 1,
+              "observed": 12,
+              "demand_match": true
+            },
+            "signals": [
+              "a8de8431-02ae-48a0-b8b0-78bda4bf5cb8",
+              "45cf31a5-f6b6-431d-b374-5e4c9fa5a582",
+              "dfebfccd-a12e-4137-b3f8-7d6ec3703d70",
+              "fdc0c29b-df25-41a6-893e-6be8e01e5692",
+              "1ca458f4-b839-4510-bc09-39c22e95e18f",
+              "6458bf8e-41ec-40cb-a1e4-d9b86d20d780",
+              "65468d4f-f27f-4909-9eff-6c38b4fcf115",
+              "664e18a5-9d5a-4566-9cff-46253f8fd376",
+              "c05ebd04-6321-4893-9e01-08bad72b0e4e",
+              "37a082e8-a8f9-427e-9195-8b0cbc288805",
+              "66d95fea-c87e-4270-8907-78f9bc345080",
+              "3ec69d53-ec67-4886-b812-385137aab045"
+            ],
+            "creative": {
+              "defects": [
+                "INVENTED_EXPERIENCE"
+              ],
+              "concept_score": 3,
+              "critique_source": "deterministic",
+              "critique_fallback": true
+            },
+            "repairable": [],
+            "channel_fit": {
+              "gates": [],
+              "matched": [
+                "discovery",
+                "experiment",
+                "internet",
+                "test"
+              ],
+              "format_match": true,
+              "production_match": true
+            },
+            "specificity": {
+              "hook": 3,
+              "title": 2,
+              "payoff": 3
+            },
+            "uncertainty": [],
+            "evidence_refs": [
+              {
+                "id": "e1",
+                "url": "https://stackoverflow.com/questions/78502297/how-to-simulate-a-beacon-on-one-smartphone-and-to-detect-it-on-a-second-smartpho",
+                "title": "How to simulate a beacon on one smartphone and to detect it on a second smartphone generating a automatic notification (all with existing apps)",
+                "summary": "",
+                "provider": "stackexchange",
+                "authority": "social",
+                "published_at": "2024-05-19T10:43:51+00:00"
+              },
+              {
+                "id": "e4",
+                "url": "https://www.makeuseof.com/6-jobs-for-the-old-phone-in-your-drawer-that-beat-buying-a-gadget/",
+                "title": "6 jobs for the old phone in your drawer that beat buying a gadget",
+                "summary": "So why buy something new, even if it will only cost as little as $20, when you have a perfectly good gadget still at home that can do the same thing? Glorified alarm clock At your ",
+                "provider": "exa",
+                "authority": "news",
+                "published_at": "2026-06-21T19:30:19+00:00"
+              }
+            ],
+            "classification": "EVERGREEN_OPPORTUNITY",
+            "outcome_pending": false,
+            "creative_quality": {
+              "lenses": [
+                {
+                  "lens": "AUDIENCE_QUESTION",
+                  "fields": [
+                    "sources"
+                  ],
+                  "reason": "cites a viewer question: e1 'How to simulate a beacon on one smartphone and to detect it on a secon'; e4 '6 jobs for the old phone in your drawer that beat buying a gadget So w'",
+                  "evidence_ids": [
+                    "e1",
+                    "e4"
+                  ]
+                }
+              ],
+              "scores": {
+                "payoff": {
+                  "score": 1,
+                  "reasons": [
+                    "no vague-promise or walkthrough defect"
+                  ],
+                  "evidence_ids": []
+                },
+                "curiosity": {
+                  "score": 3,
+                  "reasons": [
+                    "premise or hook holds a tension ('whether')",
+                    "rests on an open question: AUDIENCE_QUESTION",
+                    "names the unknown the video resolves"
+                  ],
+                  "evidence_ids": [
+                    "e1",
+                    "e4"
+                  ]
+                },
+                "feasibility": {
+                  "score": 2,
+                  "reasons": [
+                    "relies on an experience or equipment nobody supplied",
+                    "heavy to produce: needs gear the channel profile does not list: Android"
+                  ],
+                  "evidence_ids": []
+                },
+                "originality": {
+                  "score": 4,
+                  "reasons": [
+                    "no copy, near-duplicate or generic format found"
+                  ],
+                  "evidence_ids": []
+                },
+                "reach_potential": {
+                  "score": 1,
+                  "reasons": [
+                    "curiosity 3/4: a real open question"
+                  ],
+                  "evidence_ids": []
+                },
+                "audience_relevance": {
+                  "score": 3,
+                  "reasons": [
+                    "matches the channel's niche/audience/pillars on: intern",
+                    "cites a viewer question: e1 'How to simulate a beacon on one smartphone and to detect it on a secon'; e4 '6 jobs for the old phone in your drawer that beat buying a gadget So w'"
+                  ],
+                  "evidence_ids": [
+                    "e1",
+                    "e4"
+                  ]
+                }
+              },
+              "defects": [
+                {
+                  "code": "INVENTED_EXPERIENCE",
+                  "field": "title",
+                  "reason": "reports an experience nobody supplied: 'I Turned An' (experiment_status PROPOSED_EXPERIMENT)",
+                  "fixable": true,
+                  "evidence_ids": []
+                }
+              ],
+              "version": "creative-quality-2",
+              "defect_codes": [
+                "INVENTED_EXPERIENCE"
+              ],
+              "primary_lens": "AUDIENCE_QUESTION",
+              "near_duplicates": []
+            },
+            "deferred_reasons": [],
+            "opportunity_lens": "AUDIENCE_QUESTION",
+            "algorithm_version": "ccie-qualification-2",
+            "evidence_authority": {
+              "news": 1,
+              "total": 2,
+              "video": 0,
+              "official": 0,
+              "authoritative": 0,
+              "social_discussion": 1
+            }
+          },
+          "rules_applied": [
+            "audience_relevance",
+            "creator_production_fit",
+            "evidence_quality",
+            "hook_packaging_potential",
+            "originality_differentiation",
+            "timeliness",
+            "verified_current_demand",
+            "viewer_value_payoff"
+          ],
+          "rejection_gates": [],
+          "algorithm_version": "ccie-editorial-1"
+        },
+        "evidence_refs": [
+          {
+            "id": "e1",
+            "url": "https://stackoverflow.com/questions/78502297/how-to-simulate-a-beacon-on-one-smartphone-and-to-detect-it-on-a-second-smartpho",
+            "title": "How to simulate a beacon on one smartphone and to detect it on a second smartphone generating a automatic notification (all with existing apps)",
+            "summary": "",
+            "provider": "stackexchange",
+            "authority": "social",
+            "published_at": "2024-05-19T10:43:51+00:00"
+          },
+          {
+            "id": "e4",
+            "url": "https://www.makeuseof.com/6-jobs-for-the-old-phone-in-your-drawer-that-beat-buying-a-gadget/",
+            "title": "6 jobs for the old phone in your drawer that beat buying a gadget",
+            "summary": "So why buy something new, even if it will only cost as little as $20, when you have a perfectly good gadget still at home that can do the same thing? Glorified alarm clock At your ",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-06-21T19:30:19+00:00"
+          }
+        ],
+        "qualification": {
+          "gates": [],
+          "demand": {
+            "indirect": 1,
+            "observed": 12,
+            "demand_match": true
+          },
+          "rescued": true,
+          "signals": [
+            "a8de8431-02ae-48a0-b8b0-78bda4bf5cb8",
+            "45cf31a5-f6b6-431d-b374-5e4c9fa5a582",
+            "dfebfccd-a12e-4137-b3f8-7d6ec3703d70",
+            "fdc0c29b-df25-41a6-893e-6be8e01e5692",
+            "1ca458f4-b839-4510-bc09-39c22e95e18f",
+            "6458bf8e-41ec-40cb-a1e4-d9b86d20d780",
+            "65468d4f-f27f-4909-9eff-6c38b4fcf115",
+            "664e18a5-9d5a-4566-9cff-46253f8fd376",
+            "c05ebd04-6321-4893-9e01-08bad72b0e4e",
+            "37a082e8-a8f9-427e-9195-8b0cbc288805",
+            "66d95fea-c87e-4270-8907-78f9bc345080",
+            "3ec69d53-ec67-4886-b812-385137aab045"
+          ],
+          "creative": {
+            "defects": [
+              "INVENTED_EXPERIENCE"
+            ],
+            "concept_score": 3,
+            "critique_source": "deterministic",
+            "critique_fallback": true
+          },
+          "repairable": [],
+          "channel_fit": {
+            "gates": [],
+            "matched": [
+              "discovery",
+              "experiment",
+              "internet",
+              "test"
+            ],
+            "format_match": true,
+            "production_match": true
+          },
+          "specificity": {
+            "hook": 3,
+            "title": 2,
+            "payoff": 3
+          },
+          "uncertainty": [],
+          "evidence_refs": [
+            {
+              "id": "e1",
+              "url": "https://stackoverflow.com/questions/78502297/how-to-simulate-a-beacon-on-one-smartphone-and-to-detect-it-on-a-second-smartpho",
+              "title": "How to simulate a beacon on one smartphone and to detect it on a second smartphone generating a automatic notification (all with existing apps)",
+              "summary": "",
+              "provider": "stackexchange",
+              "authority": "social",
+              "published_at": "2024-05-19T10:43:51+00:00"
+            },
+            {
+              "id": "e4",
+              "url": "https://www.makeuseof.com/6-jobs-for-the-old-phone-in-your-drawer-that-beat-buying-a-gadget/",
+              "title": "6 jobs for the old phone in your drawer that beat buying a gadget",
+              "summary": "So why buy something new, even if it will only cost as little as $20, when you have a perfectly good gadget still at home that can do the same thing? Glorified alarm clock At your ",
+              "provider": "exa",
+              "authority": "news",
+              "published_at": "2026-06-21T19:30:19+00:00"
+            }
+          ],
+          "classification": "EVERGREEN_OPPORTUNITY",
+          "outcome_pending": false,
+          "creative_quality": {
+            "lenses": [
+              {
+                "lens": "AUDIENCE_QUESTION",
+                "fields": [
+                  "sources"
+                ],
+                "reason": "cites a viewer question: e1 'How to simulate a beacon on one smartphone and to detect it on a secon'; e4 '6 jobs for the old phone in your drawer that beat buying a gadget So w'",
+                "evidence_ids": [
+                  "e1",
+                  "e4"
+                ]
+              }
+            ],
+            "scores": {
+              "payoff": {
+                "score": 1,
+                "reasons": [
+                  "no vague-promise or walkthrough defect"
+                ],
+                "evidence_ids": []
+              },
+              "curiosity": {
+                "score": 3,
+                "reasons": [
+                  "premise or hook holds a tension ('whether')",
+                  "rests on an open question: AUDIENCE_QUESTION",
+                  "names the unknown the video resolves"
+                ],
+                "evidence_ids": [
+                  "e1",
+                  "e4"
+                ]
+              },
+              "feasibility": {
+                "score": 2,
+                "reasons": [
+                  "relies on an experience or equipment nobody supplied",
+                  "heavy to produce: needs gear the channel profile does not list: Android"
+                ],
+                "evidence_ids": []
+              },
+              "originality": {
+                "score": 4,
+                "reasons": [
+                  "no copy, near-duplicate or generic format found"
+                ],
+                "evidence_ids": []
+              },
+              "reach_potential": {
+                "score": 1,
+                "reasons": [
+                  "curiosity 3/4: a real open question"
+                ],
+                "evidence_ids": []
+              },
+              "audience_relevance": {
+                "score": 3,
+                "reasons": [
+                  "matches the channel's niche/audience/pillars on: intern",
+                  "cites a viewer question: e1 'How to simulate a beacon on one smartphone and to detect it on a secon'; e4 '6 jobs for the old phone in your drawer that beat buying a gadget So w'"
+                ],
+                "evidence_ids": [
+                  "e1",
+                  "e4"
+                ]
+              }
+            },
+            "defects": [
+              {
+                "code": "INVENTED_EXPERIENCE",
+                "field": "title",
+                "reason": "reports an experience nobody supplied: 'I Turned An' (experiment_status PROPOSED_EXPERIMENT)",
+                "fixable": true,
+                "evidence_ids": []
+              }
+            ],
+            "version": "creative-quality-2",
+            "defect_codes": [
+              "INVENTED_EXPERIENCE"
+            ],
+            "primary_lens": "AUDIENCE_QUESTION",
+            "near_duplicates": []
+          },
+          "deferred_reasons": [
+            "rescued_defect:INVENTED_EXPERIENCE",
+            "rescued_after_hard_gates"
+          ],
+          "opportunity_lens": "AUDIENCE_QUESTION",
+          "algorithm_version": "ccie-qualification-2",
+          "evidence_authority": {
+            "news": 1,
+            "total": 2,
+            "video": 0,
+            "official": 0,
+            "authoritative": 0,
+            "social_discussion": 1
+          }
+        },
+        "rules_applied": [
+          {
+            "slug": "platform_access_policy",
+            "version": 1
+          },
+          {
+            "slug": "instagram_native_presentation",
+            "version": 1
+          },
+          {
+            "slug": "tiktok_viewer_relevance",
+            "version": 1
+          },
+          {
+            "slug": "yt_derived_metrics_approval",
+            "version": 1
+          },
+          {
+            "slug": "yt_synthetic_content_disclosure",
+            "version": 1
+          },
+          {
+            "slug": "yt_live_discovery",
+            "version": 1
+          },
+          {
+            "slug": "yt_longform_audience_relevance",
+            "version": 1
+          },
+          {
+            "slug": "yt_longform_originality",
+            "version": 1
+          },
+          {
+            "slug": "yt_shorts_comprehension",
+            "version": 1
+          },
+          {
+            "slug": "yt_shorts_self_contained_payoff",
+            "version": 1
+          }
+        ],
+        "personalization": {
+          "learning_enabled": true,
+          "ranking_adjustment": 0.0
+        },
+        "creative_defects": []
+      }
+    ],
+    "latency_ms": 684542,
+    "topic_name": "What can an old smartphone do that a new one cannot?",
+    "ai_fallback": false,
+    "source_plan": [
+      {
+        "role": "audience",
+        "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+        "source": "youtube"
+      },
+      {
+        "role": "news",
+        "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+        "source": "gdelt"
+      },
+      {
+        "role": "facts",
+        "feeds": 5,
+        "reason": "0 official and research feed(s) and 5 news feed(s) for technology",
+        "source": "rss",
+        "categories": [
+          "technology"
+        ],
+        "feed_classes": {
+          "news": 5
+        }
+      },
+      {
+        "role": "audience",
+        "reason": "public GitHub issues naming this subject (audience problems; keyless, rate limited)",
+        "source": "github_issues"
+      },
+      {
+        "role": "audience",
+        "reason": "Stack Exchange questions on this subject (audience problems; keyless, rate limited)",
+        "source": "stackexchange"
+      },
+      {
+        "role": "audience",
+        "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+        "source": "hackernews"
+      },
+      {
+        "role": "facts",
+        "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+        "source": "searxng",
+        "provider": "searxng"
+      },
+      {
+        "role": "facts",
+        "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+        "source": "tavily",
+        "provider": "tavily"
+      },
+      {
+        "role": "facts",
+        "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+        "source": "exa",
+        "provider": "exa"
+      },
+      {
+        "role": "facts",
+        "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+        "source": "firecrawl",
+        "provider": "firecrawl"
+      }
+    ],
+    "wall_seconds": 684.74,
+    "demand_counts": {
+      "OBSERVED_DEMAND": 12,
+      "INDIRECT_DEMAND_SIGNAL": 1
+    },
+    "active_seconds": 684.53,
+    "budget_seconds": 900,
+    "demand_signals": [
+      "45cf31a5-f6b6-431d-b374-5e4c9fa5a582",
+      "dfebfccd-a12e-4137-b3f8-7d6ec3703d70",
+      "fdc0c29b-df25-41a6-893e-6be8e01e5692",
+      "1ca458f4-b839-4510-bc09-39c22e95e18f",
+      "6458bf8e-41ec-40cb-a1e4-d9b86d20d780",
+      "65468d4f-f27f-4909-9eff-6c38b4fcf115",
+      "664e18a5-9d5a-4566-9cff-46253f8fd376",
+      "c05ebd04-6321-4893-9e01-08bad72b0e4e",
+      "37a082e8-a8f9-427e-9195-8b0cbc288805",
+      "a8de8431-02ae-48a0-b8b0-78bda4bf5cb8",
+      "66d95fea-c87e-4270-8907-78f9bc345080",
+      "3ec69d53-ec67-4886-b812-385137aab045",
+      "a0738d3d-4a40-401a-9f21-5bcf0ca64690"
+    ],
+    "queued_seconds": 0.21,
+    "source_fallback": false,
+    "sources_skipped": [
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      },
+      {
+        "reason": "not a software / developer topic",
+        "source": "github_releases"
+      },
+      {
+        "reason": "not integrated",
+        "source": "x"
+      },
+      {
+        "reason": "not integrated",
+        "source": "instagram"
+      },
+      {
+        "reason": "not integrated",
+        "source": "tiktok"
+      },
+      {
+        "reason": "no documented public RSS or export; scraping is not used",
+        "source": "google_trends"
+      }
+    ],
+    "budget_exhausted": false,
+    "recovery_pending": 4,
+    "algorithm_version": "ccie-editorial-1",
+    "no_new_opportunities": false
+  }
+}

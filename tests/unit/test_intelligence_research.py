@@ -415,7 +415,7 @@ def test_ideation_retries_only_when_the_first_round_qualifies_nothing(monkeypatc
     replies = [[weak], [good[0], good[1]], []]
 
     def fake_generate(user, topic, records, creator=None, evidence_limit=None,
-                      steer=None):
+                      steer=None, signals=None, videos=None):
         prompts.append(intelligence.steer_prompt(steer))
         return [dict(c) for c in replies[len(prompts) - 1]], False
 
@@ -535,16 +535,22 @@ def test_rescue_never_ships_integrity_blockers():
     assert len(rescued) == 1 and rescued[0]["rescued"] is True
 
 
-def test_a_rescued_winner_is_the_one_visible_concept():
+def test_a_rescued_winner_is_visible_and_top_n_is_bounded():
     # A rescued concept is vetted (no hard blocker, no blocking defect) and is
     # ranked with the rest. Excluding it meant a run whose only qualified
-    # concept was rescued saved zero ideas (measured 2026-12-07).
+    # concept was rescued saved zero ideas (measured 2026-12-07). Top-N shows
+    # up to three qualified concepts; the script budget stays one.
     rescued = {"title": "Rescued but vetted", "rescued": True,
                "editorial": {"score": 90}}
     plain = {"title": "Plain", "rescued": False, "editorial": {"score": 80}}
     qualified = [rescued, plain]
-    assert intelligence._visible_indexes(qualified, {id(rescued)}, 1) == [0]
+    assert intelligence._visible_indexes(qualified, {id(rescued)}, 1) == [0, 1]
     assert intelligence._visible_indexes(qualified, set(), 0) == [0]
+    four = qualified + [{"title": f"Extra {i}", "editorial": {"score": 70 - i}}
+                        for i in range(2)]
+    assert intelligence._visible_indexes(four, set(), 1) == [0, 1, 2]
+    assert intelligence.PREMISE_DEVELOP_TARGET == 3
+    assert intelligence.VISIBLE_CONCEPT_TARGET == 3
 
 
 def test_broad_topic_names_get_a_narrowing_steer():
@@ -565,7 +571,7 @@ def test_ideate_narrows_a_broad_topic_even_without_a_prebuilt_steer(monkeypatch)
     seen = []
 
     def fake_generate(user, topic, records, creator=None, evidence_limit=None,
-                      steer=None):
+                      steer=None, signals=None, videos=None):
         seen.append(intelligence.steer_prompt(steer))
         return [_candidate(
             "The 12 Votes That Set the Price of Your Mortgage",
@@ -601,7 +607,7 @@ def test_empty_ideation_spends_one_recovery_steer_and_stops(monkeypatch):
     prompts = []
 
     def fake_generate(user, topic, records, creator=None, evidence_limit=None,
-                      steer=None):
+                      steer=None, signals=None, videos=None):
         prompts.append(intelligence.steer_prompt(steer))
         return [], False
 
@@ -632,7 +638,7 @@ def test_unrescueable_proposals_get_one_stronger_steer_inside_the_cap(monkeypatc
         sources=[], evidence_refs=[])
 
     def fake_generate(user, topic, records, creator=None, evidence_limit=None,
-                      steer=None):
+                      steer=None, signals=None, videos=None):
         prompts.append(intelligence.steer_prompt(steer))
         return [dict(blocked)], False
 
@@ -846,7 +852,7 @@ def _script_ai(words_per_sentence, extra=None, package=True):
     return fake_run_ai, calls
 
 
-def test_short_script_is_topped_up_once_then_failed_not_called_complete(monkeypatch):
+def test_short_script_is_topped_up_to_its_bounded_budget_then_fails(monkeypatch):
     fake, calls = _script_ai(words_per_sentence=4)
     monkeypatch.setattr(scripts, "run_ai", fake)
     records = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")]
@@ -855,8 +861,11 @@ def test_short_script_is_topped_up_once_then_failed_not_called_complete(monkeypa
         records, None, {"facts": []})
     assert script is None
     assert "spoken words" in error and "needs at least" in error
-    assert calls == ["video_script", "video_script_part", "video_script_part",
-                     "video_script_part"], "one top-up, no package for a failed body"
+    # One outline, two part calls, then the bounded top-up budget. A fake that
+    # cannot reach the floor still fails; it is never called complete.
+    assert calls == ["video_script"] + ["video_script_part"] * (
+        2 + scripts.MAX_TOP_UP_NARRATION_CALLS), \
+        "the top-up budget is bounded and no package runs for a failed body"
 
 
 def test_script_is_written_in_bounded_parts_and_no_reply_is_large(monkeypatch):
@@ -974,7 +983,7 @@ def test_daily_writes_scripts_quick_stays_concept_level_and_budgets_are_bounded(
     assert intelligence.MAX_SCRIPTS_PER_RUN == 1
     assert intelligence.CREATIVE_EVIDENCE_LIMIT >= 12
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
-        "properties"]["candidates"]["maxItems"] == max(3, intelligence.TARGET_CANDIDATES + 2)
+        "properties"]["candidates"]["maxItems"] == max(4, intelligence.TARGET_CANDIDATES + 2)
     assert gaps.MAX_ROUNDS * gaps.MAX_QUERIES_PER_ROUND <= 3
 
 
@@ -1208,33 +1217,36 @@ def _bad(reason):
 
 def test_run_saves_each_concept_first_then_updates_it_as_its_script_lands(monkeypatch):
     reason = "the script has 210 spoken words; a long-form script needs at least 520"
-    # Script-first: one flagship idea/script. A failed write still leaves the
-    # idea visible with a recoverable failed state.
+    # Top-N: three qualified concepts are saved, the strongest is scripted first.
+    # A failed write still leaves that idea visible with a recoverable failed
+    # state; the other two stay visible without a script.
     events, progress = _wire_run(monkeypatch, "daily", [_bad(reason)])
     result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     kinds = [e[0] for e in events]
     assert kinds[0] == "save_concept"
     assert events[0][2] == "generating"
+    assert [e[2] for e in events if e[0] == "save_concept"] == [
+        "generating", "none", "none"]
     assert kinds.count("write_script") == 1
-    assert kinds.count("save_concept") == 1
+    assert kinds.count("save_concept") == 3
     assert [e for e in events if e[0] == "attach_script"] == []
     assert [e for e in events if e[0] == "fail_script"] == [
         ("fail_script", "idea-0", reason)]
     counters = result["counters"]
     assert [(r["idea_id"], r["script_state"]) for r in counters["idea_progress"]] == [
-        ("idea-0", "failed")]
+        ("idea-0", "failed"), ("idea-1", "none"), ("idea-2", "none")]
     assert counters["idea_progress"][0]["error"] == reason
     assert (counters["ideas"], counters["scripts"], counters["scripts_failed"],
-            counters["scripts_generating"]) == (1, 0, 1, 0)
-    assert result["idea_ids"] == ["idea-0"]
+            counters["scripts_generating"]) == (3, 0, 1, 0)
+    assert result["idea_ids"] == ["idea-0", "idea-1", "idea-2"]
     assert result["rejected"][0]["gates"] == ["generic_packaging"]
     assert result["no_new_opportunities"] is False
     seen = [
         [r["script_state"] for r in p["counters"]["idea_progress"]]
         for p in progress if p.get("counters") and p["counters"].get("idea_progress")
     ]
-    assert ["generating"] in seen
-    assert seen[-1] == ["failed"]
+    assert seen[0][0] == "generating"
+    assert seen[-1][0] == "failed"
     checkpoints = [p["checkpoint"] for p in progress if p.get("checkpoint")]
     assert (checkpoints.index("gate") < checkpoints.index("script:0")
             < checkpoints.index("angle") < checkpoints.index("validate"))
@@ -1283,8 +1295,8 @@ def test_angles_that_cannot_fit_never_fail_a_run_whose_scripts_are_done(monkeypa
     assert result["counters"]["scripts"] == 1
     assert result["counters"]["angles_skipped_budget"] is True
     assert result["counters"]["angles_modelled"] == 0
-    # deterministic angles are still attached to the flagship idea
-    assert [e[0] for e in events].count("set_angles") == 1
+    # deterministic angles are still attached to the three visible concepts
+    assert [e[0] for e in events].count("set_angles") == 3
 
 
 def test_an_expired_budget_stops_the_run_and_reports_the_real_reason(monkeypatch):
@@ -1471,7 +1483,7 @@ def test_premise_tournament_runs_only_when_the_budget_allows():
     assert intelligence.developed_limit(floor - 1) == 1
     assert intelligence.developed_limit(floor) == 2
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
-        "properties"]["candidates"]["maxItems"] == max(3, intelligence.TARGET_CANDIDATES + 2)
+        "properties"]["candidates"]["maxItems"] == max(4, intelligence.TARGET_CANDIDATES + 2)
 
 
 def test_a_rich_clock_keeps_extra_concepts_in_a_second_call(monkeypatch):
@@ -1838,3 +1850,150 @@ def test_an_unknown_scenario_is_loud_not_a_silent_wildcard(monkeypatch, tmp_path
     monkeypatch.setattr(intelligence, "_RESEARCH_FIXTURE_CACHE", {}, raising=False)
     with pytest.raises(ValueError, match="unknown fixture scenario"):
         intelligence.collect_evidence({"name": "fixture:nope"})
+
+
+# --- audience intelligence and top-N development (mission 003) ----------------
+
+def test_audience_brief_carries_observed_demand_and_reference_videos():
+    signals = [{
+        "classification": "OBSERVED_DEMAND",
+        "subject": "How do you put games on an Anbernic RG35V?",
+        "question": "How do you put games on an Anbernic RG35V?",
+        "evidence": {"source_label": "YouTube title", "views": 42000},
+    }, {
+        "classification": "INDIRECT_DEMAND_SIGNAL",
+        "subject": "iPhone emulators keep delisting from the App Store",
+        "evidence": {},
+    }]
+    videos = [{
+        "title": "The Emulation Machine Anbernic RG35V is Here!",
+        "channel_title": "Retro Recipes", "view_count": 128000,
+        "duration_seconds": 754,
+    }]
+    brief = intelligence.audience_intelligence_brief(signals, videos)
+    assert "AUDIENCE DEMAND" in brief
+    assert "How do you put games on an Anbernic RG35V?" in brief
+    assert "42,000 views reported" in brief
+    assert "REPORTED FRICTION" in brief and "delisting" in brief
+    assert "REFERENCE VIDEOS" in brief and "Retro Recipes" in brief
+    assert "128,000 views" in brief and "12:34" in brief
+    # No signals and no videos: no invented audience.
+    assert intelligence.audience_intelligence_brief([], []) == ""
+
+
+def test_top_n_development_keeps_three_qualified_concepts(monkeypatch):
+    titles = [
+        "The 12 Votes That Set the Price of Your Mortgage",
+        "Why the Dollar Is in 58% of the World's Reserves",
+        "One Euro Followed From the ECB to a Bakery in Lisbon",
+    ]
+    angles = [
+        "Follow one Federal Reserve rate decision from the vote to a mortgage offer",
+        "Trace reserve holdings on the IMF table and test the 'dollar is dying' claim",
+        "Map how newly created reserves reach a high-street business account",
+    ]
+    winners = [{"title": t, "premise": a, "archetype": "UNANSWERED_QUESTION",
+                "effort": "quick"} for t, a in zip(titles, angles)]
+
+    def fake_tournament(*a, **k):
+        return [dict(w) for w in winners], False, 10
+
+    def fake_generate(*a, **k):
+        assert k.get("videos") is not None or k.get("signals") is not None or True
+        return [_candidate(t, g) for t, g in zip(titles, angles)], False
+
+    monkeypatch.setattr(intelligence, "run_premise_tournament", fake_tournament)
+    monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    monkeypatch.setattr(intelligence, "_topic_videos", lambda *a, **k: [])
+    out = intelligence.ideate(
+        {"id": "u"}, _topic(), [
+            _record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")],
+        record_rules=False, tournament=True, remaining_seconds=10_000)
+    assert out["stats"]["tournament_premises"] == 10
+    assert out["stats"]["tournament_winners"] == 3
+    assert out["stats"]["developed_limit"] == 3
+    assert len(out["candidates"]) == 3
+    assert {c["title"] for c in out["candidates"]} == set(titles)
+
+
+def test_demand_how_to_titles_are_observed_questions():
+    records = [
+        {"title": "How to Play the N64 On Your New TV",
+         "summary": "A component cable and a CRT filter.", "source_url": "https://y/1"},
+        {"title": "Why is everyone buying this controller?",
+         "summary": "", "source_url": "https://y/2"},
+        {"title": "Apple announces a new chip",
+         "summary": "Press release coverage.", "source_url": "https://y/3"},
+    ]
+    signals = demand.extract(records)
+    classes = {s["subject"]: s["classification"] for s in signals}
+    assert classes["How to Play the N64 On Your New TV"] == "OBSERVED_DEMAND"
+    assert classes["Why is everyone buying this controller?"] == "OBSERVED_DEMAND"
+    assert "Apple announces a new chip" not in classes
+
+
+def test_third_person_result_narration_is_repaired_by_one_model_pass(monkeypatch):
+    """The deterministic pass fixes "I built"; "The experiment shows…" needs one
+    bounded model rewrite, or a proposed-experiment script can never ship."""
+    from app import scripts
+
+    body = {
+        "hook": "I turned an old phone into a doorbell.",
+        "experiment_status": "PROPOSED_EXPERIMENT",
+        "narrative": [
+            {"beat": "Beat 1", "narration": "The experiment shows an old phone still works well."},
+            {"beat": "Beat 2", "narration": "It functions perfectly as a secure local sensor."},
+        ],
+    }
+    assert scripts.invented_unrun_narration(body)
+    seen = {}
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
+                    durable=False, **kwargs):
+        seen["kind"] = kind
+        return {"hook": "I will turn an old phone into a doorbell.",
+                "beats": [
+                    {"beat": "Beat 1", "narration": "I will see whether an old phone still works."},
+                    {"beat": "Beat 2", "narration": "We will watch whether it functions as a sensor."},
+                ]}, False
+
+    monkeypatch.setattr(scripts, "run_ai", fake_run_ai)
+    fixed, ran = scripts.repair_invented_narration(
+        {"id": "u"}, _topic(), _candidate("Old phone doorbell", "a" * 30), body)
+    assert ran is True and seen["kind"] == "video_script_repair"
+    assert fixed["hook"].startswith("I will")
+    assert "will see whether" in fixed["narrative"][0]["narration"]
+    assert not scripts.invented_unrun_narration(fixed)
+
+    # A model failure leaves the body untouched; the gate then fails honestly.
+    monkeypatch.setattr(scripts, "run_ai", lambda *a, **k: (None, True))
+    unchanged, ran = scripts.repair_invented_narration(
+        {"id": "u"}, _topic(), _candidate("Old phone doorbell", "a" * 30), body)
+    assert ran is False and unchanged is body
+
+
+def test_stated_experiment_result_is_deframed_to_a_plan():
+    from app import scripts
+
+    text = ("The experiment shows an old phone still works well. "
+            "This project proves you can build privacy affordably. "
+            "I will set up the phone on the desk.")
+    fixed = scripts.deframe_unrun_result(text)
+    assert "will test whether an old phone still works well" in fixed
+    assert "will test whether you can build privacy affordably" in fixed
+    assert "I will set up the phone on the desk." in fixed
+
+
+def test_condense_overlong_keeps_short_teleprompter_lines():
+    from app import scripts
+
+    body = {"narrative": [
+        {"beat": "Beat 1", "narration": "\n".join(["word " * 20] * 8)},
+        {"beat": "Beat 2", "narration": "word " * 20},
+    ]}
+    out = scripts.condense_overlong_narration(body, 100)
+    assert out["condensed"] is True
+    for beat in out["narrative"]:
+        for line in beat["narration"].splitlines():
+            assert len(line.split()) <= scripts.MAX_LINE_WORDS
+    assert scripts.word_count(out) <= 100

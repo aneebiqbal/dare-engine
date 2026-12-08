@@ -32,11 +32,16 @@ QUESTION_QUERIES = (
 )
 
 # A direct request for help or knowledge. These are audience questions, not
-# news headlines.
+# news headlines. ``how to`` is included: a "How to play the N64 on a new TV"
+# title is a viewer asking a question, and the old pattern (which required
+# "how do I") missed most real question-shaped titles. Off-topic questions are
+# dropped by ``is_relevant`` before they can become a signal.
 _QUESTION = re.compile(
-    r"\b(ask hn|tell hn|how (do|can|to) i|how do you|why does|why do|"
-    r"what (is|are|should) .{0,40}\?|looking for|anyone know|"
-    r"help (me|with)|struggling with|problem with|issue with)\b",
+    r"\b(ask hn|tell hn|how (do|can|to) (i|you)|how to\b|how do you|"
+    r"why (is|are|does|do|did|can't|cannot)|"
+    r"what (is|are|should|happens|happened) .{0,40}\?|looking for|anyone know|"
+    r"help (me|with)|struggling with|problem with|issue with|should i\b|"
+    r"can (i|you|we)\b|is it (possible|safe|legal|worth|normal)\b)\b",
     re.I,
 )
 # A reported change, failure or friction that implies someone needs a solution.
@@ -157,8 +162,16 @@ def extract(records: list[dict], topic=None) -> list[dict]:
                 "reused": bool(record.get("reused")) or None,
                 "source_label": SOURCE_LABELS.get(record.get("provider") or ""),
                 # Engagement the source reported; absent means not reported.
-                **{k: record[k] for k in ("views", "likes", "comments", "reactions")
-                   if isinstance(record.get(k), int)},
+                **{
+                    dst: record[src]
+                    for src, dst in (
+                        ("views", "views"), ("view_count", "views"),
+                        ("likes", "likes"), ("like_count", "likes"),
+                        ("comments", "comments"), ("comment_count", "comments"),
+                        ("reactions", "reactions"),
+                    )
+                    if isinstance(record.get(src), int)
+                },
             },
             "limitations": (
                 "a single source; not corroborated"

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import re
 import threading
 import time
@@ -58,6 +59,14 @@ MAX_RECOVERY_ROUNDS = min(2, max(0, MAX_IDEATION_ROUNDS - 1))
 TARGET_CANDIDATES = 1
 DEVELOPED_CEILING = 2  # winner + one bounded improvement pass when needed
 MAX_SCRIPTS_PER_RUN = 1  # a healthy mission ends with one complete script
+# Top-N premise development (mandate §8): rank ~10 premises, then develop the
+# strongest few instead of discarding eight of them. Three is the measured
+# target — one reply reliably holds four concepts, and a third develop call
+# still leaves the script reserve. ``VISIBLE_CONCEPT_TARGET`` is how many of
+# the qualified concepts the creator sees; only the best one is scripted.
+PREMISE_DEVELOP_TARGET = max(1, int(
+    os.environ.get("CLIPDESK_PREMISE_DEVELOP_TARGET", "3") or 3))
+VISIBLE_CONCEPT_TARGET = PREMISE_DEVELOP_TARGET
 # Compact premises before any full concept. Ten distinct creative mechanisms;
 # only the ranked winners steer the single develop call. Measured 2026-12-05:
 # 8 premises ~half the cost of 16; 10 is the mandate pool with think=False.
@@ -486,9 +495,11 @@ CANDIDATE_GENERATE_SCHEMA = json.loads(json.dumps(CANDIDATE_SCHEMA))
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"].pop(
     "ratings", None
 )
-# Script-first develops one winner (optional second as a bounded improvement).
-# Allow a spare slot so an extra object does not invalidate the whole reply.
-CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = max(3, TARGET_CANDIDATES + 2)
+# Script-first develops the ranked top-N premises (default three) and keeps one
+# script. Four fit one local structured reply (a fifth truncated it, measured
+# 2026-12-03), so the cap leaves one spare slot and no more.
+CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = max(
+    4, TARGET_CANDIDATES + 2)
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["minItems"] = 1
 # Schema-constrained decoding writes ONLY required fields (shortest valid
 # path). With just title/angle/source_ids required, the model omitted the hook
@@ -2755,6 +2766,67 @@ def audience_frustration_brief(records: list[dict], limit: int = 6) -> str:
     )
 
 
+def audience_intelligence_brief(signals: list[dict] | None,
+                                videos: list[dict] | None,
+                                *, limit: int = 8) -> str:
+    """The audience's own words and the videos they already watch.
+
+    Demand signals previously scored candidates after the model had already
+    written them, so a run could retrieve ninety news articles and still
+    produce ideas with no audience in them. This block puts the observed
+    questions and the reference coverage in front of the model, with the
+    engagement the source actually reported (absent means not reported).
+    """
+    observed = [s for s in (signals or [])
+                if s.get("classification") == "OBSERVED_DEMAND"]
+    indirect = [s for s in (signals or [])
+                if s.get("classification") == "INDIRECT_DEMAND_SIGNAL"]
+    lines: list[str] = []
+    if observed:
+        lines.append(
+            "AUDIENCE DEMAND — real questions and problems viewers asked "
+            "(build on these; do not copy the wording):")
+        for signal in observed[:limit]:
+            text = " ".join(str(
+                signal.get("question") or signal.get("subject") or "").split())[:180]
+            if not text:
+                continue
+            ev = signal.get("evidence") or {}
+            label = ev.get("source_label") or signal.get("provider") or "source"
+            views = ev.get("views")
+            suffix = f" [{label}]"
+            if isinstance(views, int):
+                suffix += f" {views:,} views reported"
+            lines.append(f"- {text}{suffix}")
+    if indirect:
+        lines.append(
+            "REPORTED FRICTION — changes and failures that imply an unmet need:")
+        for signal in indirect[:4]:
+            text = " ".join(str(signal.get("subject") or "").split())[:160]
+            if text:
+                lines.append(f"- {text}")
+    videos = [v for v in (videos or []) if (v.get("title") or "").strip()]
+    if videos:
+        lines.append(
+            "REFERENCE VIDEOS the audience already watches "
+            "(title | channel | reported views | duration — coverage, not a script):")
+        for video in videos[:6]:
+            title = " ".join(str(video.get("title") or "").split())[:140]
+            channel = " ".join(str(video.get("channel_title") or "").split())[:60]
+            views = video.get("view_count")
+            duration = video.get("duration_seconds")
+            meta = " | ".join(x for x in (
+                channel,
+                f"{int(views):,} views" if isinstance(views, int) else "",
+                f"{int(duration) // 60}:{int(duration) % 60:02d}"
+                if isinstance(duration, int) else "",
+            ) if x)
+            lines.append(f"- {title}" + (f" ({meta})" if meta else ""))
+    if not lines:
+        return ""
+    return "\n\n" + "\n".join(lines) + "\n"
+
+
 def ideation_evidence(records: list[dict], limit: int = CREATIVE_EVIDENCE_LIMIT) -> list[dict]:
     """The ranked head of the evidence, capped, with stable ids.
 
@@ -2948,11 +3020,16 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
                            prior: list[dict] | None = None,
                            evidence_limit: int | None = None,
                            steer: dict | None = None,
+                           signals: list[dict] | None = None,
+                           videos: list[dict] | None = None,
+                           wanted: int | None = None,
                            ) -> tuple[list[dict], bool, int]:
     """Ask for 10–16 concise premises, rank them, return winners (best first).
 
     Returns ``(winners, fallback, premise_count)``. On model failure
     ``([], True, 0)`` so ideation falls through to the normal develop call.
+    ``wanted`` is how many ranked premises to develop (top-N, default
+    ``PREMISE_DEVELOP_TARGET``).
     """
     if not records:
         return [], True, 0
@@ -2971,6 +3048,7 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
         + _EVIDENCE_PREAMBLE + "\n"
         + json.dumps(shown, ensure_ascii=False)
         + audience_frustration_brief(records)
+        + audience_intelligence_brief(signals, videos)
         + creative.lens_brief(labelled)
         + "\n\n" + pb.dna_line(pb.creative_dna(creator))
         + "\n\nPREMISE TOURNAMENT (compare before full scripts):\n"
@@ -3019,8 +3097,9 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
         order = creative.rank_premises(
             briefs, labelled, prior or [], topic.get("name"), creator=creator)
     except Exception:  # noqa: BLE001 - ranking only reorders
-        return briefs[:TARGET_CANDIDATES], False, len(briefs)
-    winners = [briefs[entry["index"]] for entry in order[:TARGET_CANDIDATES]]
+        return briefs[: wanted or PREMISE_DEVELOP_TARGET], False, len(briefs)
+    winners = [briefs[entry["index"]]
+               for entry in order[: wanted or PREMISE_DEVELOP_TARGET]]
     return winners, False, len(briefs)
 
 
@@ -3028,7 +3107,9 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
                        creator: dict | None = None,
                        evidence_limit: int | None = None,
                        steer: dict | None = None,
-                       compact: bool = False) -> tuple[list[dict], bool]:
+                       compact: bool = False,
+                       signals: list[dict] | None = None,
+                       videos: list[dict] | None = None) -> tuple[list[dict], bool]:
     """Return (candidates, fallback). Every candidate cites stored evidence.
 
     The model sees corroborated clusters first (not every headline) and rates
@@ -3074,6 +3155,7 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
         # Deterministic opportunity lenses (audience question, outdated
         # tutorial, missing demonstration, …) the evidence actually supports.
         + creative.lens_brief(labelled)
+        + audience_intelligence_brief(signals, videos)
         + creative.concept_instruction(creator)
         # Brevity is asked for, not enforced: a long field must still validate
         # (one verbose value must not cost the whole reply), but the instruction
@@ -3580,6 +3662,25 @@ def _demand_signals(topic: dict, timeout: int = 10,
                 continue
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
+    # One videos.list call (1 unit) turns question titles into observable
+    # engagement: views, likes, comments, duration. Without it a signal carries
+    # no evidence that anyone actually asked, and no proof anyone watched.
+    ids = [r.get("external_id") for r in found
+           if r.get("provider") == "youtube" and r.get("external_id")]
+    if ids:
+        try:
+            details = connectors.youtube_video_details(
+                ids, timeout=min(timeout, 10)) or {}
+        except Exception:  # noqa: BLE001 - enrichment is optional
+            details = {}
+        for record in found:
+            row = details.get(record.get("external_id"))
+            if not row:
+                continue
+            for src, dst in (("view_count", "views"), ("like_count", "likes"),
+                             ("comment_count", "comments")):
+                if isinstance(row.get(src), int):
+                    record[dst] = row[src]
     return demand.extract(found)
 
 
@@ -4509,6 +4610,20 @@ def _signals_for(topic_id: str, channel_id: str | None = None) -> list[dict]:
         return []
 
 
+def _topic_videos(topic_id: str | None, limit: int = 12) -> list[dict]:
+    """Stored reference videos for a topic (keyless, persisted discovery)."""
+    if not topic_id:
+        return []
+    try:
+        from . import video_discovery
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                return video_discovery.load_videos(cur, str(topic_id), limit=limit)
+    except Exception:  # noqa: BLE001 - the video lane is enrichment
+        return []
+
+
 def _existing_titles(user: dict, channel_id: str | None = None) -> list[str]:
     """Titles the channel already has, so originality is measured against them."""
     try:
@@ -5283,6 +5398,10 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     avoided: list[str] = []
     assessed_pool: list[dict] = []
     limit = developed_limit(remaining_seconds)
+    # Reference videos are read once and offered to every develop call: the
+    # audience's own questions and the coverage that already exists are inputs
+    # to the premise, not just a score afterwards.
+    videos = _topic_videos((topic or {}).get("id"))
     stats = {"generated": 0, "rounds": 0, "rejected_generic": 0,
              "rejected_duplicate": 0, "rejected_already_covered": 0,
              "rejected_gates": 0, "rescued": 0, "recovery_rounds": 0,
@@ -5403,6 +5522,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                 winners, t_fallback, n_premises = run_premise_tournament(
                     user, topic, records, creator, prior=prior,
                     evidence_limit=evidence_limit, steer=round_steer,
+                    signals=signals, videos=videos,
                 )
             except Exception:  # noqa: BLE001 - a failed comparison is not an empty run
                 winners, t_fallback, n_premises = [], True, 0
@@ -5410,19 +5530,11 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             if not t_fallback and winners:
                 tournament_winners = winners
                 stats["tournament_winners"] = len(winners)
-                round_steer["tournament_winners"] = [
-                    {
-                        "title": w.get("title"),
-                        "premise": (w.get("concept") or {}).get("premise")
-                        or w.get("premise"),
-                        "archetype": (w.get("concept") or {}).get("archetype")
-                        or w.get("archetype"),
-                        "effort": (w.get("concept") or {}).get("effort")
-                        or w.get("effort"),
-                    }
-                    for w in winners
-                ]
-        elif tournament_winners and not qualified:
+                # Top-N: keep every ranked premise the run can still develop,
+                # not only the single winner. The script budget stays one.
+                limit = max(limit, min(PREMISE_DEVELOP_TARGET, len(winners)))
+                stats["developed_limit"] = limit
+        if tournament_winners:
             round_steer["tournament_winners"] = [
                 {
                     "title": w.get("title"),
@@ -5435,9 +5547,13 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                 }
                 for w in tournament_winners
             ]
+            # Develop the ranked premises, strongest first, across replies.
+            round_steer["wanted"] = max(1, min(
+                PREMISE_DEVELOP_TARGET, limit - len(qualified)))
         generated, round_fallback = generate_with_user(
             user, topic, records, creator, evidence_limit=evidence_limit,
-            steer=round_steer, **({"compact": True} if compact else {}),
+            steer=round_steer, signals=signals, videos=videos,
+            **({"compact": True} if compact else {}),
         )
         stats["rounds"] = round_no
         if round_fallback:
@@ -6317,14 +6433,14 @@ def await_early_script(idea_id: str, *, timeout: float = 420.0,
 def _visible_indexes(qualified: list[dict], develop_ids: set, script_budget: int) -> list[int]:
     """Which ranked concepts become creator-facing rows.
 
-    Script-first keeps one: the developed winner (``script_budget > 0``). A
-    rescued concept has already been vetted, so it is eligible like any other;
-    excluding it left a run whose only qualified concept was rescued with zero
-    ideas (measured 2026-12-07). Quick stays concept-level, at most
-    ``TARGET_CANDIDATES``.
+    Top-N: every qualified concept is offered (up to ``VISIBLE_CONCEPT_TARGET``),
+    so the creator chooses between genuinely differentiated directions instead of
+    receiving one. The script budget is assigned separately to the strongest
+    developable concept; the others stay visible without a script. Quick stays
+    concept-level at ``TARGET_CANDIDATES``.
     """
     if script_budget > 0:
-        return [i for i, c in enumerate(qualified) if id(c) in develop_ids]
+        return list(range(min(VISIBLE_CONCEPT_TARGET, len(qualified))))
     return list(range(min(TARGET_CANDIDATES, len(qualified))))
 
 

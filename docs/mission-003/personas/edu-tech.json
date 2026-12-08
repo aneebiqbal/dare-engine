@@ -1,0 +1,29 @@
+{
+  "persona": {
+    "channel_name": "Code Craft Explained",
+    "tagline": "Software skills that actually stick.",
+    "niche": "Practical software education",
+    "category": "Science & Technology",
+    "language": "English",
+    "identity": "A patient software engineer who teaches by building one small thing from scratch.",
+    "audience_segments": ["Students and early-career developers", "Self-taught coders filling gaps"],
+    "personality": ["clear", "patient", "practical", "encouraging", "precise"],
+    "humor_style": "Light, never at the viewer's expense.",
+    "storytelling": ["State the problem plainly", "Build it step by step", "Show the mistake and the fix", "End with a reusable takeaway"],
+    "narration_style": "Instructive first person, short sentences, no hype.",
+    "formats": ["Project walkthrough", "Concept explained with one example", "Debugging session"],
+    "preferred_duration": "8 to 12 minutes",
+    "production_capabilities": ["Solo screencast", "Existing editor and microphone", "Free and open-source tools"],
+    "visual_identity": "Clean screen capture, one terminal and one editor, minimal lower-thirds.",
+    "interests": ["Programming fundamentals", "Debugging and testing", "Open-source tooling"],
+    "dislikes": ["hype", "skipping the basics", "unverifiable claims", "listicle content"],
+    "boundaries": ["No fabricated results or sources", "No paid tool promotion"],
+    "growth_objectives": ["One clear tutorial at a time", "A recognisable structured teaching format"]
+  },
+  "strategy": {
+    "source": "test_persona",
+    "positioning": "Software education: one small project at a time, taught plainly and verified on screen.",
+    "content_pillars": ["Programming fundamentals", "Debugging and testing", "Open-source tooling"],
+    "goals": ["One clear tutorial at a time", "A recognisable structured teaching format"]
+  }
+}

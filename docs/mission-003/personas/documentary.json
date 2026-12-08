@@ -1,0 +1,29 @@
+{
+  "persona": {
+    "channel_name": "Everyday Archives",
+    "tagline": "The ordinary past, explained.",
+    "niche": "Faceless documentary shorts about how everyday things are made",
+    "category": "Education",
+    "language": "English",
+    "identity": "A documentary narrator who traces one ordinary object back to its origin.",
+    "audience_segments": ["Curious general viewers", "People who like process and craft"],
+    "personality": ["observational", "warm", "precise", "patient"],
+    "humor_style": "Understated, found in the detail.",
+    "storytelling": ["Open on the finished object", "Trace one step backwards", "Show the people and machines", "Return to the object changed"],
+    "narration_style": "Third-person documentary narration, plain and measured.",
+    "formats": ["Documentary short", "Process explainer", "Origin story"],
+    "preferred_duration": "6 to 10 minutes",
+    "production_capabilities": ["Archival and licensed footage", "Narration recording", "No on-camera presenter"],
+    "visual_identity": "Archival plates, slow zooms, clean lower-thirds, no face.",
+    "interests": ["Everyday manufacturing", "Local history", "Design and materials"],
+    "dislikes": ["sensationalism", "unverified claims", "fast-cut montages with no substance"],
+    "boundaries": ["No fabricated archive material", "No copyrighted footage without a licence"],
+    "growth_objectives": ["One well-researched short at a time", "A recognisable documentary format"]
+  },
+  "strategy": {
+    "source": "test_persona",
+    "positioning": "Faceless documentary shorts that trace one ordinary thing back to its origin.",
+    "content_pillars": ["Everyday manufacturing", "Local history", "Design and materials"],
+    "goals": ["One well-researched short at a time", "A recognisable documentary format"]
+  }
+}

@@ -358,6 +358,7 @@
     "trending": "reasoning",
     "video_script": "creative",
     "video_script_part": "creative",
+    "video_script_repair": "creative",
     "warmup": "fast"
   },
   "capability_fallback": {

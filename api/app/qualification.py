@@ -477,8 +477,12 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
 
     audience_text = _text((creator or {}).get("audience")).lower()
     niche = _text((creator or {}).get("niche")).lower()
+    from .trending import content_stems
+
+    candidate_terms = content_stems(
+        f"{candidate.get('title') or ''} {candidate.get('angle') or ''}")
     demand_match = any(
-        (s.get("subject") or "").lower()[:20] in f"{candidate.get('title')} {candidate.get('angle')}".lower()
+        content_stems(s.get("subject") or "") & candidate_terms
         for s in observed
     )
     if len(observed) >= 3 and demand_match:

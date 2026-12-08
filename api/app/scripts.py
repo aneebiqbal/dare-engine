@@ -799,6 +799,42 @@ def future_tense_unrun_text(text: str) -> str:
     return _FIRST_PAST.sub(repl, text or "")
 
 
+def deframe_unrun_result(text: str) -> str:
+    """Turn a stated result of the video's own test into a plan.
+
+    The local model writes "The experiment shows an old phone still works well"
+    and "This project proves you can build privacy affordably" for a
+    PROPOSED_EXPERIMENT. The claim classifier flags both. A deterministic
+    rewrite keeps the subject and the complement and replaces only the result
+    verb, so the sentence becomes something the creator will do or observe.
+    """
+    from . import claims
+
+    subject = re.compile(
+        r"\b(?:the|this|our|my)\s+(?:experiment|test|project|comparison|result|"
+        r"side[- ]by[- ]side|attempt|build|prototype|version|tool|method|setup|"
+        r"approach|example|video|workflow)\b", re.I)
+    result_verb = re.compile(
+        r"\b(?:shows?|showed|proves?|proved|demonstrates?|demonstrated|"
+        r"confirms?|confirmed|produces?|produced|delivers?|delivered|"
+        r"outperforms?|outperformed|beats?|beat|wins?|won|fails?|failed|"
+        r"succeeds?|succeeded|works?|worked|functions?|functioned)\b", re.I)
+    changed = False
+    out_lines: list[str] = []
+    for line in (text or "").splitlines():
+        out: list[str] = []
+        for sentence in re.split(r"(?<=[.!?])\s+", line):
+            stripped = sentence.strip()
+            if not stripped:
+                continue
+            if subject.search(stripped) and result_verb.search(stripped):
+                sentence = result_verb.sub("will test whether", sentence, count=1)
+                changed = True
+            out.append(sentence)
+        out_lines.append(" ".join(out))
+    return "\n".join(out_lines) if changed else text
+
+
 def repair_unrun_narration(script: dict | None) -> dict:
     """Deterministic honesty repair before the completeness gate rejects.
 
@@ -813,6 +849,8 @@ def repair_unrun_narration(script: dict | None) -> dict:
         return body
     hook = str(body.get("hook") or "")
     new_hook = future_tense_unrun_text(hook)
+    if new_hook == hook:
+        new_hook = deframe_unrun_result(hook)
     narrative = []
     changed = new_hook != hook
     for beat in body.get("narrative") or []:
@@ -822,6 +860,8 @@ def repair_unrun_narration(script: dict | None) -> dict:
         nxt = dict(beat)
         narration = str(nxt.get("narration") or "")
         fixed = future_tense_unrun_text(narration)
+        if fixed == narration:
+            fixed = deframe_unrun_result(narration)
         if fixed != narration:
             changed = True
         nxt["narration"] = fixed
@@ -835,11 +875,14 @@ def repair_unrun_narration(script: dict | None) -> dict:
 
 
 def condense_overlong_narration(script: dict | None, ceiling: int) -> dict:
-    """Trim spoken words to the runtime's ceiling, whole words, longest first.
+    """Trim spoken words to the runtime's ceiling, whole lines, longest first.
 
     A model that writes 333 words for a 63-second script used to fail the
     completeness gate and the idea stayed ``failed``. The runtime is the
-    creator's; filler that overruns it is trimmed, never padded.
+    creator's; filler that overruns it is trimmed, never padded. Whole lines
+    are dropped, so the teleprompter's short lines survive (the earlier
+    word-slice flattened a beat into one 132-word line and the gate rejected
+    it).
     """
     body = dict(script or {})
     beats = [b for b in (body.get("narrative") or []) if isinstance(b, dict)]
@@ -857,13 +900,24 @@ def condense_overlong_narration(script: dict | None, ceiling: int) -> dict:
     per = max(MIN_BEAT_WORDS, ceiling // len(beats))
     for b in beats:
         if words(b) > per:
-            b["narration"] = " ".join(str(b.get("narration") or "").split()[:per])
+            lines = str(b.get("narration") or "").splitlines() or [""]
+            kept: list[str] = []
+            running = 0
+            for line in lines:
+                count = len(line.split())
+                if kept and running + count > per:
+                    break
+                kept.append(line)
+                running += count
+            b["narration"] = "\n".join(kept)
     while total() > ceiling:
         longest = max(beats, key=words)
-        if words(longest) <= MIN_BEAT_WORDS:
+        lines = str(longest.get("narration") or "").splitlines()
+        if len(lines) <= 1:
             break
-        kept = str(longest.get("narration") or "").split()[:-5]
-        longest["narration"] = " ".join(kept)
+        index = max(range(len(lines)), key=lambda i: len(lines[i].split()))
+        lines.pop(index)
+        longest["narration"] = "\n".join(lines)
     body["condensed"] = True
     return body
 
@@ -897,6 +951,87 @@ def invented_unrun_narration(script: dict | None) -> str | None:
             if flags:
                 return flags[0].get("reason") or "invented first-hand result"
     return None
+
+
+INVENTED_REPAIR_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "hook": {"type": "string", "minLength": 1},
+        "beats": {
+            "type": "array", "minItems": 1,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "beat": {"type": "string", "minLength": 1},
+                    "narration": {"type": "string", "minLength": 1},
+                },
+                "required": ["beat", "narration"],
+            },
+        },
+    },
+    "required": ["hook", "beats"],
+}
+
+INVENTED_REPAIR_SYSTEM = (
+    "You rewrite spoken video narration so it never states the result of a test "
+    "that has not been run. Describe what the creator will do and what the viewer "
+    "will see, using future or conditional language. Keep every beat, keep the "
+    "validated facts, and keep the length close to the original. Return JSON only."
+)
+
+
+def repair_invented_narration(user: dict, topic: dict, candidate: dict,
+                              body: dict, creator: dict | None = None):
+    """One bounded model pass over a body whose narration states an unrun result.
+
+    The deterministic repair fixes first-person past ("I built"). The local model
+    also writes third-person present ("The experiment shows…", "This project
+    proves…"), which that pass cannot rewrite. One call rewrites the offending
+    lines as planned/conditional; if the classifier still objects, the script
+    fails honestly rather than shipping an invented result.
+    """
+    if not invented_unrun_narration(body):
+        return body, False
+    beats = [
+        {"beat": b.get("beat"), "narration": b.get("narration")}
+        for b in (body.get("narrative") or []) if isinstance(b, dict)
+    ]
+    prompt = (
+        f"Title: {candidate.get('title')}\n"
+        f"Language: {(creator or {}).get('language') or topic.get('language') or 'en'}\n"
+        "Rewrite the hook and every beat so no result of the video's own test is "
+        "stated as already found. Use 'I will', 'we will see whether', 'the test "
+        "will show', or a conditional. Do not invent a result. Keep the same beat "
+        "names and roughly the same number of spoken lines.\n\n"
+        + json.dumps({"hook": body.get("hook"), "beats": beats}, ensure_ascii=False)
+    )
+    result, fallback = run_ai(
+        user, "research", "video_script_repair", INVENTED_REPAIR_SYSTEM, prompt,
+        INVENTED_REPAIR_SCHEMA, model=settings.script_model or None, durable=True,
+    )
+    if fallback or not result:
+        return body, False
+    new_hook = str(result.get("hook") or "").strip() or str(body.get("hook") or "")
+    written = [b for b in (result.get("beats") or []) if isinstance(b, dict)]
+    by_name = {str(b.get("beat") or "").strip(): str(b.get("narration") or "").strip()
+               for b in written}
+    narrative = []
+    for index, beat in enumerate(body.get("narrative") or []):
+        if not isinstance(beat, dict):
+            continue
+        nxt = dict(beat)
+        name = str(nxt.get("beat") or "").strip()
+        text = by_name.get(name) or (
+            str(written[index].get("narration") or "").strip()
+            if index < len(written) else "")
+        if text:
+            # Shape here too: the repair returns raw model prose, and the
+            # completeness gate reads the stored lines.
+            nxt["narration"] = shape_spoken(text)
+        narrative.append(nxt)
+    fixed = {**body, "hook": new_hook, "narrative": narrative,
+             "honesty_repair_model": True}
+    return fixed, True
 
 
 def fact_lines(facts: list[dict], ids: list[str] | None = None) -> str:
@@ -1023,7 +1158,7 @@ BEATS_PER_CALL = 3            # beats narrated in one call
 LINES_PER_BEAT = 3            # spoken lines written for one beat by default
 TOP_UP_EXTRA_LINES = 2        # one top-up may ask for a few more lines
 MAX_LINE_WORDS = 22           # one spoken line, readable on a teleprompter
-MAX_BEAT_LINES = 8            # one beat stays one screen
+MAX_BEAT_LINES = 10           # one beat stays one screen
 MAX_BEAT_WORDS = 140
 _DURATION_RANGE = re.compile(
     r"(\d+)\s*(?:to|\-|–|until)\s*(\d+)\s*(minutes?|mins?|seconds?|secs?|s)\b", re.I)
@@ -1166,7 +1301,11 @@ NARRATION_SCHEMA = {
                     # model writes forty words and stops; asked for ten
                     # sentences it writes ten.
                     "sentences": {
-                        "type": "array", "minItems": 2, "maxItems": 8,
+                        # The local model writes one or two sentences more than
+                        # asked; a cap of 8 rejected the whole part ("schema
+                        # mismatch: … is too long") and no script could be
+                        # written. ``shape_spoken`` still caps the stored beat.
+                        "type": "array", "minItems": 2, "maxItems": 12,
                         "items": {"type": "string", "minLength": 1},
                     },
                 },
@@ -1910,7 +2049,8 @@ def generate_package(user: dict, topic: dict, candidate: dict,
 def narration_request(topic: dict, candidate: dict, outline: dict,
                       beats: list[dict], chunk: list[int], per_beat: int,
                       facts: list[dict], creator: dict | None,
-                      context: str | None = None) -> tuple[str, str]:
+                      context: str | None = None,
+                      words: tuple[int, int] = (8, 18)) -> tuple[str, str]:
     """(system, prompt) for the narration of ``chunk`` (beat indexes).
 
     With ``context`` (the outline call's leading block, see
@@ -1944,8 +2084,8 @@ def narration_request(topic: dict, candidate: dict, outline: dict,
         + "WRITE NOW beats "
         + ", ".join(str(i + 1) for i in chunk)
         + f". Give each of them exactly {per_beat} sentences, in this order, "
-        "with the same `beat` names. Each sentence is one spoken line of 8 to "
-        "18 words. No camera or edit notes in the lines."
+        "with the same `beat` names. Each sentence is one spoken line of "
+        f"{words[0]} to {words[1]} words. No camera or edit notes in the lines."
     )
     if context is not None:
         # Same system prompt and leading block as the outline call: the
@@ -2001,10 +2141,11 @@ def compact_narration() -> bool:
 def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
              beats: list[dict], chunk: list[int], per_beat: int,
              facts: list[dict], creator: dict | None,
-             context: str | None = None) -> bool:
+             context: str | None = None,
+             words: tuple[int, int] = (8, 18)) -> bool:
     """Write the spoken sentences for ``chunk`` (beat indexes). In place."""
     system, prompt = narration_request(topic, candidate, outline, beats, chunk,
-                                       per_beat, facts, creator, context)
+                                       per_beat, facts, creator, context, words)
     result, fallback = run_ai(
         user, "research", "video_script_part", system, prompt,
         NARRATION_SCHEMA, model=settings.script_model or None, durable=True,
@@ -2030,9 +2171,12 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
 # A usable beat is a few short lines, so the floor is one line, not a paragraph.
 MIN_BEAT_WORDS = 12
 # Extra narration calls per script beyond one per part: repairs of failed or
-# broken parts plus the one top-up. Bounded, and every call is still clamped
-# by the run deadline.
+# broken parts. Bounded, and every call is still clamped by the run deadline.
 MAX_EXTRA_NARRATION_CALLS = 2
+# A long plan can come back well under its floor (measured: a 360 s script at
+# 461 words against a 672-word floor). The top-up has its own budget, separate
+# from repairs, and re-checks the floor after each call.
+MAX_TOP_UP_NARRATION_CALLS = 4
 
 
 def _beat_words(beat: dict) -> int:
@@ -2306,19 +2450,52 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     )
     body = {**outline, "hook": hook, "narrative": finish_narrative(beats),
             "experiment_status": experiment_status}
+    missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]
+    if missing:
+        # A missing beat is a failed part, not a short script: topping up the
+        # others would spend calls on a body that cannot be recordable.
+        return None, ("no narration was written for: "
+                      f"{', '.join(map(str, missing))} (after {extra} repair call(s))")
     topped_up = False
     # A top-up only when the script is below the floor for the runtime it plans.
     # A short declared script is already recordable, and the extra call used to
-    # run for every one.
-    if word_count(body) < narration_floor(body) and extra < MAX_EXTRA_NARRATION_CALLS:
+    # run for every one. One call was not enough for a long plan (measured: a
+    # 360 s script came back at 461 words against a 672-word floor, and the
+    # single top-up was skipped entirely once two repair calls were spent), so
+    # the top-up has its own bounded budget and re-checks the floor each time.
+    top_ups = 0
+    while (word_count(body) < narration_floor(body)
+           and top_ups < MAX_TOP_UP_NARRATION_CALLS):
         shortest = min(chunks, key=lambda c: sum(_beat_words(beats[i]) for i in c))
-        extra += 1
+        top_ups += 1
         calls += 1
-        topped_up = _narrate(user, topic, candidate, outline, beats, shortest,
-                             per_beat + TOP_UP_EXTRA_LINES, facts, creator, shared)
+        # The reply schema and ``shape_spoken`` both cap a beat at
+        # ``MAX_BEAT_LINES`` lines, so asking for more than that made the whole
+        # part invalid ("schema mismatch: … is too long") and the top-up never
+        # landed. Raise the sentence count only to the cap and ask for longer
+        # lines, which is what actually closes the word gap.
+        topped_up = _narrate(
+            user, topic, candidate, outline, beats, shortest,
+            min(per_beat + TOP_UP_EXTRA_LINES * top_ups, MAX_BEAT_LINES),
+            facts, creator, shared, words=(14, 18)) or topped_up
         body["narrative"] = finish_narrative(beats)
+        body = repair_unrun_narration(body)
     body = repair_unrun_narration(body)
+    if invented_unrun_narration(body):
+        # Third-person present ("The experiment shows…") is not a first-person
+        # past the deterministic pass can rewrite. One bounded model pass turns
+        # it into planned/conditional narration; if the classifier still
+        # objects, the completeness gate fails the script honestly.
+        repaired_body, repair_ran = repair_invented_narration(
+            user, topic, candidate, body, creator)
+        if repair_ran:
+            body = repaired_body
+            calls += 1
+            progress["honesty_repair_model"] = True
     body = condense_overlong_narration(body, narration_ceiling(body))
+    # Every repair above can introduce raw model prose; the completeness gate
+    # reads the stored lines, so shape once more before it judges.
+    body = {**body, "narrative": finish_narrative(body.get("narrative") or [])}
     hook = str(body.get("hook") or hook)
     progress["calls"] = progress.get("calls", 0) + calls
     missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]

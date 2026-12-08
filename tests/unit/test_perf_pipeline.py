@@ -355,7 +355,7 @@ def test_ideation_prompt_sends_no_urls_and_citations_still_resolve(monkeypatch):
     assert out[0]["sources"] == [records[0]["source_url"]], "e99 was never shown"
     # A spare slot over the asked-for winner must not invalidate the reply.
     assert (seen["schema"]["properties"]["candidates"]["maxItems"]
-            == max(3, intelligence.TARGET_CANDIDATES + 2))
+            == max(4, intelligence.TARGET_CANDIDATES + 2))
 
 
 def test_ideation_instructions_are_compact_and_keep_every_rule():
@@ -675,7 +675,7 @@ def test_the_first_script_is_saved_before_its_package_and_angles_are_determinist
     assert [e[1] for e in events if e[0] == "write_script"] == [True], \
         "the one flagship script inside a run defers its packaging"
     assert scripts._package_deferred.get() is False, "reset after the run"
-    assert kinds.count("set_angles") == 1 and "creator_read" in kinds
+    assert kinds.count("set_angles") == 2 and "creator_read" in kinds
     assert kinds.count("creator_read") == 1, "creator context read once per run"
     counters = result["counters"]
     assert counters["angles_modelled"] == 0 and counters["angles_source"] == "deterministic"
@@ -683,7 +683,8 @@ def test_the_first_script_is_saved_before_its_package_and_angles_are_determinist
     for stage in ("plan", "retrieve", "demand", "cluster", "gap", "qualify", "ideate",
                   "critique", "gate", "script:0", "package:0", "angle", "validate", "save"):
         assert stage in counters["stage_seconds"], stage
-    assert [r["package"] for r in counters["idea_progress"]] == ["ready"]
+    # Top-N: two qualified concepts are visible; only the strongest is scripted.
+    assert [r.get("package") for r in counters["idea_progress"]] == ["ready", None]
 
 
 def test_a_packaging_call_that_cannot_run_never_parks_or_fails_the_run(monkeypatch):
@@ -691,7 +692,7 @@ def test_a_packaging_call_that_cannot_run_never_parks_or_fails_the_run(monkeypat
     result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     assert result["counters"]["scripts"] == 1 and not result.get("budget_exhausted")
     rows = result["counters"]["idea_progress"]
-    assert [r["package"] for r in rows] == ["pending"]
+    assert [r.get("package") for r in rows] == ["pending", None]
     assert "still pending" in rows[0]["package_error"]
     patches = [e for e in events if e[0] == "patch"]
     assert patches and all(p[2] == ("package_error",) for p in patches), \

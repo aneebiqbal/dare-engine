@@ -2293,6 +2293,10 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
                 fail_script(cur, idea_id, written["error"])
         raise HTTPException(503, f"no complete script was written: {written['error']}")
     repaired = scripts.repair_unrun_narration(written.get("script") or {})
+    # The honesty repair can add words to a line; shape again so the gate reads
+    # the stored teleprompter lines, not a flattened paragraph.
+    if isinstance(repaired.get("narrative"), list):
+        repaired["narrative"] = scripts.finish_narrative(repaired["narrative"])
     written["script"] = repaired
     ok, reason = scripts.completeness(repaired)
     if not ok:

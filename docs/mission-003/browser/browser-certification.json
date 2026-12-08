@@ -1,0 +1,178 @@
+{
+  "base": "http://127.0.0.1:3120",
+  "idea_id": "ddd89259-0bef-4c05-9935-8f4bb5e95943",
+  "pages": [
+    {
+      "size": "desktop",
+      "page": "today",
+      "status": 200,
+      "h1": "Give the Brain a channel",
+      "overflow_x": false,
+      "scroll_width": 1440,
+      "client_width": 1440,
+      "touch": null,
+      "console_errors": [],
+      "screenshot": "docs/mission-003/browser/today-desktop.png"
+    },
+    {
+      "size": "desktop",
+      "page": "discover",
+      "status": 200,
+      "h1": null,
+      "overflow_x": false,
+      "scroll_width": 1440,
+      "client_width": 1440,
+      "touch": null,
+      "console_errors": [],
+      "screenshot": "docs/mission-003/browser/discover-desktop.png"
+    },
+    {
+      "size": "desktop",
+      "page": "scripts",
+      "status": 200,
+      "h1": "Videos worth filming \u2014 starting with one",
+      "overflow_x": false,
+      "scroll_width": 1440,
+      "client_width": 1440,
+      "touch": null,
+      "console_errors": [],
+      "screenshot": "docs/mission-003/browser/scripts-desktop.png"
+    },
+    {
+      "size": "desktop",
+      "page": "idea-script",
+      "status": 200,
+      "h1": "I Turned An Old Phone Into A Secret Doorbell",
+      "overflow_x": false,
+      "scroll_width": 1440,
+      "client_width": 1440,
+      "touch": null,
+      "console_errors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "screenshot": "docs/mission-003/browser/idea-script-desktop.png"
+    },
+    {
+      "size": "desktop",
+      "page": "teleprompter",
+      "status": 200,
+      "h1": "Teleprompter",
+      "overflow_x": false,
+      "scroll_width": 1440,
+      "client_width": 1440,
+      "touch": null,
+      "console_errors": [],
+      "screenshot": "docs/mission-003/browser/teleprompter-desktop.png"
+    },
+    {
+      "size": "desktop",
+      "page": "production",
+      "status": 200,
+      "h1": "What to do next to ship a video",
+      "overflow_x": false,
+      "scroll_width": 1440,
+      "client_width": 1440,
+      "touch": null,
+      "console_errors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "screenshot": "docs/mission-003/browser/production-desktop.png"
+    },
+    {
+      "size": "phone",
+      "page": "today",
+      "status": 200,
+      "h1": "Give the Brain a channel",
+      "overflow_x": false,
+      "scroll_width": 390,
+      "client_width": 390,
+      "touch": {
+        "total": 42,
+        "small": 6
+      },
+      "console_errors": [],
+      "screenshot": "docs/mission-003/browser/today-phone.png"
+    },
+    {
+      "size": "phone",
+      "page": "discover",
+      "status": 200,
+      "h1": null,
+      "overflow_x": false,
+      "scroll_width": 390,
+      "client_width": 390,
+      "touch": {
+        "total": 39,
+        "small": 5
+      },
+      "console_errors": [],
+      "screenshot": "docs/mission-003/browser/discover-phone.png"
+    },
+    {
+      "size": "phone",
+      "page": "scripts",
+      "status": 200,
+      "h1": "Videos worth filming \u2014 starting with one",
+      "overflow_x": false,
+      "scroll_width": 390,
+      "client_width": 390,
+      "touch": {
+        "total": 44,
+        "small": 4
+      },
+      "console_errors": [],
+      "screenshot": "docs/mission-003/browser/scripts-phone.png"
+    },
+    {
+      "size": "phone",
+      "page": "idea-script",
+      "status": 200,
+      "h1": "I Turned An Old Phone Into A Secret Doorbell",
+      "overflow_x": false,
+      "scroll_width": 390,
+      "client_width": 390,
+      "touch": {
+        "total": 74,
+        "small": 23
+      },
+      "console_errors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "screenshot": "docs/mission-003/browser/idea-script-phone.png"
+    },
+    {
+      "size": "phone",
+      "page": "teleprompter",
+      "status": 200,
+      "h1": "Teleprompter",
+      "overflow_x": false,
+      "scroll_width": 390,
+      "client_width": 390,
+      "touch": {
+        "total": 60,
+        "small": 7
+      },
+      "console_errors": [],
+      "screenshot": "docs/mission-003/browser/teleprompter-phone.png"
+    },
+    {
+      "size": "phone",
+      "page": "production",
+      "status": 200,
+      "h1": "What to do next to ship a video",
+      "overflow_x": false,
+      "scroll_width": 390,
+      "client_width": 390,
+      "touch": {
+        "total": 46,
+        "small": 13
+      },
+      "console_errors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "screenshot": "docs/mission-003/browser/production-phone.png"
+    }
+  ]
+}

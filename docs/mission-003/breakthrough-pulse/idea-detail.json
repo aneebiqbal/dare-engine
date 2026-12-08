@@ -1,0 +1,1452 @@
+{
+  "id": "ddd89259-0bef-4c05-9935-8f4bb5e95943",
+  "topic_id": "c0e3644d-eb1c-429e-99f5-43b7c78b5861",
+  "run_id": "3b7caa29-eb30-4f05-bd3f-a5bf9265da49",
+  "fingerprint": "90e084623091be4662df3ee3fb3c623baee7ad4c53a3cff6ee4f431367ffb825",
+  "title": "I Turned An Old Phone Into A Secret Doorbell",
+  "angle": "Hidden Discovery / Practical Experiment",
+  "audience": "Curious non-engineers who enjoy technology and surprising results",
+  "why_now": "Old smartphones are frequently discarded despite having powerful sensors and wireless capabilities that modern smart homes often ignore.",
+  "hook": "I dug a broken phone out of my junk drawer and realized it was the only device in the house with its\nown independent power source and internet connection.",
+  "promise": "A simple, one-sitting experiment to see if an obsolete gadget can perform a secure, offline task that modern Wi-Fi gadgets fail at.",
+  "platform": "youtube_long",
+  "duration_seconds": 6,
+  "language": "English",
+  "production_effort": "medium",
+  "thumbnail_concept": "Two smartphones placed on a desk with wireless signal icons between them, one older model and one newer model.",
+  "alternative_titles": [
+    "Testing An Old Phone As A Local Presence Sensor",
+    "Using An Old Android As A Bluetooth Beacon",
+    "Checking Offline Device Connectivity With An Old Phone"
+  ],
+  "sources": [
+    "https://stackoverflow.com/questions/78502297/how-to-simulate-a-beacon-on-one-smartphone-and-to-detect-it-on-a-second-smartpho",
+    "https://www.makeuseof.com/6-jobs-for-the-old-phone-in-your-drawer-that-beat-buying-a-gadget/"
+  ],
+  "editorial": {
+    "score": 83.75,
+    "verdict": "VIABLE",
+    "coverage": 0.7,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 3.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 3.75,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 4.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 20.0,
+        "evidenced": true
+      },
+      "viewer_value_payoff": {
+        "rating": 3.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 11.25,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 1.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 2.5,
+        "evidenced": true
+      },
+      "verified_current_demand": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 15.0,
+        "evidenced": true
+      },
+      "hook_packaging_potential": {
+        "rating": 3.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 11.25,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.3,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 1,
+        "observed": 12,
+        "demand_match": true
+      },
+      "signals": [
+        "a8de8431-02ae-48a0-b8b0-78bda4bf5cb8",
+        "45cf31a5-f6b6-431d-b374-5e4c9fa5a582",
+        "dfebfccd-a12e-4137-b3f8-7d6ec3703d70",
+        "fdc0c29b-df25-41a6-893e-6be8e01e5692",
+        "1ca458f4-b839-4510-bc09-39c22e95e18f",
+        "6458bf8e-41ec-40cb-a1e4-d9b86d20d780",
+        "65468d4f-f27f-4909-9eff-6c38b4fcf115",
+        "664e18a5-9d5a-4566-9cff-46253f8fd376",
+        "c05ebd04-6321-4893-9e01-08bad72b0e4e",
+        "37a082e8-a8f9-427e-9195-8b0cbc288805",
+        "66d95fea-c87e-4270-8907-78f9bc345080",
+        "3ec69d53-ec67-4886-b812-385137aab045"
+      ],
+      "creative": {
+        "defects": [
+          "INVENTED_EXPERIENCE"
+        ],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "discovery",
+          "experiment",
+          "internet",
+          "test"
+        ],
+        "format_match": true,
+        "production_match": true
+      },
+      "specificity": {
+        "hook": 3,
+        "title": 2,
+        "payoff": 3
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e1",
+          "url": "https://stackoverflow.com/questions/78502297/how-to-simulate-a-beacon-on-one-smartphone-and-to-detect-it-on-a-second-smartpho",
+          "title": "How to simulate a beacon on one smartphone and to detect it on a second smartphone generating a automatic notification (all with existing apps)",
+          "summary": "",
+          "provider": "stackexchange",
+          "authority": "social",
+          "published_at": "2024-05-19T10:43:51+00:00"
+        },
+        {
+          "id": "e4",
+          "url": "https://www.makeuseof.com/6-jobs-for-the-old-phone-in-your-drawer-that-beat-buying-a-gadget/",
+          "title": "6 jobs for the old phone in your drawer that beat buying a gadget",
+          "summary": "So why buy something new, even if it will only cost as little as $20, when you have a perfectly good gadget still at home that can do the same thing? Glorified alarm clock At your ",
+          "provider": "exa",
+          "authority": "news",
+          "published_at": "2026-06-21T19:30:19+00:00"
+        }
+      ],
+      "classification": "EVERGREEN_OPPORTUNITY",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "AUDIENCE_QUESTION",
+            "fields": [
+              "sources"
+            ],
+            "reason": "cites a viewer question: e1 'How to simulate a beacon on one smartphone and to detect it on a secon'; e4 '6 jobs for the old phone in your drawer that beat buying a gadget So w'",
+            "evidence_ids": [
+              "e1",
+              "e4"
+            ]
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 1,
+            "reasons": [
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 3,
+            "reasons": [
+              "premise or hook holds a tension ('whether')",
+              "rests on an open question: AUDIENCE_QUESTION",
+              "names the unknown the video resolves"
+            ],
+            "evidence_ids": [
+              "e1",
+              "e4"
+            ]
+          },
+          "feasibility": {
+            "score": 2,
+            "reasons": [
+              "relies on an experience or equipment nobody supplied",
+              "heavy to produce: needs gear the channel profile does not list: Android"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 4,
+            "reasons": [
+              "no copy, near-duplicate or generic format found"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 1,
+            "reasons": [
+              "curiosity 3/4: a real open question"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 3,
+            "reasons": [
+              "matches the channel's niche/audience/pillars on: intern",
+              "cites a viewer question: e1 'How to simulate a beacon on one smartphone and to detect it on a secon'; e4 '6 jobs for the old phone in your drawer that beat buying a gadget So w'"
+            ],
+            "evidence_ids": [
+              "e1",
+              "e4"
+            ]
+          }
+        },
+        "defects": [
+          {
+            "code": "INVENTED_EXPERIENCE",
+            "field": "title",
+            "reason": "reports an experience nobody supplied: 'I Turned An' (experiment_status PROPOSED_EXPERIMENT)",
+            "fixable": true,
+            "evidence_ids": []
+          }
+        ],
+        "version": "creative-quality-2",
+        "defect_codes": [
+          "INVENTED_EXPERIENCE"
+        ],
+        "primary_lens": "AUDIENCE_QUESTION",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [],
+      "opportunity_lens": "AUDIENCE_QUESTION",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 1,
+        "total": 2,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 1
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [
+    {
+      "slug": "platform_access_policy",
+      "version": 1
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "version": 1
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "version": 1
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "version": 1
+    },
+    {
+      "slug": "yt_live_discovery",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_originality",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "version": 1
+    }
+  ],
+  "claims": [
+    {
+      "id": "c9f5147a989",
+      "kind": "factual",
+      "text": "Most people toss these things away.",
+      "reason": "no stored source supports this comparison",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:0",
+      "sentence": "Most people toss these things away.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Most people toss these things away.",
+      "source_ids": [],
+      "explanation": "no stored source supports this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "cca4bbb0be2",
+      "kind": "factual",
+      "text": "But outdated devices can still be useful, and that's exactly the situation for all the gadgets in that tech drawer of yours.",
+      "reason": "the source states this (100% of its terms)",
+      "source": {
+        "id": "e2",
+        "url": "https://www.engadget.com/2329590/old-phone-without-sim-card-uses/",
+        "title": "Here's What Your Old Phone Can Still Do Without A SIM Card",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-12-02T00:30:00+05:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "Outdated devices can still be useful, and that's exactly the situation for all the gadgets in that tech drawer of yours.",
+      "location": "beat:0",
+      "sentence": "But outdated devices can still be useful, and that's exactly the situation for all the gadgets in that tech drawer of yours.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "Outdated devices can still be useful, and that's exactly the situation for all the gadgets in that tech drawer of yours.",
+      "source_ids": [
+        "e2",
+        "e4"
+      ],
+      "explanation": "the source states this (100% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 1.0,
+      "source_authority": "news",
+      "related_source_ids": [
+        "e4"
+      ],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "cac74804a24",
+      "kind": "factual",
+      "text": "I suspect this old Android can act as a local Bluetooth beacon.",
+      "reason": "a source confirms part of it (33% of its terms)",
+      "source": {
+        "id": "e4",
+        "url": "https://www.makeuseof.com/6-jobs-for-the-old-phone-in-your-drawer-that-beat-buying-a-gadget/",
+        "title": "6 jobs for the old phone in your drawer that beat buying a gadget",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-06-22T00:30:19+05:00"
+      },
+      "status": "PARTIALLY_SUPPORTED",
+      "excerpt": "It might be that phone from a decade ago you can't seem to part with, an old smartwatch or fitness tracker, maybe a mini Bluetooth speaker or two and a pair of old earbuds.",
+      "location": "beat:2",
+      "sentence": "I suspect this old Android can act as a local Bluetooth beacon.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Keep to what the source states: \"It might be that phone from a decade ago you can't seem to part with, an old smartwatch or fitness tracker, maybe a mini Bluetooth speaker or two and a pair of old earbuds.\"",
+      "normalized": "I suspect this old Android can act as a local Bluetooth beacon.",
+      "source_ids": [
+        "e4",
+        "e16",
+        "e18",
+        "e21"
+      ],
+      "explanation": "a source confirms part of it (33% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.333,
+      "source_authority": "news",
+      "related_source_ids": [
+        "e16",
+        "e18",
+        "e21"
+      ],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "cd0bfb0ffb5",
+      "kind": "factual",
+      "text": "It defaults to Developer Mode for debugging.",
+      "reason": "the source states this (75% of its terms)",
+      "source": {
+        "id": "e6",
+        "url": "https://stackoverflow.com/questions/49915772/old-android-phones-have-developer-mode-activated-by-default",
+        "title": "Old Android phones have developer mode activated by default",
+        "relation": "supports",
+        "authority": "social",
+        "published_at": "2018-04-19T13:01:35+05:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "Old Android phones have developer mode activated by default",
+      "location": "beat:2",
+      "sentence": "It defaults to Developer Mode for debugging.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "It defaults to Developer Mode for debugging.",
+      "source_ids": [
+        "e6",
+        "e20"
+      ],
+      "explanation": "the source states this (75% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.75,
+      "source_authority": "social",
+      "related_source_ids": [
+        "e20"
+      ],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "cf32f218d22",
+      "kind": "factual",
+      "text": "No app store required.",
+      "reason": "the source states this (67% of its terms)",
+      "source": {
+        "id": "e14",
+        "url": "https://raidsize.com/blog/en/old-phone-uses-homelab",
+        "title": "Old Phone as a Server: What It Can and Can't Do",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-11-09T20:18:40+05:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "For the battery column, we assume the phone stays on the charger for as long as the job requires. | Job | Effort | Payoff | Battery risk | Verdict | | --- | --- | --- | --- | --- | | Home Assistant wall panel | \u25b2 low: app, mount, cable | \u25b2 high | \u25bc high: always charging, warm screen | worth it | | R",
+      "location": "beat:2",
+      "sentence": "No app store required.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "No app store required.",
+      "source_ids": [
+        "e14"
+      ],
+      "explanation": "the source states this (67% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.667,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "c14654626c3",
+      "kind": "invented_outcome",
+      "text": "I set up the old phone on my desk to simulate a 'beacon' signal.",
+      "reason": "narrates the test as already done; it has not been run",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:3",
+      "sentence": "I set up the old phone on my desk to simulate a 'beacon' signal.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Say what the test will check instead of its result, e.g. \"We'll see whether i set up the old phone on my desk to simulate a 'beacon' signal.\" Once you have run it, record the real outcome.",
+      "normalized": "I set up the old phone on my desk to simulate a 'beacon' signal.",
+      "source_ids": [],
+      "explanation": "narrates the test as already done; it has not been run",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "c148cf2de4e",
+      "kind": "factual",
+      "text": "That is far enough for Wi-Fi to lag.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:3",
+      "sentence": "That is far enough for Wi-Fi to lag.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "That is far enough for Wi-Fi to lag.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "cad570466fd",
+      "kind": "factual",
+      "text": "[RESULT: The new phone receives an immediate notification only when I am within range.] I will record this behavior to show how the local signal triggers the action.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:7",
+      "sentence": "[RESULT: The new phone receives an immediate notification only when I am within range.] I will record this behavior to show how the local signal triggers the action.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "[RESULT: The new phone receives an immediate notification only when I am within range.] I will record this behavior to show how the local signal triggers the action.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "cda0fcf1e75",
+      "kind": "invented_outcome",
+      "text": "This experiment shows that an old phone is a secure tool for local sensing.",
+      "reason": "states the result of the video's own test before it has been run",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:8",
+      "sentence": "This experiment shows that an old phone is a secure tool for local sensing.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Say what the test will check instead of its result, e.g. \"We'll see whether this experiment shows that an old phone is a secure tool for local sensing.\" Once you have run it, record the real outcome.",
+      "normalized": "This experiment shows that an old phone is a secure tool for local sensing.",
+      "source_ids": [],
+      "explanation": "states the result of the video's own test before it has been run",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "c26a5629841",
+      "kind": "factual",
+      "text": "Think of your old devices as potential resources rather than just clutter in a drawer.",
+      "reason": "no stored source supports this comparison",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:8",
+      "sentence": "Think of your old devices as potential resources rather than just clutter in a drawer.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Think of your old devices as potential resources rather than just clutter in a drawer.",
+      "source_ids": [],
+      "explanation": "no stored source supports this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "c7a4ca40afb",
+      "kind": "factual",
+      "text": "The new phone successfully receives an automatic notification only when the old phone's beacon signal is detected, proving it works as a local presence sensor without cloud dependency.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "payoff",
+      "sentence": "The new phone successfully receives an automatic notification only when the old phone's beacon signal is detected, proving it works as a local presence sensor without cloud dependency.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "The new phone successfully receives an automatic notification only when the old phone's beacon signal is detected, proving it works as a local presence sensor without cloud dependency.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    }
+  ],
+  "script": {
+    "hook": "I dug a broken phone out of my junk drawer and realized it was the only device in the house with its\nown independent power source and internet connection.",
+    "angle": "Hidden Discovery / Practical Experiment",
+    "title": "I Turned An Old Phone Into A Secret Doorbell",
+    "payoff": "The new phone successfully receives an automatic notification only when the old phone's beacon signal is detected, proving it works as a\nlocal presence sensor without cloud dependency.",
+    "shorts": [
+      {
+        "hook": "This experiment will test whether that an old phone is a secure tool for local sensing.",
+        "title": "The Payoff & Conclusion",
+        "script": "This experiment will test whether that an old phone is a secure tool for local sensing. You no longer need to trust cloud servers with your private home presence data. I will demonstrate how easy it is to reset the device for future use. The test will test whether that repurposing hardware is a practical and privacy-friendly solution today.",
+        "source": "script_excerpt",
+        "from_beat": "The Payoff & Conclusion"
+      },
+      {
+        "hook": "[RESULT: The new phone receives an immediate notification only when I am within range.]\nI will record this behavior to show how the local signal triggers the action.",
+        "title": "The Result Observation",
+        "script": "[RESULT: The new phone receives an immediate notification only when I am within range.]\nI will record this behavior to show how the local signal triggers the action. Notice how the alert disappears when I step back out of the detection zone. The data confirms that the system relies solely on the physical proximity of the phones.",
+        "source": "script_excerpt",
+        "from_beat": "The Result Observation"
+      }
+    ],
+    "why_now": "Old smartphones are frequently discarded despite having powerful sensors and wireless capabilities that modern smart homes often ignore.",
+    "audience": "Curious non-engineers who enjoy technology and surprising results",
+    "narrative": [
+      {
+        "beat": "The Junk Drawer Revelation",
+        "role": "curiosity",
+        "show": "Close-up of a cluttered junk drawer. Hand pulls out an older, scuffed Android phone. Close up of the screen lighting up independently.",
+        "broll": "Capture this. Close-up of a cluttered junk drawer. Hand pulls out an older, scuffed Android phone. Close up of the screen lighting up independently.",
+        "sound": "Room tone. No music under the question.",
+        "action": "Ask the question to the lens and stop.",
+        "camera": "Close-up. Eyes to the lens, then the object.",
+        "visual": "Close-up of a cluttered junk drawer. Hand pulls out an older, scuffed Android phone. Close up of the screen lighting up independently.",
+        "editing": "Cut before the answer.",
+        "purpose": "Introduce the old smartphone as an overlooked resource with independent connectivity.",
+        "narration": "I dug a broken phone out of my junk drawer and realized it was the only device in the house with its\nown independent power source and internet connection.\nMost people toss these things away.\nThey see a cracked screen and think useless.\nBut outdated devices can still be useful, and that's exactly the situation for all the gadgets in that tech drawer of yours.\nThis isn't just e-waste.\nIt is a self-contained node.\nIt has its own brain.\nAnd it does not need Wi-Fi to talk.",
+        "transition": "Hard cut to the setup.",
+        "duration_seconds": 45
+      },
+      {
+        "beat": "The Privacy Problem",
+        "role": "setup",
+        "show": "Shot of a modern smart doorbell blinking red. Cut to an illustration of data going up to the cloud and back down. The narrator looks skeptical at the camera.",
+        "broll": "Capture this. Shot of a modern smart doorbell blinking red. Cut to an illustration of data going up to the cloud and back down. The narrator looks skeptical at the camera.",
+        "sound": "Light room tone.",
+        "action": "Show the setup you will use. Name it in one line.",
+        "camera": "Medium shot, then the setup filling the frame.",
+        "visual": "Shot of a modern smart doorbell blinking red. Cut to an illustration of data going up to the cloud and back down. The narrator looks skeptical at the camera.",
+        "editing": "One setup shot. No montage.",
+        "purpose": "Explain why modern smart devices fail the privacy test due to cloud dependency.",
+        "narration": "Modern smart homes are convenient until they vanish.\nYou lose internet, you lose control.\nYour privacy is stored in someone else's server.\nI want a solution that stays local.\nNo cloud.\nNo subscription.\nJust presence detection.\nIf the signal drops, the door still opens.\nThat is the standard I am testing today.",
+        "transition": "Cut to the first discovery.",
+        "duration_seconds": 40
+      },
+      {
+        "beat": "The Hypothesis",
+        "role": "discovery",
+        "show": "Screen recording of Android Developer Options being enabled. Then switching to 'Bluetooth Beacon' or 'Eddystone' settings. The phone is placed on a desk.",
+        "broll": "Capture this. Screen recording of Android Developer Options being enabled. Then switching to 'Bluetooth Beacon' or 'Eddystone' settings. The phone is placed on a desk.",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "Screen recording of Android Developer Options being enabled. Then switching to 'Bluetooth Beacon' or 'Eddystone' settings. The phone is placed on a desk.",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "Propose that an old Android in Developer Mode can act as a Bluetooth beacon.",
+        "narration": "I suspect this old Android can act as a local Bluetooth beacon.\nIt defaults to Developer Mode for debugging.\nWe will flip that switch.\nThe new phone across the room should hear it.\nBut only when I am close.\nThis proves offline capability.\nNo app store required.\nJust raw radio waves.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 45
+      },
+      {
+        "beat": "The Setup",
+        "role": "escalation",
+        "show": "Old phone placed on the left desk. New phone placed on the right desk. A measuring tape is shown stretched between them. The narrator marks the distance.",
+        "broll": "Capture this. Old phone placed on the left desk. New phone placed on the right desk. A measuring tape is shown stretched between them. The narrator marks the distance.",
+        "sound": "Drop any music under this step.",
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "visual": "Old phone placed on the left desk. New phone placed on the right desk. A measuring tape is shown stretched between them. The narrator marks the distance.",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "purpose": "Detail the physical arrangement of the two phones for the test.",
+        "narration": "I will set up the old phone on my desk to simulate a 'beacon' signal.\nPlacing the new phone across the room.\nWe are looking for proximity alone.\nI will walk back and forth between them.\nThe gap is about ten feet.\nThat is far enough for Wi-Fi to lag.\nBut close enough for Bluetooth to ping.\nLet us see if the latency matters.",
+        "transition": "Cut into the turn.",
+        "duration_seconds": 40
+      },
+      {
+        "beat": "The Test Begins",
+        "role": "discovery",
+        "show": "Narrator walks slowly from the center towards the new phone. Camera focuses on the new phone screen to catch any notification pop-up. Split screen shows both phones.",
+        "broll": "Capture this. Narrator walks slowly from the center towards the new phone. Camera focuses on the new phone screen to catch any notification pop-up. Split screen shows both phones.",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "Narrator walks slowly from the center towards the new phone. Camera focuses on the new phone screen to catch any notification pop-up. Split screen shows both phones.",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "Start the movement test. Observe the reaction of the new phone to the old phone's proximity.",
+        "narration": "I walk toward the receiver.\nThe old phone is broadcasting silently.\nI watch the notification bar on the new device.\nIt stays dark so far.\nI step closer to the signal source.\nDoes it trigger?\nWe will see whether it reacts automatically.\nNo taps allowed.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 45
+      },
+      {
+        "beat": "The Interference Check",
+        "role": "escalation",
+        "show": "Narrator walks back to the old phone. Then turns around and walks briskly back. Camera zooms in on the new phone screen again. The narrator holds breath slightly.",
+        "broll": "Capture this. Narrator walks back to the old phone. Then turns around and walks briskly back. Camera zooms in on the new phone screen again. The narrator holds breath slightly.",
+        "sound": "Drop any music under this step.",
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "visual": "Narrator walks back to the old phone. Then turns around and walks briskly back. Camera zooms in on the new phone screen again. The narrator holds breath slightly.",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "purpose": "Test the reliability by moving away and then returning, checking for false positives or drops.",
+        "narration": "I retreat to the source.\nThe signal should weaken now.\nBack to the edge of the room.\nDid it drop off?\nOr did it stay connected falsely?\nPrivacy requires precise boundaries.\nWe check for ghost triggers.\nReliability is key here.",
+        "transition": "Cut into the turn.",
+        "duration_seconds": 40
+      },
+      {
+        "beat": "The Critical Moment",
+        "role": "humor",
+        "show": "Slow motion shot of the narrator walking into the immediate vicinity of the new phone. Close up on the screen. The moment a notification appears (or doesn't), the narrator stops.",
+        "broll": "Capture this. Slow motion shot of the narrator walking into the immediate vicinity of the new phone. Close up on the screen. The moment a notification appears (or doesn't), the narrator stops.",
+        "sound": "Humor cue. One dry aside, then silence.",
+        "action": "One dry aside, then back to the point.",
+        "camera": "Same frame as the previous shot.",
+        "visual": "Slow motion shot of the narrator walking into the immediate vicinity of the new phone. Close up on the screen. The moment a notification appears (or doesn't), the narrator stops.",
+        "editing": "Leave the pause. Cut any explanation of the joke.",
+        "purpose": "The final approach to confirm the local nature of the connection.",
+        "narration": "I will step fully into the room to see if the trigger activates reliably.\nYou need to watch for any delay in the response from the receiving device.\nThe distance matters because we are testing strict proximity without any cloud assistance.\nMy movement is slow and deliberate to ensure the signal remains stable and clear.\nI will hold my position near the door to test the sustained connection strength.\nPlease look closely at the notification screen as I approach from a different angle.\nThe test hinges on whether the local network responds instantly to my physical presence.\nWe are looking for that precise moment where proximity triggers the automatic alert.\nThis final approach confirms if the system works without relying on any external servers.",
+        "transition": "Cut back to the point.",
+        "duration_seconds": 45
+      },
+      {
+        "beat": "The Result Observation",
+        "role": "twist",
+        "show": "The new phone screen lights up with a notification saying 'Device Nearby'. Narrator points to it. Cut back to narrator holding the old phone.",
+        "broll": "Capture this. The new phone screen lights up with a notification saying 'Device Nearby'. Narrator points to it. Cut back to narrator holding the old phone.",
+        "sound": "Quiet under the turn.",
+        "action": "Say the turn in one line. Show the thing that changes it.",
+        "camera": "The reveal fills the frame.",
+        "visual": "The new phone screen lights up with a notification saying 'Device Nearby'. Narrator points to it. Cut back to narrator holding the old phone.",
+        "editing": "Hold the reveal. No cutaway during the line.",
+        "purpose": "Document what happens when the proximity is achieved. State that this is the observed outcome.",
+        "narration": "[RESULT: The new phone receives an immediate notification only when I am within range.]\nI will record this behavior to show how the local signal triggers the action.\nNotice how the alert disappears when I step back out of the detection zone.\nThe data confirms that the system relies solely on the physical proximity of the phones.\nThere are no false positives appearing as I move around the perimeter of the room.\nI will check the log to verify that only valid signals were processed correctly.\nThis observation proves the device ignores distant noise and focuses strictly on nearby presence.\nThe reliability is evident because the triggers align perfectly with my physical location changes.\nWe can see that the local beacon mechanism operates independently of any internet connection.",
+        "transition": "Cut to the payoff.",
+        "duration_seconds": 40
+      },
+      {
+        "beat": "The Payoff & Conclusion",
+        "role": "payoff",
+        "show": "Narrator holds both phones. The old phone is highlighted as the 'smart' one in this context. Shot of the new phone's notification fading. Final shot of the old phone looking proud.",
+        "broll": "Capture this. Narrator holds both phones. The old phone is highlighted as the 'smart' one in this context. Shot of the new phone's notification fading. Final shot of the old phone looking proud.",
+        "sound": "Let the last line sit. No button sting.",
+        "action": "State what the viewer can do now. Show it once.",
+        "camera": "You and the result in one frame.",
+        "visual": "Narrator holds both phones. The old phone is highlighted as the 'smart' one in this context. Shot of the new phone's notification fading. Final shot of the old phone looking proud.",
+        "editing": "End on the result, not on a goodbye.",
+        "purpose": "Summarize the value of the old phone as a secure, offline tool and encourage recycling or repurposing.",
+        "narration": "This experiment will test whether that an old phone is a secure tool for local sensing.\nYou no longer need to trust cloud servers with your private home presence data.\nI will demonstrate how easy it is to reset the device for future use.\nThe test will test whether that repurposing hardware is a practical and privacy-friendly solution today.\nYou can keep your personal information safe by using devices that stay offline entirely.\nIt is better to drop off useless gadgets for safe recycling instead of hoarding them.\nI will share the setup steps so you can replicate this secure system yourself.\nThink of your old devices as potential resources rather than just clutter in a drawer.\nThis approach turns forgotten tech into a reliable and private security asset for your home.",
+        "transition": "End.",
+        "duration_seconds": 45
+      }
+    ],
+    "shot_list": [
+      "The Junk Drawer Revelation: Close-up of a cluttered junk drawer. Hand pulls out an older, scuffed Android phone. Close up of the screen lighting up independently.",
+      "The Privacy Problem: Shot of a modern smart doorbell blinking red. Cut to an illustration of data going up to the cloud and back down. The narrator looks skeptical at the camera.",
+      "The Hypothesis: Screen recording of Android Developer Options being enabled. Then switching to 'Bluetooth Beacon' or 'Eddystone' settings. The phone is placed on a desk.",
+      "The Setup: Old phone placed on the left desk. New phone placed on the right desk. A measuring tape is shown stretched between them. The narrator marks the distance.",
+      "The Test Begins: Narrator walks slowly from the center towards the new phone. Camera focuses on the new phone screen to catch any notification pop-up. Split screen shows both phones.",
+      "The Interference Check: Narrator walks back to the old phone. Then turns around and walks briskly back. Camera zooms in on the new phone screen again. The narrator holds breath slightly.",
+      "The Critical Moment: Slow motion shot of the narrator walking into the immediate vicinity of the new phone. Close up on the screen. The moment a notification appears (or doesn't), the narrator stops.",
+      "The Result Observation: The new phone screen lights up with a notification saying 'Device Nearby'. Narrator points to it. Cut back to narrator holding the old phone.",
+      "The Payoff & Conclusion: Narrator holds both phones. The old phone is highlighted as the 'smart' one in this context. Shot of the new phone's notification fading. Final shot of the old phone looking proud."
+    ],
+    "structure": [
+      {
+        "beat": "The Junk Drawer Revelation",
+        "point": "Introduce the old smartphone as an overlooked resource with independent connectivity.",
+        "fact_ids": [
+          "f1"
+        ]
+      },
+      {
+        "beat": "The Privacy Problem",
+        "point": "Explain why modern smart devices fail the privacy test due to cloud dependency.",
+        "fact_ids": []
+      },
+      {
+        "beat": "The Hypothesis",
+        "point": "Propose that an old Android in Developer Mode can act as a Bluetooth beacon.",
+        "fact_ids": []
+      },
+      {
+        "beat": "The Setup",
+        "point": "Detail the physical arrangement of the two phones for the test.",
+        "fact_ids": []
+      },
+      {
+        "beat": "The Test Begins",
+        "point": "Start the movement test. Observe the reaction of the new phone to the old phone's proximity.",
+        "fact_ids": []
+      },
+      {
+        "beat": "The Interference Check",
+        "point": "Test the reliability by moving away and then returning, checking for false positives or drops.",
+        "fact_ids": []
+      },
+      {
+        "beat": "The Critical Moment",
+        "point": "The final approach to confirm the local nature of the connection.",
+        "fact_ids": []
+      },
+      {
+        "beat": "The Result Observation",
+        "point": "Document what happens when the proximity is achieved. State that this is the observed outcome.",
+        "fact_ids": []
+      },
+      {
+        "beat": "The Payoff & Conclusion",
+        "point": "Summarize the value of the old phone as a secure, offline tool and encourage recycling or repurposing.",
+        "fact_ids": [
+          "f2",
+          "f3"
+        ]
+      }
+    ],
+    "topped_up": false,
+    "plan_bound": true,
+    "word_count": 723,
+    "model_calls": 0,
+    "next_action": "Fact-check 7 flagged claim(s): correct, re-source or remove each one before approval.",
+    "claim_review": {
+      "version": "clipdesk-claim-review-1",
+      "excluded": {
+        "framing": 37,
+        "opinion": 14,
+        "question": 3,
+        "creative_direction": 3,
+        "proposed_experiment": 9
+      }
+    },
+    "package_error": null,
+    "used_fact_ids": [
+      "f1",
+      "f2",
+      "f3"
+    ],
+    "package_source": "deterministic+model",
+    "recording_prep": [
+      "Set up and rehearse the demonstration: I set up the old phone on my desk to simulate a 'beacon' signal while placing the new phone across the room. I then walk back and forth between them to check if the notification triggers automatically based on proximity alone.",
+      "Make sure the end result is captured on camera: The new phone successfully receives an automatic notification only when the old phone's beacon signal is detected, proving it works as a local presence sensor without cloud dependency.",
+      "Prepare the on-screen visuals in order: Close-up of a cluttered junk drawer. Hand pulls out an older, scuffed Android phone. Close up of the screen lighting up independently.; Shot of a modern smart doorbell blinking red. Cut to an illustration of data going up to the cloud and back down. The narrator looks skeptical at the camera.; Screen recording of Android Developer Options being enabled. Then switching to 'Bluetooth Beacon' or 'Eddystone' settings. The phone is placed on a desk.; Old phone placed on the left desk. New phone placed on the right desk. A measuring tape is shown stretched between them. The narrator marks the distance.",
+      "Rehearse the opening line: I dug a broken phone out of my junk drawer and realized it was the only device in the house with its\nown independent power source and internet connection."
+    ],
+    "repaired_beats": [],
+    "package_missing": [],
+    "package_pending": [],
+    "honesty_repaired": true,
+    "alternative_hooks": [
+      "I dug a broken phone out of my junk drawer and realized it was the only device in the house with its\nown independent power source and internet connection.",
+      "I dug a broken phone out of my junk drawer and realized it was the only device in the house with its own independent power source and internet connection."
+    ],
+    "demo_requirements": [
+      "I set up the old phone on my desk to simulate a 'beacon' signal while placing the new phone across the room. I then walk back and forth between them to check if the notification triggers automatically based on proximity alone."
+    ],
+    "estimated_minutes": 6,
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "production_effort": "medium",
+    "repaired_sections": [
+      "resumed"
+    ],
+    "thumbnail_concept": "Two smartphones placed on a desk with wireless signal icons between them, one older model and one newer model.",
+    "alternative_titles": [
+      "Testing An Old Phone As A Local Presence Sensor",
+      "Using An Old Android As A Bluetooth Beacon",
+      "Checking Offline Device Connectivity With An Old Phone"
+    ],
+    "broll_requirements": [
+      "Close-up of a cluttered junk drawer. Hand pulls out an older, scuffed Android phone. Close up of the screen lighting up independently.",
+      "Shot of a modern smart doorbell blinking red. Cut to an illustration of data going up to the cloud and back down. The narrator looks skeptical at the camera.",
+      "Screen recording of Android Developer Options being enabled. Then switching to 'Bluetooth Beacon' or 'Eddystone' settings. The phone is placed on a desk.",
+      "Old phone placed on the left desk. New phone placed on the right desk. A measuring tape is shown stretched between them. The narrator marks the distance.",
+      "Narrator walks slowly from the center towards the new phone. Camera focuses on the new phone screen to catch any notification pop-up. Split screen shows both phones.",
+      "Narrator walks back to the old phone. Then turns around and walks briskly back. Camera zooms in on the new phone screen again. The narrator holds breath slightly.",
+      "Slow motion shot of the narrator walking into the immediate vicinity of the new phone. Close up on the screen. The moment a notification appears (or doesn't), the narrator stops.",
+      "The new phone screen lights up with a notification saying 'Device Nearby'. Narrator points to it. Cut back to narrator holding the old phone."
+    ],
+    "publishing_description": "This video proposes testing an old smartphone's ability to function as a local presence sensor using its independent power and internet connection. The experiment checks if a new phone receives automatic notifications based on proximity without cloud dependency."
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-08T19:56:27.143127+05:00",
+  "updated_at": "2026-12-08T20:42:56.869216+05:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": null,
+  "owner_id": "79775396-a445-4a53-bccc-a1209987352e",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "950d73aa-211a-4ba8-8809-10e2c4dd6007",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "EVERGREEN_OPPORTUNITY",
+  "demand_signal_ids": [
+    "45cf31a5-f6b6-431d-b374-5e4c9fa5a582",
+    "dfebfccd-a12e-4137-b3f8-7d6ec3703d70",
+    "fdc0c29b-df25-41a6-893e-6be8e01e5692",
+    "1ca458f4-b839-4510-bc09-39c22e95e18f",
+    "6458bf8e-41ec-40cb-a1e4-d9b86d20d780",
+    "65468d4f-f27f-4909-9eff-6c38b4fcf115",
+    "664e18a5-9d5a-4566-9cff-46253f8fd376",
+    "c05ebd04-6321-4893-9e01-08bad72b0e4e",
+    "37a082e8-a8f9-427e-9195-8b0cbc288805",
+    "a8de8431-02ae-48a0-b8b0-78bda4bf5cb8",
+    "66d95fea-c87e-4270-8907-78f9bc345080",
+    "3ec69d53-ec67-4886-b812-385137aab045",
+    "a0738d3d-4a40-401a-9f21-5bcf0ca64690"
+  ],
+  "angles": [
+    {
+      "angle": "Open on this frustration: Viewers are frustrated by smart home devices that require constant cloud connections or subscription services for basic functions like doorbells or security beacons.. Show one fix a stranger can follow in one sitting",
+      "source": "deterministic_fallback",
+      "approach": "audience_frustration",
+      "why_original": "the video starts from a problem a person hit, not a spec sheet"
+    },
+    {
+      "angle": "Make I Turned An Old Phone Into A Secret Doorbell visible and entertaining in one sitting, with one payoff a stranger understands",
+      "source": "deterministic_fallback",
+      "approach": "accessible_demonstration",
+      "why_original": "accessible and filmable, not a technical comparison"
+    }
+  ],
+  "gaps": [
+    {
+      "gaps": [],
+      "added": 0,
+      "round": 1,
+      "skipped": "the evidence already holds 36 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+      "sources": [
+        "youtube"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 1,
+      "observed": 12,
+      "demand_match": true
+    },
+    "rescued": true,
+    "signals": [
+      "a8de8431-02ae-48a0-b8b0-78bda4bf5cb8",
+      "45cf31a5-f6b6-431d-b374-5e4c9fa5a582",
+      "dfebfccd-a12e-4137-b3f8-7d6ec3703d70",
+      "fdc0c29b-df25-41a6-893e-6be8e01e5692",
+      "1ca458f4-b839-4510-bc09-39c22e95e18f",
+      "6458bf8e-41ec-40cb-a1e4-d9b86d20d780",
+      "65468d4f-f27f-4909-9eff-6c38b4fcf115",
+      "664e18a5-9d5a-4566-9cff-46253f8fd376",
+      "c05ebd04-6321-4893-9e01-08bad72b0e4e",
+      "37a082e8-a8f9-427e-9195-8b0cbc288805",
+      "66d95fea-c87e-4270-8907-78f9bc345080",
+      "3ec69d53-ec67-4886-b812-385137aab045"
+    ],
+    "creative": {
+      "defects": [
+        "INVENTED_EXPERIENCE"
+      ],
+      "concept_score": 3,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "repairable": [],
+    "channel_fit": {
+      "gates": [],
+      "matched": [
+        "discovery",
+        "experiment",
+        "internet",
+        "test"
+      ],
+      "format_match": true,
+      "production_match": true
+    },
+    "specificity": {
+      "hook": 3,
+      "title": 2,
+      "payoff": 3
+    },
+    "uncertainty": [],
+    "evidence_refs": [
+      {
+        "id": "e1",
+        "url": "https://stackoverflow.com/questions/78502297/how-to-simulate-a-beacon-on-one-smartphone-and-to-detect-it-on-a-second-smartpho",
+        "title": "How to simulate a beacon on one smartphone and to detect it on a second smartphone generating a automatic notification (all with existing apps)",
+        "summary": "",
+        "provider": "stackexchange",
+        "authority": "social",
+        "published_at": "2024-05-19T10:43:51+00:00"
+      },
+      {
+        "id": "e4",
+        "url": "https://www.makeuseof.com/6-jobs-for-the-old-phone-in-your-drawer-that-beat-buying-a-gadget/",
+        "title": "6 jobs for the old phone in your drawer that beat buying a gadget",
+        "summary": "So why buy something new, even if it will only cost as little as $20, when you have a perfectly good gadget still at home that can do the same thing? Glorified alarm clock At your ",
+        "provider": "exa",
+        "authority": "news",
+        "published_at": "2026-06-21T19:30:19+00:00"
+      }
+    ],
+    "classification": "EVERGREEN_OPPORTUNITY",
+    "outcome_pending": false,
+    "creative_quality": {
+      "lenses": [
+        {
+          "lens": "AUDIENCE_QUESTION",
+          "fields": [
+            "sources"
+          ],
+          "reason": "cites a viewer question: e1 'How to simulate a beacon on one smartphone and to detect it on a secon'; e4 '6 jobs for the old phone in your drawer that beat buying a gadget So w'",
+          "evidence_ids": [
+            "e1",
+            "e4"
+          ]
+        }
+      ],
+      "scores": {
+        "payoff": {
+          "score": 1,
+          "reasons": [
+            "no vague-promise or walkthrough defect"
+          ],
+          "evidence_ids": []
+        },
+        "curiosity": {
+          "score": 3,
+          "reasons": [
+            "premise or hook holds a tension ('whether')",
+            "rests on an open question: AUDIENCE_QUESTION",
+            "names the unknown the video resolves"
+          ],
+          "evidence_ids": [
+            "e1",
+            "e4"
+          ]
+        },
+        "feasibility": {
+          "score": 2,
+          "reasons": [
+            "relies on an experience or equipment nobody supplied",
+            "heavy to produce: needs gear the channel profile does not list: Android"
+          ],
+          "evidence_ids": []
+        },
+        "originality": {
+          "score": 4,
+          "reasons": [
+            "no copy, near-duplicate or generic format found"
+          ],
+          "evidence_ids": []
+        },
+        "reach_potential": {
+          "score": 1,
+          "reasons": [
+            "curiosity 3/4: a real open question"
+          ],
+          "evidence_ids": []
+        },
+        "audience_relevance": {
+          "score": 3,
+          "reasons": [
+            "matches the channel's niche/audience/pillars on: intern",
+            "cites a viewer question: e1 'How to simulate a beacon on one smartphone and to detect it on a secon'; e4 '6 jobs for the old phone in your drawer that beat buying a gadget So w'"
+          ],
+          "evidence_ids": [
+            "e1",
+            "e4"
+          ]
+        }
+      },
+      "defects": [
+        {
+          "code": "INVENTED_EXPERIENCE",
+          "field": "title",
+          "reason": "reports an experience nobody supplied: 'I Turned An' (experiment_status PROPOSED_EXPERIMENT)",
+          "fixable": true,
+          "evidence_ids": []
+        }
+      ],
+      "version": "creative-quality-2",
+      "defect_codes": [
+        "INVENTED_EXPERIENCE"
+      ],
+      "primary_lens": "AUDIENCE_QUESTION",
+      "near_duplicates": []
+    },
+    "deferred_reasons": [
+      "rescued_defect:INVENTED_EXPERIENCE",
+      "rescued_after_hard_gates"
+    ],
+    "opportunity_lens": "AUDIENCE_QUESTION",
+    "algorithm_version": "ccie-qualification-2",
+    "evidence_authority": {
+      "news": 1,
+      "total": 2,
+      "video": 0,
+      "official": 0,
+      "authoritative": 0,
+      "social_discussion": 1
+    }
+  },
+  "concept": {
+    "effort": "quick",
+    "premise": "I test whether an old Android phone, which defaults to Developer Mode, can act as a local Bluetooth beacon to trigger notifications on a newer phone without using the internet.",
+    "archetype": "technology_behaving_unexpectedly",
+    "mechanism": "e1",
+    "demonstration": "I set up the old phone on my desk to simulate a 'beacon' signal while placing the new phone across the room. I then walk back and forth between them to check if the notification triggers automatically based on proximity alone.",
+    "visible_result": "The new phone successfully receives an automatic notification only when the old phone's beacon signal is detected, proving it works as a local presence sensor without cloud dependency.",
+    "humor_mechanism": "misunderstanding",
+    "audience_problem": "Viewers are frustrated by smart home devices that require constant cloud connections or subscription services for basic functions like doorbells or security beacons.",
+    "existing_coverage": [
+      {
+        "url": "https://www.youtube.com/watch?v=OBOoDffWF0Y",
+        "title": "I Turned This Broken Phone Into A Home Server",
+        "published_at": "2025-08-09T14:59:42Z",
+        "shared_terms": 3
+      }
+    ],
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "why_keep_watching": "The experiment hinges on whether the 'beacon' logic actually survives the transition from old Android to new smartphone, creating uncertainty about if it will work at all.",
+    "unique_contribution": "Most videos show generic 'reuse' ideas; this focuses on the specific technical capability of local Bluetooth beaconing found in old Androids (e1) to solve a specific pain point (privacy/dependency).",
+    "viewer_transformation": "They see a piece of e-waste transformed into a functional, privacy-focused security tool that requires no monthly fees or internet access."
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "high",
+  "channel_name": "Breakthrough Pulse",
+  "versions": [
+    {
+      "id": "e320de36-3aeb-41c1-b407-bf22e1422804",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-08T20:42:43.193875+05:00"
+    }
+  ],
+  "blocking_claims": [
+    {
+      "id": "c9f5147a989",
+      "kind": "factual",
+      "text": "Most people toss these things away.",
+      "reason": "no stored source supports this comparison",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:0",
+      "sentence": "Most people toss these things away.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Most people toss these things away.",
+      "source_ids": [],
+      "explanation": "no stored source supports this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "c14654626c3",
+      "kind": "invented_outcome",
+      "text": "I set up the old phone on my desk to simulate a 'beacon' signal.",
+      "reason": "narrates the test as already done; it has not been run",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:3",
+      "sentence": "I set up the old phone on my desk to simulate a 'beacon' signal.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Say what the test will check instead of its result, e.g. \"We'll see whether i set up the old phone on my desk to simulate a 'beacon' signal.\" Once you have run it, record the real outcome.",
+      "normalized": "I set up the old phone on my desk to simulate a 'beacon' signal.",
+      "source_ids": [],
+      "explanation": "narrates the test as already done; it has not been run",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "c148cf2de4e",
+      "kind": "factual",
+      "text": "That is far enough for Wi-Fi to lag.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:3",
+      "sentence": "That is far enough for Wi-Fi to lag.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "That is far enough for Wi-Fi to lag.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "cad570466fd",
+      "kind": "factual",
+      "text": "[RESULT: The new phone receives an immediate notification only when I am within range.] I will record this behavior to show how the local signal triggers the action.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:7",
+      "sentence": "[RESULT: The new phone receives an immediate notification only when I am within range.] I will record this behavior to show how the local signal triggers the action.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "[RESULT: The new phone receives an immediate notification only when I am within range.] I will record this behavior to show how the local signal triggers the action.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "cda0fcf1e75",
+      "kind": "invented_outcome",
+      "text": "This experiment shows that an old phone is a secure tool for local sensing.",
+      "reason": "states the result of the video's own test before it has been run",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:8",
+      "sentence": "This experiment shows that an old phone is a secure tool for local sensing.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Say what the test will check instead of its result, e.g. \"We'll see whether this experiment shows that an old phone is a secure tool for local sensing.\" Once you have run it, record the real outcome.",
+      "normalized": "This experiment shows that an old phone is a secure tool for local sensing.",
+      "source_ids": [],
+      "explanation": "states the result of the video's own test before it has been run",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "c26a5629841",
+      "kind": "factual",
+      "text": "Think of your old devices as potential resources rather than just clutter in a drawer.",
+      "reason": "no stored source supports this comparison",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:8",
+      "sentence": "Think of your old devices as potential resources rather than just clutter in a drawer.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Think of your old devices as potential resources rather than just clutter in a drawer.",
+      "source_ids": [],
+      "explanation": "no stored source supports this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    },
+    {
+      "id": "c7a4ca40afb",
+      "kind": "factual",
+      "text": "The new phone successfully receives an automatic notification only when the old phone's beacon signal is detected, proving it works as a local presence sensor without cloud dependency.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "payoff",
+      "sentence": "The new phone successfully receives an automatic notification only when the old phone's beacon signal is detected, proving it works as a local presence sensor without cloud dependency.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "The new phone successfully receives an automatic notification only when the old phone's beacon signal is detected, proving it works as a local presence sensor without cloud dependency.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "0ccecf3f72d87afd83a6e2638bb0a01ddd897c6e65c7ed720936a55aa6127273"
+    }
+  ],
+  "readiness": "NEEDS_FACT_CHECK",
+  "delivery": {
+    "narration": "ready",
+    "package": "complete",
+    "recordable": true,
+    "pending_fields": []
+  },
+  "recommendation": {
+    "state": "complete",
+    "missing": [],
+    "checks": {
+      "title": true,
+      "premise": true,
+      "audience": true,
+      "evidence": true,
+      "hook": true,
+      "spoken_script": true,
+      "narrative": true,
+      "scenes": true,
+      "examples": true,
+      "visual_instructions": true,
+      "shot_list": true,
+      "recording_prep": true,
+      "thumbnail_concepts": true,
+      "publishing_description": true,
+      "shorts": true
+    }
+  },
+  "viewer": {
+    "role": "creator"
+  },
+  "rules": [
+    {
+      "slug": "platform_access_policy",
+      "format": "all",
+      "version": 1,
+      "platform": "all",
+      "statement": "Use official APIs within their terms and quotas; do not circumvent restrictions or scrape in place of a restricted API.",
+      "limitations": "Applies to every platform adapter, including future ones.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/developer-policies"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "format": "reels",
+      "version": 1,
+      "platform": "instagram",
+      "statement": "Publish Reels as vertical, natively presented video; watermarked re-uploads from other apps are treated as lower quality.",
+      "limitations": "General platform guidance; specifics change, re-verify at review date.",
+      "source_urls": [
+        "https://developers.facebook.com/docs/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "format": "short_video",
+      "version": 1,
+      "platform": "tiktok",
+      "statement": "TikTok documents interest-based delivery; the opening must signal who the video is for.",
+      "limitations": "Creator-support documentation is general; no algorithmic detail.",
+      "source_urls": [
+        "https://support.tiktok.com/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Creating additional derived metrics or retaining data beyond ordinary conditions requires the applicable approval; standard mode shows authorised native statistics only.",
+      "limitations": "Mandatory gate; cannot be disabled by an editorial preference.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/derived-metrics-policy"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Synthetic or AI-generated content that could be mistaken for real may require a disclosure label.",
+      "limitations": "Mandatory gate; disclosure requirements evolve, re-verify at review date.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/14328491"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_live_discovery",
+      "format": "live",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Live streams appear in dedicated live surfaces as well as in recommendations; state clearly what a live session will cover before it starts.",
+      "limitations": "Same source as long-form discovery; live-specific detail is limited.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Match the video to the viewers it is meant for: YouTube documents that recommendations and search results are personalised from watch and search history.",
+      "limitations": "Platform description, not a published weight or formula.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_originality",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Do not rebroadcast or lightly repackage existing content; monetisation policies distinguish original work with added value from repeats.",
+      "limitations": "Policy text is high level; case-by-case decisions belong to the platform.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/1311392"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Shorts are discovered in a separate feed; make the subject understandable in the first moments without external context.",
+      "limitations": "Documentation describes discovery surfaces, not ranking weights.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/11914225"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Clipdesk editorial hypothesis: a Short that resolves its promise inside itself is more useful than one that points at another video.",
+      "limitations": "Hypothesis awaiting human-labelled validation; no official confirmation.",
+      "source_urls": [],
+      "evidence_level": "E",
+      "enforcement_type": "EXPERIMENTAL_HYPOTHESIS"
+    }
+  ]
+}

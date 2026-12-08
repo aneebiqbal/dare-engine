@@ -1,0 +1,1495 @@
+{
+  "journey": "edu-tech",
+  "channel_id": "861e4561-0de4-4638-ae51-72b22a4cb86f",
+  "topic_id": "5b34ab6c-bdec-4b1f-828a-4bddafb18eff",
+  "run_id": "1fb3e941-8d9f-47e6-8351-8e07a62ed047",
+  "status": "partially_completed",
+  "stage": "save",
+  "counters": {
+    "brief": true,
+    "ideas": 0,
+    "angles": 0,
+    "stored": 35,
+    "queries": 4,
+    "rescued": 1,
+    "scripts": 0,
+    "skipped": {},
+    "clusters": 11,
+    "coverage": {
+      "news": 10,
+      "total": 38,
+      "video": 27,
+      "official": 0,
+      "authoritative": 1,
+      "social_discussion": 0
+    },
+    "evidence": 38,
+    "failures": {
+      "gdelt": {
+        "count": 1,
+        "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+        "reason": "network"
+      },
+      "tavily": {
+        "count": 2,
+        "detail": "HTTPError: HTTP Error 401: Unauthorized",
+        "reason": "unauthorized"
+      },
+      "searxng": {
+        "count": 1,
+        "detail": "SearxngError: SearXNG host does not resolve: host.docker.internal",
+        "reason": "unknown"
+      }
+    },
+    "rejected": 7,
+    "requests": 19,
+    "freshness": {
+      "label": "INSUFFICIENT_EVIDENCE",
+      "current_version": null,
+      "outdated_records": 0,
+      "versioned_records": 0
+    },
+    "gap_added": 0,
+    "generated": 6,
+    "providers": {
+      "exa": 10,
+      "rss": 1,
+      "youtube": 27
+    },
+    "qualified": 0,
+    "retrieved": 38,
+    "candidates": 1,
+    "gap_rounds": 0,
+    "developable": 0,
+    "gap_skipped": "the evidence already holds 27 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+    "source_plan": [
+      {
+        "role": "audience",
+        "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+        "source": "youtube"
+      },
+      {
+        "role": "news",
+        "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+        "source": "gdelt"
+      },
+      {
+        "role": "facts",
+        "feeds": 8,
+        "reason": "0 official and research feed(s) and 8 news feed(s) for programming, technology",
+        "source": "rss",
+        "categories": [
+          "programming",
+          "technology"
+        ],
+        "feed_classes": {
+          "news": 8
+        }
+      },
+      {
+        "role": "audience",
+        "reason": "public GitHub issues naming this tool or topic (audience problems; keyless, rate limited)",
+        "source": "github_issues"
+      },
+      {
+        "role": "audience",
+        "reason": "Stack Overflow questions on this subject (audience problems; keyless, rate limited)",
+        "source": "stackexchange"
+      },
+      {
+        "role": "audience",
+        "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+        "source": "hackernews"
+      },
+      {
+        "role": "facts",
+        "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+        "source": "searxng",
+        "provider": "searxng"
+      },
+      {
+        "role": "facts",
+        "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+        "source": "tavily",
+        "provider": "tavily"
+      },
+      {
+        "role": "facts",
+        "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+        "source": "exa",
+        "provider": "exa"
+      },
+      {
+        "role": "facts",
+        "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+        "source": "firecrawl",
+        "provider": "firecrawl"
+      }
+    ],
+    "unavailable": [],
+    "video_counts": {
+      "units": 500,
+      "budget": 5,
+      "unique": 27,
+      "queries": 5,
+      "results": 40,
+      "failures": {},
+      "relevant": 27,
+      "per_query": [
+        {
+          "error": null,
+          "order": "viewCount",
+          "query": "How do beginners actually understand JavaScript closures",
+          "units": 100,
+          "family": "subject",
+          "unique": 10,
+          "relevant": 10,
+          "returned": 10,
+          "strategy": "evergreen",
+          "duplicates": 0,
+          "latency_ms": 676,
+          "window_days": null,
+          "matched_terms": [
+            "beginners",
+            "closures",
+            "explained",
+            "javascript",
+            "understand"
+          ],
+          "information_gain": 10
+        },
+        {
+          "error": null,
+          "order": "viewCount",
+          "query": "beginners understand JavaScript closures",
+          "units": 100,
+          "family": "keyword",
+          "unique": 7,
+          "relevant": 7,
+          "returned": 10,
+          "strategy": "evergreen",
+          "duplicates": 3,
+          "latency_ms": 683,
+          "window_days": null,
+          "matched_terms": [
+            "beginners",
+            "closures",
+            "explained",
+            "javascript",
+            "understand"
+          ],
+          "information_gain": 7
+        },
+        {
+          "error": null,
+          "order": "viewCount",
+          "query": "How do beginners actually understand JavaScript closures challenge",
+          "units": 100,
+          "family": "challenge",
+          "unique": 0,
+          "relevant": 0,
+          "returned": 0,
+          "strategy": "evergreen",
+          "duplicates": 0,
+          "latency_ms": 616,
+          "window_days": null,
+          "matched_terms": [],
+          "information_gain": 0
+        },
+        {
+          "error": null,
+          "order": "relevance",
+          "query": "Understanding JavaScript closures",
+          "units": 100,
+          "family": "keyword",
+          "unique": 5,
+          "relevant": 5,
+          "returned": 10,
+          "strategy": "relevance",
+          "duplicates": 5,
+          "latency_ms": 712,
+          "window_days": null,
+          "matched_terms": [
+            "beginners",
+            "closures",
+            "explained",
+            "javascript",
+            "understand"
+          ],
+          "information_gain": 5
+        },
+        {
+          "error": null,
+          "order": "relevance",
+          "query": "How do beginners actually understand JavaScript closures before and after",
+          "units": 100,
+          "family": "transformation",
+          "unique": 5,
+          "relevant": 5,
+          "returned": 10,
+          "strategy": "relevance",
+          "duplicates": 5,
+          "latency_ms": 673,
+          "window_days": null,
+          "matched_terms": [
+            "beginners",
+            "closures",
+            "explained",
+            "javascript"
+          ],
+          "information_gain": 5
+        }
+      ],
+      "duplicates": 13,
+      "strategies": {
+        "evergreen": 17,
+        "relevance": 10
+      },
+      "remaining_units": 6789
+    },
+    "wall_seconds": 153.44,
+    "fallback_used": 0,
+    "idea_progress": [],
+    "stage_seconds": {
+      "gap": 0.0,
+      "gate": 0.0,
+      "plan": 0.0,
+      "save": 0.04,
+      "demand": 1.63,
+      "ideate": 133.3,
+      "cluster": 0.0,
+      "qualify": 0.0,
+      "critique": 0.0,
+      "retrieve": 17.47,
+      "validate": 0.0,
+      "ideate_context": 0.01
+    },
+    "started_epoch": 1796744815.049777,
+    "active_seconds": 152.6,
+    "budget_seconds": 900,
+    "deadline_epoch": 1796745715.884104,
+    "demand_sources": [
+      {
+        "found": 38,
+        "label": "Retrieved titles",
+        "detail": "question-shaped titles among retrieved records",
+        "source": "titles",
+        "outcome": "ok"
+      },
+      {
+        "label": "Reddit (official API)",
+        "detail": "no Reddit app credentials configured",
+        "source": "reddit",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Quora (indexed via Brave; not an official Quora API)",
+        "detail": "needs a Brave Search key (Quora has no official API)",
+        "source": "quora_indexed",
+        "outcome": "skipped"
+      },
+      {
+        "found": 0,
+        "label": "YouTube comment under a top video",
+        "source": "youtube_comments",
+        "outcome": "empty"
+      },
+      {
+        "found": 0,
+        "label": "GitHub issue (public search)",
+        "source": "github_issues",
+        "outcome": "empty"
+      }
+    ],
+    "flagged_claims": 0,
+    "queued_seconds": 0.84,
+    "rejected_gates": 7,
+    "scripts_failed": 0,
+    "time_breakdown": {
+      "queue": 0.0,
+      "parked": null,
+      "admission": 0.83,
+      "inference": 133.3,
+      "retrieval": 19.1
+    },
+    "video_channels": 24,
+    "demand_indirect": 3,
+    "demand_observed": 2,
+    "extracted_pages": 3,
+    "ideation_rounds": 3,
+    "recovery_rounds": 0,
+    "sources_queried": [
+      {
+        "failed": 0,
+        "source": "youtube",
+        "evidence": 27,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 1,
+        "source": "gdelt",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 0
+      },
+      {
+        "failed": 0,
+        "source": "rss",
+        "evidence": 1,
+        "requests": 8,
+        "successful": 8
+      },
+      {
+        "failed": 0,
+        "source": "github_issues",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 0,
+        "source": "stackexchange",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 0,
+        "source": "hackernews",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 1,
+        "source": "searxng",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 0
+      },
+      {
+        "failed": 2,
+        "source": "tavily",
+        "evidence": 0,
+        "requests": 2,
+        "successful": 0
+      },
+      {
+        "failed": 0,
+        "source": "exa",
+        "evidence": 10,
+        "requests": 2,
+        "successful": 2
+      },
+      {
+        "failed": 0,
+        "source": "firecrawl",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 1
+      }
+    ],
+    "sources_skipped": [
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      },
+      {
+        "reason": "software topic with no mapped project release feed",
+        "source": "github_releases"
+      },
+      {
+        "reason": "not integrated",
+        "source": "x"
+      },
+      {
+        "reason": "not integrated",
+        "source": "instagram"
+      },
+      {
+        "reason": "not integrated",
+        "source": "tiktok"
+      },
+      {
+        "reason": "no documented public RSS or export; scraping is not used",
+        "source": "google_trends"
+      }
+    ],
+    "concepts_pending": 6,
+    "private_concepts": 0,
+    "recovery_pending": 6,
+    "rejected_generic": 0,
+    "admission_seconds": 0.83,
+    "critique_fallback": true,
+    "passages_attached": 3,
+    "videos_discovered": 27,
+    "duplicates_removed": 0,
+    "evidence_by_source": {
+      "exa": 10,
+      "youtube": 27,
+      "rss:stackoverflow.blog/feed": 1
+    },
+    "rejected_duplicate": 0,
+    "scripts_generating": 0,
+    "tournament_winners": 3,
+    "deadline_base_epoch": 1796745715.884104,
+    "missing_credentials": [
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      }
+    ],
+    "successful_requests": 15,
+    "tournament_premises": 8,
+    "rejected_sensational": 0,
+    "requests_by_provider": {
+      "exa": 2,
+      "rss": 8,
+      "gdelt": 1,
+      "tavily": 2,
+      "searxng": 1,
+      "youtube": 1,
+      "firecrawl": 1,
+      "hackernews": 1,
+      "github_issues": 1,
+      "stackexchange": 1
+    },
+    "demand_search_skipped": null,
+    "development_threshold": 85,
+    "enriched_by_firecrawl": 1,
+    "skipped_for_sufficiency": 0,
+    "budget_remaining_seconds": 747.4,
+    "rejected_already_covered": 0
+  },
+  "stage_seconds": {
+    "gap": 0.0,
+    "gate": 0.0,
+    "plan": 0.0,
+    "save": 0.04,
+    "demand": 1.63,
+    "ideate": 133.3,
+    "cluster": 0.0,
+    "qualify": 0.0,
+    "critique": 0.0,
+    "retrieve": 17.47,
+    "validate": 0.0,
+    "ideate_context": 0.01
+  },
+  "demand_counts": null,
+  "demand_signals": null,
+  "coverage": {
+    "news": 10,
+    "total": 38,
+    "video": 27,
+    "official": 0,
+    "authoritative": 1,
+    "social_discussion": 0
+  },
+  "source_plan": [
+    {
+      "role": "audience",
+      "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+      "source": "youtube"
+    },
+    {
+      "role": "news",
+      "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+      "source": "gdelt"
+    },
+    {
+      "role": "facts",
+      "feeds": 8,
+      "reason": "0 official and research feed(s) and 8 news feed(s) for programming, technology",
+      "source": "rss",
+      "categories": [
+        "programming",
+        "technology"
+      ],
+      "feed_classes": {
+        "news": 8
+      }
+    },
+    {
+      "role": "audience",
+      "reason": "public GitHub issues naming this tool or topic (audience problems; keyless, rate limited)",
+      "source": "github_issues"
+    },
+    {
+      "role": "audience",
+      "reason": "Stack Overflow questions on this subject (audience problems; keyless, rate limited)",
+      "source": "stackexchange"
+    },
+    {
+      "role": "audience",
+      "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+      "source": "hackernews"
+    },
+    {
+      "role": "facts",
+      "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+      "source": "searxng",
+      "provider": "searxng"
+    },
+    {
+      "role": "facts",
+      "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+      "source": "tavily",
+      "provider": "tavily"
+    },
+    {
+      "role": "facts",
+      "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+      "source": "exa",
+      "provider": "exa"
+    },
+    {
+      "role": "facts",
+      "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+      "source": "firecrawl",
+      "provider": "firecrawl"
+    }
+  ],
+  "sources_skipped": [
+    {
+      "reason": "key configured but SocialCrawl disabled in admin",
+      "source": "socialcrawl"
+    },
+    {
+      "reason": "no credentials",
+      "source": "reddit"
+    },
+    {
+      "reason": "no credentials",
+      "source": "web_search"
+    },
+    {
+      "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+      "source": "quora"
+    },
+    {
+      "reason": "software topic with no mapped project release feed",
+      "source": "github_releases"
+    },
+    {
+      "reason": "not integrated",
+      "source": "x"
+    },
+    {
+      "reason": "not integrated",
+      "source": "instagram"
+    },
+    {
+      "reason": "not integrated",
+      "source": "tiktok"
+    },
+    {
+      "reason": "no documented public RSS or export; scraping is not used",
+      "source": "google_trends"
+    }
+  ],
+  "ideas": [],
+  "result": {
+    "steer": {
+      "more": false,
+      "note": null,
+      "feedback": [],
+      "prior_titles": 0,
+      "rejected_concepts": 0
+    },
+    "outcome": "NO_QUALIFIED_OPPORTUNITY",
+    "clusters": [
+      {
+        "key": "c2",
+        "score": 27,
+        "title": "Closure in Javascript",
+        "newest": "2026-10-08T18:40:03Z",
+        "members": 26,
+        "age_days": 60.88,
+        "freshness": 0,
+        "providers": [
+          "exa",
+          "youtube"
+        ],
+        "corroboration": 9,
+        "authority_signals": 0
+      },
+      {
+        "key": "c11",
+        "score": 14,
+        "title": "ClosureFlow: Reifying Closure Capture and Mutation for Taint Analysis of Cloud-Native Code",
+        "newest": "2026-12-13T00:00:00+00:00",
+        "members": 1,
+        "age_days": -4.34,
+        "freshness": 5,
+        "providers": [
+          "exa"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c3",
+        "score": 12,
+        "title": "Learn Closures In 7 Minutes",
+        "newest": "2024-07-09T16:00:07Z",
+        "members": 2,
+        "age_days": 881.99,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 4,
+        "authority_signals": 0
+      },
+      {
+        "key": "c4",
+        "score": 12,
+        "title": "Do you really know what is a closure? #javascript",
+        "newest": "2026-07-13T11:07:50Z",
+        "members": 2,
+        "age_days": 148.19,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 4,
+        "authority_signals": 0
+      },
+      {
+        "key": "c10",
+        "score": 11,
+        "title": "Evolution and Performance of JavaScript Function Forms",
+        "newest": "2026-12-04T00:00:00+00:00",
+        "members": 1,
+        "age_days": 4.66,
+        "freshness": 2,
+        "providers": [
+          "exa"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c1",
+        "score": 9,
+        "title": "Programming Terms: Closures - How to Use Them and Why They Are Useful",
+        "newest": "2016-03-08T18:00:02Z",
+        "members": 1,
+        "age_days": 3926.91,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c5",
+        "score": 9,
+        "title": "Medium",
+        "newest": "2026-06-15T06:18:59+00:00",
+        "members": 1,
+        "age_days": 176.39,
+        "freshness": 0,
+        "providers": [
+          "exa"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c6",
+        "score": 9,
+        "title": "Refined\u00b2 Environment Classifiers",
+        "newest": "2026-10-01T00:00:00+00:00",
+        "members": 1,
+        "age_days": 68.66,
+        "freshness": 0,
+        "providers": [
+          "exa"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c7",
+        "score": 9,
+        "title": "Rumors of the SaaS demise are greatly exaggerated",
+        "newest": "2026-10-23T07:40:00+00:00",
+        "members": 1,
+        "age_days": 46.34,
+        "freshness": 0,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c8",
+        "score": 9,
+        "title": "Polymorphic First-Class Environments",
+        "newest": "2026-10-27T00:00:00+00:00",
+        "members": 1,
+        "age_days": 42.66,
+        "freshness": 0,
+        "providers": [
+          "exa"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c9",
+        "score": 9,
+        "title": "On the expressive power of hook-indexed state: comprehending state in the react UI library",
+        "newest": "2026-11-09T00:00:00+00:00",
+        "members": 1,
+        "age_days": 29.66,
+        "freshness": 0,
+        "providers": [
+          "exa"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      }
+    ],
+    "counters": {
+      "brief": true,
+      "ideas": 0,
+      "angles": 0,
+      "stored": 35,
+      "queries": 4,
+      "rescued": 1,
+      "scripts": 0,
+      "skipped": {},
+      "clusters": 11,
+      "coverage": {
+        "news": 10,
+        "total": 38,
+        "video": 27,
+        "official": 0,
+        "authoritative": 1,
+        "social_discussion": 0
+      },
+      "evidence": 38,
+      "failures": {
+        "gdelt": {
+          "count": 1,
+          "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+          "reason": "network"
+        },
+        "tavily": {
+          "count": 2,
+          "detail": "HTTPError: HTTP Error 401: Unauthorized",
+          "reason": "unauthorized"
+        },
+        "searxng": {
+          "count": 1,
+          "detail": "SearxngError: SearXNG host does not resolve: host.docker.internal",
+          "reason": "unknown"
+        }
+      },
+      "rejected": 7,
+      "requests": 19,
+      "freshness": {
+        "label": "INSUFFICIENT_EVIDENCE",
+        "current_version": null,
+        "outdated_records": 0,
+        "versioned_records": 0
+      },
+      "gap_added": 0,
+      "generated": 6,
+      "providers": {
+        "exa": 10,
+        "rss": 1,
+        "youtube": 27
+      },
+      "qualified": 0,
+      "retrieved": 38,
+      "candidates": 1,
+      "gap_rounds": 0,
+      "developable": 0,
+      "gap_skipped": "the evidence already holds 27 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+      "source_plan": [
+        {
+          "role": "audience",
+          "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+          "source": "youtube"
+        },
+        {
+          "role": "news",
+          "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+          "source": "gdelt"
+        },
+        {
+          "role": "facts",
+          "feeds": 8,
+          "reason": "0 official and research feed(s) and 8 news feed(s) for programming, technology",
+          "source": "rss",
+          "categories": [
+            "programming",
+            "technology"
+          ],
+          "feed_classes": {
+            "news": 8
+          }
+        },
+        {
+          "role": "audience",
+          "reason": "public GitHub issues naming this tool or topic (audience problems; keyless, rate limited)",
+          "source": "github_issues"
+        },
+        {
+          "role": "audience",
+          "reason": "Stack Overflow questions on this subject (audience problems; keyless, rate limited)",
+          "source": "stackexchange"
+        },
+        {
+          "role": "audience",
+          "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+          "source": "hackernews"
+        },
+        {
+          "role": "facts",
+          "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+          "source": "searxng",
+          "provider": "searxng"
+        },
+        {
+          "role": "facts",
+          "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+          "source": "tavily",
+          "provider": "tavily"
+        },
+        {
+          "role": "facts",
+          "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+          "source": "exa",
+          "provider": "exa"
+        },
+        {
+          "role": "facts",
+          "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+          "source": "firecrawl",
+          "provider": "firecrawl"
+        }
+      ],
+      "unavailable": [],
+      "video_counts": {
+        "units": 500,
+        "budget": 5,
+        "unique": 27,
+        "queries": 5,
+        "results": 40,
+        "failures": {},
+        "relevant": 27,
+        "per_query": [
+          {
+            "error": null,
+            "order": "viewCount",
+            "query": "How do beginners actually understand JavaScript closures",
+            "units": 100,
+            "family": "subject",
+            "unique": 10,
+            "relevant": 10,
+            "returned": 10,
+            "strategy": "evergreen",
+            "duplicates": 0,
+            "latency_ms": 676,
+            "window_days": null,
+            "matched_terms": [
+              "beginners",
+              "closures",
+              "explained",
+              "javascript",
+              "understand"
+            ],
+            "information_gain": 10
+          },
+          {
+            "error": null,
+            "order": "viewCount",
+            "query": "beginners understand JavaScript closures",
+            "units": 100,
+            "family": "keyword",
+            "unique": 7,
+            "relevant": 7,
+            "returned": 10,
+            "strategy": "evergreen",
+            "duplicates": 3,
+            "latency_ms": 683,
+            "window_days": null,
+            "matched_terms": [
+              "beginners",
+              "closures",
+              "explained",
+              "javascript",
+              "understand"
+            ],
+            "information_gain": 7
+          },
+          {
+            "error": null,
+            "order": "viewCount",
+            "query": "How do beginners actually understand JavaScript closures challenge",
+            "units": 100,
+            "family": "challenge",
+            "unique": 0,
+            "relevant": 0,
+            "returned": 0,
+            "strategy": "evergreen",
+            "duplicates": 0,
+            "latency_ms": 616,
+            "window_days": null,
+            "matched_terms": [],
+            "information_gain": 0
+          },
+          {
+            "error": null,
+            "order": "relevance",
+            "query": "Understanding JavaScript closures",
+            "units": 100,
+            "family": "keyword",
+            "unique": 5,
+            "relevant": 5,
+            "returned": 10,
+            "strategy": "relevance",
+            "duplicates": 5,
+            "latency_ms": 712,
+            "window_days": null,
+            "matched_terms": [
+              "beginners",
+              "closures",
+              "explained",
+              "javascript",
+              "understand"
+            ],
+            "information_gain": 5
+          },
+          {
+            "error": null,
+            "order": "relevance",
+            "query": "How do beginners actually understand JavaScript closures before and after",
+            "units": 100,
+            "family": "transformation",
+            "unique": 5,
+            "relevant": 5,
+            "returned": 10,
+            "strategy": "relevance",
+            "duplicates": 5,
+            "latency_ms": 673,
+            "window_days": null,
+            "matched_terms": [
+              "beginners",
+              "closures",
+              "explained",
+              "javascript"
+            ],
+            "information_gain": 5
+          }
+        ],
+        "duplicates": 13,
+        "strategies": {
+          "evergreen": 17,
+          "relevance": 10
+        },
+        "remaining_units": 6789
+      },
+      "wall_seconds": 153.44,
+      "fallback_used": 0,
+      "idea_progress": [],
+      "stage_seconds": {
+        "gap": 0.0,
+        "gate": 0.0,
+        "plan": 0.0,
+        "demand": 1.63,
+        "ideate": 133.3,
+        "cluster": 0.0,
+        "qualify": 0.0,
+        "critique": 0.0,
+        "retrieve": 17.47,
+        "validate": 0.0,
+        "ideate_context": 0.01
+      },
+      "started_epoch": 1796744815.049777,
+      "active_seconds": 152.6,
+      "budget_seconds": 900,
+      "deadline_epoch": 1796745715.884104,
+      "demand_sources": [
+        {
+          "found": 38,
+          "label": "Retrieved titles",
+          "detail": "question-shaped titles among retrieved records",
+          "source": "titles",
+          "outcome": "ok"
+        },
+        {
+          "label": "Reddit (official API)",
+          "detail": "no Reddit app credentials configured",
+          "source": "reddit",
+          "outcome": "skipped"
+        },
+        {
+          "label": "Quora (indexed via Brave; not an official Quora API)",
+          "detail": "needs a Brave Search key (Quora has no official API)",
+          "source": "quora_indexed",
+          "outcome": "skipped"
+        },
+        {
+          "found": 0,
+          "label": "YouTube comment under a top video",
+          "source": "youtube_comments",
+          "outcome": "empty"
+        },
+        {
+          "found": 0,
+          "label": "GitHub issue (public search)",
+          "source": "github_issues",
+          "outcome": "empty"
+        }
+      ],
+      "flagged_claims": 0,
+      "queued_seconds": 0.84,
+      "rejected_gates": 7,
+      "scripts_failed": 0,
+      "time_breakdown": {
+        "queue": 0.0,
+        "parked": null,
+        "admission": 0.83,
+        "inference": 133.3,
+        "retrieval": 19.1
+      },
+      "video_channels": 24,
+      "demand_indirect": 3,
+      "demand_observed": 2,
+      "extracted_pages": 3,
+      "ideation_rounds": 3,
+      "recovery_rounds": 0,
+      "sources_queried": [
+        {
+          "failed": 0,
+          "source": "youtube",
+          "evidence": 27,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 1,
+          "source": "gdelt",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 0
+        },
+        {
+          "failed": 0,
+          "source": "rss",
+          "evidence": 1,
+          "requests": 8,
+          "successful": 8
+        },
+        {
+          "failed": 0,
+          "source": "github_issues",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 0,
+          "source": "stackexchange",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 0,
+          "source": "hackernews",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 1,
+          "source": "searxng",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 0
+        },
+        {
+          "failed": 2,
+          "source": "tavily",
+          "evidence": 0,
+          "requests": 2,
+          "successful": 0
+        },
+        {
+          "failed": 0,
+          "source": "exa",
+          "evidence": 10,
+          "requests": 2,
+          "successful": 2
+        },
+        {
+          "failed": 0,
+          "source": "firecrawl",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        }
+      ],
+      "sources_skipped": [
+        {
+          "reason": "key configured but SocialCrawl disabled in admin",
+          "source": "socialcrawl"
+        },
+        {
+          "reason": "no credentials",
+          "source": "reddit"
+        },
+        {
+          "reason": "no credentials",
+          "source": "web_search"
+        },
+        {
+          "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+          "source": "quora"
+        },
+        {
+          "reason": "software topic with no mapped project release feed",
+          "source": "github_releases"
+        },
+        {
+          "reason": "not integrated",
+          "source": "x"
+        },
+        {
+          "reason": "not integrated",
+          "source": "instagram"
+        },
+        {
+          "reason": "not integrated",
+          "source": "tiktok"
+        },
+        {
+          "reason": "no documented public RSS or export; scraping is not used",
+          "source": "google_trends"
+        }
+      ],
+      "concepts_pending": 6,
+      "private_concepts": 0,
+      "recovery_pending": 6,
+      "rejected_generic": 0,
+      "admission_seconds": 0.83,
+      "critique_fallback": true,
+      "passages_attached": 3,
+      "videos_discovered": 27,
+      "duplicates_removed": 0,
+      "evidence_by_source": {
+        "exa": 10,
+        "youtube": 27,
+        "rss:stackoverflow.blog/feed": 1
+      },
+      "rejected_duplicate": 0,
+      "scripts_generating": 0,
+      "tournament_winners": 3,
+      "deadline_base_epoch": 1796745715.884104,
+      "missing_credentials": [
+        {
+          "reason": "key configured but SocialCrawl disabled in admin",
+          "source": "socialcrawl"
+        },
+        {
+          "reason": "no credentials",
+          "source": "reddit"
+        },
+        {
+          "reason": "no credentials",
+          "source": "web_search"
+        },
+        {
+          "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+          "source": "quora"
+        }
+      ],
+      "successful_requests": 15,
+      "tournament_premises": 8,
+      "rejected_sensational": 0,
+      "requests_by_provider": {
+        "exa": 2,
+        "rss": 8,
+        "gdelt": 1,
+        "tavily": 2,
+        "searxng": 1,
+        "youtube": 1,
+        "firecrawl": 1,
+        "hackernews": 1,
+        "github_issues": 1,
+        "stackexchange": 1
+      },
+      "demand_search_skipped": null,
+      "development_threshold": 85,
+      "enriched_by_firecrawl": 1,
+      "skipped_for_sufficiency": 0,
+      "budget_remaining_seconds": 747.4,
+      "rejected_already_covered": 0
+    },
+    "idea_ids": [],
+    "rejected": [
+      {
+        "gates": [],
+        "round": 1,
+        "stage": "repairable",
+        "title": "Stop Copying Values: Why Your Closure Is Alive",
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "creative_defects": [
+          "EMPTY_HUMOR",
+          "empty_humor"
+        ]
+      },
+      {
+        "gates": [],
+        "round": 1,
+        "stage": "repairable",
+        "title": "The Loop Bug That Interviews Fail to Catch",
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "creative_defects": [
+          "EMPTY_HUMOR",
+          "empty_humor",
+          "low_curiosity"
+        ]
+      },
+      {
+        "gates": [
+          "unsupported_urgency"
+        ],
+        "round": 2,
+        "stage": "hard_gate",
+        "title": "The Closure That Keeps Living After Its Parent Dies",
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "creative_defects": []
+      },
+      {
+        "gates": [],
+        "round": 2,
+        "stage": "repairable",
+        "title": "Why Your Loop Variable Is Always Wrong Until You Fix It",
+        "classification": "PRACTICAL_PROBLEM",
+        "creative_defects": [
+          "EMPTY_HUMOR",
+          "EVIDENCE_MISMATCH",
+          "empty_humor"
+        ]
+      },
+      {
+        "gates": [],
+        "round": 3,
+        "stage": "repairable",
+        "title": "The Variable That Outlives Its Function",
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "creative_defects": [
+          "EMPTY_HUMOR",
+          "INVENTED_EXPERIENCE",
+          "empty_humor",
+          "low_curiosity"
+        ]
+      },
+      {
+        "gates": [],
+        "round": 3,
+        "stage": "repairable",
+        "title": "Stop Copying Values: The Live Reference Trap",
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "creative_defects": [
+          "EMPTY_HUMOR",
+          "empty_humor",
+          "low_curiosity"
+        ]
+      },
+      {
+        "gates": [],
+        "stage": "repairable",
+        "title": "Why Your Loop Variable Is Always Wrong Until You Fix It",
+        "classification": "PRACTICAL_PROBLEM",
+        "creative_defects": [
+          "empty_humor"
+        ]
+      }
+    ],
+    "topic_id": "5b34ab6c-bdec-4b1f-828a-4bddafb18eff",
+    "gap_trace": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "the evidence already holds 27 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "lifecycle": {
+      "note": "fewer than two comparable observations",
+      "lifecycle": "INSUFFICIENT_EVIDENCE",
+      "observations": 0,
+      "fresh_evidence": 38,
+      "fresh_providers": 3,
+      "relative_growth": null,
+      "velocity_per_day": null,
+      "algorithm_version": "ccie-editorial-1",
+      "missing_observations": 0
+    },
+    "candidates": [],
+    "latency_ms": 152619,
+    "topic_name": "How do beginners actually understand JavaScript closures?",
+    "ai_fallback": false,
+    "source_plan": [
+      {
+        "role": "audience",
+        "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+        "source": "youtube"
+      },
+      {
+        "role": "news",
+        "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+        "source": "gdelt"
+      },
+      {
+        "role": "facts",
+        "feeds": 8,
+        "reason": "0 official and research feed(s) and 8 news feed(s) for programming, technology",
+        "source": "rss",
+        "categories": [
+          "programming",
+          "technology"
+        ],
+        "feed_classes": {
+          "news": 8
+        }
+      },
+      {
+        "role": "audience",
+        "reason": "public GitHub issues naming this tool or topic (audience problems; keyless, rate limited)",
+        "source": "github_issues"
+      },
+      {
+        "role": "audience",
+        "reason": "Stack Overflow questions on this subject (audience problems; keyless, rate limited)",
+        "source": "stackexchange"
+      },
+      {
+        "role": "audience",
+        "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+        "source": "hackernews"
+      },
+      {
+        "role": "facts",
+        "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+        "source": "searxng",
+        "provider": "searxng"
+      },
+      {
+        "role": "facts",
+        "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+        "source": "tavily",
+        "provider": "tavily"
+      },
+      {
+        "role": "facts",
+        "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+        "source": "exa",
+        "provider": "exa"
+      },
+      {
+        "role": "facts",
+        "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+        "source": "firecrawl",
+        "provider": "firecrawl"
+      }
+    ],
+    "wall_seconds": 153.44,
+    "demand_counts": {
+      "OBSERVED_DEMAND": 2,
+      "INDIRECT_DEMAND_SIGNAL": 3
+    },
+    "no_new_reason": "nothing_qualified",
+    "active_seconds": 152.6,
+    "budget_seconds": 900,
+    "demand_signals": [
+      "8f0343d9-b301-4eea-bdd2-67f6361eeaad",
+      "aef990e8-589a-44ce-83fa-db9afe7198b4",
+      "e2ab26de-4edd-4771-bba5-42bc630f192a",
+      "2b33f5ea-e6aa-47fb-9440-3c9a60a3b7c6",
+      "d693f8d1-2b03-435d-942a-4bf194caec9c"
+    ],
+    "queued_seconds": 0.84,
+    "source_fallback": false,
+    "sources_skipped": [
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      },
+      {
+        "reason": "software topic with no mapped project release feed",
+        "source": "github_releases"
+      },
+      {
+        "reason": "not integrated",
+        "source": "x"
+      },
+      {
+        "reason": "not integrated",
+        "source": "instagram"
+      },
+      {
+        "reason": "not integrated",
+        "source": "tiktok"
+      },
+      {
+        "reason": "no documented public RSS or export; scraping is not used",
+        "source": "google_trends"
+      }
+    ],
+    "budget_exhausted": false,
+    "recovery_pending": 6,
+    "algorithm_version": "ccie-editorial-1",
+    "no_new_opportunities": true
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "algorithm_version": "ccie-editorial-1",
+  "dimensions": {
+    "audience_relevance": 20,
+    "verified_current_demand": 15,
+    "originality_differentiation": 15,
+    "hook_packaging_potential": 15,
+    "viewer_value_payoff": 15,
+    "creator_production_fit": 10,
+    "timeliness": 5,
+    "evidence_quality": 5
+  },
+  "cases": [
+    {
+      "id": "excellent",
+      "label": "Excellent: original experiment, real demand, filmable",
+      "score": 97.5,
+      "verdict": "BREAKOUT",
+      "coverage": 1.0,
+      "uncertainty": 0.0
+    },
+    {
+      "id": "good_incomplete",
+      "label": "Good but incomplete: no observable demand yet",
+      "score": 65.0,
+      "verdict": "VIABLE",
+      "coverage": 0.55,
+      "uncertainty": 0.45
+    },
+    {
+      "id": "bp_real",
+      "label": "Real Breakthrough Pulse candidate (run 3b7caa29)",
+      "score": 83.75,
+      "verdict": "VIABLE",
+      "coverage": 0.7,
+      "uncertainty": 0.3
+    },
+    {
+      "id": "generic_news",
+      "label": "Generic news idea: a release, no mechanism",
+      "score": 33.75,
+      "verdict": "WEAK",
+      "coverage": 0.35,
+      "uncertainty": 0.65
+    },
+    {
+      "id": "clickbait",
+      "label": "Misleading clickbait: overstates the payoff",
+      "score": 42.5,
+      "verdict": "WEAK",
+      "coverage": 0.35,
+      "uncertainty": 0.65
+    },
+    {
+      "id": "strong_weak_evidence",
+      "label": "Strong original concept, weak evidence",
+      "score": 65.0,
+      "verdict": "VIABLE",
+      "coverage": 0.3,
+      "uncertainty": 0.7
+    },
+    {
+      "id": "near_duplicate",
+      "label": "Near-duplicate of an existing idea",
+      "score": 53.75,
+      "verdict": "VIABLE",
+      "coverage": 0.7,
+      "uncertainty": 0.3
+    }
+  ],
+  "checks": {
+    "excellent_is_breakout": true,
+    "generic_news_is_below_promising": true,
+    "clickbait_is_below_good": true,
+    "near_duplicate_is_below_good": true,
+    "strong_weak_evidence_is_below_excellent": true,
+    "bp_real_is_viable_or_better": true
+  },
+  "threshold_unchanged": true,
+  "note": "The rubric is unchanged. The real candidate's deficit is viewer_value_payoff and creator_production_fit (unevidenced / thin persona), not a miscalibrated weight."
+}
