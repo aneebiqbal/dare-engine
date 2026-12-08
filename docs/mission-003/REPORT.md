@@ -265,7 +265,7 @@ certified.
 | 11 Media | **VERIFIED** | real rendered Short inspected |
 | 12 Reliability | **PARTIALLY VERIFIED** | resume path exercised by regeneration; no separate kill/resume mission |
 | 13 Security | **PARTIALLY VERIFIED** | suites green; PAT still in the remote URL |
-| 14 Release | **PENDING** | merge/push/deploy below |
+| 14 Release | **VERIFIED** | `main` and `origin/main` `251e858…`; CI green; production `in_sync=true` |
 
 ## 17. PRs and commits
 
@@ -277,11 +277,27 @@ Branch `mission/creative-intelligence-v3`:
 
 ## 18. Final main and remote SHA
 
-Pending the merge/push step below.
+| Ref | SHA |
+| --- | --- |
+| `main` (local) | `251e85851d2c33701c204ba91748a333deb9da1f` |
+| `origin/main` (canonical remote) | `251e85851d2c33701c204ba91748a333deb9da1f` |
+
+The branch was fast-forwarded into `main` and pushed; `git ls-remote origin main`
+returned the same SHA.
 
 ## 19. Production release and synchronization
 
-Pending.
+| Check | Result |
+| --- | --- |
+| CI run `48102392614` | **success** (unit + accept, 23m40s) |
+| Deploy run `48107356321` | **success** (3m18s) |
+| `/api/health` | `release=251e858`, `api_release=251e858…`, `in_sync=true` |
+| API source digest | `b2df1230…` (changed from `c2291d2c…`, proving the new API is live) |
+| `/healthz/runtime` | commit `251e858…`, deployment `production-6d20f83f`, `REMOTE_WORKER` |
+| Web `/` | 200 |
+| `/scripts`, `/today` | 307 (authentication redirect, as designed) |
+
+Production web and API are synchronized on the integrated release.
 
 ## 20. Remaining blockers
 
