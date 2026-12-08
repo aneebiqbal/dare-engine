@@ -820,3 +820,36 @@ line, and that `ideate` passes the refused titles to refinement.
   `test_soft_gated_ideation_is_not_an_empty_success` still passes (a filmable
   soft-gated concept is still rescued; only coverage repeats are refused).
 - CI for `a5defd8` ran on GitHub Actions; production deploys on green.
+
+### N.4 The second root cause: sticky swap starved every heavy claim
+
+The first fresh mission after the originality fix (`e5d38cab`) did not fail on
+ideas. It **parked for 747 s** with four creative jobs queued and the model idle,
+then ended `interrupted`. Measured:
+
+| Signal | Value |
+| --- | --- |
+| `worker_telemetry` latest | `mem_pressure = normal` |
+| swap used / total | 30.97 GB / 32.00 GB = **96.1 %** |
+| `ollama ps` | *no model resident* |
+| run `time_breakdown` | `{"parked": 747.08, "inference": 0.0}` |
+| jobs | 1 × `premise_tournament`, 1 × `warmup`, 2 × `concept_refine`, all `queued` |
+
+`api/app/telemetry.py:defer_heavy_for_memory` had a fixed **0.95** swap-emergency
+tier that fired *before* the pressure label was read. macOS swap is sticky — it
+reports what was once paged out, not what is needed now — so a Mac that had ever
+swapped heavily sat permanently above 0.95 and the server deferred **every**
+heavy claim forever. The device-side client (`local/worker_client.py`) had its own
+threshold, set to 0.99 by the LaunchAgent, so the two sides disagreed and the
+server never offered the work the device was willing to run.
+
+Fix (`441664e`, both sides): the OS pressure label outranks the swap counter for
+`normal` pressure, except when swap is genuinely near full (**≥ 0.99**).
+`warning` keeps the 0.95 tier, because that is the measured thrash case
+(2026-12-06: a 6k-token ideation call ran **554 s**), and unknown pressure keeps
+both swap heuristics. Every pre-existing policy assertion still passes; the
+96.1 %/`normal` case is now pinned as a regression test.
+
+Deployment: CI green on `441664e`, Deploy to VPS green, production
+`/api/health` → `release 441664e`, `in_sync: true`.
+
