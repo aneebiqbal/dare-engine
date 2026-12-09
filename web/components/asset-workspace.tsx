@@ -425,7 +425,7 @@ export function AssetWorkspace({ ideaId }: { ideaId: string }) {
           <Button size="sm" variant="outline" onClick={() => void load()}>
             Refresh
           </Button>
-          <Button size="sm" onClick={openAdd}>
+          <Button size="sm" variant="outline" onClick={openAdd}>
             Add an asset
           </Button>
         </div>

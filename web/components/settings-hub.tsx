@@ -82,9 +82,10 @@ function LinkList({ items }: { items: LinkItem[] }) {
 }
 
 function sourceTone(status: string): "success" | "danger" | "muted" | "accent" {
+  // Coral is reserved for an error. An unavailable or paused source is not an
+  // error, so it reads muted; only a failing check is coral.
   if (status === "available") return "success";
-  if (status === "unavailable") return "danger";
-  if (status === "paused") return "accent";
+  if (status === "failing") return "danger";
   return "muted";
 }
 
@@ -235,7 +236,7 @@ function ResearchSources() {
                     <p className="text-xs text-muted">Last answered {shortTime(s.last_checked_at)}</p>
                   ) : null}
                 </div>
-                <Badge tone={failing && s.status === "available" ? "accent" : sourceTone(s.status)}>
+                <Badge tone={failing && s.status === "available" ? "danger" : sourceTone(s.status)}>
                   {failing && s.status === "available" ? "failing" : s.status}
                 </Badge>
               </li>

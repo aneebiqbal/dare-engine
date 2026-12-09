@@ -6,6 +6,13 @@ import { AgentDots } from "@/components/agent-dots";
 import { LiveDot } from "@/components/work";
 import { useChromeStats } from "./state";
 
+// A now-bar pill is narrow on a phone; long labels truncate. Give the common
+// actions a short form rather than an ellipsis.
+const SHORT_LABEL: Record<string, string> = {
+  "Connect your computer": "Connect",
+  "Create your first channel": "Create channel",
+};
+
 /**
  * The top bar is a now-bar, not a toolbar: where you are, the one thing worth
  * doing next, what is happening, and who you are. No row of buttons.
@@ -48,7 +55,8 @@ export function Topbar({
         }`}
       >
         <span className="truncate">
-          {next.label}
+          <span className="sm:hidden">{SHORT_LABEL[next.label] ?? next.label}</span>
+          <span className="hidden sm:inline">{next.label}</span>
         </span>
         <span aria-hidden className="hidden transition-transform duration-200 ease-out group-hover:translate-x-1 sm:inline">
           →
