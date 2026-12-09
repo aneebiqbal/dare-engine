@@ -160,7 +160,12 @@ export function LedgerRow({
       {lead ? <div className="shrink-0">{lead}</div> : null}
       <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
         {href ? (
-          <Link href={href} className="text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:underline">
+          <Link
+            href={href}
+            // The row is tall, but only the text was clickable: pad the link and
+            // cancel the margin so a phone thumb can land it without moving.
+            className="-my-3 block px-1 py-3 text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:underline"
+          >
             {title}
           </Link>
         ) : (
@@ -169,7 +174,9 @@ export function LedgerRow({
         {detail ? <span className="text-[0.8125rem] leading-[1.5] text-muted">{detail}</span> : null}
       </div>
       {meta ? <div className="shrink-0 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">{meta}</div> : null}
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:shrink">{actions}</div>
+      ) : null}
     </li>
   );
 }

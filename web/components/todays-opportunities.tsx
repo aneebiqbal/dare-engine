@@ -222,11 +222,15 @@ export function TodaysOpportunities({ channelId, compact = false, onResearch }: 
       {writing && <Notice>Your computer is writing today's concepts. This usually takes one to two minutes.</Notice>}
       {slate?.state === "failed" && <Notice tone="warn">{slate.detail ?? "Generating failed."}</Notice>}
       {slate?.reason_fewer ? <p className="text-xs text-muted">{slate.reason_fewer}</p> : null}
-      {(slate?.notes ?? []).map((n) => (
-        <p key={n} className="text-xs text-muted">
-          {n}
-        </p>
-      ))}
+      {/* The server can put the same sentence in `reason_fewer` and `notes`;
+          show it once. */}
+      {(slate?.notes ?? [])
+        .filter((n) => n !== slate?.reason_fewer)
+        .map((n) => (
+          <p key={n} className="text-xs text-muted">
+            {n}
+          </p>
+        ))}
 
       <ol className="flex flex-col gap-3" aria-label="Opportunities">
         {cards.map((c) => {

@@ -6,17 +6,11 @@ import { Block, Go, Ledger, LedgerRow, PageHead, Split, Unavailable } from "@/co
 import { InlineError } from "@/components/dashboard-sections";
 import { CreativeIdentity } from "@/components/creative-identity";
 import { LiveOutput } from "@/components/live-output";
-import { BrainCanvas } from "@/components/landing/brain-canvas";
-import { useThemeTone } from "@/components/theme";
 import {
   BRAIN_META,
   brainStateFor,
   operationFor,
-  progressLabel,
-  stageIndex,
-  taskTypeOf,
   titleFor,
-  type Capability,
   deliveredItems,
 } from "@/components/chrome/remote-model";
 import { useActivityFeed } from "@/components/activity-provider";
@@ -221,231 +215,127 @@ function MemoryLine({ r }: { r: MemoryRecord }) {
 
 /* --------------------------------------------------------------- capability */
 
-/** Hub placement on the stage, as fractions of its box (the launch page's radial hubs, turned down). */
-const HUB_POS: Record<CapId, { x: number; y: number; side: "left" | "right" | "top" | "bottom" }> = {
-  research: { x: 0.3, y: 0.26, side: "left" },
-  discovery: { x: 0.24, y: 0.52, side: "left" },
-  development: { x: 0.34, y: 0.78, side: "left" },
-  writing: { x: 0.7, y: 0.26, side: "right" },
-  verification: { x: 0.8, y: 0.52, side: "right" },
-  production: { x: 0.68, y: 0.78, side: "right" },
-  memory: { x: 0.5, y: 0.08, side: "top" },
-  learning: { x: 0.5, y: 0.92, side: "bottom" },
-};
-
-const HUB_TRANSFORM: Record<"left" | "right" | "top" | "bottom", string> = {
-  left: "translate(calc(-100% - 0.7rem), -50%)",
-  right: "translate(0.7rem, -50%)",
-  top: "translate(-50%, calc(-100% - 0.7rem))",
-  bottom: "translate(-50%, 0.7rem)",
-};
-
 function matches(cap: Cap, a: ActivityItem): boolean {
   return cap.match((a.kind ?? "").toLowerCase(), (a.stage ?? "").toLowerCase());
 }
 
-function CapabilityBody({
-  cap,
-  active,
-  ideas,
-  delivered,
-}: {
-  cap: Cap;
-  active: ActivityItem[];
-  ideas: IdeaSummary[];
-  delivered: ReturnType<typeof deliveredItems>;
-}) {
-  const mine = active.filter((a) => matches(cap, a));
-  const running = mine.find((a) => effectiveStatus(a) === "running") ?? null;
-  const job = running ? liveJobId(running) : null;
-  const recent = cap.tone.length ? delivered.filter((d) => cap.tone.includes(d.tone)).slice(0, 3) : [];
+/* ------------------------------------------------------------------ activity */
 
+const TONE_LABEL: Record<string, string> = {
+  research: "Research",
+  idea: "Ideas",
+  script: "Scripts",
+  claim: "Fact checks",
+  production: "Production",
+};
+
+/** What the Brain is actually doing right now, in plain words. */
+function WorkingOn({ active, ideas }: { active: ActivityItem[]; ideas: IdeaSummary[] }) {
+  const running = active.filter((a) => effectiveStatus(a) === "running");
   return (
-    <>
-      {running ? (
-        <section className="flex flex-col gap-2 border-y border-border py-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-accent">{operationFor(running)}</span>
-            <span className="font-mono text-[10px] tabular-nums text-muted">
-              {progressLabel(running) ?? "stage "}
-            </span>
-          </div>
-          <p className="app-h3">{titleFor(running, ideas)}</p>
-          <p className="font-mono text-[10.5px] text-muted">
-            {taskTypeOf(running)}
-            {running.model ? ` · ${running.model}` : ""}
-            {running.channel_name ? ` · ${running.channel_name}` : ""}
-          </p>
-          {job ? <LiveOutput jobId={job} compact /> : running.detail ? <p className="text-xs leading-relaxed text-muted">{running.detail}</p> : null}
-        </section>
-      ) : (
+    <div className="flex flex-col gap-5">
+      <Ledger label="Working on">
+        {active.length === 0 ? (
+          <li className="py-4 text-[0.9375rem] leading-[1.55] text-muted">
+            Nothing is running. Research, scripts and media jobs appear here the moment they start.
+          </li>
+        ) : (
+          active.slice(0, 6).map((a) => {
+            const st = effectiveStatus(a);
+            const job = liveJobId(a);
+            return (
+              <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+                <div className="flex min-w-[14rem] flex-1 flex-col gap-1">
+                  <span className="text-[0.9375rem] font-medium leading-snug">{titleFor(a, ideas)}</span>
+                  <span className="text-[0.8125rem] leading-[1.5] text-muted">
+                    {operationFor(a)}
+                    {a.channel_name ? ` · ${a.channel_name}` : ""}
+                    {a.progress && a.progress.total ? ` · ${a.progress.done}/${a.progress.total}` : ""}
+                  </span>
+                  {job ? <LiveOutput jobId={job} compact /> : null}
+                </div>
+                <Status kind={st === "running" ? "live" : st === "waiting_for_worker" ? "queued" : "muted"}>
+                  {st === "waiting_for_worker" ? "waiting" : st.replace(/_/g, " ")}
+                </Status>
+              </li>
+            );
+          })
+        )}
+      </Ledger>
+      {running.length === 0 && active.length > 0 ? (
         <p className="text-[0.8125rem] leading-[1.5] text-muted">
-          {mine.length
-            ? `${mine.length} in the lane. It runs when the mode admits it.`
-            : `Nothing in flight. ${cap.blurb}`}
+          Nothing is executing right now. Queued work starts when your computer is online and the lane is free.
         </p>
-      )}
+      ) : null}
+    </div>
+  );
+}
 
-      {recent.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <span className="folio">Recent real output</span>
-          <Ledger>
-            {recent.map((d) => (
+/** Finished work the creator can actually use, grouped by what it is. */
+function ReadyForYou({ delivered }: { delivered: ReturnType<typeof deliveredItems> }) {
+  const groups = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof deliveredItems>>();
+    for (const d of delivered) {
+      const key = d.tone || "production";
+      const list = map.get(key);
+      if (list) list.push(d);
+      else map.set(key, [d]);
+    }
+    return [...map.entries()];
+  }, [delivered]);
+  if (delivered.length === 0) {
+    return (
+      <p className="text-[0.9375rem] leading-[1.55] text-muted">
+        Nothing finished yet. When research, an idea or a script completes, it lands here.
+      </p>
+    );
+  }
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-2">
+      {groups.map(([tone, items]) => (
+        <div key={tone} className="flex min-w-0 flex-col gap-2">
+          <span className="folio">{TONE_LABEL[tone] ?? tone}</span>
+          <Ledger label={TONE_LABEL[tone] ?? tone}>
+            {items.slice(0, 4).map((d) => (
               <LedgerRow
                 key={d.id}
                 href={d.href ?? undefined}
                 title={d.title}
-                detail={[humanize(d.kind), relativeTime(d.at)].filter(Boolean).join(" · ")}
+                detail={[humanize(d.kind), relativeTime(d.at)].filter(Boolean).join(" · ") || undefined}
               />
             ))}
           </Ledger>
-        </section>
-      ) : cap.tone.length ? (
-        <p className="text-[0.8125rem] leading-[1.5] text-muted">No finished deliverable of this kind yet.</p>
-      ) : null}
-    </>
+        </div>
+      ))}
+    </div>
   );
 }
 
-/** The living network with one hub per capability (launch §03 composition). */
-function CapabilityStage({
-  caps,
-  active,
-  ideas,
-  selected,
-  onSelect,
-  tone,
-  energy,
-}: {
-  caps: Cap[];
-  active: ActivityItem[];
-  ideas: IdeaSummary[];
-  selected: CapId;
-  onSelect: (id: CapId) => void;
-  tone: "light" | "dark";
-  energy: number;
-}) {
-  const [paused, setPaused] = useState(false);
+/** The eight capabilities as a wayfinding strip, with a live dot on the one running. */
+function CapabilityStrip({ caps, active }: { caps: Cap[]; active: ActivityItem[] }) {
   return (
-    <div className="relative min-h-[clamp(19rem,38vw,28rem)] overflow-hidden" data-brain-stage>
-      <BrainCanvas
-        variant="network"
-        tone={tone}
-        hub={caps.findIndex((c) => c.id === selected)}
-        paused={paused}
-        energy={energy}
-        className="absolute inset-0 h-full w-full"
-      />
-      <div role="group" aria-label="Brain capabilities" className="absolute inset-0">
-        {caps.map((c, i) => {
-          const p = HUB_POS[c.id];
-          const mine = active.filter((a) => matches(c, a));
-          const running = mine.find((a) => effectiveStatus(a) === "running") ?? null;
-          const now = running ?? mine[0] ?? null;
-          const isSel = selected === c.id;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={isSel}
-              onClick={() => onSelect(c.id)}
-              title={now ? titleFor(now, ideas) : c.blurb}
-              className={`absolute hidden min-h-[2.75rem] items-center gap-2 whitespace-nowrap rounded-full border px-3 text-[0.8125rem] font-[540] tracking-[-0.01em] transition-[background-color,color,border-color] duration-1 ease-out lg:inline-flex ${
-                isSel ? "border-text bg-hi text-hi-ink" : "border-border bg-bg/85 text-text hover:border-text"
-              }`}
-              style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: HUB_TRANSFORM[p.side] }}
+    <ol className="flex flex-wrap gap-2">
+      {caps.map((c, i) => {
+        const mine = active.filter((a) => matches(c, a));
+        const running = mine.some((a) => effectiveStatus(a) === "running");
+        return (
+          <li key={c.id}>
+            <Link
+              href={c.href}
+              className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-border bg-bg/60 px-3 text-[0.8125rem] font-[540] text-text transition hover:border-text"
             >
               <span
                 aria-hidden
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${running ? "bg-hi animate-live" : mine.length ? "bg-text" : "bg-border"}`}
+                className={`h-1.5 w-1.5 rounded-full ${running ? "bg-hi animate-live" : mine.length ? "bg-text" : "bg-border"}`}
               />
               <span aria-hidden className="font-mono text-[0.62rem] uppercase tracking-[0.1em] opacity-60">
                 0{i + 1}
               </span>
               {c.label}
-            </button>
-          );
-        })}
-      </div>
-      <button
-        type="button"
-        onClick={() => setPaused((v) => !v)}
-        aria-pressed={paused}
-        className="absolute bottom-0 left-0 inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-border bg-bg/80 px-3 font-mono text-[0.66rem] uppercase tracking-[0.1em] text-muted transition hover:border-text hover:text-text"
-      >
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-          {paused ? <path d="M2 1v8l7-4-7-4Z" fill="currentColor" /> : <path d="M2 1h2v8H2zM6 1h2v8H6z" fill="currentColor" />}
-        </svg>
-        {paused ? "Play" : "Pause"}
-        <span className="sr-only"> the Brain animation</span>
-      </button>
-    </div>
-  );
-}
-
-/** One capability in focus: what it does, what it is doing, what it has made. */
-function CapabilityPanel({
-  cap,
-  index,
-  total,
-  active,
-  ideas,
-  delivered,
-}: {
-  cap: Cap;
-  index: number;
-  total: number;
-  active: ActivityItem[];
-  ideas: IdeaSummary[];
-  delivered: ReturnType<typeof deliveredItems>;
-}) {
-  return (
-    <section className="hidden min-w-0 flex-col gap-5 border-l border-border pl-6 md:flex">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="folio">
-          0{index + 1} <span className="text-muted">/ 0{total}</span>
-        </span>
-        <Go href={cap.href}>{cap.action}</Go>
-      </div>
-      <div key={cap.id} className="flex flex-col gap-4 animate-entry">
-        <h3 className="app-h3">{cap.label}</h3>
-        <CapabilityBody cap={cap} active={active} ideas={ideas} delivered={delivered} />
-      </div>
-      <div className="flex gap-1" aria-hidden>
-        {Array.from({ length: total }).map((_, i) => (
-          <i key={i} className={`h-[3px] flex-1 rounded-full ${i === index ? "bg-hi" : "bg-border"}`} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** Small screens: every capability as a complete row; nothing depends on the stage. */
-function CapabilityList({
-  caps,
-  active,
-  ideas,
-  delivered,
-}: {
-  caps: Cap[];
-  active: ActivityItem[];
-  ideas: IdeaSummary[];
-  delivered: ReturnType<typeof deliveredItems>;
-}) {
-  return (
-    <ol className="flex flex-col border-t border-border md:hidden">
-      {caps.map((c, i) => (
-        <li key={c.id} className="flex flex-col gap-3 border-b border-border py-5">
-          <div className="flex items-baseline gap-3">
-            <span className="folio text-border">0{i + 1}</span>
-            <h3 className="app-h3">{c.label}</h3>
-          </div>
-          <CapabilityBody cap={c} active={active} ideas={ideas} delivered={delivered} />
-          <div>
-            <Go href={c.href}>{c.action}</Go>
-          </div>
-        </li>
-      ))}
+            </Link>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -463,7 +353,6 @@ export function Brain() {
   const [channels, setChannels] = useState<ChannelLite[] | null>(null);
   const [channelId, setChannelId] = useState<string>("");
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [cap, setCap] = useState<CapId>("research");
 
   const [messages, setMessages] = useState<Msg[] | null>(null);
   const [chatError, setChatError] = useState<string | null>(null);
@@ -602,10 +491,6 @@ export function Brain() {
   const delivered = useMemo(() => deliveredItems(snap?.recent ?? [], snap?.ideas ?? []), [snap]);
   const { state, item } = brainStateFor(active, snap?.worker ?? null);
   const meta = BRAIN_META[state];
-  const selected = CAPS.find((c) => c.id === cap) ?? CAPS[0];
-  const tone = useThemeTone();
-  // The organism is calm when idle and alive while work actually executes.
-  const energy = state === "offline" ? 0 : state === "sleeping" || state === "waiting" ? 0.3 : 0.9;
 
   const channel = channels?.find((c) => c.id === channelId) ?? null;
   const counts = memory?.summary.counts ?? {};
@@ -614,7 +499,7 @@ export function Brain() {
   const kinds = Object.keys(MEMORY_LABEL).filter((k) => (latest[k] ?? []).length > 0);
 
   const conversation = (
-    <Block id="conversation" index="02 · Conversation" title="Talk it through" aside={channel ? <span className="hidden sm:block">About {channel.name}</span> : null}>
+    <Block id="conversation" index="03 · Talk it through" title="Talk it through" aside={channel ? <span className="hidden sm:block">About {channel.name}</span> : null}>
       {messages === null && !loadError ? (
         <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-label="Loading conversation">
           <Skeleton className="h-14 w-2/3" />
@@ -715,7 +600,7 @@ export function Brain() {
   );
 
   const knowledge = !channelId ? (
-    <Block index="03 · Knowledge" title="What it knows">
+    <Block index="04 · What it knows" title="What it knows">
       <Unavailable>Add a channel and the Brain starts remembering what you research, approve and reject.</Unavailable>
       <Go href="/channels/new" variant="secondary">
         Add a channel
@@ -725,7 +610,7 @@ export function Brain() {
     <>
       <Block
         id="knowledge"
-        index="03 · Memory"
+        index="05 · Recently learned"
         title="What it remembers"
         aside={memory ? <span>Last {memory.summary.window_days} days</span> : null}
       >
@@ -769,11 +654,11 @@ export function Brain() {
         ) : null}
       </Block>
 
-      <Block index="04 · Identity" title="What it writes as" aside={<Go href={`/channels/${channelId}`}>Edit in channel</Go>}>
+      <Block index="06 · Identity" title="What it writes as" aside={<Go href={`/channels/${channelId}`}>Edit in channel</Go>}>
         <CreativeIdentity channelId={channelId} />
       </Block>
 
-      <Block index="05 · Persona" title="The active voice">
+      <Block index="07 · Persona" title="The active voice">
         {knowLoading && !personas ? (
           <Skeleton className="h-16" />
         ) : personas && personas.items.length > 0 ? (
@@ -800,7 +685,7 @@ export function Brain() {
         ) : null}
       </Block>
 
-      <Block index="06 · Strategy" title="What you approved">
+      <Block index="08 · Strategy" title="What you approved">
         {knowLoading && !strategy ? (
           <Skeleton className="h-16" />
         ) : strategy ? (
@@ -842,10 +727,10 @@ export function Brain() {
         index="My Brain"
         title={
           <>
-            Ask your <Mark>Brain</Mark> anything
+            What your <Mark>Brain</Mark> is doing
           </>
         }
-        lede="One conversation that knows your channel. Watch each capability work, correct what it remembers, and turn an answer into research, an idea or a script."
+        lede="What it is working on, what it has finished for you, and what it knows about your channel — in plain words."
         actions={
           channels && channels.length > 1 ? (
             <label className="flex items-center gap-3">
@@ -864,32 +749,18 @@ export function Brain() {
 
       {loadError ? <InlineError message={loadError} onRetry={() => void loadBase()} /> : null}
 
-      {/* 01 · the organism and its capabilities, from the canonical projection */}
+      {/* 01 · real execution state, from the canonical projection */}
       <Block
-        index="01 · Capabilities"
+        index="01 · Working on"
         title={item ? `${meta.label} · ${titleFor(item, ideas)}` : `The Brain is ${meta.label.toLowerCase()}`}
-        aside={<span className="max-w-[26ch] text-right text-[0.8125rem] leading-[1.5] text-muted">{meta.detail}</span>}
+        aside={<span className="max-w-[30ch] text-right text-[0.8125rem] leading-[1.5] text-muted">{meta.detail}</span>}
       >
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <CapabilityStage
-            caps={CAPS}
-            active={active}
-            ideas={ideas}
-            selected={cap}
-            onSelect={setCap}
-            tone={tone}
-            energy={energy}
-          />
-          <CapabilityPanel
-            cap={selected}
-            index={CAPS.indexOf(selected)}
-            total={CAPS.length}
-            active={active}
-            ideas={ideas}
-            delivered={delivered}
-          />
-        </div>
-        <CapabilityList caps={CAPS} active={active} ideas={ideas} delivered={delivered} />
+        <WorkingOn active={active} ideas={ideas} />
+        <CapabilityStrip caps={CAPS} active={active} />
+      </Block>
+
+      <Block index="02 · Ready for you" title="Finished work you can use">
+        <ReadyForYou delivered={delivered} />
       </Block>
 
       <Split main={conversation} side={knowledge} />

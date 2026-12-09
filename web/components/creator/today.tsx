@@ -408,38 +408,50 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
     };
   });
 
+  // The desk answers one question: what should I do right now? Real creative
+  // work leads; the worker connection is a fact, not the headline.
   const state: { sentence: React.ReactNode; sub?: React.ReactNode; action?: React.ReactNode } = !data
     ? { sentence: "Checking on the Brain" }
     : firstRun
       ? { sentence: <>Give the Brain a <Lit>channel</Lit></>, sub: "It researches, invents ideas and writes scripts for one channel at a time." }
-      : unpaired
-        ? {
-            sentence: <>Your computer is <Lit>not connected</Lit></>,
-            sub: "Research and scripts run on your own machine. Until it is paired and online, work only queues.",
-            action: (
-              <Link href="/settings/devices" className={panelButton(true)}>
-                Connect your computer
-              </Link>
-            ),
-          }
-        : running.length > 0
+      : hero && hero.has_script && hero.script_state === "ready"
+        ? hero.display_status === "needs_fact_check"
           ? {
-              sentence: <>The Brain is <Lit>working</Lit></>,
-              sub: `${running[0].label}${running[0].channel_name ? ` for ${running[0].channel_name}` : ""}. ${rows.find((r) => r.id === running[0].id)?.doing ?? ""}`,
+              sentence: <>A script is written — <Lit>claims</Lit> to check</>,
+              sub: hero.title,
               action: (
-                <a href="#now" className={panelButton(true)}>
-                  Watch it
-                </a>
+                <Link href={`/research/ideas/${hero.id}?tab=facts`} className={panelButton(true)}>
+                  Review the claims
+                </Link>
               ),
             }
-          : waiting.length > 0
+          : {
+              sentence: <>A video is <Lit>ready</Lit> to film</>,
+              sub: hero.title,
+              action: (
+                <Link href={`/research/ideas/${hero.id}?tab=script`} className={panelButton(true)}>
+                  Read complete script
+                </Link>
+              ),
+            }
+        : hero && hero.script_state === "generating"
+          ? {
+              sentence: <>The Brain is <Lit>writing</Lit> your video</>,
+              sub: hero.title,
+              action: (
+                <Link href={`/research/ideas/${hero.id}?tab=script`} className={panelButton(true)}>
+                  Watch it write
+                </Link>
+              ),
+            }
+          : running.length > 0
             ? {
-                sentence: <>Work is <Lit>waiting</Lit> for your computer</>,
-                sub: "It is paired but not answering. Start the worker and the queue moves.",
+                sentence: <>The Brain is <Lit>working</Lit></>,
+                sub: `${running[0].label}${running[0].channel_name ? ` for ${running[0].channel_name}` : ""}. ${rows.find((r) => r.id === running[0].id)?.doing ?? ""}`,
                 action: (
-                  <Link href="/settings/devices" className={panelButton(true)}>
-                    Check your computer
-                  </Link>
+                  <a href="#now" className={panelButton(true)}>
+                    Watch it
+                  </a>
                 ),
               }
             : blockers.length > 0
@@ -452,33 +464,33 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                     </a>
                   ),
                 }
-              : hero && hero.has_script && hero.script_state === "ready"
+              : hero
                 ? {
-                    sentence: <>A video is <Lit>ready</Lit> to film</>,
+                    sentence: <>A concept is waiting for its <Lit>script</Lit></>,
                     sub: hero.title,
                     action: (
-                      <Link href={`/research/ideas/${hero.id}?tab=script`} className={panelButton(true)}>
-                        Read complete script
+                      <Link href="/scripts" className={panelButton(true)}>
+                        Open Scripts
                       </Link>
                     ),
                   }
-                : hero && hero.script_state === "generating"
+                : waiting.length > 0
                   ? {
-                      sentence: <>The Brain is <Lit>writing</Lit> your video</>,
-                      sub: hero.title,
+                      sentence: <>Work is <Lit>waiting</Lit> for your computer</>,
+                      sub: "It is paired but not answering. Start the worker and the queue moves.",
                       action: (
-                        <Link href={`/research/ideas/${hero.id}?tab=script`} className={panelButton(true)}>
-                          Watch it write
+                        <Link href="/settings/devices" className={panelButton(true)}>
+                          Check your computer
                         </Link>
                       ),
                     }
-                  : hero
+                  : unpaired
                     ? {
-                        sentence: <>A concept is waiting for its <Lit>script</Lit></>,
-                        sub: hero.title,
+                        sentence: <>Your computer is <Lit>not connected</Lit></>,
+                        sub: "Research and scripts run on your own machine. Until it is paired and online, work only queues.",
                         action: (
-                          <Link href="/scripts" className={panelButton(true)}>
-                            Open Scripts
+                          <Link href="/settings/devices" className={panelButton(true)}>
+                            Connect your computer
                           </Link>
                         ),
                       }

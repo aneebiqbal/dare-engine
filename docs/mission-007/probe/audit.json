@@ -1,0 +1,14 @@
+[
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 0,
+    "small_controls": [],
+    "console_errors": []
+  }
+]

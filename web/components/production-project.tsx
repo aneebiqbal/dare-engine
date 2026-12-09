@@ -165,6 +165,14 @@ export function ProductionProject({ projectId }: { projectId: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={stageStatus(project.stage)} label={STAGE_LABEL[project.stage] ?? project.stage} />
+          {ideaId ? (
+            <Link
+              href={`/director/${ideaId}`}
+              className="inline-flex min-h-[2.75rem] items-center rounded-md px-3 py-2 text-sm ring-surface hover:bg-surface-2"
+            >
+              Director
+            </Link>
+          ) : null}
           {ideaId && project.stage === "planned" ? (
             <Link
               href={`/production/teleprompter/${ideaId}`}

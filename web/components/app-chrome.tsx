@@ -43,8 +43,19 @@ function isPublicPath(pathname: string | null): boolean {
   return false;
 }
 
+/**
+ * Surfaces that own the whole viewport and must not carry the desk chrome.
+ * The teleprompter is a reading instrument: the sidebar, topbar and activity
+ * rail are distractions, and the app topbar painted over its header.
+ */
+const BARE_PREFIXES = ["/production/teleprompter/"];
+
+function isBarePath(pathname: string | null): boolean {
+  return !!pathname && BARE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
 export function AppChrome({ user, children }: { user: Me | null; children: ReactNode }) {
   const pathname = usePathname();
-  if (!user || isPublicPath(pathname)) return children;
+  if (!user || isPublicPath(pathname) || isBarePath(pathname)) return children;
   return <AppShell user={user}>{children}</AppShell>;
 }

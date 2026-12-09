@@ -16,9 +16,10 @@ writing or changing anything, and follow its latest version exactly.
 - Use only the colours, type, shapes, components and motion values defined in
   the skill. Do not invent a palette, font, radius, easing or component style,
   and do not add an animation or UI library.
-- Follow Part 3 (v3): product thinking, creator-specific intelligence,
-  implementation discipline, the mandatory review loop and the prohibited
-  anti-patterns. A page that follows the tokens but violates Part 3 is not done.
+- Follow Parts 3 and 4 (v4): product thinking, creator-specific intelligence,
+  implementation discipline, the mandatory pre-flight and review loop, the hard
+  product rules and the prohibited anti-patterns. A page that follows the tokens
+  but violates Parts 3 or 4 is not done.
 - The reference implementation is the launch page: `web/app/landing/` and
   `web/components/landing/`. Match it; do not edit it unless the task is about
   the launch page itself.

@@ -1,0 +1,3419 @@
+[
+  {
+    "route": "/admin/ai",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "How reliably the Brain delivers",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/analytics",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "How reliably the Brain delivers",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/audit",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "System settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/brain",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The Brain is offline",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 37,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "01\nOverview",
+        "cls": "",
+        "w": 101,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "02\nLive",
+        "cls": "",
+        "w": 69,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "03\nMissions",
+        "cls": "",
+        "w": 97,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "04\nAgents",
+        "cls": "",
+        "w": 87,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "05\nGolden time",
+        "cls": "",
+        "w": 118,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "06\nOutput",
+        "cls": "",
+        "w": 87,
+        "h": 36
+      },
+      {
+        "tag": "button",
+        "text": "DISCOVERY\n0 LIVE",
+        "cls": "brc-nodebtn",
+        "w": 89,
+        "h": 42
+      },
+      {
+        "tag": "button",
+        "text": "EVIDENCE\n0 LIVE",
+        "cls": "brc-nodebtn",
+        "w": 81,
+        "h": 42
+      },
+      {
+        "tag": "button",
+        "text": "INVENTION\n0 LIVE",
+        "cls": "brc-nodebtn",
+        "w": 89,
+        "h": 42
+      },
+      {
+        "tag": "button",
+        "text": "QUALIFICATION\n0 LIVE",
+        "cls": "brc-nodebtn",
+        "w": 121,
+        "h": 42
+      },
+      {
+        "tag": "button",
+        "text": "VERIFICATION\n0 LIVE",
+        "cls": "brc-nodebtn",
+        "w": 113,
+        "h": 42
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/calendar",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Content and production",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/channels",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Every channel, one desk",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/content",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Content and production",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/creators",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Creators and access",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/games/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Airbnb's CTO: Why AI Agents Fail at Cust",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "The hidden cost of using the most expens",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/games",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Airbnb's CTO: Why AI Agents Fail at Cust",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "The hidden cost of using the most expens",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/ideas",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Content and production",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/invites",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Creators and access",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/jobs",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The Brain is offline",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 37,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "01\nOverview",
+        "cls": "",
+        "w": 101,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "02\nLive",
+        "cls": "",
+        "w": 69,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "03\nMissions",
+        "cls": "",
+        "w": 97,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "04\nAgents",
+        "cls": "",
+        "w": 87,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "05\nGolden time",
+        "cls": "",
+        "w": 118,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "06\nOutput",
+        "cls": "",
+        "w": 87,
+        "h": 36
+      },
+      {
+        "tag": "button",
+        "text": "DISCOVERY\n0 LIVE",
+        "cls": "brc-nodebtn",
+        "w": 89,
+        "h": 42
+      },
+      {
+        "tag": "button",
+        "text": "EVIDENCE\n0 LIVE",
+        "cls": "brc-nodebtn",
+        "w": 81,
+        "h": 42
+      },
+      {
+        "tag": "button",
+        "text": "INVENTION\n0 LIVE",
+        "cls": "brc-nodebtn",
+        "w": 89,
+        "h": 42
+      },
+      {
+        "tag": "button",
+        "text": "QUALIFICATION\n0 LIVE",
+        "cls": "brc-nodebtn",
+        "w": 121,
+        "h": 42
+      },
+      {
+        "tag": "button",
+        "text": "VERIFICATION\n0 LIVE",
+        "cls": "brc-nodebtn",
+        "w": 113,
+        "h": 42
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/local-workers",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The machines doing the thinking",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/long-form",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Content and production",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/models",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The machines doing the thinking",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/overview",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Every computer is offline",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Every computer is offline",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/platform-rules",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "System settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 10,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "https://developers.google.com/youtube/te",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 360,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://developers.facebook.com/docs/",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 218,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.tiktok.com/",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 150,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://developers.google.com/youtube/te",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 384,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.google.com/youtube/answe",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 303,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.google.com/youtube/answe",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 289,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.google.com/youtube/answe",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 289,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.google.com/youtube/answe",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 293,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.google.com/youtube/answe",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 300,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/pool",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect a computer",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 112,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "Find an idea by title",
+        "cls": "w-full rounded-md bg-surface px-3 py-2 text-sm ring-surface placeholder:text-mut",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "text": "Forex and Crypto Are Now the Same Thing",
+        "cls": "text-sm font-medium leading-snug hover:text-accent",
+        "w": 162,
+        "h": 36
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/projects",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Content and production",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "Upload a video to clip automatically",
+        "cls": "text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-hi file:px-4 ",
+        "w": 294,
+        "h": 32
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/research",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Research, run by run",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Manage sources",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 98,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/setup",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Tools and integrations",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 29,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Source health",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 82,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Details",
+        "cls": "ml-auto text-xs text-muted underline decoration-border underline-offset-4 hover:",
+        "w": 38,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/studio",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Content and production",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/system",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "System settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 10,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "https://developers.google.com/youtube/te",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 360,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://developers.facebook.com/docs/",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 218,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.tiktok.com/",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 150,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://developers.google.com/youtube/te",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 384,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.google.com/youtube/answe",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 303,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.google.com/youtube/answe",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 289,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.google.com/youtube/answe",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 289,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.google.com/youtube/answe",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 293,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "https://support.google.com/youtube/answe",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 300,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/templates",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "System settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/tools",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Tools and integrations",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 29,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Source health",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 82,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Where to get this",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 94,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Details",
+        "cls": "ml-auto text-xs text-muted underline decoration-border underline-offset-4 hover:",
+        "w": 38,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/topics",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Research, run by run",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Manage sources",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 98,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/users",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Creators and access",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/admin/wizard",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "System settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "button",
+        "text": "1\nConnect the SSD\n\nPlug in the drive tha",
+        "cls": "flex items-center justify-between gap-3 text-left",
+        "w": 986,
+        "h": 37
+      },
+      {
+        "tag": "button",
+        "text": "2\nConnect OBS over the network\n\nOBS can ",
+        "cls": "flex items-center justify-between gap-3 text-left",
+        "w": 986,
+        "h": 37
+      },
+      {
+        "tag": "button",
+        "text": "3\nInstall the local models\n\nMLX Whisper ",
+        "cls": "flex items-center justify-between gap-3 text-left",
+        "w": 986,
+        "h": 37
+      },
+      {
+        "tag": "button",
+        "text": "4\nConnect the cloud account and AI provi",
+        "cls": "flex items-center justify-between gap-3 text-left",
+        "w": 986,
+        "h": 37
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/analytics",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What your work has actually shown",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "YouTube Help: Explore Inspiration tab",
+        "cls": "underline decoration-border underline-offset-4 hover:decoration-text",
+        "w": 220,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "Colin and Samir: The new rules of YouTub",
+        "cls": "underline decoration-border underline-offset-4 hover:decoration-text",
+        "w": 380,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "Marques Brownlee on the Y Combinator blo",
+        "cls": "underline decoration-border underline-offset-4 hover:decoration-text",
+        "w": 265,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "Derek Muller, 'An element of truth' (Uni",
+        "cls": "underline decoration-border underline-offset-4 hover:decoration-text",
+        "w": 333,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "Mark Rober on ReThinking with Adam Grant",
+        "cls": "underline decoration-border underline-offset-4 hover:decoration-text",
+        "w": 354,
+        "h": 17
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What your Brain is doing",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "The AI Control Panic You Ignore",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 502,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "Starting a small business",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 502,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "how to be profitable trader",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 502,
+        "h": 21
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Breakthrough Pulse",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "\u2190 CHANNELS",
+        "cls": "folio self-start hover:text-text",
+        "w": 85,
+        "h": 15
+      },
+      {
+        "tag": "a",
+        "text": "Edit identity",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 65,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Show",
+        "cls": "text-xs text-muted hover:text-text",
+        "w": 31,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/new",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Give the Brain a channel to think for",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "6 channels, one brain each",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 7,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "whatelse",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 521,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "text": "hasnifx",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 364,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "text": "Aneeb Iqbal",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 512,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "text": "Systematic AI",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 512,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "text": "Breakthrough Pulse",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 347,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "text": "Breakthrough Pulse",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 364,
+        "h": 22
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/clips/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "404",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/clips",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Finished Shorts",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Open Production",
+        "cls": "rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink",
+        "w": 134,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "text": "Browse ideas",
+        "cls": "rounded-full border border-text px-4 py-2 text-sm font-[560] text-text transitio",
+        "w": 116,
+        "h": 38
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/create",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Airbnb's CTO: Why AI Agents Fail at Cust",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "The hidden cost of using the most expens",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/creators/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Creator profile",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "clipdesk",
+        "cls": "flex items-center gap-2 font-display text-base font-bold tracking-tight",
+        "w": 87,
+        "h": 23
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect a computer",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 112,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "Find an idea by title",
+        "cls": "w-full rounded-md bg-surface px-3 py-2 text-sm ring-surface placeholder:text-mut",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "text": "Forex and Crypto Are Now the Same Thing",
+        "cls": "text-sm font-medium leading-snug hover:text-accent",
+        "w": 162,
+        "h": 36
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/discover/none",
+    "size": "desktop",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What already exists",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/export/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "404",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/forgot",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Forgot your password?",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Back to home",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 76,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Privacy",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 40,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Terms",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 33,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/help",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Guide and tours",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/history",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect a computer",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 112,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "Find an idea by title",
+        "cls": "w-full rounded-md bg-surface px-3 py-2 text-sm ring-surface placeholder:text-mut",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "text": "Forex and Crypto Are Now the Same Thing",
+        "cls": "text-sm font-medium leading-snug hover:text-accent",
+        "w": 162,
+        "h": 36
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/ideas",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Every idea worth a second look",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 31,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/lab",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Invention workspace",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/landing/film",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Clipdesk launch film",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "clipdesk",
+        "cls": "film__back",
+        "w": 95,
+        "h": 27
+      }
+    ],
+    "console_errors": [
+      "In HTML, %s cannot be a descendant of <%s>.\nThis will cause a hydration error.%s <div> p \n\n  ...\n    <ScrollAndFocusHandler segmentPath={[...]}>\n      <InnerScrollAndFocusHandler segmentPath={[...]} focusAndScrollRef={{apply:false, ...}}>\n        <ErrorBoundary errorComponent={undefined} errorStyles={undefined} errorScripts={undefined}>\n          <LoadingBoundary loading={null}>\n            <HTTPAccessFallbackBoundary notFound={undefined} forbidden={undefined} unauthorized={undefined}>\n              <RedirectBoundary>\n                <RedirectErrorBoundary router={{...}}>\n                  <InnerLayoutRouter parallelRouterKey=\"children\" url=\"/landing/f...\" tree={[...]} childNodes={Map} ...>\n                    <FilmPage>\n                      <main>\n                        <h1>\n                        <Film record={false}>\n                          <div ref={{current:null}} className=\"film\" data-format=\"h\" data-record={false} ...>\n                            <div ref={{current:null}} className=\"film__stage\" aria-hidden=\"true\" ...>\n                              <section>\n                              <section>\n                              <section>\n                              <section>\n                              <section>\n                              <section className=\"f-scene f-s6\" data-film-scene=\"open\">\n                                <A>\n                                <A>\n>                               <p className=\"f-huge\">\n                                  <Words>\n                                  <br>\n                                  <Words>\n                                  <Words>\n                                  <span className=\"f-markwrap\">\n                                    <A s={40.4} d={0.6} k=\"draw\" className=\"f-markbg\">\n>                                     <div className=\"f-a f-draw f-markbg\" style={{--s:40.4,--d:0.6}}>\n                                    ...\n                                ...\n                            ...\n                    ...\n"
+    ]
+  },
+  {
+    "route": "/landing",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Never run out of\ngreat video ideas.",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 16,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "How it works",
+        "cls": "",
+        "w": 112,
+        "h": 42
+      },
+      {
+        "tag": "a",
+        "text": "Ideas",
+        "cls": "",
+        "w": 62,
+        "h": 42
+      },
+      {
+        "tag": "a",
+        "text": "Demo",
+        "cls": "",
+        "w": 65,
+        "h": 42
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "",
+        "w": 110,
+        "h": 42
+      },
+      {
+        "tag": "a",
+        "text": "FAQ",
+        "cls": "",
+        "w": 53,
+        "h": 42
+      },
+      {
+        "tag": "a",
+        "text": "Log in",
+        "cls": "",
+        "w": 66,
+        "h": 42
+      },
+      {
+        "tag": "a",
+        "text": "GitHub\nMIT",
+        "cls": "cd-nav__gh",
+        "w": 126,
+        "h": 42
+      },
+      {
+        "tag": "a",
+        "text": "Use now",
+        "cls": "cd-nav__gh",
+        "w": 84,
+        "h": 42
+      },
+      {
+        "tag": "a",
+        "text": "Get Clipdesk",
+        "cls": "cd-nav__cta",
+        "w": 127,
+        "h": 42
+      },
+      {
+        "tag": "a",
+        "text": "MIT licence",
+        "cls": "",
+        "w": 82,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "their own licences",
+        "cls": "",
+        "w": 133,
+        "h": 21
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 183,
+        "h": 27
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/leaderboard",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Airbnb's CTO: Why AI Agents Fail at Cust",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "The hidden cost of using the most expens",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/library",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Everything you have finished",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "The AI Control Panic You Ignore",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 860,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof The AI Control Panic You Ignore",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "Tilly Edinger's Fossil Skulls and Brain ",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 860,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof Tilly Edinger's Fossil Skulls and",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/live",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect a computer",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 112,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "Find an idea by title",
+        "cls": "w-full rounded-md bg-surface px-3 py-2 text-sm ring-surface placeholder:text-mut",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "text": "Forex and Crypto Are Now the Same Thing",
+        "cls": "text-sm font-medium leading-snug hover:text-accent",
+        "w": 162,
+        "h": 36
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/m/none",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Mission",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "clipdesk",
+        "cls": "flex items-center gap-2 font-display text-base font-bold tracking-tight",
+        "w": 87,
+        "h": 23
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/missions/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Airbnb's CTO: Why AI Agents Fail at Cust",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "The hidden cost of using the most expens",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Airbnb's CTO: Why AI Agents Fail at Cust",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "The hidden cost of using the most expens",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/pricing",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Your footage stays yours. Your compute stays yours.",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "clipdesk",
+        "cls": "text-sm font-medium tracking-tight text-text",
+        "w": 49,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open the app",
+        "cls": "rounded-md px-4 py-2 text-sm text-text ring-surface transition hover:bg-surface-",
+        "w": 112,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "text": "the product page",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 102,
+        "h": 17
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/privacy",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Privacy policy",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "clipdesk",
+        "cls": "flex items-center gap-2 font-display text-base font-bold tracking-tight",
+        "w": 87,
+        "h": 23
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/00000000-0000-0000-0000-000000000000",
+    "size": "desktop",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/production",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect a computer",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 112,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "Find an idea by title",
+        "cls": "w-full rounded-md bg-surface px-3 py-2 text-sm ring-surface placeholder:text-mut",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "text": "Forex and Crypto Are Now the Same Thing",
+        "cls": "text-sm font-medium leading-snug hover:text-accent",
+        "w": 162,
+        "h": 36
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 0,
+    "small_controls": [],
+    "console_errors": []
+  },
+  {
+    "route": "/remote",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect a computer",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 112,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "Find an idea by title",
+        "cls": "w-full rounded-md bg-surface px-3 py-2 text-sm ring-surface placeholder:text-mut",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "text": "Forex and Crypto Are Now the Same Thing",
+        "cls": "text-sm font-medium leading-snug hover:text-accent",
+        "w": 162,
+        "h": 36
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "desktop",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "button",
+        "text": "Retry",
+        "cls": "underline",
+        "w": 32,
+        "h": 21
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/research",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Describe the direction. Watch the evidence.",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 12,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-1 h-4 w-4 shrink-0 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-1 h-4 w-4 shrink-0 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-1 h-4 w-4 shrink-0 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-1 h-4 w-4 shrink-0 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-1 h-4 w-4 shrink-0 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Connect it",
+        "cls": "text-text underline underline-offset-4",
+        "w": 61,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "Manage",
+        "cls": "underline underline-offset-4",
+        "w": 48,
+        "h": 20
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--text)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/reset",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Set a new password",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Back to sign in",
+        "cls": "group inline-flex items-center gap-2 text-text underline decoration-border under",
+        "w": 106,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Request a new reset link",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 135,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Back to home",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 76,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Privacy",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 40,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Terms",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 33,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/results",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect a computer",
+        "cls": "underline underline-offset-4 hover:text-text",
+        "w": 112,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "Find an idea by title",
+        "cls": "w-full rounded-md bg-surface px-3 py-2 text-sm ring-surface placeholder:text-mut",
+        "w": 256,
+        "h": 36
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "text": "Forex and Crypto Are Now the Same Thing",
+        "cls": "text-sm font-medium leading-snug hover:text-accent",
+        "w": 162,
+        "h": 36
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings/devices",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Your computers",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings/organization",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Organizations",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Your computers",
+        "cls": "underline",
+        "w": 86,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings/pipelines",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Pipeline Center",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/signin",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Sign in to Clipdesk",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Forgot your password?",
+        "cls": "group inline-flex items-center gap-2 text-text underline decoration-border under",
+        "w": 150,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Sign up with an invite code",
+        "cls": "group inline-flex items-center gap-2 text-text underline decoration-border under",
+        "w": 171,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Back to home",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 76,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Privacy",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 40,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Terms",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 33,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/signup",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Create your account",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Sign in",
+        "cls": "group inline-flex items-center gap-2 text-text underline decoration-border under",
+        "w": 62,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Back to home",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 76,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Privacy",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 40,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Terms",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 33,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/studio",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Finished videos, ready to record",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 20,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "The AI Control Panic You Ignore",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 475,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof The AI Control Panic You Ignore",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "Tilly Edinger's Fossil Skulls and Brain ",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 475,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof Tilly Edinger's Fossil Skulls and",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "The Agent Orchestration Test",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 363,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "The AI That Won't Stop Talking About Pum",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 363,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "The Hidden Cost of AI Agent Authenticati",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 363,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "The 2026 AI Coding Cost Calculator",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 363,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "Airbnb's CTO: Why AI Agents Fail at Cust",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 363,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "text": "The hidden cost of using the most expens",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 363,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "text": "Elysian AI's Data Center: A Practical So",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 363,
+        "h": 21
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/styleguide",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Clipdesk design system",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Today",
+        "cls": "flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition text-muted",
+        "w": 96,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Channels",
+        "cls": "flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition bg-surface",
+        "w": 96,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Research",
+        "cls": "flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition text-muted",
+        "w": 96,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition text-muted",
+        "w": 96,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Clips",
+        "cls": "flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition text-muted",
+        "w": 96,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Settings",
+        "cls": "flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition text-muted",
+        "w": 96,
+        "h": 40
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/terms",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Terms of service",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "clipdesk",
+        "cls": "flex items-center gap-2 font-display text-base font-bold tracking-tight",
+        "w": 87,
+        "h": 23
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/today",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 8,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Airbnb's CTO: Why AI Agents Fail at Cust",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "The hidden cost of using the most expens",
+        "cls": "text-[0.9375rem] font-medium leading-snug text-text underline-offset-4 hover:und",
+        "w": 846,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/verify",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Confirm your email",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Go to settings",
+        "cls": "group inline-flex items-center gap-2 text-text underline decoration-border under",
+        "w": 100,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Back to home",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 76,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Privacy",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 40,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Terms",
+        "cls": "text-text underline decoration-border underline-offset-4 hover:text-accent",
+        "w": 33,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  }
+]

@@ -604,8 +604,16 @@ export function ResearchIdea({ id }: { id: string }) {
         <Link href="/ideas" className="inline-flex min-h-[2.75rem] items-center hover:text-text">
           ← Ideas
         </Link>
+        {idea ? (
+          <Link
+            href={`/director/${idea.id}`}
+            className="ml-auto inline-flex min-h-[2.75rem] items-center hover:text-text"
+          >
+            Open Director
+          </Link>
+        ) : null}
         {idea?.channel_id ? (
-          <Link href={`/channels/${idea.channel_id}`} className="ml-auto inline-flex min-h-[2.75rem] items-center hover:text-text">
+          <Link href={`/channels/${idea.channel_id}`} className="inline-flex min-h-[2.75rem] items-center hover:text-text">
             Open channel
           </Link>
         ) : null}

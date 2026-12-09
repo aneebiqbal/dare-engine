@@ -1,0 +1,3480 @@
+[
+  {
+    "route": "/",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/today",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What your Brain is doing",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "6 channels, one brain each",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Breakthrough Pulse",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/studio",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Finished videos, ready to record",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof The AI Control Panic You Ignore",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof Tilly Edinger's Fossil Skulls and",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 0,
+    "small_controls": [],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What already exists",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/today",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 502,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "What your Brain is doing",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "6 channels, one brain each",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Breakthrough Pulse",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/studio",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Finished videos, ready to record",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof The AI Control Panic You Ignore",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof Tilly Edinger's Fossil Skulls and",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 0,
+    "small_controls": [],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "What already exists",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 422,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/today",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 422,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "What your Brain is doing",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "6 channels, one brain each",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Breakthrough Pulse",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/studio",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Finished videos, ready to record",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof The AI Control Panic You Ignore",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof Tilly Edinger's Fossil Skulls and",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 0,
+    "small_controls": [],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "What already exists",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 422,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/today",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 422,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "What your Brain is doing",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "6 channels, one brain each",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Breakthrough Pulse",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/studio",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Finished videos, ready to record",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof The AI Control Panic You Ignore",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof Tilly Edinger's Fossil Skulls and",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 0,
+    "small_controls": [],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "What already exists",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 451,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/today",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 451,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "What your Brain is doing",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "6 channels, one brain each",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Breakthrough Pulse",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 36,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 36,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/studio",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Finished videos, ready to record",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 36,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof The AI Control Panic You Ignore",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof Tilly Edinger's Fossil Skulls and",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 0,
+    "small_controls": [],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "What already exists",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 451,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/today",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 451,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "What your Brain is doing",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "6 channels, one brain each",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Breakthrough Pulse",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 36,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 36,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/studio",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Finished videos, ready to record",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 36,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof The AI Control Panic You Ignore",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof Tilly Edinger's Fossil Skulls and",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 0,
+    "small_controls": [],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "What already exists",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 30,
+        "h": 44
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "phone",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 350,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/today",
+    "size": "phone",
+    "theme": "light",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 350,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "phone",
+    "theme": "light",
+    "h1": "What your Brain is doing",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "phone",
+    "theme": "light",
+    "h1": "6 channels, one brain each",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Breakthrough Pulse",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "phone",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/studio",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Finished videos, ready to record",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof The AI Control Panic You Ignore",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof Tilly Edinger's Fossil Skulls and",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director",
+    "size": "phone",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "phone",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "phone",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 0,
+    "small_controls": [],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "phone",
+    "theme": "light",
+    "h1": "What already exists",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 350,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/today",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "A concept is waiting for its script",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 6,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Read the evidence",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 113,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "text": "All scripts",
+        "cls": "font-medium text-text underline underline-offset-4",
+        "w": 61,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer",
+        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
+        "w": 350,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Open",
+        "cls": "inline-flex shrink-0 items-center justify-center rounded-md bg-surface px-3 py-1",
+        "w": 54,
+        "h": 28
+      },
+      {
+        "tag": "button",
+        "text": "Run research",
+        "cls": "font-medium text-text underline underline-offset-4 disabled:opacity-50",
+        "w": 80,
+        "h": 20
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "What your Brain is doing",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "6 channels, one brain each",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Breakthrough Pulse",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/studio",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Finished videos, ready to record",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof The AI Control Panic You Ignore",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "PDF\nof Tilly Edinger's Fossil Skulls and",
+        "cls": "inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font",
+        "w": 41,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 5,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "tag": "input",
+        "text": "Select \u201cForex and Crypto Are Now the Sam",
+        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      },
+      {
+        "tag": "button",
+        "text": "",
+        "cls": "flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs cursor-no",
+        "w": 272,
+        "h": 43
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 0,
+    "small_controls": [],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "What already exists",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  }
+]

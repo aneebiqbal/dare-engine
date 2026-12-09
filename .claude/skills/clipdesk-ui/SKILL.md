@@ -602,7 +602,7 @@ page:
 
 ## H. Skill evolution
 
-- This skill is versioned. Current version: **3.0.0** (2026-12-09).
+- This skill is versioned. Current version: **4.0.0** (2026-12-09).
 - Major rule changes are recorded here with the why, and never made silently by
   a runtime agent. A proposal to change a production design rule is an eval:
   state the defect, the rule, the replacement and the before/after evidence.
@@ -615,6 +615,8 @@ page:
   product thinking, creator-specific intelligence per surface, implementation
   discipline, the mandatory review loop, the prohibited anti-pattern list and
   harness-independent discovery. Triggered by Mission 006.
+- v4.0.0 (2026-12-09): added Part 4 — the mandatory pre-flight, the hard product
+  rules and the evidence discipline. Triggered by Mission 007.
 - Future agents modifying `web/` must load this skill first. `CLAUDE.md` and
   `AGENTS.md` at the repository root both point here; the file is tracked in git
   even though `.claude/` is ignored, so the rule travels with the checkout.
@@ -820,5 +822,80 @@ Every route has one owner and one of four states, recorded separately:
 
 A route is only *certified* at the denominator actually inspected. Report the
 exact denominator (`N of M routes × sizes × themes × states`).
+
+---
+
+# Part 4 — Enforcement (skill v4, 2026-12-09)
+
+Parts 1–3 define the system and the workflow. Part 4 makes them a gate: a
+frontend change that skips the loop is not done, and a report that claims a
+surface it never opened is not accepted.
+
+## P. The mandatory pre-flight (every materially changed surface)
+
+Do these in order. Keep the answers on screen; if an element does not serve
+them, remove it.
+
+1. **Read this skill** before touching `web/`.
+2. **Open the real page** in a browser and read the code it renders. Never
+   certify from source.
+3. **Capture the baseline** at 1440×900 and 390×844, light and dark.
+4. **Answer the product questions** (Part 3 I): the user's verb, the next
+   action, what is essential now, what can be hidden, what the system should do
+   automatically, what happens on return, what happens on failure.
+5. **Name the defects** in the baseline image: competing primaries, a metric
+   wall, technical metadata in a creator flow, duplicated lines, dead ends.
+6. **Implement the smallest change** that removes them, changing the shared
+   primitive once rather than restyling the same control on N pages.
+7. **Capture after** at the same four combinations plus the real states
+   (empty, loading, error, populated, active workflow, completed workflow).
+8. **Inspect the images in two passes** — usability, then craft — and repair.
+9. **Exercise the interactions**, not just the load: the primary action, the
+   menu, the navigation, the edit, the resume. Check the console.
+10. **Get independent critique** from an agent that did not write the page and
+    resolve the material findings.
+11. **Record the evidence**: before/after paths, the exact denominator, and any
+    surface you could not open and why.
+
+## Q. Hard product rules (v4)
+
+- **One primary action per view.** If two controls compete for the lime fill,
+  the screen is asking two questions. Split it.
+- **No metric walls.** A row of equal numbers is an operational report, not a
+  creator surface. Show the one next action and the real stage; move counts
+  into a secondary disclosure.
+- **Honest states only.** Never a fake progress percentage, a fabricated
+  thumbnail, an invented link, or an available worker when none is paired.
+  "Waiting for your computer" is a valid, useful state.
+- **The next action is derived, not hardcoded.** It comes from stored channel,
+  idea, script, package and production state, and it changes when that state
+  changes.
+- **The active channel persists.** The creator must never re-filter a global
+  page to get back to their channel.
+- **The Director is a workflow, not a reader.** For a video in production the
+  surface answers: what is this, what do I need, what do I say and do in each
+  scene, what is missing, how do I cut it, how do I ship it — each from stored
+  data, each with the next action.
+- **Recording is a focused instrument.** Current scene, narration, action,
+  visual, completion, previous/next, mark complete, teleprompter. No navigation,
+  no analytics.
+
+## R. Evidence discipline
+
+- A route is *certified* only when opened, inspected, interacted with and
+  console-clean at the declared denominator. State the denominator exactly.
+- Report inaccessible routes with the exact reason (no data, no device, no
+  permission), never as passed.
+- Screenshots that expose private account data are never committed.
+- The orchestrator inspects the integrated experience, not disconnected
+  screenshots, before release.
+
+## S. Skill evolution
+
+- v4.0.0 (2026-12-09): added Part 4 — the mandatory pre-flight, the hard
+  product rules (one primary action, no metric walls, honest states, derived
+  next action, persistent channel, the Director as a workflow, recording as an
+  instrument) and the evidence discipline. Parts 1–3 unchanged. Triggered by
+  Mission 007.
 
 

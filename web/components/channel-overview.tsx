@@ -779,7 +779,12 @@ export function ChannelOverview({
           <h2 id="done-title" className="text-[15px] font-semibold">
             Completed
           </h2>
-          <button type="button" className="text-xs text-muted hover:text-text" aria-expanded={showDone} onClick={() => setShowDone((v) => !v)}>
+          <button
+            type="button"
+            className="inline-flex min-h-[2.75rem] items-center px-2 text-xs text-muted hover:text-text"
+            aria-expanded={showDone}
+            onClick={() => setShowDone((v) => !v)}
+          >
             {showDone ? "Hide" : "Show"}
             {data.completed.length ? <span className="sr-only"> {data.completed.length} finished recently</span> : null}
           </button>

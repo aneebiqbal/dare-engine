@@ -112,33 +112,42 @@ function useBoard() {
 /* ------------------------------------------------------------- summary */
 
 function SummaryStrip({ board }: { board: Board }) {
-  const { summary, worker } = board;
-  const items = [
-    { label: "In production", value: summary.total, tone: "text-text" },
-    { label: "Blocked", value: summary.blocked, tone: summary.blocked ? "text-danger" : "text-text" },
-    { label: "Due this week", value: summary.due_soon, tone: summary.due_soon ? "text-needs" : "text-text" },
-    { label: "Writing now", value: summary.running, tone: summary.running ? "text-accent" : "text-text" },
-  ];
+  const { worker, lanes, cards } = board;
+  const counts = lanes.filter((l) => l.count > 0);
+  const next = cards.find((c) => c.lane !== "done");
+  const nextHref = next ? (next.project ? `/production/${next.project.id}` : `/research/ideas/${next.id}`) : null;
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md bg-border ring-surface sm:grid-cols-5">
-      {items.map((it) => (
-        <div key={it.label} className="flex flex-col gap-1 bg-surface px-4 py-3">
-          <span className="folio">{it.label}</span>
-          <span className={`text-2xl font-semibold tabular-nums tracking-tight ${it.tone}`}>{it.value}</span>
-        </div>
-      ))}
-      <div className="col-span-2 flex flex-col gap-1 bg-surface px-4 py-3 sm:col-span-1">
-        <span className="folio">Your computer</span>
-        <span className="flex items-center gap-2 text-sm font-medium">
-          <LiveDot tone={worker?.online ? "success" : "muted"} label={worker?.online ? "online" : "offline"} />
-          {!worker?.paired ? "Not connected" : worker.online ? worker.device_name || "Online" : "Offline"}
-        </span>
-        {!worker?.online && (
-          <Link href="/settings/devices" className="inline-flex min-h-[2.75rem] items-center text-xs text-muted hover:text-accent">
-            {worker?.paired ? "Start ClipDesk on it to run scripts" : "Connect a computer"}
+    <div className="flex flex-col gap-4 rounded-md bg-surface p-4 ring-surface sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <p className="text-[0.9375rem] leading-[1.55] text-muted">
+          <span className="folio mr-3 text-text">Where things stand</span>
+          {counts.length
+            ? counts.map((l) => `${l.count} ${l.label.toLowerCase()}`).join("  ·  ")
+            : "Nothing in production yet."}
+        </p>
+        {next && nextHref ? (
+          <Link
+            href={nextHref}
+            className="inline-flex min-h-[2.75rem] items-center rounded-full bg-hi px-4 text-sm font-medium text-hi-ink transition-shadow duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)]"
+          >
+            Next: {next.action.label}
           </Link>
-        )}
+        ) : null}
       </div>
+      {next?.blockers.length ? <p className="text-xs text-danger">{next.blockers.join(" · ")}</p> : null}
+      <p className="border-t border-border pt-3 text-xs text-muted">
+        {worker?.online
+          ? `${worker.device_name ?? "Your computer"} is online.`
+          : worker?.paired
+            ? "Your computer is offline — scripts and media wait until it is back."
+            : "No computer connected — scripts and media wait."}{" "}
+        <Link
+          href="/settings/devices"
+          className="inline-flex min-h-[2.75rem] items-center underline underline-offset-4 hover:text-text"
+        >
+          {worker?.online ? "Devices" : "Connect a computer"}
+        </Link>
+      </p>
     </div>
   );
 }
@@ -341,13 +350,15 @@ function Card({
     >
       <div className="flex items-start gap-2">
         {selectable ? (
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={(e) => onSelect(card, e.target.checked)}
-            aria-label={`Select “${card.title || "idea"}”`}
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]"
-          />
+          <label className="flex min-h-[2.75rem] items-center">
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={(e) => onSelect(card, e.target.checked)}
+              aria-label={`Select “${card.title || "idea"}”`}
+              className="h-4 w-4 shrink-0 accent-[var(--accent)]"
+            />
+          </label>
         ) : null}
         <div className="flex flex-wrap gap-1.5">
           {card.blockers.map((b) => (
@@ -360,7 +371,11 @@ function Card({
           {card.recommended && <Badge tone="accent">Recommended</Badge>}
         </div>
       </div>
-      <Link href={cardHref(card)} className="text-sm font-medium leading-snug hover:text-accent" draggable={false}>
+      <Link
+        href={cardHref(card)}
+        className="-my-2 block py-2 text-sm font-medium leading-snug hover:text-accent"
+        draggable={false}
+      >
         {card.title || "Untitled idea"}
       </Link>
       <p className="text-xs text-muted">
@@ -673,14 +688,14 @@ export function ProductionBoard({ user }: { user: Me }) {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Find an idea"
                   aria-label="Find an idea by title"
-                  className="w-full rounded-md bg-surface px-3 py-2 text-sm ring-surface placeholder:text-muted sm:w-64"
+                  className="min-h-[2.75rem] w-full rounded-md bg-surface px-3 py-2 text-sm ring-surface placeholder:text-muted sm:w-64"
                 />
                 {channels.length > 1 && (
                   <select
                     value={channel}
                     onChange={(e) => setChannel(e.target.value)}
                     aria-label="Filter by channel"
-                    className="rounded-md bg-surface px-3 py-2 text-sm ring-surface"
+                    className="min-h-[2.75rem] rounded-md bg-surface px-3 py-2 text-sm ring-surface"
                   >
                     <option value="">All channels</option>
                     {channels.map(([id, name]) => (
@@ -690,7 +705,7 @@ export function ProductionBoard({ user }: { user: Me }) {
                     ))}
                   </select>
                 )}
-                <label className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted ring-surface">
+                <label className="flex min-h-[2.75rem] items-center gap-2 rounded-md px-3 py-2 text-sm text-muted ring-surface">
                   <input type="checkbox" checked={blockedOnly} onChange={(e) => setBlockedOnly(e.target.checked)} />
                   Blocked only
                 </label>

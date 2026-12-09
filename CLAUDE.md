@@ -14,10 +14,10 @@ and follow it exactly.
 - The reference implementation is the launch page: `web/app/landing/` and
   `web/components/landing/`. Match it; do not edit it unless the task is about
   the launch page itself.
-- Follow Part 3 (v3) of the skill: product thinking, creator-specific
-  intelligence, implementation discipline, the mandatory review loop and the
-  prohibited anti-patterns. A page that follows the tokens but violates Part 3
-  is not done.
+- Follow Parts 3 and 4 (v4) of the skill: product thinking, creator-specific
+  intelligence, implementation discipline, the mandatory pre-flight and review
+  loop, the hard product rules and the prohibited anti-patterns. A page that
+  follows the tokens but violates Parts 3 or 4 is not done.
 - Work screenshot-first: capture before, change, capture after, look at the
   images, exercise the interactions, repair, and only then report. Never claim a
   route is certified from source, a spreadsheet or an HTTP status alone.

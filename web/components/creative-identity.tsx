@@ -142,7 +142,10 @@ export function CreativeIdentity({ channelId, compact = false }: { channelId: st
       <p className="flex flex-wrap items-center gap-2 text-sm">
         <span>{identity}</span>
         {status ? <Badge tone={status === "inferred" ? "accent" : "muted"}>{STATUS_LABEL[status] ?? status}</Badge> : null}
-        <a href="#strategy" className="text-xs text-accent hover:underline">
+        <a
+          href="#strategy"
+          className="inline-flex min-h-[2.75rem] items-center -my-3 px-1 text-xs text-accent hover:underline"
+        >
           Edit identity
         </a>
       </p>

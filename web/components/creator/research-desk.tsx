@@ -554,7 +554,10 @@ export function ResearchDesk({ initialChannel = "" }: { initialChannel?: string 
       {paired === false ? (
         <p className="text-[0.8125rem] text-muted">
           Your computer is not connected, so research queues until it is.{" "}
-          <Link href="/settings/devices" className="text-text underline underline-offset-4">
+          <Link
+            href="/settings/devices"
+            className="inline-flex min-h-[2.75rem] items-center -my-3 px-1 text-text underline underline-offset-4"
+          >
             Connect it
           </Link>
         </p>
@@ -623,7 +626,7 @@ export function ResearchDesk({ initialChannel = "" }: { initialChannel?: string 
               const picked = compare.includes(id);
               return (
                 <li key={id || r.created_at} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                  <label className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-border px-3 text-[0.8125rem] text-muted hover:border-text hover:text-text">
+                  <label className="flex min-h-[2.75rem] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-border px-3 text-[0.8125rem] text-muted hover:border-text hover:text-text">
                     <input
                       type="checkbox"
                       className="h-4 w-4 accent-[var(--text)]"
@@ -747,7 +750,14 @@ export function ResearchDesk({ initialChannel = "" }: { initialChannel?: string 
       <Block
         index="Directions"
         title="Active topics"
-        aside={<Link href={`/channels/${channelId}#topics`} className="underline underline-offset-4">Manage</Link>}
+        aside={
+          <Link
+            href={`/channels/${channelId}#topics`}
+            className="inline-flex min-h-[2.75rem] items-center -my-3 px-1 underline underline-offset-4"
+          >
+            Manage
+          </Link>
+        }
       >
         {interests === null ? (
           <Skeleton className="h-20" />

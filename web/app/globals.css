@@ -298,6 +298,8 @@
     gap: 0.45rem;
     padding: 0.32rem 0.62rem 0.3rem;
     border-radius: 999px;
+    /* A long honest label ("Public channel · ownership not verified") must
+       wrap rather than push the page wider than a phone. */
     border: 1px solid color-mix(in srgb, var(--text) 72%, transparent);
     font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.66rem;
@@ -305,6 +307,12 @@
     text-transform: uppercase;
     line-height: 1;
     white-space: nowrap;
+  }
+  @media (max-width: 639px) {
+    .cd-status {
+      white-space: normal;
+      line-height: 1.25;
+    }
   }
   .cd-status::before {
     content: "";

@@ -149,7 +149,7 @@ function Header({
 
   return (
     <header className="flex flex-col gap-5 animate-entry">
-      <Link href="/channels" className="folio self-start hover:text-text">
+      <Link href="/channels" className="folio inline-flex min-h-[2.75rem] self-start items-center hover:text-text">
         ← Channels
       </Link>
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
