@@ -1,0 +1,371 @@
+{
+  "idea_id": "8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+  "script_version": 1,
+  "approved": false,
+  "integrity": {
+    "script_version": 1,
+    "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149",
+    "approved_version": null,
+    "approval_current": false,
+    "claims_reviewed_against_this_text": true,
+    "stale_claims": [],
+    "evidence": [
+      {
+        "id": "e9",
+        "title": "Microsoft calls for urgent safety laws as it says AI is \u2018slipping beyond our control\u2019",
+        "url": "https://www.theguardian.com/technology/2026/dec/08/microsoft-calls-for-ai-safety-laws-brad-smith",
+        "authority": "news",
+        "published_at": "2026-12-08T14:22:39+00:00"
+      },
+      {
+        "id": "e13",
+        "title": "Old Phone as a Server: What It Can and Can't Do",
+        "url": "https://raidsize.com/blog/en/old-phone-uses-homelab",
+        "authority": "news",
+        "published_at": "2026-11-09T15:18:40+00:00"
+      },
+      {
+        "id": "e4",
+        "title": "A Second Life Under Constraints: An Experimental Study of Repurposing an Android Smartphone as Computing Infrastructure",
+        "url": "https://doi.org/10.5281/zenodo.23836211",
+        "authority": "news",
+        "published_at": "2026-10-31T00:00:00+00:00"
+      },
+      {
+        "id": "e25",
+        "title": "6 genuinely useful ways to reuse an Android phone after updates stop",
+        "url": "https://www.androidpolice.com/repurpose-recycle-old-android-phone-no-software-updates/",
+        "authority": "news",
+        "published_at": "2026-11-07T18:45:10+00:00"
+      }
+    ]
+  },
+  "production_status": "idea",
+  "format": "youtube_long",
+  "title": "The AI Control Panic You Ignore",
+  "alternative_titles": [
+    "Old Phones Block AI Control",
+    "Testing Android Kernel Safety Limits",
+    "Why Older Hardware Is Safer"
+  ],
+  "description": "This video proposes an experiment to test if older smartphones resist AI manipulation better than new flagships. We compare system responses on stock Android against newer models using identical scripts.",
+  "chapters": {
+    "items": [
+      {
+        "start_seconds": 0,
+        "timecode": "0:00",
+        "title": "The Panic",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 15,
+        "timecode": "0:15",
+        "title": "The Hypothesis",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 30,
+        "timecode": "0:30",
+        "title": "The Old Android",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 45,
+        "timecode": "0:45",
+        "title": "The Kernel Lock",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 60,
+        "timecode": "1:00",
+        "title": "The New Danger",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 75,
+        "timecode": "1:15",
+        "title": "The Setup",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 90,
+        "timecode": "1:30",
+        "title": "The Stress Test",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 105,
+        "timecode": "1:45",
+        "title": "Watching for Leaks",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 120,
+        "timecode": "2:00",
+        "title": "The Thread Starvation",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 135,
+        "timecode": "2:15",
+        "title": "The Prediction",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 150,
+        "timecode": "2:30",
+        "title": "The Comparison",
+        "duration_seconds": 15
+      },
+      {
+        "start_seconds": 165,
+        "timecode": "2:45",
+        "title": "The Takeaway",
+        "duration_seconds": 15
+      }
+    ],
+    "text": "0:00 The Panic\n0:15 The Hypothesis\n0:30 The Old Android\n0:45 The Kernel Lock\n1:00 The New Danger\n1:15 The Setup\n1:30 The Stress Test\n1:45 Watching for Leaks\n2:00 The Thread Starvation\n2:15 The Prediction\n2:30 The Comparison\n2:45 The Takeaway",
+    "valid": true,
+    "problems": [],
+    "basis": "planned beat durations \u2014 re-time against the final cut"
+  },
+  "tags": [
+    "control",
+    "panic",
+    "ignore",
+    "old",
+    "phones",
+    "block",
+    "testing",
+    "android",
+    "kernel",
+    "safety",
+    "limits",
+    "older",
+    "hardware",
+    "safer"
+  ],
+  "thumbnail_concepts": [
+    "Split screen showing an old phone with a lock icon and a new phone with a warning symbol."
+  ],
+  "shorts_candidates": [
+    {
+      "title": "The Hypothesis",
+      "hook": "But what if the opposite is true?",
+      "from_beat": "The Hypothesis",
+      "script": "But what if the opposite is true? What if older phones are safer? I have a wild idea here. It connects hardware age to privacy. Newer models are AI powerhouses. They run complex neural nets easily. Older phones hit a wall quickly. Maybe that wall protects us."
+    },
+    {
+      "title": "The Old Android",
+      "hook": "Let's look at how Android works.",
+      "from_beat": "The Old Android",
+      "script": "Let's look at how Android works. It was built to save battery life. The system kills background programs fast. It is aggressive about efficiency. This is a security feature by design. It limits what apps can do quietly. I want to test that limit. There is also the kernel layer."
+    }
+  ],
+  "project": {
+    "id": "159c181e-e006-4437-b6d4-18f650bc0391",
+    "stage": "planned",
+    "clips": {
+      "ready": 0,
+      "total": 0,
+      "reviewed": 0
+    },
+    "recording_id": null
+  },
+  "claims": {
+    "total": 16,
+    "by_status": {
+      "SUPPORTED": 8,
+      "UNSUPPORTED": 4,
+      "PARTIALLY_SUPPORTED": 1,
+      "DISPUTED": 3
+    },
+    "open": [
+      {
+        "text": "It limits what apps can do quietly.",
+        "status": "UNSUPPORTED",
+        "reason": "no stored source confirms this capability"
+      },
+      {
+        "text": "They were never meant for LLMs.",
+        "status": "UNSUPPORTED",
+        "reason": "no stored source states this"
+      },
+      {
+        "text": "Android 12 adds more rules.",
+        "status": "DISPUTED",
+        "reason": "the source states the opposite"
+      },
+      {
+        "text": "The old stock Android from 2019.",
+        "status": "DISPUTED",
+        "reason": "the source states the opposite"
+      },
+      {
+        "text": "And the new updated flagship phone.",
+        "status": "DISPUTED",
+        "reason": "the source states the opposite"
+      },
+      {
+        "text": "The only variable is the hardware.",
+        "status": "UNSUPPORTED",
+        "reason": "no stored source states this"
+      },
+      {
+        "text": "The GPU might appear faster, falsely.",
+        "status": "UNSUPPORTED",
+        "reason": "no source makes this comparison"
+      }
+    ],
+    "readiness": "BLOCKED"
+  },
+  "handoff": {
+    "cut_order": [
+      "The Panic",
+      "The Hypothesis",
+      "The Old Android",
+      "The Kernel Lock",
+      "The New Danger",
+      "The Setup",
+      "The Stress Test",
+      "Watching for Leaks",
+      "The Thread Starvation",
+      "The Prediction",
+      "The Comparison",
+      "The Takeaway"
+    ],
+    "important_moments": [
+      "Headline shot: Microsoft calls for urgent safety laws.",
+      "Creator holds up an old phone and a new flagship side-by-side.",
+      "Close up on the old phone's settings menu.",
+      "Code scrolling on a screen, highlighting kernel terms.",
+      "Graphic showing background apps being killed.",
+      "Creator installing the same app on both phones.",
+      "Split screen: Both phones processing data.",
+      "Close up on network usage stats.",
+      "Text overlay: Thread-starvation mechanism.",
+      "Creator speaking directly to camera.",
+      "Side by side of both devices.",
+      "Final shot of both phones."
+    ],
+    "visual_rhythm": "Cut on the demonstration; hold on the visible result.",
+    "captions": "English and Urdu captions; keep them inside the safe margins.",
+    "delivery": {
+      "output_format": "H.264 MP4, 1080x1920 for Shorts / 1920x1080 for long-form",
+      "file_naming": "the-ai-control-panic-you-ignore-v1.mp4",
+      "submission": "Attach the recording to the production project, then mark it recorded.",
+      "assignee": null,
+      "due_date": null
+    }
+  },
+  "requirements": {
+    "aspect": "16:9",
+    "max_seconds": 43200,
+    "captions": "SRT or auto",
+    "fields": [
+      "title",
+      "description",
+      "thumbnail",
+      "tags"
+    ]
+  },
+  "preparation": {
+    "hardware": [],
+    "software": [],
+    "recording_prep": [
+      "Set up and rehearse the demonstration: I run the same AI-driven script or app on both an old stock Android and a new flagship, observing for unexpected behaviors, locks, or data leaks.",
+      "Make sure the end result is captured on camera: A side-by-side view of system responses, showing if the old phone's stricter kernel limits [e4] or simpler OS prevents the 'magic' manipulation seen on newer models.",
+      "Prepare the on-screen visuals in order: Headline shot: Microsoft calls for urgent safety laws.; Creator holds up an old phone and a new flagship side-by-side.; Close up on the old phone's settings menu.; Code scrolling on a screen, highlighting kernel terms.",
+      "Rehearse the opening line: Is your old smartphone actually the safest place from AI manipulation right now?"
+    ],
+    "setup_checklist": [
+      "Audio device tested",
+      "Video source selected",
+      "Storage available",
+      "Demonstration assets prepared"
+    ],
+    "demo_requirements": [
+      "I run the same AI-driven script or app on both an old stock Android and a new flagship, observing for unexpected behaviors, locks, or data leaks."
+    ],
+    "broll_requirements": [
+      "Headline shot: Microsoft calls for urgent safety laws.",
+      "Creator holds up an old phone and a new flagship side-by-side.",
+      "Close up on the old phone's settings menu.",
+      "Code scrolling on a screen, highlighting kernel terms.",
+      "Graphic showing background apps being killed.",
+      "Creator installing the same app on both phones.",
+      "Split screen: Both phones processing data.",
+      "Close up on network usage stats."
+    ]
+  },
+  "publication_checklist": [
+    "Script version approved against stored evidence",
+    "Claims resolved or explicitly acknowledged",
+    "Experiment outcome recorded if the title asserts one",
+    "Captions reviewed",
+    "Thumbnail selected",
+    "Description and metadata complete"
+  ],
+  "disclosure_checklist": [
+    "Sponsored content or paid placement disclosed",
+    "Affiliate links disclosed in the description",
+    "Music and assets are licensed or original",
+    "No unverified claim presented as fact",
+    "Viewer-facing links are safe and intended"
+  ],
+  "treatment": {
+    "present": true,
+    "version": 1,
+    "fallback": false,
+    "source": "model",
+    "creative_direction": {
+      "premise": "I will determine if an old Android phone with restricted kernel access is less susceptible to AI manipulation than a modern flagship device through a live stress test.",
+      "viewer_promise": "Viewers will understand whether their older devices offer a tangible safety buffer against complex digital threats and AI-driven system overrides.",
+      "tone": "Investigative, suspenseful, analytical",
+      "hook": "Is your old smartphone actually the safest place from AI manipulation right now?",
+      "humor_beats": [
+        "I will treat the old phone like a stubborn mule that refuses to move.",
+        "The modern phone will look suspiciously eager to please.",
+        "I will pretend to be a hacker for dramatic effect."
+      ],
+      "twist_beat": "The test reveals that the very limitations making the old phone 'broken' are the exact features protecting it from sophisticated manipulation."
+    },
+    "title_options": [
+      {
+        "text": "Old vs New",
+        "title": "Why Old Phones Are Safer Than New Ones",
+        "contrast": "High contrast between the worn hardware and the pristine modern device.",
+        "curiosity": "Will the outdated hardware actually resist the new threats?",
+        "thumbnail": "Side by side view of a cracked vintage phone next to a sleek new flagship, with a red 'X' over the new one.",
+        "composition": "Horizontal split with equal weighting on both devices.",
+        "focal_point": "The contrasting physical states and screen brightness of the two phones."
+      },
+      {
+        "text": "AI Control Risk",
+        "title": "The AI Trap You Are Not Ready For",
+        "contrast": "Sharp digital sharpness against a blurred physical background.",
+        "curiosity": "How quickly can your phone be hijacked by code?",
+        "thumbnail": "Close up of a modern phone screen showing chaotic UI elements, with a developer console overlay in the background.",
+        "composition": "Deep depth of field focusing on the digital interface chaos.",
+        "focal_point": "The glitching elements on the modern device's display."
+      },
+      {
+        "text": "Safety Test",
+        "title": "Testing My Old Phone Against Modern AI",
+        "contrast": "Natural lighting on the creator vs. artificial light from screens.",
+        "curiosity": "Which device survives the stress test intact?",
+        "thumbnail": "Creator holding both phones, looking intently at a laptop screen displaying code.",
+        "composition": "Medium shot with the creator and devices forming a triangle.",
+        "focal_point": "The creator's focused expression and the dual device setup."
+      }
+    ]
+  },
+  "complete": false,
+  "missing": [
+    "open_claims"
+  ],
+  "ready_to_publish": false,
+  "publications": [],
+  "outcomes": [],
+  "can_record_outcome": false
+}

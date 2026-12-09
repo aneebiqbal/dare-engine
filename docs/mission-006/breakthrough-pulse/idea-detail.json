@@ -1,0 +1,1540 @@
+{
+  "id": "8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+  "topic_id": "c0e3644d-eb1c-429e-99f5-43b7c78b5861",
+  "run_id": "b1129bcb-4a61-4b62-8513-d6391def5641",
+  "fingerprint": "505cc409be6d47798f127f6aa414fbe665e1661a8c9ed26c23c48b0d9a7c7aad",
+  "title": "The AI Control Panic You Ignore",
+  "angle": "Old phone security vs. new AI risks",
+  "audience": "Tech-curious skeptics worried about digital privacy",
+  "why_now": "Microsoft recently called for urgent safety laws as AI slips beyond control, raising questions about device vulnerability [e9].",
+  "hook": "Is your old smartphone actually the safest place from AI manipulation right now?",
+  "promise": "A live experiment showing exactly where vintage Android defaults keep you safe while flagships wander into data leaks.",
+  "platform": "youtube_long",
+  "duration_seconds": 11,
+  "language": "English",
+  "production_effort": "medium",
+  "thumbnail_concept": "Split screen showing an old phone with a lock icon and a new phone with a warning symbol.",
+  "alternative_titles": [
+    "Old Phones Block AI Control",
+    "Testing Android Kernel Safety Limits",
+    "Why Older Hardware Is Safer"
+  ],
+  "sources": [
+    "https://doi.org/10.5281/zenodo.23836211",
+    "https://stackoverflow.com/questions/49915772/old-android-phones-have-developer-mode-activated-by-default",
+    "https://www.theguardian.com/technology/2026/dec/08/microsoft-calls-for-ai-safety-laws-brad-smith"
+  ],
+  "editorial": {
+    "score": 62.5,
+    "verdict": "VIABLE",
+    "coverage": 0.35,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 3.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 3.75,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 2.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 10.0,
+        "evidenced": false
+      },
+      "viewer_value_payoff": {
+        "rating": 3.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 11.25,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 1.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 2.5,
+        "evidenced": true
+      },
+      "verified_current_demand": {
+        "rating": 1.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 3.75,
+        "evidenced": false
+      },
+      "hook_packaging_potential": {
+        "rating": 3.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 11.25,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.65,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 0,
+        "demand_match": false
+      },
+      "signals": [],
+      "creative": {
+        "defects": [],
+        "concept_score": 4,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "digital",
+          "experiment",
+          "test"
+        ],
+        "format_match": true,
+        "production_match": false
+      },
+      "specificity": {
+        "hook": 3,
+        "title": 3,
+        "payoff": 3
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e4",
+          "url": "https://doi.org/10.5281/zenodo.23836211",
+          "title": "A Second Life Under Constraints: An Experimental Study of Repurposing an Android Smartphone as Computing Infrastructure",
+          "summary": "The observed limits concerned kernel ABI compatibility, process isolation, Android network policy, supervision overhead, power delivery and GPU precision. Disabling F16 matrix path",
+          "provider": "exa",
+          "authority": "news",
+          "published_at": "2026-10-31T00:00:00+00:00"
+        },
+        {
+          "id": "e6",
+          "url": "https://stackoverflow.com/questions/49915772/old-android-phones-have-developer-mode-activated-by-default",
+          "title": "Old Android phones have developer mode activated by default",
+          "summary": "",
+          "provider": "stackexchange",
+          "authority": "social",
+          "published_at": "2018-04-19T08:01:35+00:00"
+        },
+        {
+          "id": "e9",
+          "url": "https://www.theguardian.com/technology/2026/dec/08/microsoft-calls-for-ai-safety-laws-brad-smith",
+          "title": "Microsoft calls for urgent safety laws as it says AI is \u2018slipping beyond our control\u2019",
+          "summary": "Tech company wants US Congress to pass sweeping laws by July 2027, saying \u2018bold action\u2019 needed to protect public AI is \u201cveering off course\u201d and \u201cslipping beyond our control\u201d, Micro",
+          "provider": "rss",
+          "authority": "news",
+          "published_at": "2026-12-08T14:22:39+00:00"
+        }
+      ],
+      "classification": "BREAKING_DEVELOPMENT",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "NEW_CAPABILITY",
+            "fields": [
+              "sources"
+            ],
+            "reason": "builds on a release: e4 'A Second Life Under Constraints: An Experimental Study of Repurposing '",
+            "evidence_ids": [
+              "e4"
+            ]
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 3,
+            "reasons": [
+              "visible result is an artifact ('side-by-side')",
+              "the payoff happens on camera (reveal)",
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 3,
+            "reasons": [
+              "premise or hook holds a tension ('actually')",
+              "title names a concrete subject and act",
+              "names the unknown the video resolves"
+            ],
+            "evidence_ids": [
+              "e4"
+            ]
+          },
+          "feasibility": {
+            "score": 3,
+            "reasons": [
+              "heavy to produce: needs gear the channel profile does not list: Android"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 4,
+            "reasons": [
+              "no copy, near-duplicate or generic format found"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 2,
+            "reasons": [
+              "curiosity 3/4: a real open question",
+              "a payoff that travels without a trade audience"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 2,
+            "reasons": [
+              "matches the channel's niche/audience/pillars on: digita"
+            ],
+            "evidence_ids": []
+          }
+        },
+        "defects": [],
+        "version": "creative-quality-2",
+        "defect_codes": [],
+        "primary_lens": "NEW_CAPABILITY",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [],
+      "opportunity_lens": "NEW_CAPABILITY",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 2,
+        "total": 3,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 1
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [],
+  "claims": [
+    {
+      "id": "c8a9d24ce2b",
+      "kind": "factual",
+      "text": "They are calling for urgent new safety laws.",
+      "reason": "the source states this (100% of its terms)",
+      "source": {
+        "id": "e9",
+        "url": "https://www.theguardian.com/technology/2026/dec/08/microsoft-calls-for-ai-safety-laws-brad-smith",
+        "title": "Microsoft calls for urgent safety laws as it says AI is \u2018slipping beyond our control\u2019",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-12-08T14:22:39+00:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "Microsoft calls for urgent safety laws as it says AI is \u2018slipping beyond our control\u2019.",
+      "location": "beat:0",
+      "sentence": "They are calling for urgent new safety laws.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "They are calling for urgent new safety laws.",
+      "source_ids": [
+        "e9",
+        "e20"
+      ],
+      "explanation": "the source states this (100% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.75,
+      "source_authority": "news",
+      "related_source_ids": [
+        "e20"
+      ],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "cfce9603e4e",
+      "kind": "factual",
+      "text": "AI is slipping out of control.",
+      "reason": "the source states this (100% of its terms)",
+      "source": {
+        "id": "e9",
+        "url": "https://www.theguardian.com/technology/2026/dec/08/microsoft-calls-for-ai-safety-laws-brad-smith",
+        "title": "Microsoft calls for urgent safety laws as it says AI is \u2018slipping beyond our control\u2019",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-12-08T14:22:39+00:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "Microsoft calls for urgent safety laws as it says AI is \u2018slipping beyond our control\u2019.",
+      "location": "beat:0",
+      "sentence": "AI is slipping out of control.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "AI is slipping out of control.",
+      "source_ids": [
+        "e9"
+      ],
+      "explanation": "the source states this (100% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 1.0,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "cc384fd0189",
+      "kind": "factual",
+      "text": "It was built to save battery life.",
+      "reason": "the source states this (100% of its terms)",
+      "source": {
+        "id": "e13",
+        "url": "https://raidsize.com/blog/en/old-phone-uses-homelab",
+        "title": "Old Phone as a Server: What It Can and Can't Do",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-11-09T15:18:40+00:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "The problem is the operating system: Android is built to save battery, so it kills programs that run in the background for too long. ...",
+      "location": "beat:2",
+      "sentence": "It was built to save battery life.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "It was built to save battery life.",
+      "source_ids": [
+        "e13",
+        "e14",
+        "e18"
+      ],
+      "explanation": "the source states this (100% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.75,
+      "source_authority": "news",
+      "related_source_ids": [
+        "e14",
+        "e18"
+      ],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "cf1b2178162",
+      "kind": "factual",
+      "text": "The system kills background programs fast.",
+      "reason": "the source states this (80% of its terms)",
+      "source": {
+        "id": "e13",
+        "url": "https://raidsize.com/blog/en/old-phone-uses-homelab",
+        "title": "Old Phone as a Server: What It Can and Can't Do",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-11-09T15:18:40+00:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "The problem is the operating system: Android is built to save battery, so it kills programs that run in the background for too long. ...",
+      "location": "beat:2",
+      "sentence": "The system kills background programs fast.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "The system kills background programs fast.",
+      "source_ids": [
+        "e13"
+      ],
+      "explanation": "the source states this (80% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.8,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c0baecc9aa8",
+      "kind": "factual",
+      "text": "It limits what apps can do quietly.",
+      "reason": "no stored source confirms this capability",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:2",
+      "sentence": "It limits what apps can do quietly.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "It limits what apps can do quietly.",
+      "source_ids": [],
+      "explanation": "no stored source confirms this capability",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c7b594040e5",
+      "kind": "factual",
+      "text": "GPU precision is often downgraded.",
+      "reason": "a source confirms part of it (50% of its terms)",
+      "source": {
+        "id": "e4",
+        "url": "https://doi.org/10.5281/zenodo.23836211",
+        "title": "A Second Life Under Constraints: An Experimental Study of Repurposing an Android Smartphone as Computing Infrastructure",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-10-31T00:00:00+00:00"
+      },
+      "status": "PARTIALLY_SUPPORTED",
+      "excerpt": "The observed limits concerned kernel ABI compatibility, process isolation, Android network policy, supervision overhead, power delivery and GPU precision.",
+      "location": "beat:3",
+      "sentence": "GPU precision is often downgraded.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Keep to what the source states: \"The observed limits concerned kernel ABI compatibility, process isolation, Android network policy, supervision overhead, power delivery and GPU precision.\"",
+      "normalized": "GPU precision is often downgraded.",
+      "source_ids": [
+        "e4"
+      ],
+      "explanation": "a source confirms part of it (50% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.5,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c8db45d371c",
+      "kind": "factual",
+      "text": "They were never meant for LLMs.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:3",
+      "sentence": "They were never meant for LLMs.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "They were never meant for LLMs.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c3c88e361fb",
+      "kind": "factual",
+      "text": "Android 12 adds more rules.",
+      "reason": "the source states the opposite",
+      "source": {
+        "id": "e13",
+        "url": "https://raidsize.com/blog/en/old-phone-uses-homelab",
+        "title": "Old Phone as a Server: What It Can and Can't Do",
+        "relation": "contradicts",
+        "authority": "news",
+        "published_at": "2026-11-09T15:18:40+00:00"
+      },
+      "status": "DISPUTED",
+      "excerpt": "Old Phone as a Server: What It Can and Can't Do. ## Android gets in the way of a 24/7 server A phone from 2019 has enough computing power for a small web server or a few scripts.",
+      "location": "beat:4",
+      "sentence": "Android 12 adds more rules.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Match what the source says: \"Old Phone as a Server: What It Can and Can't Do. ## Android gets in the way of a 24/7 server A phone from 2019 has enough computing power for a small web server or a few scripts.\"",
+      "normalized": "Android 12 adds more rules.",
+      "source_ids": [
+        "e13",
+        "e2"
+      ],
+      "explanation": "the source states the opposite",
+      "script_version": 1,
+      "evidence_overlap": 0.333,
+      "source_authority": "news",
+      "related_source_ids": [
+        "e2"
+      ],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c2a31f36d1f",
+      "kind": "factual",
+      "text": "It kills phantom processes aggressively.",
+      "reason": "the source states this (75% of its terms)",
+      "source": {
+        "id": "e13",
+        "url": "https://raidsize.com/blog/en/old-phone-uses-homelab",
+        "title": "Old Phone as a Server: What It Can and Can't Do",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-11-09T15:18:40+00:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "Starting with Android 12, the system also kills phantom processes (background processes an app starts on its own) once more than 32 of them run across all apps.",
+      "location": "beat:4",
+      "sentence": "It kills phantom processes aggressively.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "It kills phantom processes aggressively.",
+      "source_ids": [
+        "e13"
+      ],
+      "explanation": "the source states this (75% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.75,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c9acb0b6a6e",
+      "kind": "factual",
+      "text": "It will run on both devices.",
+      "reason": "the source states this (67% of its terms)",
+      "source": {
+        "id": "e4",
+        "url": "https://doi.org/10.5281/zenodo.23836211",
+        "title": "A Second Life Under Constraints: An Experimental Study of Repurposing an Android Smartphone as Computing Infrastructure",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-10-31T00:00:00+00:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "Disabling F16 matrix paths brought embeddings within fixed tolerances, but a cold 36-text GPU job remained slower than the CPU (3.10 s versus 2.04 s; one run per configuration).",
+      "location": "beat:5",
+      "sentence": "It will run on both devices.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "It will run on both devices.",
+      "source_ids": [
+        "e4"
+      ],
+      "explanation": "the source states this (67% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.667,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c33756539dc",
+      "kind": "factual",
+      "text": "The old stock Android from 2019.",
+      "reason": "the source states the opposite",
+      "source": {
+        "id": "e13",
+        "url": "https://raidsize.com/blog/en/old-phone-uses-homelab",
+        "title": "Old Phone as a Server: What It Can and Can't Do",
+        "relation": "contradicts",
+        "authority": "news",
+        "published_at": "2026-11-09T15:18:40+00:00"
+      },
+      "status": "DISPUTED",
+      "excerpt": "Old Phone as a Server: What It Can and Can't Do. ## Android gets in the way of a 24/7 server A phone from 2019 has enough computing power for a small web server or a few scripts.",
+      "location": "beat:5",
+      "sentence": "The old stock Android from 2019.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Match what the source says: \"Old Phone as a Server: What It Can and Can't Do. ## Android gets in the way of a 24/7 server A phone from 2019 has enough computing power for a small web server or a few scripts.\"",
+      "normalized": "The old stock Android from 2019.",
+      "source_ids": [
+        "e13",
+        "e4",
+        "e7",
+        "e14"
+      ],
+      "explanation": "the source states the opposite",
+      "script_version": 1,
+      "evidence_overlap": 0.667,
+      "source_authority": "news",
+      "related_source_ids": [
+        "e4",
+        "e7",
+        "e14"
+      ],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "ce2642d3eec",
+      "kind": "factual",
+      "text": "And the new updated flagship phone.",
+      "reason": "the source states the opposite",
+      "source": {
+        "id": "e25",
+        "url": "https://www.androidpolice.com/repurpose-recycle-old-android-phone-no-software-updates/",
+        "title": "6 genuinely useful ways to reuse an Android phone after updates stop",
+        "relation": "contradicts",
+        "authority": "news",
+        "published_at": "2026-11-07T18:45:10+00:00"
+      },
+      "status": "DISPUTED",
+      "excerpt": "6 genuinely useful ways to reuse an Android phone after updates stop.",
+      "location": "beat:5",
+      "sentence": "And the new updated flagship phone.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Match what the source says: \"6 genuinely useful ways to reuse an Android phone after updates stop.\"",
+      "normalized": "The new updated flagship phone.",
+      "source_ids": [
+        "e25"
+      ],
+      "explanation": "the source states the opposite",
+      "script_version": 1,
+      "evidence_overlap": 0.667,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "cbe30e133e8",
+      "kind": "factual",
+      "text": "The only variable is the hardware.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:5",
+      "sentence": "The only variable is the hardware.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "The only variable is the hardware.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c68917d3427",
+      "kind": "factual",
+      "text": "Offline tests show thread starvation.",
+      "reason": "the source states this (80% of its terms)",
+      "source": {
+        "id": "e4",
+        "url": "https://doi.org/10.5281/zenodo.23836211",
+        "title": "A Second Life Under Constraints: An Experimental Study of Repurposing an Android Smartphone as Computing Infrastructure",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-10-31T00:00:00+00:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "Offline tests reproduce a thread-starvation mechanism behind an apparent GPU advantage, while the on-device cause remains unknown.",
+      "location": "beat:8",
+      "sentence": "Offline tests show thread starvation.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "Offline tests show thread starvation.",
+      "source_ids": [
+        "e4"
+      ],
+      "explanation": "the source states this (80% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.8,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "ce9109a7f35",
+      "kind": "factual",
+      "text": "The GPU might appear faster, falsely.",
+      "reason": "no source makes this comparison",
+      "source": {
+        "id": "e4",
+        "url": "https://doi.org/10.5281/zenodo.23836211",
+        "title": "A Second Life Under Constraints: An Experimental Study of Repurposing an Android Smartphone as Computing Infrastructure",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-10-31T00:00:00+00:00"
+      },
+      "status": "UNSUPPORTED",
+      "excerpt": "The observed limits concerned kernel ABI compatibility, process isolation, Android network policy, supervision overhead, power delivery and GPU precision.",
+      "location": "beat:8",
+      "sentence": "The GPU might appear faster, falsely.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "The GPU might appear faster, falsely.",
+      "source_ids": [
+        "e4"
+      ],
+      "explanation": "no source makes this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.2,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "cd371ffe993",
+      "kind": "factual",
+      "text": "The process isolation will kick in.",
+      "reason": "the source states this (67% of its terms)",
+      "source": {
+        "id": "e4",
+        "url": "https://doi.org/10.5281/zenodo.23836211",
+        "title": "A Second Life Under Constraints: An Experimental Study of Repurposing an Android Smartphone as Computing Infrastructure",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-10-31T00:00:00+00:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "The observed limits concerned kernel ABI compatibility, process isolation, Android network policy, supervision overhead, power delivery and GPU precision.",
+      "location": "beat:9",
+      "sentence": "The process isolation will kick in.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "The process isolation will kick in.",
+      "source_ids": [
+        "e4"
+      ],
+      "explanation": "the source states this (67% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.667,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    }
+  ],
+  "script": {
+    "hook": "Is your old smartphone actually the safest place from AI manipulation right now?",
+    "angle": "Old phone security vs. new AI risks",
+    "title": "The AI Control Panic You Ignore",
+    "payoff": "A side-by-side view of system responses, showing if the old phone's stricter kernel limits or simpler OS prevents the 'magic' manipulation seen\non newer models.",
+    "shorts": [
+      {
+        "hook": "But what if the opposite is true?",
+        "title": "The Hypothesis",
+        "script": "But what if the opposite is true? What if older phones are safer? I have a wild idea here. It connects hardware age to privacy. Newer models are AI powerhouses. They run complex neural nets easily. Older phones hit a wall quickly. Maybe that wall protects us.",
+        "source": "script_excerpt",
+        "from_beat": "The Hypothesis"
+      },
+      {
+        "hook": "Let's look at how Android works.",
+        "title": "The Old Android",
+        "script": "Let's look at how Android works. It was built to save battery life. The system kills background programs fast. It is aggressive about efficiency. This is a security feature by design. It limits what apps can do quietly. I want to test that limit. There is also the kernel layer.",
+        "source": "script_excerpt",
+        "from_beat": "The Old Android"
+      }
+    ],
+    "why_now": "Microsoft recently called for urgent safety laws as AI slips beyond control, raising questions about device vulnerability [e9].",
+    "audience": "Tech-curious skeptics worried about digital privacy",
+    "narrative": [
+      {
+        "beat": "The Panic",
+        "role": "curiosity",
+        "show": "Headline shot: Microsoft calls for urgent safety laws.",
+        "broll": "Capture this. Headline shot: Microsoft calls for urgent safety laws.",
+        "sound": "Room tone. No music under the question.",
+        "action": "Ask the question to the lens and stop.",
+        "camera": "Close-up. Eyes to the lens, then the object.",
+        "visual": "Headline shot: Microsoft calls for urgent safety laws.",
+        "editing": "Cut before the answer.",
+        "purpose": "Microsoft warns about AI control.",
+        "narration": "Microsoft is raising the alarm bells.\nThey are calling for urgent new safety laws.\nTheir reason?\nAI is slipping out of control.\nIt feels like we are losing the handle.\nSoftware behaves in unpredictable ways now.\nWe cannot fully predict the output.\nThis isn't just about code breaking.\nIt's about the device itself changing.",
+        "transition": "Hard cut to the setup.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The Hypothesis",
+        "role": "setup",
+        "show": "Creator holds up an old phone and a new flagship side-by-side.",
+        "broll": "Capture this. Creator holds up an old phone and a new flagship side-by-side.",
+        "sound": "Light room tone.",
+        "action": "Show the setup you will use. Name it in one line.",
+        "camera": "Medium shot, then the setup filling the frame.",
+        "visual": "Creator holds up an old phone and a new flagship side-by-side.",
+        "editing": "One setup shot. No montage.",
+        "purpose": "Old hardware might be safer.",
+        "narration": "But what if the opposite is true?\nWhat if older phones are safer?\nI have a wild idea here.\nIt connects hardware age to privacy.\nNewer models are AI powerhouses.\nThey run complex neural nets easily.\nOlder phones hit a wall quickly.\nMaybe that wall protects us.",
+        "transition": "Cut to the first discovery.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The Old Android",
+        "role": "discovery",
+        "show": "Close up on the old phone's settings menu.",
+        "broll": "Capture this. Close up on the old phone's settings menu.",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "Close up on the old phone's settings menu.",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "Android limits background processes.",
+        "narration": "Let's look at how Android works.\nIt was built to save battery life.\nThe system kills background programs fast.\nIt is aggressive about efficiency.\nThis is a security feature by design.\nIt limits what apps can do quietly.\nI want to test that limit.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The Kernel Lock",
+        "role": "escalation",
+        "show": "Code scrolling on a screen, highlighting kernel terms.",
+        "broll": "Capture this. Code scrolling on a screen, highlighting kernel terms.",
+        "sound": "Drop any music under this step.",
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "visual": "Code scrolling on a screen, highlighting kernel terms.",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "purpose": "Kernel ABI and isolation rules.",
+        "narration": "There is also the kernel layer.\nIt enforces strict process isolation.\nNetwork policies are hard-coded limits.\nGPU precision is often downgraded.\nThese are old-school constraints.\nThey were never meant for LLMs.\nThis restricts the AI's playground.",
+        "transition": "Cut into the turn.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The New Danger",
+        "role": "discovery",
+        "show": "Graphic showing background apps being killed.",
+        "broll": "Capture this. Graphic showing background apps being killed.",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "Graphic showing background apps being killed.",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "Android 12 kills phantom processes.",
+        "narration": "But look at the new devices.\nAndroid 12 adds more rules.\nIt kills phantom processes aggressively.\nThese are hidden background threads.\nThe limit is thirty-two across apps.\nThis prevents silent data leaks.\nWe need to see if that helps.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The Setup",
+        "role": "escalation",
+        "show": "Creator installing the same app on both phones.",
+        "broll": "Capture this. Creator installing the same app on both phones.",
+        "sound": "Drop any music under this step.",
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "visual": "Creator installing the same app on both phones.",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "purpose": "Preparing the identical script.",
+        "narration": "So here is the experiment plan.\nI will use the exact same script.\nIt will run on both devices.\nThe old stock Android from 2019.\nAnd the new updated flagship phone.\nEverything must be identical first.\nThe only variable is the hardware.",
+        "transition": "Cut into the turn.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The Stress Test",
+        "role": "discovery",
+        "show": "Split screen: Both phones processing data.",
+        "broll": "Capture this. Split screen: Both phones processing data.",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "Split screen: Both phones processing data.",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "Running AI models offline.",
+        "narration": "I will load a heavy model.\nIt requires significant compute power.\nI want to see the breakdown point.\nThe new phone should handle it well.\nBut I am watching the old one.\nDoes it crash?\nOr does it block?",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "Watching for Leaks",
+        "role": "escalation",
+        "show": "Close up on network usage stats.",
+        "broll": "Capture this. Close up on network usage stats.",
+        "sound": "Drop any music under this step.",
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "visual": "Close up on network usage stats.",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "purpose": "Monitoring network and power.",
+        "narration": "I will watch the network tab.\nAny unexpected data going out?\nI will check the power draw too.\nIs the battery draining fast?\nThat signals aggressive processing.\nOr is it stuck in a loop?",
+        "transition": "Cut into the turn.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The Thread Starvation",
+        "role": "discovery",
+        "show": "Text overlay: Thread-starvation mechanism.",
+        "broll": "Capture this. Text overlay: Thread-starvation mechanism.",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "Text overlay: Thread-starvation mechanism.",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "Potential GPU vs CPU issues.",
+        "narration": "There is a known issue here.\nOffline tests show thread starvation.\nThe GPU might appear faster, falsely.\nIn reality, it causes deadlocks.\nThis could block the AI completely.\nThat would be a safety feature.\nLet's see if it happens again.",
+        "on_screen": "Thread-starvation mechanism.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The Prediction",
+        "role": "humor",
+        "show": "Creator speaking directly to camera.",
+        "broll": "Capture this. Creator speaking directly to camera.",
+        "sound": "Humor cue. One dry aside, then silence.",
+        "action": "One dry aside, then back to the point.",
+        "camera": "Same frame as the previous shot.",
+        "visual": "Creator speaking directly to camera.",
+        "editing": "Leave the pause. Cut any explanation of the joke.",
+        "purpose": "Old phones might fail safely.",
+        "narration": "My guess is the old phone.\nIt will likely refuse the task.\nThe kernel limits will trigger first.\nThe process isolation will kick in.\nThis prevents the AI from acting.\nIt stays contained on the chip.\nNo external manipulation can occur.",
+        "transition": "Cut back to the point.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The Comparison",
+        "role": "twist",
+        "show": "Side by side of both devices.",
+        "broll": "Capture this. Side by side of both devices.",
+        "sound": "Quiet under the turn.",
+        "action": "Say the turn in one line. Show the thing that changes it.",
+        "camera": "The reveal fills the frame.",
+        "visual": "Side by side of both devices.",
+        "editing": "Hold the reveal. No cutaway during the line.",
+        "purpose": "New phone might be vulnerable.",
+        "narration": "The new flagship might behave differently.\nIt has fewer hard limits.\nThe AI has more freedom to roam.\nIt could access hidden pathways.\nThis increases the manipulation risk.\nWe need to watch carefully now.\n[RESULT: I will insert the actual outcome here after filming.]",
+        "transition": "Cut to the payoff.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The Takeaway",
+        "role": "payoff",
+        "show": "Final shot of both phones.",
+        "broll": "Capture this. Final shot of both phones.",
+        "sound": "Let the last line sit. No button sting.",
+        "action": "State what the viewer can do now. Show it once.",
+        "camera": "You and the result in one frame.",
+        "visual": "Final shot of both phones.",
+        "editing": "End on the result, not on a goodbye.",
+        "purpose": "Skepticism is useful.",
+        "narration": "The rules vary by country too.\nEvery phone acts differently in tests.\nThis is not a guaranteed fix.\nBut it offers a fresh view.\nOlder hardware might be a shield.\nIt forces us to slow down.\nThat slowdown creates a safety net.",
+        "transition": "End.",
+        "duration_seconds": 15
+      }
+    ],
+    "shot_list": [
+      "The Panic: Headline shot: Microsoft calls for urgent safety laws.",
+      "The Hypothesis: Creator holds up an old phone and a new flagship side-by-side.",
+      "The Old Android: Close up on the old phone's settings menu.",
+      "The Kernel Lock: Code scrolling on a screen, highlighting kernel terms.",
+      "The New Danger: Graphic showing background apps being killed.",
+      "The Setup: Creator installing the same app on both phones.",
+      "The Stress Test: Split screen: Both phones processing data.",
+      "Watching for Leaks: Close up on network usage stats.",
+      "The Thread Starvation: Text overlay: Thread-starvation mechanism.",
+      "The Prediction: Creator speaking directly to camera.",
+      "The Comparison: Side by side of both devices.",
+      "The Takeaway: Final shot of both phones."
+    ],
+    "structure": [
+      {
+        "beat": "The Panic",
+        "point": "Microsoft warns about AI control.",
+        "fact_ids": [
+          "e9"
+        ]
+      },
+      {
+        "beat": "The Hypothesis",
+        "point": "Old hardware might be safer.",
+        "fact_ids": [
+          "e9"
+        ]
+      },
+      {
+        "beat": "The Old Android",
+        "point": "Android limits background processes.",
+        "fact_ids": [
+          "f9"
+        ]
+      },
+      {
+        "beat": "The Kernel Lock",
+        "point": "Kernel ABI and isolation rules.",
+        "fact_ids": [
+          "f1"
+        ]
+      },
+      {
+        "beat": "The New Danger",
+        "point": "Android 12 kills phantom processes.",
+        "fact_ids": [
+          "f10"
+        ]
+      },
+      {
+        "beat": "The Setup",
+        "point": "Preparing the identical script.",
+        "fact_ids": [
+          "f8"
+        ]
+      },
+      {
+        "beat": "The Stress Test",
+        "point": "Running AI models offline.",
+        "fact_ids": [
+          "f8"
+        ]
+      },
+      {
+        "beat": "Watching for Leaks",
+        "point": "Monitoring network and power.",
+        "fact_ids": [
+          "f1"
+        ]
+      },
+      {
+        "beat": "The Thread Starvation",
+        "point": "Potential GPU vs CPU issues.",
+        "fact_ids": [
+          "f3"
+        ]
+      },
+      {
+        "beat": "The Prediction",
+        "point": "Old phones might fail safely.",
+        "fact_ids": [
+          "f4"
+        ]
+      },
+      {
+        "beat": "The Comparison",
+        "point": "New phone might be vulnerable.",
+        "fact_ids": [
+          "f4"
+        ]
+      },
+      {
+        "beat": "The Takeaway",
+        "point": "Skepticism is useful.",
+        "fact_ids": [
+          "f4"
+        ]
+      }
+    ],
+    "topped_up": false,
+    "plan_bound": true,
+    "word_count": 502,
+    "model_calls": 1,
+    "next_action": "Fact-check 7 flagged claim(s): correct, re-source or remove each one before approval.",
+    "claim_review": {
+      "version": "clipdesk-claim-review-1",
+      "excluded": {
+        "framing": 47,
+        "opinion": 9,
+        "question": 9,
+        "creative_direction": 1,
+        "proposed_experiment": 6
+      }
+    },
+    "package_error": null,
+    "used_fact_ids": [
+      "e9",
+      "f1",
+      "f3",
+      "f4",
+      "f8",
+      "f9",
+      "f10"
+    ],
+    "package_source": "deterministic+model",
+    "recording_prep": [
+      "Set up and rehearse the demonstration: I run the same AI-driven script or app on both an old stock Android and a new flagship, observing for unexpected behaviors, locks, or data leaks.",
+      "Make sure the end result is captured on camera: A side-by-side view of system responses, showing if the old phone's stricter kernel limits [e4] or simpler OS prevents the 'magic' manipulation seen on newer models.",
+      "Prepare the on-screen visuals in order: Headline shot: Microsoft calls for urgent safety laws.; Creator holds up an old phone and a new flagship side-by-side.; Close up on the old phone's settings menu.; Code scrolling on a screen, highlighting kernel terms.",
+      "Rehearse the opening line: Is your old smartphone actually the safest place from AI manipulation right now?"
+    ],
+    "repaired_beats": [],
+    "package_missing": [],
+    "package_pending": [],
+    "alternative_hooks": [
+      "Is your old smartphone actually the safest place from AI manipulation right now?"
+    ],
+    "demo_requirements": [
+      "I run the same AI-driven script or app on both an old stock Android and a new flagship, observing for unexpected behaviors, locks, or data leaks."
+    ],
+    "estimated_minutes": 11,
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "production_effort": "medium",
+    "repaired_sections": [],
+    "thumbnail_concept": "Split screen showing an old phone with a lock icon and a new phone with a warning symbol.",
+    "alternative_titles": [
+      "Old Phones Block AI Control",
+      "Testing Android Kernel Safety Limits",
+      "Why Older Hardware Is Safer"
+    ],
+    "broll_requirements": [
+      "Headline shot: Microsoft calls for urgent safety laws.",
+      "Creator holds up an old phone and a new flagship side-by-side.",
+      "Close up on the old phone's settings menu.",
+      "Code scrolling on a screen, highlighting kernel terms.",
+      "Graphic showing background apps being killed.",
+      "Creator installing the same app on both phones.",
+      "Split screen: Both phones processing data.",
+      "Close up on network usage stats."
+    ],
+    "publishing_description": "This video proposes an experiment to test if older smartphones resist AI manipulation better than new flagships. We compare system responses on stock Android against newer models using identical scripts."
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-09T05:27:12.959125+05:00",
+  "updated_at": "2026-12-09T17:32:14.862730+05:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": null,
+  "owner_id": "79775396-a445-4a53-bccc-a1209987352e",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "950d73aa-211a-4ba8-8809-10e2c4dd6007",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "BREAKING_DEVELOPMENT",
+  "demand_signal_ids": [
+    "1ca458f4-b839-4510-bc09-39c22e95e18f",
+    "ce9ba309-9b61-46a0-8f91-a3b75c688e11"
+  ],
+  "angles": [
+    {
+      "angle": "Open on this frustration: Consumers feel increasingly vulnerable to AI 'slipping out of control' and wonder if their older, simpler devices are immune to complex digital threats [e9].. Show one fix a stranger can follow in one sitting",
+      "source": "deterministic_fallback",
+      "approach": "audience_frustration",
+      "why_original": "the video starts from a problem a person hit, not a spec sheet"
+    },
+    {
+      "angle": "Make The AI Control Panic You Ignore visible and entertaining in one sitting, with one payoff a stranger understands",
+      "source": "deterministic_fallback",
+      "approach": "accessible_demonstration",
+      "why_original": "accessible and filmable, not a technical comparison"
+    }
+  ],
+  "gaps": [
+    {
+      "gaps": [],
+      "added": 0,
+      "round": 1,
+      "skipped": "gdelt already failed this run's retrieval (network)",
+      "sources": [
+        "gdelt"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 0,
+      "observed": 0,
+      "demand_match": false
+    },
+    "signals": [],
+    "creative": {
+      "defects": [],
+      "concept_score": 4,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "repairable": [],
+    "channel_fit": {
+      "gates": [],
+      "matched": [
+        "digital",
+        "experiment",
+        "test"
+      ],
+      "format_match": true,
+      "production_match": false
+    },
+    "specificity": {
+      "hook": 3,
+      "title": 3,
+      "payoff": 3
+    },
+    "uncertainty": [],
+    "evidence_refs": [
+      {
+        "id": "e4",
+        "url": "https://doi.org/10.5281/zenodo.23836211",
+        "title": "A Second Life Under Constraints: An Experimental Study of Repurposing an Android Smartphone as Computing Infrastructure",
+        "summary": "The observed limits concerned kernel ABI compatibility, process isolation, Android network policy, supervision overhead, power delivery and GPU precision. Disabling F16 matrix path",
+        "provider": "exa",
+        "authority": "news",
+        "published_at": "2026-10-31T00:00:00+00:00"
+      },
+      {
+        "id": "e6",
+        "url": "https://stackoverflow.com/questions/49915772/old-android-phones-have-developer-mode-activated-by-default",
+        "title": "Old Android phones have developer mode activated by default",
+        "summary": "",
+        "provider": "stackexchange",
+        "authority": "social",
+        "published_at": "2018-04-19T08:01:35+00:00"
+      },
+      {
+        "id": "e9",
+        "url": "https://www.theguardian.com/technology/2026/dec/08/microsoft-calls-for-ai-safety-laws-brad-smith",
+        "title": "Microsoft calls for urgent safety laws as it says AI is \u2018slipping beyond our control\u2019",
+        "summary": "Tech company wants US Congress to pass sweeping laws by July 2027, saying \u2018bold action\u2019 needed to protect public AI is \u201cveering off course\u201d and \u201cslipping beyond our control\u201d, Micro",
+        "provider": "rss",
+        "authority": "news",
+        "published_at": "2026-12-08T14:22:39+00:00"
+      }
+    ],
+    "classification": "BREAKING_DEVELOPMENT",
+    "outcome_pending": false,
+    "creative_quality": {
+      "lenses": [
+        {
+          "lens": "NEW_CAPABILITY",
+          "fields": [
+            "sources"
+          ],
+          "reason": "builds on a release: e4 'A Second Life Under Constraints: An Experimental Study of Repurposing '",
+          "evidence_ids": [
+            "e4"
+          ]
+        }
+      ],
+      "scores": {
+        "payoff": {
+          "score": 3,
+          "reasons": [
+            "visible result is an artifact ('side-by-side')",
+            "the payoff happens on camera (reveal)",
+            "no vague-promise or walkthrough defect"
+          ],
+          "evidence_ids": []
+        },
+        "curiosity": {
+          "score": 3,
+          "reasons": [
+            "premise or hook holds a tension ('actually')",
+            "title names a concrete subject and act",
+            "names the unknown the video resolves"
+          ],
+          "evidence_ids": [
+            "e4"
+          ]
+        },
+        "feasibility": {
+          "score": 3,
+          "reasons": [
+            "heavy to produce: needs gear the channel profile does not list: Android"
+          ],
+          "evidence_ids": []
+        },
+        "originality": {
+          "score": 4,
+          "reasons": [
+            "no copy, near-duplicate or generic format found"
+          ],
+          "evidence_ids": []
+        },
+        "reach_potential": {
+          "score": 2,
+          "reasons": [
+            "curiosity 3/4: a real open question",
+            "a payoff that travels without a trade audience"
+          ],
+          "evidence_ids": []
+        },
+        "audience_relevance": {
+          "score": 2,
+          "reasons": [
+            "matches the channel's niche/audience/pillars on: digita"
+          ],
+          "evidence_ids": []
+        }
+      },
+      "defects": [],
+      "version": "creative-quality-2",
+      "defect_codes": [],
+      "primary_lens": "NEW_CAPABILITY",
+      "near_duplicates": []
+    },
+    "deferred_reasons": [],
+    "opportunity_lens": "NEW_CAPABILITY",
+    "algorithm_version": "ccie-qualification-2",
+    "evidence_authority": {
+      "news": 2,
+      "total": 3,
+      "video": 0,
+      "official": 0,
+      "authoritative": 0,
+      "social_discussion": 1
+    }
+  },
+  "concept": {
+    "effort": "quick",
+    "premise": "I will test the hypothesis that an old Android phone, which defaults to Developer Mode [e6], is less prone to accidental AI manipulation than a fully updated modern device.",
+    "archetype": "FAILURE_INVESTIGATION",
+    "mechanism": "e9",
+    "demonstration": "I will run a 'prompt injection' script (a series of confusing, contradictory instructions) on both devices. On the new flagship, I will watch the UI try to obey every conflicting request, creating a chaotic loop. On the old phone, I will watch how the restrictive Android version blocks or simplifies the output, revealing its 'stubbornness' as a security feature.",
+    "visible_result": "A side-by-side view of system responses, showing if the old phone's stricter kernel limits [e4] or simpler OS prevents the 'magic' manipulation seen on newer models.",
+    "humor_mechanism": "Role reversal: Treating the old phone as the paranoid, safety-obsessed bouncer and the new phone as the eager-to-please but gullible intern who reads everything literally.",
+    "audience_problem": "Consumers feel increasingly vulnerable to AI 'slipping out of control' and wonder if their older, simpler devices are immune to complex digital threats [e9].",
+    "existing_coverage": [],
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "why_keep_watching": "I'm trying to break the old phone's AI safety features. If it fails, does it fail silently or loudly? The answer defines device safety.",
+    "unique_contribution": "Connects the recent Microsoft warning [e9] with physical hardware age, using a tangible test rather than abstract theory.",
+    "viewer_transformation": null
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "high",
+  "channel_name": "Breakthrough Pulse",
+  "versions": [
+    {
+      "id": "8ea6c2c6-ab38-4d48-9fc6-06b178373e17",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-09T05:27:45.384133+05:00"
+    }
+  ],
+  "blocking_claims": [
+    {
+      "id": "c0baecc9aa8",
+      "kind": "factual",
+      "text": "It limits what apps can do quietly.",
+      "reason": "no stored source confirms this capability",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:2",
+      "sentence": "It limits what apps can do quietly.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "It limits what apps can do quietly.",
+      "source_ids": [],
+      "explanation": "no stored source confirms this capability",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c8db45d371c",
+      "kind": "factual",
+      "text": "They were never meant for LLMs.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:3",
+      "sentence": "They were never meant for LLMs.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "They were never meant for LLMs.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c3c88e361fb",
+      "kind": "factual",
+      "text": "Android 12 adds more rules.",
+      "reason": "the source states the opposite",
+      "source": {
+        "id": "e13",
+        "url": "https://raidsize.com/blog/en/old-phone-uses-homelab",
+        "title": "Old Phone as a Server: What It Can and Can't Do",
+        "relation": "contradicts",
+        "authority": "news",
+        "published_at": "2026-11-09T15:18:40+00:00"
+      },
+      "status": "DISPUTED",
+      "excerpt": "Old Phone as a Server: What It Can and Can't Do. ## Android gets in the way of a 24/7 server A phone from 2019 has enough computing power for a small web server or a few scripts.",
+      "location": "beat:4",
+      "sentence": "Android 12 adds more rules.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Match what the source says: \"Old Phone as a Server: What It Can and Can't Do. ## Android gets in the way of a 24/7 server A phone from 2019 has enough computing power for a small web server or a few scripts.\"",
+      "normalized": "Android 12 adds more rules.",
+      "source_ids": [
+        "e13",
+        "e2"
+      ],
+      "explanation": "the source states the opposite",
+      "script_version": 1,
+      "evidence_overlap": 0.333,
+      "source_authority": "news",
+      "related_source_ids": [
+        "e2"
+      ],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "c33756539dc",
+      "kind": "factual",
+      "text": "The old stock Android from 2019.",
+      "reason": "the source states the opposite",
+      "source": {
+        "id": "e13",
+        "url": "https://raidsize.com/blog/en/old-phone-uses-homelab",
+        "title": "Old Phone as a Server: What It Can and Can't Do",
+        "relation": "contradicts",
+        "authority": "news",
+        "published_at": "2026-11-09T15:18:40+00:00"
+      },
+      "status": "DISPUTED",
+      "excerpt": "Old Phone as a Server: What It Can and Can't Do. ## Android gets in the way of a 24/7 server A phone from 2019 has enough computing power for a small web server or a few scripts.",
+      "location": "beat:5",
+      "sentence": "The old stock Android from 2019.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Match what the source says: \"Old Phone as a Server: What It Can and Can't Do. ## Android gets in the way of a 24/7 server A phone from 2019 has enough computing power for a small web server or a few scripts.\"",
+      "normalized": "The old stock Android from 2019.",
+      "source_ids": [
+        "e13",
+        "e4",
+        "e7",
+        "e14"
+      ],
+      "explanation": "the source states the opposite",
+      "script_version": 1,
+      "evidence_overlap": 0.667,
+      "source_authority": "news",
+      "related_source_ids": [
+        "e4",
+        "e7",
+        "e14"
+      ],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "ce2642d3eec",
+      "kind": "factual",
+      "text": "And the new updated flagship phone.",
+      "reason": "the source states the opposite",
+      "source": {
+        "id": "e25",
+        "url": "https://www.androidpolice.com/repurpose-recycle-old-android-phone-no-software-updates/",
+        "title": "6 genuinely useful ways to reuse an Android phone after updates stop",
+        "relation": "contradicts",
+        "authority": "news",
+        "published_at": "2026-11-07T18:45:10+00:00"
+      },
+      "status": "DISPUTED",
+      "excerpt": "6 genuinely useful ways to reuse an Android phone after updates stop.",
+      "location": "beat:5",
+      "sentence": "And the new updated flagship phone.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Match what the source says: \"6 genuinely useful ways to reuse an Android phone after updates stop.\"",
+      "normalized": "The new updated flagship phone.",
+      "source_ids": [
+        "e25"
+      ],
+      "explanation": "the source states the opposite",
+      "script_version": 1,
+      "evidence_overlap": 0.667,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "cbe30e133e8",
+      "kind": "factual",
+      "text": "The only variable is the hardware.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:5",
+      "sentence": "The only variable is the hardware.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "The only variable is the hardware.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    },
+    {
+      "id": "ce9109a7f35",
+      "kind": "factual",
+      "text": "The GPU might appear faster, falsely.",
+      "reason": "no source makes this comparison",
+      "source": {
+        "id": "e4",
+        "url": "https://doi.org/10.5281/zenodo.23836211",
+        "title": "A Second Life Under Constraints: An Experimental Study of Repurposing an Android Smartphone as Computing Infrastructure",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-10-31T00:00:00+00:00"
+      },
+      "status": "UNSUPPORTED",
+      "excerpt": "The observed limits concerned kernel ABI compatibility, process isolation, Android network policy, supervision overhead, power delivery and GPU precision.",
+      "location": "beat:8",
+      "sentence": "The GPU might appear faster, falsely.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "The GPU might appear faster, falsely.",
+      "source_ids": [
+        "e4"
+      ],
+      "explanation": "no source makes this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.2,
+      "source_authority": "news",
+      "related_source_ids": [],
+      "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149"
+    }
+  ],
+  "readiness": "BLOCKED",
+  "tier": "viable_recommendation",
+  "tier_label": "Viable \u00b7 below the qualified bar",
+  "delivery": {
+    "narration": "ready",
+    "package": "complete",
+    "recordable": true,
+    "pending_fields": []
+  },
+  "recommendation": {
+    "state": "complete",
+    "missing": [],
+    "checks": {
+      "title": true,
+      "premise": true,
+      "audience": true,
+      "evidence": true,
+      "hook": true,
+      "spoken_script": true,
+      "narrative": true,
+      "scenes": true,
+      "examples": true,
+      "visual_instructions": true,
+      "shot_list": true,
+      "recording_prep": true,
+      "thumbnail_concepts": true,
+      "publishing_description": true,
+      "shorts": true
+    }
+  },
+  "viewer": {
+    "role": "admin"
+  }
+}

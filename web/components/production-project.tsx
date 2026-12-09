@@ -9,6 +9,7 @@ import { Badge, Button, Card, Notice, PageState, Select, Skeleton, useToast } fr
 import { StatusBadge, type WorkStatus } from "./work";
 import { ProductionPlan } from "./production-plan";
 import { ProductionPackage } from "./production-package";
+import { AssetWorkspace } from "./asset-workspace";
 
 // The derived execution stage is real (recordings, analysis jobs, clips,
 // exports). The next action is a deterministic rule over that state, never an
@@ -33,7 +34,7 @@ const NEXT: Record<string, { label: string; action: Tab }> = {
   exported: { label: "Open the export package", action: "Publish" },
 };
 
-const TABS = ["Overview", "Plan", "Recording", "Editing", "Publish"] as const;
+const TABS = ["Overview", "Plan", "Recording", "Visuals", "Editing", "Publish"] as const;
 type Tab = (typeof TABS)[number];
 
 function stageStatus(stage: string): WorkStatus {
@@ -85,10 +86,16 @@ export function ProductionProject({ projectId }: { projectId: string }) {
   }, [load, project?.stage]);
 
   // A deep link may name the tab: /production/{id}#publish, #recording, …
+  // Listen for hash changes too, so navigating between tabs by link works.
   useEffect(() => {
-    const want = window.location.hash.replace(/^#/, "").toLowerCase();
-    const hit = TABS.find((t) => t.toLowerCase() === want);
-    if (hit) setTab(hit);
+    function apply() {
+      const want = window.location.hash.replace(/^#/, "").toLowerCase();
+      const hit = TABS.find((t) => t.toLowerCase() === want);
+      if (hit) setTab(hit);
+    }
+    apply();
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
   }, []);
 
   // The recordings that can be attached, read when the Recording tab opens.
@@ -144,7 +151,7 @@ export function ProductionProject({ projectId }: { projectId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-xs text-muted">
-            <Link href="/production" className="hover:text-accent">Production</Link>
+            <Link href="/production" className="inline-flex min-h-[2.75rem] items-center hover:text-accent">Production</Link>
             {" / "}
             <span>{project.name}</span>
           </p>
@@ -156,12 +163,12 @@ export function ProductionProject({ projectId }: { projectId: string }) {
             {project.queue_position ? ` · queued #${project.queue_position}` : ""}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={stageStatus(project.stage)} label={STAGE_LABEL[project.stage] ?? project.stage} />
           {ideaId && project.stage === "planned" ? (
             <Link
               href={`/production/teleprompter/${ideaId}`}
-              className="rounded-md px-3 py-2 text-sm ring-surface hover:bg-surface-2"
+              className="inline-flex min-h-[2.75rem] items-center rounded-md px-3 py-2 text-sm ring-surface hover:bg-surface-2"
             >
               Teleprompter
             </Link>
@@ -180,7 +187,7 @@ export function ProductionProject({ projectId }: { projectId: string }) {
             key={t}
             type="button"
             onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm transition-colors ${
+            className={`-mb-px min-h-[2.75rem] border-b-2 px-3 py-2 text-sm transition-colors ${
               tab === t
                 ? "border-accent font-medium text-text"
                 : "border-transparent text-muted hover:text-text"
@@ -272,6 +279,18 @@ export function ProductionProject({ projectId }: { projectId: string }) {
             </div>
           )}
         </Card>
+      ) : null}
+
+      {tab === "Visuals" ? (
+        ideaId ? (
+          <AssetWorkspace ideaId={ideaId} />
+        ) : (
+          <Card>
+            <p className="text-sm text-muted">
+              This project was started from a recording, not from an idea, so there is no script to attach visual assets to.
+            </p>
+          </Card>
+        )
       ) : null}
 
       {tab === "Editing" ? (

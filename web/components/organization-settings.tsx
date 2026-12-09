@@ -41,7 +41,7 @@ export function OrganizationSummary() {
             </li>
           ))}
         </ul>
-        <Link href="/settings/organization" className="text-sm text-text underline decoration-border underline-offset-4 hover:text-accent">
+        <Link href="/settings/organization" className="inline-flex min-h-[2.75rem] items-center text-sm text-text underline decoration-border underline-offset-4 hover:text-accent">
           Manage organizations and members
         </Link>
       </div>

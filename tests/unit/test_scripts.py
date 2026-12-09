@@ -355,6 +355,19 @@ def test_overlong_narration_is_condensed_to_the_runtime_ceiling():
                for b in fixed["narrative"])
 
 
+def test_a_single_long_line_is_condensed_at_sentence_boundaries():
+    # A beat written as one long line used to be untrimmable: the condenser
+    # only dropped whole lines, so the script failed the ceiling by a word.
+    long_line = ("First I will set up the rig and check the power. "
+                 "Then I will run the test and record the result. "
+                 "Finally I will compare the numbers and show you the difference.")
+    body = _spoken("Hook.", [long_line])
+    ceiling = scripts.narration_ceiling(body)
+    fixed = scripts.condense_overlong_narration(body, ceiling)
+    assert scripts.word_count(fixed) <= ceiling
+    assert fixed["narrative"][0]["narration"].strip().endswith(".")
+
+
 def test_invented_unrun_narration_catches_past_tense_build():
     # Keep each spoken line under the per-beat word cap; pad total words.
     lines = [

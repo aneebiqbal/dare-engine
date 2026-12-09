@@ -1,0 +1,2876 @@
+[
+  {
+    "route": "/",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "desktop",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 14,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Ask your Brain anything",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Channels",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/c1f92190-357d-41b0-9563-c6a2b37074cc",
+    "size": "desktop",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "All channels",
+        "cls": "text-sm text-accent hover:underline",
+        "w": 72,
+        "h": 20
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Manage organizations and members",
+        "cls": "text-sm text-text underline decoration-border underline-offset-4 hover:text-acce",
+        "w": 460,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Export my data",
+        "cls": "inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-",
+        "w": 127,
+        "h": 38
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 14,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Ask your Brain anything",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Channels",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/c1f92190-357d-41b0-9563-c6a2b37074cc",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "All channels",
+        "cls": "text-sm text-accent hover:underline",
+        "w": 72,
+        "h": 20
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Manage organizations and members",
+        "cls": "text-sm text-text underline decoration-border underline-offset-4 hover:text-acce",
+        "w": 460,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Export my data",
+        "cls": "inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-",
+        "w": 127,
+        "h": 38
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "laptop",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 14,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Ask your Brain anything",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Channels",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/c1f92190-357d-41b0-9563-c6a2b37074cc",
+    "size": "laptop",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "All channels",
+        "cls": "text-sm text-accent hover:underline",
+        "w": 72,
+        "h": 20
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Manage organizations and members",
+        "cls": "text-sm text-text underline decoration-border underline-offset-4 hover:text-acce",
+        "w": 380,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Export my data",
+        "cls": "inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-",
+        "w": 127,
+        "h": 38
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 14,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Ask your Brain anything",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Channels",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/c1f92190-357d-41b0-9563-c6a2b37074cc",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "All channels",
+        "cls": "text-sm text-accent hover:underline",
+        "w": 72,
+        "h": 20
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Manage organizations and members",
+        "cls": "text-sm text-text underline decoration-border underline-offset-4 hover:text-acce",
+        "w": 380,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Export my data",
+        "cls": "inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-",
+        "w": 127,
+        "h": 38
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "tablet",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 38,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 38,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 15,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 38,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 38,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Ask your Brain anything",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Channels",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/c1f92190-357d-41b0-9563-c6a2b37074cc",
+    "size": "tablet",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "All channels",
+        "cls": "text-sm text-accent hover:underline",
+        "w": 72,
+        "h": 20
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Manage organizations and members",
+        "cls": "text-sm text-text underline decoration-border underline-offset-4 hover:text-acce",
+        "w": 401,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Export my data",
+        "cls": "inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-",
+        "w": 127,
+        "h": 38
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 38,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 3,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 38,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 15,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 38,
+        "h": 44
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 38,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Ask your Brain anything",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Channels",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/c1f92190-357d-41b0-9563-c6a2b37074cc",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "All channels",
+        "cls": "text-sm text-accent hover:underline",
+        "w": 72,
+        "h": 20
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Manage organizations and members",
+        "cls": "text-sm text-text underline decoration-border underline-offset-4 hover:text-acce",
+        "w": 401,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Export my data",
+        "cls": "inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-",
+        "w": 127,
+        "h": 38
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "phone",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "phone",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "phone",
+    "theme": "light",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391",
+    "size": "phone",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "phone",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 14,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Ask your Brain anything",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Channels",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/c1f92190-357d-41b0-9563-c6a2b37074cc",
+    "size": "phone",
+    "theme": "light",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "All channels",
+        "cls": "text-sm text-accent hover:underline",
+        "w": 72,
+        "h": 20
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Manage organizations and members",
+        "cls": "text-sm text-text underline decoration-border underline-offset-4 hover:text-acce",
+        "w": 300,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Export my data",
+        "cls": "inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-",
+        "w": 127,
+        "h": 38
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/scripts",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Videos worth filming \u2014 starting with one",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/discover",
+    "size": "phone",
+    "theme": "dark",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/research/ideas/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "What to do next to ship a video",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 14,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "hover:text-accent",
+        "w": 59,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "text": "Open source",
+        "cls": "text-xs text-accent hover:underline",
+        "w": 69,
+        "h": 16
+      },
+      {
+        "tag": "button",
+        "text": "Edit",
+        "cls": "absolute right-0 top-3 rounded-full border border-border bg-surface px-2.5 py-1 ",
+        "w": 43,
+        "h": 26
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/teleprompter/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Teleprompter",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/brain",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Ask your Brain anything",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Channels",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/channels/c1f92190-357d-41b0-9563-c6a2b37074cc",
+    "size": "phone",
+    "theme": "dark",
+    "h1": null,
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "All channels",
+        "cls": "text-sm text-accent hover:underline",
+        "w": 72,
+        "h": 20
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 4,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "text": "Manage organizations and members",
+        "cls": "text-sm text-text underline decoration-border underline-offset-4 hover:text-acce",
+        "w": 300,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "text": "Export my data",
+        "cls": "inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-",
+        "w": 127,
+        "h": 38
+      }
+    ],
+    "console_errors": []
+  }
+]

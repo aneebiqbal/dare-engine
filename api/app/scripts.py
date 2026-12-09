@@ -914,7 +914,18 @@ def condense_overlong_narration(script: dict | None, ceiling: int) -> dict:
         longest = max(beats, key=words)
         lines = str(longest.get("narration") or "").splitlines()
         if len(lines) <= 1:
-            break
+            # A single long line cannot be trimmed by dropping a whole line.
+            # Split it at sentence boundaries and drop the longest sentence,
+            # so one line of filler cannot fail the whole script. Words are
+            # only removed; nothing is added.
+            sentences = [s for s in re.split(r"(?<=[.!?])\s+", lines[0].strip()) if s]
+            if len(sentences) <= 1:
+                break
+            index = max(range(len(sentences)),
+                       key=lambda i: len(sentences[i].split()))
+            sentences.pop(index)
+            longest["narration"] = " ".join(sentences)
+            continue
         index = max(range(len(lines)), key=lambda i: len(lines[i].split()))
         lines.pop(index)
         longest["narration"] = "\n".join(lines)

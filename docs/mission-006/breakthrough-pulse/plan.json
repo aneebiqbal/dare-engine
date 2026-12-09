@@ -1,0 +1,904 @@
+{
+  "idea_id": "8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+  "title": "The AI Control Panic You Ignore",
+  "language": "English",
+  "platform": "youtube_long",
+  "status": "candidate",
+  "production_status": "idea",
+  "script_version": 1,
+  "integrity": {
+    "script_version": 1,
+    "script_fingerprint": "f09a3ffb840e745d82372322b3dcd9af436a529ced48d822e94ce51c678bc149",
+    "approved_version": null,
+    "approval_current": false,
+    "claims_reviewed_against_this_text": true,
+    "stale_claims": [],
+    "evidence": [
+      {
+        "id": "e9",
+        "title": "Microsoft calls for urgent safety laws as it says AI is \u2018slipping beyond our control\u2019",
+        "url": "https://www.theguardian.com/technology/2026/dec/08/microsoft-calls-for-ai-safety-laws-brad-smith",
+        "authority": "news",
+        "published_at": "2026-12-08T14:22:39+00:00"
+      },
+      {
+        "id": "e13",
+        "title": "Old Phone as a Server: What It Can and Can't Do",
+        "url": "https://raidsize.com/blog/en/old-phone-uses-homelab",
+        "authority": "news",
+        "published_at": "2026-11-09T15:18:40+00:00"
+      },
+      {
+        "id": "e4",
+        "title": "A Second Life Under Constraints: An Experimental Study of Repurposing an Android Smartphone as Computing Infrastructure",
+        "url": "https://doi.org/10.5281/zenodo.23836211",
+        "authority": "news",
+        "published_at": "2026-10-31T00:00:00+00:00"
+      },
+      {
+        "id": "e25",
+        "title": "6 genuinely useful ways to reuse an Android phone after updates stop",
+        "url": "https://www.androidpolice.com/repurpose-recycle-old-android-phone-no-software-updates/",
+        "authority": "news",
+        "published_at": "2026-11-07T18:45:10+00:00"
+      }
+    ]
+  },
+  "hook": "Is your old smartphone actually the safest place from AI manipulation right now?",
+  "payoff": "A side-by-side view of system responses, showing if the old phone's stricter kernel limits or simpler OS prevents the 'magic' manipulation seen\non newer models.",
+  "experiment_status": "PROPOSED_EXPERIMENT",
+  "planned_seconds": 180,
+  "scenes": [
+    {
+      "key": "scene:1:2f1d5c5f0d",
+      "index": 1,
+      "beat": "The Panic",
+      "narration": "Microsoft is raising the alarm bells.\nThey are calling for urgent new safety laws.\nTheir reason?\nAI is slipping out of control.\nIt feels like we are losing the handle.\nSoftware behaves in unpredictable ways now.\nWe cannot fully predict the output.\nThis isn't just about code breaking.\nIt's about the device itself changing.",
+      "visual": "Headline shot: Microsoft calls for urgent safety laws.",
+      "duration_seconds": 15,
+      "start_seconds": 0,
+      "words": 54,
+      "shots": [
+        {
+          "key": "shot:2a1a74ef1e",
+          "text": "The Panic: Headline shot: Microsoft calls for urgent safety laws.",
+          "scene": 1,
+          "done": false
+        }
+      ],
+      "shorts": [],
+      "recorded": false,
+      "role": "curiosity",
+      "purpose": "Microsoft warns about AI control.",
+      "show": "Headline shot: Microsoft calls for urgent safety laws.",
+      "action": "Ask the question to the lens and stop.",
+      "camera": "Close-up. Eyes to the lens, then the object.",
+      "on_screen": "",
+      "broll": "Capture this. Headline shot: Microsoft calls for urgent safety laws.",
+      "editing": "Cut before the answer.",
+      "sound": "Room tone. No music under the question.",
+      "transition": "Hard cut to the setup."
+    },
+    {
+      "key": "scene:2:055661be11",
+      "index": 2,
+      "beat": "The Hypothesis",
+      "narration": "But what if the opposite is true?\nWhat if older phones are safer?\nI have a wild idea here.\nIt connects hardware age to privacy.\nNewer models are AI powerhouses.\nThey run complex neural nets easily.\nOlder phones hit a wall quickly.\nMaybe that wall protects us.",
+      "visual": "Creator holds up an old phone and a new flagship side-by-side.",
+      "duration_seconds": 15,
+      "start_seconds": 15,
+      "words": 47,
+      "shots": [
+        {
+          "key": "shot:617e978db5",
+          "text": "The Hypothesis: Creator holds up an old phone and a new flagship side-by-side.",
+          "scene": 2,
+          "done": false
+        }
+      ],
+      "shorts": [
+        "The Hypothesis"
+      ],
+      "recorded": false,
+      "role": "setup",
+      "purpose": "Old hardware might be safer.",
+      "show": "Creator holds up an old phone and a new flagship side-by-side.",
+      "action": "Show the setup you will use. Name it in one line.",
+      "camera": "Medium shot, then the setup filling the frame.",
+      "on_screen": "",
+      "broll": "Capture this. Creator holds up an old phone and a new flagship side-by-side.",
+      "editing": "One setup shot. No montage.",
+      "sound": "Light room tone.",
+      "transition": "Cut to the first discovery."
+    },
+    {
+      "key": "scene:3:2241654df5",
+      "index": 3,
+      "beat": "The Old Android",
+      "narration": "Let's look at how Android works.\nIt was built to save battery life.\nThe system kills background programs fast.\nIt is aggressive about efficiency.\nThis is a security feature by design.\nIt limits what apps can do quietly.\nI want to test that limit.",
+      "visual": "Close up on the old phone's settings menu.",
+      "duration_seconds": 15,
+      "start_seconds": 30,
+      "words": 44,
+      "shots": [
+        {
+          "key": "shot:89ff9415bd",
+          "text": "The Old Android: Close up on the old phone's settings menu.",
+          "scene": 3,
+          "done": false
+        }
+      ],
+      "shorts": [
+        "The Old Android"
+      ],
+      "recorded": false,
+      "role": "discovery",
+      "purpose": "Android limits background processes.",
+      "show": "Close up on the old phone's settings menu.",
+      "action": "Do the step on camera. Let the result appear on screen.",
+      "camera": "Screen or hands, large enough to read.",
+      "on_screen": "",
+      "broll": "Capture this. Close up on the old phone's settings menu.",
+      "editing": "Cut on the action. Hold on what appears.",
+      "sound": "Keep the room. No whoosh.",
+      "transition": "Cut to the next step."
+    },
+    {
+      "key": "scene:4:f4748bffda",
+      "index": 4,
+      "beat": "The Kernel Lock",
+      "narration": "There is also the kernel layer.\nIt enforces strict process isolation.\nNetwork policies are hard-coded limits.\nGPU precision is often downgraded.\nThese are old-school constraints.\nThey were never meant for LLMs.\nThis restricts the AI's playground.",
+      "visual": "Code scrolling on a screen, highlighting kernel terms.",
+      "duration_seconds": 15,
+      "start_seconds": 45,
+      "words": 36,
+      "shots": [
+        {
+          "key": "shot:99240ada2c",
+          "text": "The Kernel Lock: Code scrolling on a screen, highlighting kernel terms.",
+          "scene": 4,
+          "done": false
+        }
+      ],
+      "shorts": [],
+      "recorded": false,
+      "role": "escalation",
+      "purpose": "Kernel ABI and isolation rules.",
+      "show": "Code scrolling on a screen, highlighting kernel terms.",
+      "action": "Do the harder step. Stay with the difficulty.",
+      "camera": "Tighter on the problem, then the attempt.",
+      "on_screen": "",
+      "broll": "Capture this. Code scrolling on a screen, highlighting kernel terms.",
+      "editing": "Shorter cuts. Hold when something almost fails.",
+      "sound": "Drop any music under this step.",
+      "transition": "Cut into the turn."
+    },
+    {
+      "key": "scene:5:45fcef0f18",
+      "index": 5,
+      "beat": "The New Danger",
+      "narration": "But look at the new devices.\nAndroid 12 adds more rules.\nIt kills phantom processes aggressively.\nThese are hidden background threads.\nThe limit is thirty-two across apps.\nThis prevents silent data leaks.\nWe need to see if that helps.",
+      "visual": "Graphic showing background apps being killed.",
+      "duration_seconds": 15,
+      "start_seconds": 60,
+      "words": 39,
+      "shots": [
+        {
+          "key": "shot:da2012e819",
+          "text": "The New Danger: Graphic showing background apps being killed.",
+          "scene": 5,
+          "done": false
+        }
+      ],
+      "shorts": [],
+      "recorded": false,
+      "role": "discovery",
+      "purpose": "Android 12 kills phantom processes.",
+      "show": "Graphic showing background apps being killed.",
+      "action": "Do the step on camera. Let the result appear on screen.",
+      "camera": "Screen or hands, large enough to read.",
+      "on_screen": "",
+      "broll": "Capture this. Graphic showing background apps being killed.",
+      "editing": "Cut on the action. Hold on what appears.",
+      "sound": "Keep the room. No whoosh.",
+      "transition": "Cut to the next step."
+    },
+    {
+      "key": "scene:6:7d4f48196f",
+      "index": 6,
+      "beat": "The Setup",
+      "narration": "So here is the experiment plan.\nI will use the exact same script.\nIt will run on both devices.\nThe old stock Android from 2019.\nAnd the new updated flagship phone.\nEverything must be identical first.\nThe only variable is the hardware.",
+      "visual": "Creator installing the same app on both phones.",
+      "duration_seconds": 15,
+      "start_seconds": 75,
+      "words": 42,
+      "shots": [
+        {
+          "key": "shot:e514237538",
+          "text": "The Setup: Creator installing the same app on both phones.",
+          "scene": 6,
+          "done": false
+        }
+      ],
+      "shorts": [],
+      "recorded": false,
+      "role": "escalation",
+      "purpose": "Preparing the identical script.",
+      "show": "Creator installing the same app on both phones.",
+      "action": "Do the harder step. Stay with the difficulty.",
+      "camera": "Tighter on the problem, then the attempt.",
+      "on_screen": "",
+      "broll": "Capture this. Creator installing the same app on both phones.",
+      "editing": "Shorter cuts. Hold when something almost fails.",
+      "sound": "Drop any music under this step.",
+      "transition": "Cut into the turn."
+    },
+    {
+      "key": "scene:7:a3ef3b99e3",
+      "index": 7,
+      "beat": "The Stress Test",
+      "narration": "I will load a heavy model.\nIt requires significant compute power.\nI want to see the breakdown point.\nThe new phone should handle it well.\nBut I am watching the old one.\nDoes it crash?\nOr does it block?",
+      "visual": "Split screen: Both phones processing data.",
+      "duration_seconds": 15,
+      "start_seconds": 90,
+      "words": 39,
+      "shots": [
+        {
+          "key": "shot:f98e862b1e",
+          "text": "The Stress Test: Split screen: Both phones processing data.",
+          "scene": 7,
+          "done": false
+        }
+      ],
+      "shorts": [],
+      "recorded": false,
+      "role": "discovery",
+      "purpose": "Running AI models offline.",
+      "show": "Split screen: Both phones processing data.",
+      "action": "Do the step on camera. Let the result appear on screen.",
+      "camera": "Screen or hands, large enough to read.",
+      "on_screen": "",
+      "broll": "Capture this. Split screen: Both phones processing data.",
+      "editing": "Cut on the action. Hold on what appears.",
+      "sound": "Keep the room. No whoosh.",
+      "transition": "Cut to the next step."
+    },
+    {
+      "key": "scene:8:4f9b7bf3ce",
+      "index": 8,
+      "beat": "Watching for Leaks",
+      "narration": "I will watch the network tab.\nAny unexpected data going out?\nI will check the power draw too.\nIs the battery draining fast?\nThat signals aggressive processing.\nOr is it stuck in a loop?",
+      "visual": "Close up on network usage stats.",
+      "duration_seconds": 15,
+      "start_seconds": 105,
+      "words": 34,
+      "shots": [
+        {
+          "key": "shot:144fa6d52a",
+          "text": "Watching for Leaks: Close up on network usage stats.",
+          "scene": 8,
+          "done": false
+        }
+      ],
+      "shorts": [],
+      "recorded": false,
+      "role": "escalation",
+      "purpose": "Monitoring network and power.",
+      "show": "Close up on network usage stats.",
+      "action": "Do the harder step. Stay with the difficulty.",
+      "camera": "Tighter on the problem, then the attempt.",
+      "on_screen": "",
+      "broll": "Capture this. Close up on network usage stats.",
+      "editing": "Shorter cuts. Hold when something almost fails.",
+      "sound": "Drop any music under this step.",
+      "transition": "Cut into the turn."
+    },
+    {
+      "key": "scene:9:9c78d25a83",
+      "index": 9,
+      "beat": "The Thread Starvation",
+      "narration": "There is a known issue here.\nOffline tests show thread starvation.\nThe GPU might appear faster, falsely.\nIn reality, it causes deadlocks.\nThis could block the AI completely.\nThat would be a safety feature.\nLet's see if it happens again.",
+      "visual": "Text overlay: Thread-starvation mechanism.",
+      "duration_seconds": 15,
+      "start_seconds": 120,
+      "words": 40,
+      "shots": [
+        {
+          "key": "shot:2f212e8f24",
+          "text": "The Thread Starvation: Text overlay: Thread-starvation mechanism.",
+          "scene": 9,
+          "done": false
+        }
+      ],
+      "shorts": [],
+      "recorded": false,
+      "role": "discovery",
+      "purpose": "Potential GPU vs CPU issues.",
+      "show": "Text overlay: Thread-starvation mechanism.",
+      "action": "Do the step on camera. Let the result appear on screen.",
+      "camera": "Screen or hands, large enough to read.",
+      "on_screen": "Thread-starvation mechanism.",
+      "broll": "Capture this. Text overlay: Thread-starvation mechanism.",
+      "editing": "Cut on the action. Hold on what appears.",
+      "sound": "Keep the room. No whoosh.",
+      "transition": "Cut to the next step."
+    },
+    {
+      "key": "scene:10:a0a3c2b3a9",
+      "index": 10,
+      "beat": "The Prediction",
+      "narration": "My guess is the old phone.\nIt will likely refuse the task.\nThe kernel limits will trigger first.\nThe process isolation will kick in.\nThis prevents the AI from acting.\nIt stays contained on the chip.\nNo external manipulation can occur.",
+      "visual": "Creator speaking directly to camera.",
+      "duration_seconds": 15,
+      "start_seconds": 135,
+      "words": 41,
+      "shots": [
+        {
+          "key": "shot:7e24f421c3",
+          "text": "The Prediction: Creator speaking directly to camera.",
+          "scene": 10,
+          "done": false
+        }
+      ],
+      "shorts": [],
+      "recorded": false,
+      "role": "humor",
+      "purpose": "Old phones might fail safely.",
+      "show": "Creator speaking directly to camera.",
+      "action": "One dry aside, then back to the point.",
+      "camera": "Same frame as the previous shot.",
+      "on_screen": "",
+      "broll": "Capture this. Creator speaking directly to camera.",
+      "editing": "Leave the pause. Cut any explanation of the joke.",
+      "sound": "Humor cue. One dry aside, then silence.",
+      "transition": "Cut back to the point."
+    },
+    {
+      "key": "scene:11:c23116345c",
+      "index": 11,
+      "beat": "The Comparison",
+      "narration": "The new flagship might behave differently.\nIt has fewer hard limits.\nThe AI has more freedom to roam.\nIt could access hidden pathways.\nThis increases the manipulation risk.\nWe need to watch carefully now.\n[RESULT: I will insert the actual outcome here after filming.]",
+      "visual": "Side by side of both devices.",
+      "duration_seconds": 15,
+      "start_seconds": 150,
+      "words": 44,
+      "shots": [
+        {
+          "key": "shot:ac305581c4",
+          "text": "The Comparison: Side by side of both devices.",
+          "scene": 11,
+          "done": false
+        }
+      ],
+      "shorts": [],
+      "recorded": false,
+      "role": "twist",
+      "purpose": "New phone might be vulnerable.",
+      "show": "Side by side of both devices.",
+      "action": "Say the turn in one line. Show the thing that changes it.",
+      "camera": "The reveal fills the frame.",
+      "on_screen": "",
+      "broll": "Capture this. Side by side of both devices.",
+      "editing": "Hold the reveal. No cutaway during the line.",
+      "sound": "Quiet under the turn.",
+      "transition": "Cut to the payoff."
+    },
+    {
+      "key": "scene:12:b6cfafb7b4",
+      "index": 12,
+      "beat": "The Takeaway",
+      "narration": "The rules vary by country too.\nEvery phone acts differently in tests.\nThis is not a guaranteed fix.\nBut it offers a fresh view.\nOlder hardware might be a shield.\nIt forces us to slow down.\nThat slowdown creates a safety net.",
+      "visual": "Final shot of both phones.",
+      "duration_seconds": 15,
+      "start_seconds": 165,
+      "words": 42,
+      "shots": [
+        {
+          "key": "shot:ea323dadd8",
+          "text": "The Takeaway: Final shot of both phones.",
+          "scene": 12,
+          "done": false
+        }
+      ],
+      "shorts": [],
+      "recorded": false,
+      "role": "payoff",
+      "purpose": "Skepticism is useful.",
+      "show": "Final shot of both phones.",
+      "action": "State what the viewer can do now. Show it once.",
+      "camera": "You and the result in one frame.",
+      "on_screen": "",
+      "broll": "Capture this. Final shot of both phones.",
+      "editing": "End on the result, not on a goodbye.",
+      "sound": "Let the last line sit. No button sting.",
+      "transition": "End."
+    }
+  ],
+  "shots": [
+    {
+      "key": "shot:2a1a74ef1e",
+      "text": "The Panic: Headline shot: Microsoft calls for urgent safety laws.",
+      "scene": 1,
+      "done": false
+    },
+    {
+      "key": "shot:617e978db5",
+      "text": "The Hypothesis: Creator holds up an old phone and a new flagship side-by-side.",
+      "scene": 2,
+      "done": false
+    },
+    {
+      "key": "shot:89ff9415bd",
+      "text": "The Old Android: Close up on the old phone's settings menu.",
+      "scene": 3,
+      "done": false
+    },
+    {
+      "key": "shot:99240ada2c",
+      "text": "The Kernel Lock: Code scrolling on a screen, highlighting kernel terms.",
+      "scene": 4,
+      "done": false
+    },
+    {
+      "key": "shot:da2012e819",
+      "text": "The New Danger: Graphic showing background apps being killed.",
+      "scene": 5,
+      "done": false
+    },
+    {
+      "key": "shot:e514237538",
+      "text": "The Setup: Creator installing the same app on both phones.",
+      "scene": 6,
+      "done": false
+    },
+    {
+      "key": "shot:f98e862b1e",
+      "text": "The Stress Test: Split screen: Both phones processing data.",
+      "scene": 7,
+      "done": false
+    },
+    {
+      "key": "shot:144fa6d52a",
+      "text": "Watching for Leaks: Close up on network usage stats.",
+      "scene": 8,
+      "done": false
+    },
+    {
+      "key": "shot:2f212e8f24",
+      "text": "The Thread Starvation: Text overlay: Thread-starvation mechanism.",
+      "scene": 9,
+      "done": false
+    },
+    {
+      "key": "shot:7e24f421c3",
+      "text": "The Prediction: Creator speaking directly to camera.",
+      "scene": 10,
+      "done": false
+    },
+    {
+      "key": "shot:ac305581c4",
+      "text": "The Comparison: Side by side of both devices.",
+      "scene": 11,
+      "done": false
+    },
+    {
+      "key": "shot:ea323dadd8",
+      "text": "The Takeaway: Final shot of both phones.",
+      "scene": 12,
+      "done": false
+    }
+  ],
+  "broll": [
+    {
+      "key": "broll:560c8458cf",
+      "text": "Headline shot: Microsoft calls for urgent safety laws.",
+      "done": false
+    },
+    {
+      "key": "broll:2647a0a8d5",
+      "text": "Creator holds up an old phone and a new flagship side-by-side.",
+      "done": false
+    },
+    {
+      "key": "broll:006fb179d6",
+      "text": "Close up on the old phone's settings menu.",
+      "done": false
+    },
+    {
+      "key": "broll:b1b2947259",
+      "text": "Code scrolling on a screen, highlighting kernel terms.",
+      "done": false
+    },
+    {
+      "key": "broll:e290470917",
+      "text": "Graphic showing background apps being killed.",
+      "done": false
+    },
+    {
+      "key": "broll:cda637d40a",
+      "text": "Creator installing the same app on both phones.",
+      "done": false
+    },
+    {
+      "key": "broll:8fad1a40bb",
+      "text": "Split screen: Both phones processing data.",
+      "done": false
+    },
+    {
+      "key": "broll:46d340a123",
+      "text": "Close up on network usage stats.",
+      "done": false
+    }
+  ],
+  "demo": [
+    {
+      "key": "demo:8440bda36f",
+      "text": "I run the same AI-driven script or app on both an old stock Android and a new flagship, observing for unexpected behaviors, locks, or data leaks.",
+      "done": false
+    }
+  ],
+  "prep": [
+    {
+      "key": "prep:4b80331ccd",
+      "text": "Set up and rehearse the demonstration: I run the same AI-driven script or app on both an old stock Android and a new flagship, observing for unexpected behaviors, locks, or data leaks.",
+      "done": false
+    },
+    {
+      "key": "prep:4239de12e0",
+      "text": "Make sure the end result is captured on camera: A side-by-side view of system responses, showing if the old phone's stricter kernel limits [e4] or simpler OS prevents the 'magic' manipulation seen on newer models.",
+      "done": false
+    },
+    {
+      "key": "prep:78e24f9e43",
+      "text": "Prepare the on-screen visuals in order: Headline shot: Microsoft calls for urgent safety laws.; Creator holds up an old phone and a new flagship side-by-side.; Close up on the old phone's settings menu.; Code scrolling on a screen, highlighting kernel terms.",
+      "done": false
+    },
+    {
+      "key": "prep:6a44ccf751",
+      "text": "Rehearse the opening line: Is your old smartphone actually the safest place from AI manipulation right now?",
+      "done": false
+    }
+  ],
+  "setup": [
+    {
+      "key": "setup:ba1d3206b0",
+      "text": "Audio device tested",
+      "done": false
+    },
+    {
+      "key": "setup:8f1024314b",
+      "text": "Video source selected",
+      "done": false
+    },
+    {
+      "key": "setup:6061d426ad",
+      "text": "Storage available",
+      "done": false
+    },
+    {
+      "key": "setup:2d9a2f58c1",
+      "text": "Demonstration assets prepared",
+      "done": false
+    }
+  ],
+  "sections": [
+    {
+      "id": "prepare",
+      "label": "Before recording",
+      "items": [
+        {
+          "key": "prep:4b80331ccd",
+          "text": "Set up and rehearse the demonstration: I run the same AI-driven script or app on both an old stock Android and a new flagship, observing for unexpected behaviors, locks, or data leaks.",
+          "done": false,
+          "kind": "prep"
+        },
+        {
+          "key": "prep:4239de12e0",
+          "text": "Make sure the end result is captured on camera: A side-by-side view of system responses, showing if the old phone's stricter kernel limits [e4] or simpler OS prevents the 'magic' manipulation seen on newer models.",
+          "done": false,
+          "kind": "prep"
+        },
+        {
+          "key": "prep:78e24f9e43",
+          "text": "Prepare the on-screen visuals in order: Headline shot: Microsoft calls for urgent safety laws.; Creator holds up an old phone and a new flagship side-by-side.; Close up on the old phone's settings menu.; Code scrolling on a screen, highlighting kernel terms.",
+          "done": false,
+          "kind": "prep"
+        },
+        {
+          "key": "prep:6a44ccf751",
+          "text": "Rehearse the opening line: Is your old smartphone actually the safest place from AI manipulation right now?",
+          "done": false,
+          "kind": "prep"
+        },
+        {
+          "key": "demo:8440bda36f",
+          "text": "I run the same AI-driven script or app on both an old stock Android and a new flagship, observing for unexpected behaviors, locks, or data leaks.",
+          "done": false,
+          "kind": "demo"
+        },
+        {
+          "key": "setup:ba1d3206b0",
+          "text": "Audio device tested",
+          "done": false,
+          "kind": "setup"
+        },
+        {
+          "key": "setup:8f1024314b",
+          "text": "Video source selected",
+          "done": false,
+          "kind": "setup"
+        },
+        {
+          "key": "setup:6061d426ad",
+          "text": "Storage available",
+          "done": false,
+          "kind": "setup"
+        },
+        {
+          "key": "setup:2d9a2f58c1",
+          "text": "Demonstration assets prepared",
+          "done": false,
+          "kind": "setup"
+        }
+      ]
+    },
+    {
+      "id": "scenes",
+      "label": "Scenes to record",
+      "items": [
+        {
+          "key": "scene:1:2f1d5c5f0d",
+          "text": "1. The Panic",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:2:055661be11",
+          "text": "2. The Hypothesis",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:3:2241654df5",
+          "text": "3. The Old Android",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:4:f4748bffda",
+          "text": "4. The Kernel Lock",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:5:45fcef0f18",
+          "text": "5. The New Danger",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:6:7d4f48196f",
+          "text": "6. The Setup",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:7:a3ef3b99e3",
+          "text": "7. The Stress Test",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:8:4f9b7bf3ce",
+          "text": "8. Watching for Leaks",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:9:9c78d25a83",
+          "text": "9. The Thread Starvation",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:10:a0a3c2b3a9",
+          "text": "10. The Prediction",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:11:c23116345c",
+          "text": "11. The Comparison",
+          "done": false,
+          "kind": "scene"
+        },
+        {
+          "key": "scene:12:b6cfafb7b4",
+          "text": "12. The Takeaway",
+          "done": false,
+          "kind": "scene"
+        }
+      ]
+    },
+    {
+      "id": "shots",
+      "label": "Shots",
+      "items": [
+        {
+          "key": "shot:2a1a74ef1e",
+          "text": "The Panic: Headline shot: Microsoft calls for urgent safety laws.",
+          "scene": 1,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:617e978db5",
+          "text": "The Hypothesis: Creator holds up an old phone and a new flagship side-by-side.",
+          "scene": 2,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:89ff9415bd",
+          "text": "The Old Android: Close up on the old phone's settings menu.",
+          "scene": 3,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:99240ada2c",
+          "text": "The Kernel Lock: Code scrolling on a screen, highlighting kernel terms.",
+          "scene": 4,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:da2012e819",
+          "text": "The New Danger: Graphic showing background apps being killed.",
+          "scene": 5,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:e514237538",
+          "text": "The Setup: Creator installing the same app on both phones.",
+          "scene": 6,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:f98e862b1e",
+          "text": "The Stress Test: Split screen: Both phones processing data.",
+          "scene": 7,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:144fa6d52a",
+          "text": "Watching for Leaks: Close up on network usage stats.",
+          "scene": 8,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:2f212e8f24",
+          "text": "The Thread Starvation: Text overlay: Thread-starvation mechanism.",
+          "scene": 9,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:7e24f421c3",
+          "text": "The Prediction: Creator speaking directly to camera.",
+          "scene": 10,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:ac305581c4",
+          "text": "The Comparison: Side by side of both devices.",
+          "scene": 11,
+          "done": false,
+          "kind": "shot"
+        },
+        {
+          "key": "shot:ea323dadd8",
+          "text": "The Takeaway: Final shot of both phones.",
+          "scene": 12,
+          "done": false,
+          "kind": "shot"
+        }
+      ]
+    },
+    {
+      "id": "broll",
+      "label": "B-roll",
+      "items": [
+        {
+          "key": "broll:560c8458cf",
+          "text": "Headline shot: Microsoft calls for urgent safety laws.",
+          "done": false,
+          "kind": "broll"
+        },
+        {
+          "key": "broll:2647a0a8d5",
+          "text": "Creator holds up an old phone and a new flagship side-by-side.",
+          "done": false,
+          "kind": "broll"
+        },
+        {
+          "key": "broll:006fb179d6",
+          "text": "Close up on the old phone's settings menu.",
+          "done": false,
+          "kind": "broll"
+        },
+        {
+          "key": "broll:b1b2947259",
+          "text": "Code scrolling on a screen, highlighting kernel terms.",
+          "done": false,
+          "kind": "broll"
+        },
+        {
+          "key": "broll:e290470917",
+          "text": "Graphic showing background apps being killed.",
+          "done": false,
+          "kind": "broll"
+        },
+        {
+          "key": "broll:cda637d40a",
+          "text": "Creator installing the same app on both phones.",
+          "done": false,
+          "kind": "broll"
+        },
+        {
+          "key": "broll:8fad1a40bb",
+          "text": "Split screen: Both phones processing data.",
+          "done": false,
+          "kind": "broll"
+        },
+        {
+          "key": "broll:46d340a123",
+          "text": "Close up on network usage stats.",
+          "done": false,
+          "kind": "broll"
+        }
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "script",
+      "label": "Script written",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "claims",
+      "label": "Claims resolved",
+      "ok": false,
+      "detail": "7 flagged claims to resolve."
+    },
+    {
+      "id": "approved",
+      "label": "Script version approved",
+      "ok": false,
+      "detail": "Approve the current script version on the idea page."
+    },
+    {
+      "id": "recording",
+      "label": "Recording attached",
+      "ok": false,
+      "detail": "Attach the source recording on the production project."
+    }
+  ],
+  "progress": {
+    "done": 0,
+    "total": 41,
+    "scenes_recorded": 0,
+    "scenes_total": 12
+  },
+  "channel_name": "Breakthrough Pulse",
+  "script_complete": true,
+  "script_state": "ready",
+  "script_error": null
+}

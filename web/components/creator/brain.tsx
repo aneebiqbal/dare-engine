@@ -327,7 +327,7 @@ function CapabilityStage({
 }) {
   const [paused, setPaused] = useState(false);
   return (
-    <div className="relative min-h-[clamp(19rem,38vw,28rem)]" data-brain-stage>
+    <div className="relative min-h-[clamp(19rem,38vw,28rem)] overflow-hidden" data-brain-stage>
       <BrainCanvas
         variant="network"
         tone={tone}
@@ -350,7 +350,7 @@ function CapabilityStage({
               aria-pressed={isSel}
               onClick={() => onSelect(c.id)}
               title={now ? titleFor(now, ideas) : c.blurb}
-              className={`absolute hidden min-h-[2.75rem] items-center gap-2 whitespace-nowrap rounded-full border px-3 text-[0.8125rem] font-[540] tracking-[-0.01em] transition-[background-color,color,border-color] duration-1 ease-out md:inline-flex ${
+              className={`absolute hidden min-h-[2.75rem] items-center gap-2 whitespace-nowrap rounded-full border px-3 text-[0.8125rem] font-[540] tracking-[-0.01em] transition-[background-color,color,border-color] duration-1 ease-out lg:inline-flex ${
                 isSel ? "border-text bg-hi text-hi-ink" : "border-border bg-bg/85 text-text hover:border-text"
               }`}
               style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: HUB_TRANSFORM[p.side] }}

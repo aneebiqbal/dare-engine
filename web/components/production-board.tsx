@@ -134,7 +134,7 @@ function SummaryStrip({ board }: { board: Board }) {
           {!worker?.paired ? "Not connected" : worker.online ? worker.device_name || "Online" : "Offline"}
         </span>
         {!worker?.online && (
-          <Link href="/settings" className="inline-flex min-h-[2.75rem] items-center text-xs text-muted hover:text-accent">
+          <Link href="/settings/devices" className="inline-flex min-h-[2.75rem] items-center text-xs text-muted hover:text-accent">
             {worker?.paired ? "Start ClipDesk on it to run scripts" : "Connect a computer"}
           </Link>
         )}

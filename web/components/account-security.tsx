@@ -225,7 +225,7 @@ export function PrivacyPanel({ exportUrl, hasPassword = true }: { exportUrl: str
         <div>
           <a
             href={exportUrl}
-            className="inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-[560] text-muted hover:text-text transition hover:bg-surface-2 hover:text-text"
+            className="inline-flex min-h-[2.75rem] items-center rounded-full border border-text px-4 py-2 text-sm font-[560] text-muted hover:text-text transition hover:bg-surface-2 hover:text-text"
           >
             Export my data
           </a>

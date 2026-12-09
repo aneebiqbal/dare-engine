@@ -5,11 +5,22 @@ description: The Clipdesk visual system (porcelain + graphite + lime, Bricolage 
 
 # Clipdesk UI system
 
-You are restyling the Clipdesk web app (`web/`, Next.js App Router, TypeScript,
-Tailwind) so every page shares the identity of the launch page at `/landing`.
-Everything you need is hard-coded below. Do not invent colours, fonts, radii,
-easings or component styles. If something is not covered here, copy the nearest
-pattern from the reference files and say so in your report.
+You are building and restyling the Clipdesk web app (`web/`, Next.js App Router,
+TypeScript, Tailwind) so every page shares the identity of the launch page at
+`/landing` and behaves like one carefully designed creator product.
+
+This skill is **enforceable**, not advisory. Every frontend agent must load it
+before touching `web/`, follow the latest version, and may not override a rule
+with a "simpler" local style. Everything you need is hard-coded below. Do not
+invent colours, fonts, radii, easings or component styles. If something is not
+covered here, copy the nearest pattern from the reference files and say so in
+your report.
+
+**Load path (harness-independent):** `.claude/skills/clipdesk-ui/SKILL.md`.
+Repository instructions (`CLAUDE.md` and `AGENTS.md`) point every harness at
+this file, so the rule survives across coding agents, not only Claude's skill
+directory. If a harness cannot read `.claude/`, read the file directly from the
+repository root.
 
 **Reference implementation (read before your first change, never edit):**
 
@@ -591,7 +602,7 @@ page:
 
 ## H. Skill evolution
 
-- This skill is versioned. Current version: **2.0.0** (2026-12-09).
+- This skill is versioned. Current version: **3.0.0** (2026-12-09).
 - Major rule changes are recorded here with the why, and never made silently by
   a runtime agent. A proposal to change a production design rule is an eval:
   state the defect, the rule, the replacement and the before/after evidence.
@@ -600,7 +611,214 @@ page:
 - v2.0.0 (2026-12-09): added Part 2 — product design intelligence, interaction
   and creator-experience rules, the mandatory visual certification protocol,
   the anti-pattern list and this evolution log. Triggered by Mission 005.
-- Future agents modifying `web/` must load this skill first (repository
-  `CLAUDE.md` enforces it) and follow the latest version.
+- v3.0.0 (2026-12-09): added Part 3 — the enforceable product-design workflow:
+  product thinking, creator-specific intelligence per surface, implementation
+  discipline, the mandatory review loop, the prohibited anti-pattern list and
+  harness-independent discovery. Triggered by Mission 006.
+- Future agents modifying `web/` must load this skill first. `CLAUDE.md` and
+  `AGENTS.md` at the repository root both point here; the file is tracked in git
+  even though `.claude/` is ignored, so the rule travels with the checkout.
+
+---
+
+# Part 3 — Enforceable product-design workflow (skill v3, 2026-12-09)
+
+Parts 1 and 2 define how Clipdesk looks. Part 3 defines how it must behave and
+how every frontend agent must work. A page that follows the tokens but violates
+Part 3 is not done.
+
+## I. Product thinking (answer before writing UI)
+
+For every screen, answer these in order. The answers decide the layout; if an
+element does not serve one, remove it.
+
+1. **What does the user want to accomplish?** One sentence, one verb.
+2. **What is the next useful action?** It gets the primary button. If there is
+   no next action, the screen is a dead end — add one or do not build it.
+3. **What information is essential right now?** Only that is on the first
+   viewport. Everything else is one disclosure away.
+4. **What can stay hidden until requested?** Scores, evidence, tokens, job ids,
+   raw model output, research provenance, audit fields.
+5. **What should the system do automatically?** Discovery, enrichment,
+   claim-checking, scheduling, recovery. Never make the creator click through a
+   step the Brain can do.
+6. **What happens when the user returns later?** State is persisted; the screen
+   resumes at the same place with the same content, never a restart.
+7. **What happens when work fails?** A human sentence, the preserved state, and
+   a recovery action. Never a raw error and never a spinner with no explanation.
+
+## J. Design craftsmanship (hard requirements)
+
+- **Intentional typography.** One `h1`; Part 1 scale; one serif-italic word per
+  headline; body ≥ `0.8125rem`; measure ≤ 70ch for reading surfaces.
+- **Consistent spacing rhythm.** Only the Part 1 steps. 48–64px between sections,
+  24px inside cards. No one-off `17px`/`26px` values.
+- **Strong visual hierarchy.** Background → surface → surface-2 is the only
+  elevation. One dominant action, one lime accent per viewport.
+- **Appropriate information density.** A creative tool is dense but calm. Ruled
+  ledgers and tables for tabular data; never a wall of equal cards.
+- **Editorial composition.** Asymmetric where there is room (wide column + narrow
+  rail). Never three identical feature cards in a row on a working screen.
+- **Consistent surfaces and borders.** 1px `var(--border)`; the 1.5px ink rule
+  only for deliberate editorial emphasis; `--shadow-float` on at most one
+  element per viewport.
+- **Purposeful contrast.** Text ≥ 4.5:1, UI lines ≥ 3:1. Colour means state:
+  lime = next/live, coral = error, lavender = second accent, needs = blocked.
+- **Coherent iconography.** `@/components/icons` only, 1.5–1.6px strokes, 16/20px,
+  `currentColor`, `aria-label` on icon-only controls.
+- **Appropriate motion.** Part 1 motion rules. Motion explains a state change or
+  guides attention; nothing decorative loops in the app.
+- **Refined microcopy.** Plain, warm, specific. "Three ideas are ready", not
+  "Your pipeline completed successfully". Label anything unfinished (Preview,
+  Experimental, Planned). Never show an unmeasured number, never promise views.
+- **Responsive composition.** No horizontal scroll at 360px; hub-and-panel
+  collapses to sequential rows below `md`; production workspaces full-width;
+  primary action reachable at 390×844.
+- **Accessible interaction.** Keyboard operable, visible focus ring, landmarks,
+  one `h1`, labelled controls, `aria-current`/`aria-expanded`/`aria-modal`,
+  touch targets ≥ 44×44.
+
+## K. Creator-specific intelligence (the product is a creative director)
+
+Map every surface to the real workflow. The creator's question is the heading;
+the answer is the body; the next action is the primary button.
+
+| Surface | The creator's question | The answer must be |
+| --- | --- | --- |
+| Today / `/` | What should I do right now? | One dominant next action derived from real channel + production state |
+| Channel home | What is this channel and what is next? | Best opportunities, active videos, Brain activity, next action |
+| Discover / Ideas | What is worth making? | The best few, with a reason, not every candidate |
+| Idea detail | Why this, and why for me? | Premise, payoff, fit, effort, primary action |
+| Studio / Script | What am I making and how? | Concept, readable script, scene navigation |
+| Director | What is the creative plan? | Vision, preparation, shots, recording, review, edit, publish |
+| Prepare | What do I need before I record? | A checklist with owners and missing assets |
+| Record / Teleprompter | What do I say and do in this scene? | Dominant narration, action, visual, next scene |
+| Visual assets | What do I need to show? | Scene → asset → rights → readiness → action |
+| Production / Edit | What is left to finish? | Real tasks, real progress, next action |
+| Publish | Is it ready and how do I ship it? | Readiness, titles, thumbnail, description, checklist |
+| Brain | What is the AI actually doing? | Real job state in plain words, plus commands |
+| Feedback | Did the AI learn what I meant? | Bounded adjustment, reversible, visible |
+
+Rules:
+
+- **Channel-centric navigation.** The active channel is always visible and one
+  tap away, and its context persists across Ideas, Scripts, Studio, Production
+  and Brain. Never make the creator re-filter a global page.
+- **Recommendation review.** Show the best qualified idea first. Present premise,
+  why it matters, why it fits, what happens, payoff, effort and the primary
+  action. Evaluator dimensions and evidence live in a secondary disclosure.
+- **Creative comparison.** At most four selectable candidates; compare shows
+  premise, payoff, effort and differentiation, not raw scores.
+- **Story development.** An accepted opportunity leads to real deeper
+  investigation and a small set of qualified directions (2–3), each explaining
+  what happens, why it entertains, what differs, what to record, what equipment
+  and how hard. Never manufacture approval.
+- **Script reading.** Spoken narration is visually dominant and separated from
+  camera direction, on-screen action, required visuals, supporting facts and
+  editing guidance. Scene navigation is always available.
+- **Scene editing.** Small edits never regenerate the whole script. A sentence
+  rewrite touches one beat and leaves every other scene and manual edit intact.
+- **Preparation.** A real checklist with owners and missing assets, not generic
+  tips.
+- **Recording.** A focused mode: current scene, narration, camera instruction,
+  required action, required visual, estimated duration, relevant assets, scene
+  completion, next scene. Previous/next, mark complete, pause/resume, copy
+  narration, notes, teleprompter, fullscreen, font size, scroll speed, keyboard
+  controls, mirrored mode. No navigation or analytics.
+- **Shot planning.** Scene → key visual, narration, shot direction, on-screen
+  action, timing, required assets, transition. Distinguish illustrative
+  storyboard previews from recorded footage.
+- **Visual assets.** Group by scene → type → readiness → source → rights →
+  action. Never a fabricated thumbnail or an invented link. Distinguish
+  ready-to-use, attribution-required, reference-only, creator-must-record,
+  creator-must-create, rights-unknown.
+- **Editing.** Assembly order, A-roll, B-roll, cuts, graphics, captions, visual
+  reveals, sound, music, pacing, transitions. A structured editing guide is
+  mandatory even when no native editor integration exists.
+- **Publishing.** Title and alternatives, thumbnail composition, description,
+  chapters, Shorts opportunities, checklist. Publishing is always explicitly
+  authorized — never automatic.
+- **Creator feedback.** Feedback changes bounded preferences and the change is
+  visible and reversible. A numeric change alone is not proof of better
+  recommendations.
+- **Continuous AI assistance.** The Brain does real scheduled work and reports it
+  honestly; a temporary research instruction is distinct from a permanent
+  preference.
+
+## L. Implementation discipline
+
+- **Reuse first.** `web/components/ui.tsx`, `shell.tsx`, `chrome/*`,
+  `creator/*`. Change the primitive once; do not restyle the same control on N
+  pages.
+- **One design system.** Tokens only. No new hex, radius, easing, font or
+  component style. Add a token only if the system genuinely lacks one, and say so.
+- **Preserve server-side authorization.** Never move an ownership check into the
+  browser. Tenant scope is enforced in the API (`load_for_viewer`, `_owned_idea`,
+  org peers).
+- **Real persisted state.** No placeholder functionality, fake progress, mock
+  results or invented links. If a capability is unavailable (no device, no key),
+  say so honestly and preserve the curated experience.
+- **States.** Every data surface handles loading, error, empty and populated.
+  Loading keeps existing content; errors have a recovery; empty states have one
+  honest sentence and one action.
+- **Performance.** Reuse the cache, dedupe requests, prefetch routes, paginate
+  large lists, defer expensive components, bound polling. Animate only
+  `transform`, `opacity`, `clip-path`.
+- **Keyboard and touch.** Every control reachable and operable; essential mobile
+  controls ≥ 44×44.
+- **No new dependencies** for styling, animation or icons.
+
+## M. Mandatory review loop (certification)
+
+A screenshot nobody inspects is not certification. A page in a spreadsheet is
+not a redesigned page. For every materially changed creator-facing route:
+
+1. **Inspect the existing page** and read the code it renders.
+2. **Understand the user objective** (Part 3 I).
+3. **Capture baseline** at 1440×900 and 390×844, light and dark.
+4. **Identify unnecessary information** and note concrete defects.
+5. **Implement** the smallest change that fixes them.
+6. **Open in the browser** and capture after at the same four combinations plus the
+   relevant state (empty, loading, error, populated, dialog, active workflow,
+   completed workflow).
+7. **Inspect the images.** Two passes:
+   - Pass 1 usability/function: primary action obvious, navigation sensible,
+     hierarchy right, responsive, nothing clipped, interactions work.
+   - Pass 2 craft: spacing consistent, type refined, alignment intentional,
+     surfaces coherent, nothing unnecessary, same product.
+8. **Exercise interactions**, not just load: click the primary action, open the
+   menu, navigate, edit, resume. Check the console for errors.
+9. **Obtain independent critique** from a second agent that did not write the
+   page, and fix material findings.
+10. **Capture final evidence** and record the exact coverage denominator
+    (which routes, which sizes, which themes, which states). Never claim a route
+    you did not open.
+
+## N. Prohibited anti-patterns
+
+- Generic AI-generated SaaS pages: equal cards, rainbow charts, metric walls.
+- Endless grids of equally weighted cards; card-in-card; a border on everything.
+- Excessive badges; technical metadata in a creator flow.
+- Fake progress; unclear next actions; dead buttons; placeholder controls.
+- Giant headings and giant empty hero space on a working screen.
+- Excessive decorative gradients, glows, glass blur on panels.
+- Inconsistent spacing; unnecessary nested navigation; losing the active channel.
+- Scripts presented as giant mixed paragraphs; production instructions too vague
+  to execute.
+- Invented asset links, fabricated thumbnails, copyrighted media labelled free.
+- Claiming a route is certified from source, a spreadsheet or HTTP 200 alone.
+
+## O. Route ownership and evidence
+
+Every route has one owner and one of four states, recorded separately:
+
+- **Inventoried** — exists in `find web/app -name page.tsx`.
+- **Audited** — read against this skill, defects listed.
+- **Implemented** — the fix landed.
+- **Certified** — opened in a browser, screenshots inspected, interactions
+  exercised, console clean, at the declared sizes/themes/states.
+
+A route is only *certified* at the denominator actually inspected. Report the
+exact denominator (`N of M routes × sizes × themes × states`).
 
 

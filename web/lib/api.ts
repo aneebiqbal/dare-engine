@@ -42,6 +42,8 @@ import type {
   ReferenceChannel,
   ReferenceVideo,
   DirectorToday,
+  AssetWorkspace,
+  SceneAsset,
   Claim,
   CreatorOverview,
   CreatorProfile,
@@ -122,6 +124,8 @@ export type {
   ReferenceChannel,
   ReferenceVideo,
   DirectorToday,
+  AssetWorkspace,
+  SceneAsset,
   Claim,
   CreatorOverview,
   CreatorProfile,
@@ -687,6 +691,19 @@ export const api = {
       fallback: boolean;
       source: string;
     }>("/director/compare", { idea_ids: ids }),
+  // --- scene visual assets -------------------------------------------------
+  assetWorkspace: (ideaId: string) => get<AssetWorkspace>(`/me/ideas/${ideaId}/assets`),
+  addAsset: (ideaId: string, fields: Record<string, unknown>) =>
+    post<AssetWorkspace>(`/me/ideas/${ideaId}/assets`, fields),
+  patchAsset: (ideaId: string, assetId: string, fields: Record<string, unknown>) =>
+    patch<AssetWorkspace>(`/me/ideas/${ideaId}/assets/${assetId}`, fields),
+  deleteAsset: (ideaId: string, assetId: string) =>
+    del<AssetWorkspace>(`/me/ideas/${ideaId}/assets/${assetId}`),
+  verifyAsset: (ideaId: string, assetId: string) =>
+    post<{ id: string; source_url: string; availability: string; verified_at: string; note: string }>(
+      `/me/ideas/${ideaId}/assets/${assetId}/verify`,
+      {},
+    ),
   team: () =>
     get<{ items: { id: string; email: string; display_name: string | null; role: string }[] }>(
       "/director/team",

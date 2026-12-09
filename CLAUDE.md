@@ -14,10 +14,15 @@ and follow it exactly.
 - The reference implementation is the launch page: `web/app/landing/` and
   `web/components/landing/`. Match it; do not edit it unless the task is about
   the launch page itself.
+- Follow Part 3 (v3) of the skill: product thinking, creator-specific
+  intelligence, implementation discipline, the mandatory review loop and the
+  prohibited anti-patterns. A page that follows the tokens but violates Part 3
+  is not done.
 - Work screenshot-first: capture before, change, capture after, look at the
-  images, repair, and only then report.
+  images, exercise the interactions, repair, and only then report. Never claim a
+  route is certified from source, a spreadsheet or an HTTP status alone.
 - If the skill does not cover something, copy the nearest existing pattern and
   say so in the report instead of improvising a new style.
 
 This applies to every UI prompt in this repository, whether or not the prompt
-mentions the skill.
+mentions the skill. `AGENTS.md` carries the same rules for other harnesses.

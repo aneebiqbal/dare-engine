@@ -485,9 +485,9 @@ export function ClipReview({ clip }: { clip: Clip }) {
 
       {current.state === "approved" && (
         <NextStep
-          href="/admin/calendar"
-          title="Schedule this Short"
-          body="Add it to the posting calendar and keep the cadence."
+          href={`/export/${current.id}`}
+          title="Open the export package"
+          body="Review the captions, titles and description, then export the Short."
         />
       )}
     </div>

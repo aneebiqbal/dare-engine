@@ -1,0 +1,392 @@
+[
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 38,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "Connect your computer\n\u2192",
+        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
+        "w": 38,
+        "h": 44
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "phone",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/production/159c181e-e006-4437-b6d4-18f650bc0391#visuals",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/settings",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Settings",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 2,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  }
+]

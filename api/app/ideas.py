@@ -1049,6 +1049,58 @@ def valid_claim_free_reason(reason: str | None) -> bool:
     return reason in CLAIM_FREE_REASONS
 
 
+# The creator-facing taxonomy, in the order a candidate travels. A candidate is
+# only a "qualified recommendation" when the established bar (no hard blocker,
+# no repairable weakness) is met; a VIABLE verdict below 70 is labelled as such,
+# never as qualified.
+TIER_LABELS = {
+    "exploratory_candidate": "Exploratory candidate",
+    "evidence_supported_opportunity": "Evidence-supported opportunity",
+    "viable_recommendation": "Viable · below the qualified bar",
+    "qualified_recommendation": "Qualified recommendation",
+    "creator_approved_concept": "Creator-approved concept",
+    "fact_verified_script": "Fact-verified script",
+    "ready_to_record_package": "Ready-to-record package",
+    "declined": "Declined",
+    "archived": "Archived",
+}
+
+
+def tier(idea: dict) -> str:
+    """One honest label for where this candidate actually is.
+
+    Derived from stored state only: status, the editorial verdict, the
+    qualification gates and the production state. It never promotes a candidate.
+    """
+    from . import calibration
+
+    status = idea.get("status")
+    if status == "rejected":
+        return "declined"
+    if status == "archived":
+        return "archived"
+    production = idea.get("production_status")
+    if production in ("ready_to_record", "recorded", "editing",
+                      "ready_to_publish", "published", "learning"):
+        return "ready_to_record_package"
+    if status == "approved":
+        return ("fact_verified_script"
+                if readiness(idea) == "READY_WITH_VERIFIED_CLAIMS"
+                else "creator_approved_concept")
+    editorial = idea.get("editorial") or {}
+    verdict = editorial.get("verdict")
+    score = editorial.get("score")
+    selectable = calibration.selectable(idea)
+    if selectable and verdict in ("BREAKOUT", "PROMISING"):
+        return "qualified_recommendation"
+    if selectable and verdict == "VIABLE":
+        return "viable_recommendation"
+    if score is not None or (idea.get("qualification") or {}).get("gates") is not None:
+        return "evidence_supported_opportunity"
+    return "exploratory_candidate"
+
+
+
 def apply_claim_actions(idea: dict, actions: list, actor_id: str,
                         records: list[dict]) -> tuple[list, list]:
     """Return (claims, resolutions) with each explicit action applied.
@@ -1208,6 +1260,8 @@ def idea_detail(idea_id: str, request: Request):
     payload = {
         **idea, "blocking_claims": blocking_claims(idea),
         "readiness": readiness(idea),
+        "tier": tier(idea),
+        "tier_label": TIER_LABELS.get(tier(idea), tier(idea)),
         "delivery": delivery_state(idea),
         "recommendation": recommendation(idea),
         # Lets the page decide what to show without a second request. No email.
@@ -2297,6 +2351,11 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
     # the stored teleprompter lines, not a flattened paragraph.
     if isinstance(repaired.get("narrative"), list):
         repaired["narrative"] = scripts.finish_narrative(repaired["narrative"])
+    # The repair runs after the writer's own condensation, so it can push a
+    # script that already fit back over the runtime ceiling. Condense again
+    # rather than failing a script the condenser has already proven recordable.
+    repaired = scripts.condense_overlong_narration(
+        repaired, scripts.narration_ceiling(repaired))
     written["script"] = repaired
     ok, reason = scripts.completeness(repaired)
     if not ok:

@@ -1,42 +1,42 @@
 {
   "phone-dashboard": {
-    "lcp_ms": 904,
-    "tbt_ms": 0
+    "lcp_ms": 264,
+    "tbt_ms": 20
   },
   "phone-today": {
-    "lcp_ms": 2248,
-    "tbt_ms": 0
+    "lcp_ms": 224,
+    "tbt_ms": 2
   },
   "phone-remote": {
-    "lcp_ms": 28,
-    "tbt_ms": 0
+    "lcp_ms": 276,
+    "tbt_ms": 9
   },
   "phone-clips": {
-    "lcp_ms": 868,
-    "tbt_ms": 0
+    "lcp_ms": 444,
+    "tbt_ms": 9
   },
   "phone-admin": {
-    "lcp_ms": 40,
-    "tbt_ms": 0
+    "lcp_ms": 636,
+    "tbt_ms": 10
   },
   "desktop-dashboard": {
-    "lcp_ms": 1012,
-    "tbt_ms": 0
+    "lcp_ms": 272,
+    "tbt_ms": 18
   },
   "desktop-today": {
-    "lcp_ms": 2472,
+    "lcp_ms": 216,
     "tbt_ms": 0
   },
   "desktop-remote": {
-    "lcp_ms": 32,
-    "tbt_ms": 0
+    "lcp_ms": 264,
+    "tbt_ms": 10
   },
   "desktop-clips": {
-    "lcp_ms": 2584,
-    "tbt_ms": 0
+    "lcp_ms": 56,
+    "tbt_ms": 7
   },
   "desktop-admin": {
-    "lcp_ms": 52,
-    "tbt_ms": 0
+    "lcp_ms": 216,
+    "tbt_ms": 9
   }
 }

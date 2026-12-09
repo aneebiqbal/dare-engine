@@ -509,6 +509,16 @@ const STATE_KIND: Record<string, StatusKind> = {
   archived: "paused",
 };
 
+// The honest tier label: a VIABLE candidate below 70 is never called qualified.
+const TIER_KIND: Record<string, StatusKind> = {
+  qualified_recommendation: "success",
+  viable_recommendation: "preview",
+  evidence_supported_opportunity: "experimental",
+  creator_approved_concept: "accent",
+  fact_verified_script: "success",
+  ready_to_record_package: "accent",
+};
+
 export function ResearchIdea({ id }: { id: string }) {
   const [studioKey, setStudioKey] = useState(0);
   const [idea, setIdea] = useState<VideoIdea | null>(null);
@@ -618,6 +628,9 @@ export function ResearchIdea({ id }: { id: string }) {
           <header className="flex flex-col gap-6 animate-entry">
             <div className="flex flex-wrap items-center gap-2">
               <Status kind={STATE_KIND[idea.status] ?? "queued"}>{words(idea.status)}</Status>
+              {idea.tier_label ? (
+                <Status kind={TIER_KIND[idea.tier ?? ""] ?? "preview"}>{idea.tier_label}</Status>
+              ) : null}
               {session ? <Status kind="running">Writing script</Status> : null}
               <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
                 Version {idea.current_version}

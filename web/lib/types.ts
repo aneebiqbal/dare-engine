@@ -976,6 +976,8 @@ export type RecommendationState = {
 export type VideoIdea = {
   recommendation?: RecommendationState;
   delivery?: DeliveryState;
+  tier?: string;
+  tier_label?: string;
   id: string;
   topic_id: string | null;
   run_id: string | null;
@@ -1180,6 +1182,63 @@ export type DirectorToday = {
     id: string; title: string | null; state: string; created_at: string | null;
   }[];
   worker: { state: string; detail: string | null };
+};
+
+// --- Scene visual assets (rights-aware) --------------------------------------
+
+export type SceneAsset = {
+  id: string;
+  idea_id: string;
+  scene_key: string;
+  scene_label: string | null;
+  kind: string;
+  title: string;
+  source_url: string | null;
+  source_name: string | null;
+  rights_status: string;
+  attribution: string | null;
+  availability: string;
+  preview_url: string | null;
+  purpose: string | null;
+  action: string | null;
+  verified_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+export type AssetScene = {
+  key: string;
+  index: number;
+  beat: string;
+  purpose: string | null;
+  visual: string | null;
+  broll: string | null;
+  narration: string | null;
+  duration_seconds: number | null;
+  assets: SceneAsset[];
+};
+
+export type AssetWorkspace = {
+  scenes: AssetScene[];
+  unlinked: SceneAsset[];
+  counts: {
+    total: number;
+    usable: number;
+    attribution: number;
+    creator_action: number;
+    unknown: number;
+    unavailable: number;
+  };
+  suggestions: {
+    scene_key: string;
+    scene_label: string;
+    kind: string;
+    rights_status: string;
+    title: string;
+    purpose: string | null;
+    action: string | null;
+    source: string;
+  }[];
 };
 
 export type CreatorTopicRun = TopicRun & { checkpoints?: string[]; job_id?: string | null; cancel_requested?: boolean };

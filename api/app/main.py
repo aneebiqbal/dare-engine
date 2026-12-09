@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from . import db, storage
 from .account import router as account_router
+from .assets import router as assets_router
 from .assistant import router as assistant_router
 from .audience_problems import router as audience_problems_router
 from .competitor_intel import router as competitor_intel_router
@@ -195,6 +196,7 @@ except Exception:  # pragma: no cover - psycopg always present in the app
 
 for router in (
     auth_router,
+    assets_router,
     assistant_router,
     skill_registry_router,
     invention_router,

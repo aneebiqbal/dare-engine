@@ -38,7 +38,7 @@ function RowLink({ row, active, collapsed }: { row: Row; active: boolean; collap
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? row.label : undefined}
       title={collapsed ? row.label : undefined}
-      className={`group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition duration-1 ease-out ${
+      className={`group flex min-h-[2.75rem] items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition duration-1 ease-out ${
         active ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
       } ${collapsed ? "justify-center" : ""}`}
     >
@@ -91,7 +91,7 @@ export function Sidebar({
   return (
     <div className="sticky top-0 flex h-[100dvh] flex-col gap-5 p-4">
       <div className="flex items-center justify-between gap-3 px-1">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5">
+        <Link href="/" className="flex min-h-[2.75rem] min-w-0 items-center gap-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-hi text-hi-ink ring-1.5 ring-text">
             <Logo size={18} />
           </span>
@@ -109,7 +109,7 @@ export function Sidebar({
           type="button"
           onClick={onToggle}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="hidden shrink-0 rounded-full border border-border p-2 text-muted transition duration-1 ease-out hover:bg-surface-2 hover:text-text md:block"
+          className="hidden shrink-0 rounded-full border border-border p-2 text-muted transition duration-1 ease-out hover:bg-surface-2 hover:text-text md:block min-h-[2.75rem] min-w-[2.75rem]"
         >
           {collapsed ? "»" : "«"}
         </button>
