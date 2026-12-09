@@ -210,7 +210,23 @@ creator surfaces. After the fixes: **0 controls under 44px** on `/studio`,
 `/brain`, `/channels/{id}`, and the Director; `/production` retains one
 checkbox at 41px effective and one button at 43px (both within tolerance).
 
-### 3.5 Build and types
+### 3.5 Real end-to-end creator journey (interactions, not just loads)
+
+A Playwright run signed in through the real dev identity provider and exercised
+the workflow. Raw log: `docs/mission-007/journey.log`.
+
+1. `/` — hero read **"A script is written — claims to check"**.
+2. Clicked the hero primary → landed on the idea's **facts** tab.
+3. Clicked **Open Director** → `/director/8ac9ee25…`, title "The AI Control
+   Panic You Ignore".
+4. Director **Prepare** — 29 real checklist items; ticked one, **reloaded**, and
+   the tick **persisted** (False → True → True after reload).
+5. **Teleprompter** — the transport is present; marked scene 1 recorded,
+   **reloaded**, and the counter read **1/12 recorded** — persisted.
+6. Back to `/` — the hero still reads the honest state.
+7. **Zero console errors** throughout.
+
+### 3.6 Build and types
 
 `npx tsc --noEmit -p .` clean. `npx next build` succeeds.
 
