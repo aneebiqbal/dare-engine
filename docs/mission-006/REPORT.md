@@ -176,8 +176,8 @@ claimed as re-certified here.
 | Actual workflow recovery | **VERIFIED** (orphaned job resumed and completed) |
 | Measured performance | **VERIFIED** (budgets pass) |
 | Security protections | PARTIALLY VERIFIED (URL clean; PAT active — owner revocation pending) |
-| Main merged + pushed | PENDING (this release) |
-| Production deployment | PENDING (CI-gated deploy on main) |
+| Main merged + pushed | **VERIFIED** (`9ad5ce6`) |
+| Production deployment | **VERIFIED** (`9ad5ce6`, deploy `48331442787`) |
 
 ---
 
@@ -196,8 +196,7 @@ claimed as re-certified here.
 
 ## 6. Release
 
-- Main SHA, remote SHA, CI and production SHAs are recorded in §7 after the
-  push/deploy completes.
+- Main SHA, remote SHA, CI and production SHAs are recorded in §7.
 
 ---
 
@@ -206,20 +205,44 @@ claimed as re-certified here.
 | Item | Value |
 | --- | --- |
 | Branch | `mission/006-creator-os` |
-| Main SHA (local + remote) | `24b1264b2a1d0547e3931b3edc74dab385fe564e` |
+| Main SHA (local + remote) | `9ad5ce603be6c661f10a49084de891a726f0710d` |
 | Base SHA | `c68c45a5fa74e1525c98a552eb6b1d1d7b9b6f53` |
-| CI run (main) | `48305824532` (17m43s, success), `48308126235` (26m21s, success) |
-| CI `unit` job | **passed** (2m45s / 2m56s) |
-| CI `accept` job | **passed** both runs |
-| Production SHA before deploy | `c68c45a`, digest `97b64e8e` |
-| Production SHA after deploy | `4996a3b263bc3e184e2b6695563820238f2307f2`, digest `4685639332ef55c0…` |
+| CI runs (main) | `48305824532`, `48308126235`, `48317962566`, `48326445156` — all success |
+| CI `unit` + `accept` | **passed** on every run |
+| Production SHA before | `c68c45a`, digest `97b64e8e` |
+| Production SHA after | `9ad5ce603be6c661f10a49084de891a726f0710d`, digest `4685639332ef55c0…` |
 | Production mode | `REMOTE_WORKER`, scheduler lease held |
 | Production web `/` | HTTP 200 |
 
-Deploy evidence: `24b1264` deployed by run `48309010138` (3m17s, success);
-`4996a3b` deployed by run `48312936567` (3m16s, success). Both deploys were
-CI-gated on a green run of the same commit.
+Deploy evidence (all CI-gated on a green run of the same commit):
+`24b1264` → `48309010138` (3m17s); `4996a3b` → `48312936567` (3m19s);
+`707e389` → `48323082777` (3m30s); `9ad5ce6` → `48331442787` (3m53s).
 
 The `Deploy to VPS` workflow is CI-gated: it runs only after the CI run on the
-same commit succeeds and only if that commit is still the head of `main`.
+same commit succeeds, and it refuses a commit that is not on `main` or is not
+newer than what the host runs.
+
+---
+
+## 8. Independent design critic
+
+An independent critic inspected the 12 certified screenshots against the skill.
+Verdicts: idea detail **KEEP**; `/` **KEEP**; `/scripts`, `/discover`,
+`/production`, Visuals, `/brain`, `/channels`, `/settings`, production-phone
+**FIX**; teleprompter and the (then-mislabeled) asset capture **REWORK**.
+
+Material findings and what happened to each:
+
+| Finding | Action |
+| --- | --- |
+| `assets-workspace-full.png` was the sign-in page (capture did not wait for the session) | **Fixed**: recaptured with a verified session; the two rate-limited assets re-verified to `unknown` |
+| Settings showed FAILING as lime and UNAVAILABLE as coral | **Fixed**: failing → coral, unavailable/paused → muted |
+| Visuals had two lime primaries | **Fixed**: “Add an asset” is now secondary |
+| Phone now-bar truncated to “Connec…” | **Fixed**: short label under `sm` |
+| Teleprompter right rail, status strip and primary button clipped at desktop | **Not fixed** (pre-existing; needs a layout change) |
+| Repeated “Got it” coachmark; duplicate header/empty-state actions; metric wall of zeros; giant voids | **Not fixed** (pre-existing chrome/empty-state work) |
+| Six identical “Add as a recording task” buttons | **Not fixed** (a bulk-action redesign was out of scope for this pass) |
+
+The critic’s denominator was light-theme desktop plus one phone; it explicitly
+did not certify dark mode or 390×844 for the rest.
 
