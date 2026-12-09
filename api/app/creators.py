@@ -28,7 +28,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from key_crypto import decrypt, encrypt
 
-from . import dashboard, db
+from . import dashboard, db, personalization
 from .config import settings
 from .keys import resolve
 from .users import audit, current_user
@@ -40,7 +40,7 @@ PROFILE_FIELDS = (
     "display_name", "expertise", "interests", "audience", "language", "region",
     "goals", "preferred_formats", "production_resources",
     "weekly_recording_minutes", "avoid_topics", "research_timezone",
-    "research_hour", "daily_research_enabled",
+    "research_hour", "daily_research_enabled", "preferences",
 )
 
 
@@ -53,13 +53,16 @@ def get_profile(user_id: str) -> dict | None:
                 "SELECT id, display_name, expertise, interests, audience, language, "
                 "region, goals, preferred_formats, production_resources, "
                 "weekly_recording_minutes, avoid_topics, research_timezone, "
-                "research_hour, daily_research_enabled "
+                "research_hour, daily_research_enabled, preferences "
                 "FROM creator_profiles WHERE user_id = %s",
                 (user_id,),
             )
             row = cur.fetchone()
     if row is None:
         return None
+    prefs = row[15]
+    if isinstance(prefs, str):
+        prefs = json.loads(prefs)
     return {
         "id": str(row[0]), "display_name": row[1], "expertise": row[2] or [],
         "interests": row[3] or [], "audience": row[4], "language": row[5],
@@ -68,6 +71,7 @@ def get_profile(user_id: str) -> dict | None:
         "weekly_recording_minutes": row[10], "avoid_topics": row[11] or [],
         "research_timezone": row[12], "research_hour": row[13],
         "daily_research_enabled": bool(row[14]),
+        "preferences": prefs if isinstance(prefs, dict) else personalization.empty(),
     }
 
 
@@ -75,6 +79,16 @@ def save_profile(user_id: str, payload: dict) -> dict:
     sets = {k: v for k, v in payload.items() if k in PROFILE_FIELDS}
     if not sets:
         raise HTTPException(422, "no supported profile field supplied")
+    # The creator can reverse learned preferences: "reset" clears every
+    # adjustment and the history; a partial object is merged so they can also
+    # turn learning off without losing the record.
+    if "preferences" in sets:
+        if sets["preferences"] == "reset":
+            sets["preferences"] = personalization.empty()
+        elif isinstance(sets["preferences"], dict):
+            sets["preferences"] = {**personalization.empty(), **sets["preferences"]}
+        else:
+            raise HTTPException(422, "preferences must be an object or 'reset'")
     if "research_hour" in sets:
         try:
             hour = int(sets["research_hour"])

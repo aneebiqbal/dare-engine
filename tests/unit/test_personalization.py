@@ -63,3 +63,32 @@ def test_boost_never_exceeds_its_bound():
     candidate = {"editorial": {"breakdown": {
         dim: {"rating": 4} for dim in prefs["adjustments"]}}}
     assert personalization.ranking_boost(candidate, prefs) == -5.0
+
+
+def test_profile_exposes_and_reverses_preferences():
+    """The creator can see and reverse what the Brain learned (Mission 005)."""
+    from app import creators, db
+
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO users (id) VALUES (gen_random_uuid()) RETURNING id")
+            user = str(cur.fetchone()[0])
+    try:
+        creators.save_profile(user, {"display_name": "Pref Test"})
+        prefs = personalization.apply_feedback({}, "too_generic")
+        creators.save_profile(user, {"preferences": prefs})
+        got = creators.get_profile(user)
+        assert got["preferences"]["adjustments"]["originality_differentiation"] == -0.5
+
+        creators.save_profile(user, {"preferences": "reset"})
+        assert creators.get_profile(user)["preferences"] == personalization.empty()
+
+        creators.save_profile(user, {"preferences": {"learning_enabled": False}})
+        got = creators.get_profile(user)
+        assert got["preferences"]["learning_enabled"] is False
+        assert got["preferences"]["history"] == []
+    finally:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM creator_profiles WHERE user_id=%s", (user,))
+                cur.execute("DELETE FROM users WHERE id=%s", (user,))

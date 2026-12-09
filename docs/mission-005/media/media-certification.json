@@ -1,0 +1,95 @@
+{
+  "kind": "TECHNICAL media certification on repository test footage",
+  "footage": "tests/fixtures/standin_speech_45s.mp4",
+  "owner_footage_certified": false,
+  "rendered": "docs/mission-005/media/short.mp4",
+  "thumbnail": "docs/mission-005/media/thumb.jpg",
+  "probe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1080,
+        "height": 1920,
+        "r_frame_rate": "30/1"
+      },
+      {
+        "index": 1,
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "44100",
+        "channels": 2,
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "format": {
+      "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+      "duration": "20.533333",
+      "size": "1740311"
+    }
+  },
+  "frame_signalstats": {
+    "YAVG": 126.0
+  },
+  "metadata": {
+    "mission_id": "m_mission003",
+    "question": "Can a 45-second test clip become a vertical short?",
+    "title": "Technical media certification",
+    "description": "Can a 45-second test clip become a vertical short?",
+    "tags": [
+      "mission-003"
+    ],
+    "layout": "blur_fit",
+    "template": "cold_open",
+    "caption_style": "word",
+    "beats": [
+      {
+        "kind": "cold_open",
+        "src_start": 22.5,
+        "length": 1.0
+      },
+      {
+        "kind": "context",
+        "src_start": 15.0,
+        "length": 3.0
+      },
+      {
+        "kind": "payoff",
+        "src_start": 23.5,
+        "length": 16.5
+      }
+    ],
+    "duration_seconds": 20.533,
+    "result": "TECHNICAL CERTIFICATION",
+    "encoder": "libx264",
+    "title_flags": {
+      "trademark": false,
+      "too_long": false,
+      "all_caps": false
+    },
+    "spoiler_flags": {
+      "letterbox": false,
+      "black_fraction": 0.0,
+      "crop": {
+        "w": 1920,
+        "h": 1080,
+        "x": 0,
+        "y": 0
+      }
+    }
+  },
+  "checks": {
+    "vertical_9_16": true,
+    "h264_video": true,
+    "aac_audio": true,
+    "audio_present": true,
+    "duration_in_window": true,
+    "captions_sidecar": true,
+    "metadata_complete": true,
+    "frame_not_black": true
+  },
+  "certified": true
+}

@@ -1,0 +1,772 @@
+{
+  "channel_id": "c1f92190-357d-41b0-9563-c6a2b37074cc",
+  "persona": {
+    "expertise": {
+      "value": "some_experience",
+      "provenance": "USER_SUPPLIED"
+    },
+    "niche": {
+      "value": "home-lab-self-hosting",
+      "provenance": "USER_SELECTED"
+    },
+    "audience": {
+      "value": null,
+      "provenance": null
+    },
+    "audience_knowledge_level": {
+      "value": null,
+      "provenance": null
+    },
+    "language": {
+      "value": null,
+      "provenance": null
+    },
+    "region": {
+      "value": null,
+      "provenance": null
+    },
+    "tone": {
+      "value": null,
+      "provenance": null
+    },
+    "formats": {
+      "value": null,
+      "provenance": null
+    },
+    "production_capabilities": {
+      "value": null,
+      "provenance": null
+    },
+    "equipment": {
+      "value": null,
+      "provenance": null
+    },
+    "interests": {
+      "value": [
+        "home-lab-self-hosting",
+        "Open-source projects"
+      ],
+      "provenance": "USER_SELECTED"
+    },
+    "avoid_subjects": {
+      "value": null,
+      "provenance": null
+    },
+    "goals": {
+      "value": null,
+      "provenance": null
+    },
+    "preferred_duration": {
+      "value": null,
+      "provenance": null
+    },
+    "differentiation": {
+      "value": null,
+      "provenance": null
+    },
+    "recording_constraints": {
+      "value": null,
+      "provenance": null
+    },
+    "publishing_cadence": {
+      "value": null,
+      "provenance": null
+    },
+    "expertise_areas": {
+      "value": null,
+      "provenance": null
+    },
+    "language_strategy": {
+      "value": null,
+      "provenance": null
+    },
+    "monetisation": {
+      "value": null,
+      "provenance": null
+    },
+    "channel_name": {
+      "value": "Weekend Homelab",
+      "provenance": "PUBLIC_CHANNEL_OBSERVED"
+    }
+  },
+  "interests": [],
+  "scenarios": [
+    {
+      "id": "cur-specialist-home-lab-self-hosting",
+      "source": "curated",
+      "primary_niche": "home-lab-self-hosting",
+      "supporting_niches": [
+        "Open-source projects"
+      ],
+      "formats": [],
+      "production_requirements": [],
+      "effort": null,
+      "concept": "A focused channel on home-lab-self-hosting",
+      "audience": "People who already care about home-lab-self-hosting and want depth",
+      "positioning": "One subject, covered thoroughly: home-lab-self-hosting",
+      "pillars": [
+        "home-lab-self-hosting: core topics",
+        "home-lab-self-hosting: common mistakes",
+        "home-lab-self-hosting: what is changing"
+      ],
+      "differentiation": "Depth on a single subject instead of broad coverage",
+      "example_videos": [
+        "The parts of home-lab-self-hosting most people get wrong",
+        "home-lab-self-hosting: a complete walkthrough of one real example"
+      ],
+      "advantages": [
+        "A clear promise a viewer understands at once",
+        "Each video builds on the last"
+      ],
+      "limitations": [
+        "A narrow subject can run short of topics",
+        "Depth requires real command of the subject"
+      ]
+    },
+    {
+      "id": "cur-foundations-open-source-projects",
+      "source": "curated",
+      "primary_niche": "Open-source projects",
+      "supporting_niches": [
+        "home-lab-self-hosting"
+      ],
+      "formats": [],
+      "production_requirements": [],
+      "effort": null,
+      "concept": "Open-source projects from the ground up",
+      "audience": "People who are new to Open-source projects",
+      "positioning": "The starting point for someone beginning Open-source projects",
+      "pillars": [
+        "Open-source projects: first principles",
+        "Open-source projects: step-by-step basics",
+        "How home-lab-self-hosting connects"
+      ],
+      "differentiation": "Assumes no prior knowledge and follows a deliberate order",
+      "example_videos": [
+        "Open-source projects: where to start",
+        "Five terms in Open-source projects explained plainly"
+      ],
+      "advantages": [
+        "Beginner material stays useful for a long time",
+        "Topics follow a natural sequence"
+      ],
+      "limitations": [
+        "Beginner subjects are widely covered already",
+        "Viewers may move on once they know the basics"
+      ]
+    },
+    {
+      "id": "cur-journal-home-lab-self-hosting",
+      "source": "curated",
+      "primary_niche": "home-lab-self-hosting",
+      "supporting_niches": [
+        "Open-source projects"
+      ],
+      "formats": [],
+      "production_requirements": [],
+      "effort": null,
+      "concept": "A working journal of home-lab-self-hosting",
+      "audience": "People doing or learning home-lab-self-hosting alongside you",
+      "positioning": "What actually happens when you practise home-lab-self-hosting, recorded as it happens",
+      "pillars": [
+        "Progress updates",
+        "What worked and what did not",
+        "Experiments in Open-source projects"
+      ],
+      "differentiation": "First-hand and specific rather than general advice",
+      "example_videos": [
+        "What I worked on in home-lab-self-hosting this week",
+        "A mistake I made with home-lab-self-hosting, and the fix"
+      ],
+      "advantages": [
+        "Needs little separate research: the work is the material",
+        "Honest about being in progress"
+      ],
+      "limitations": [
+        "Depends on you having ongoing work to show",
+        "Harder for a new viewer to join mid-way"
+      ]
+    },
+    {
+      "id": "cur-questions-open-source-projects",
+      "source": "curated",
+      "primary_niche": "Open-source projects",
+      "supporting_niches": [
+        "home-lab-self-hosting"
+      ],
+      "formats": [],
+      "production_requirements": [],
+      "effort": null,
+      "concept": "Answering real questions about Open-source projects and home-lab-self-hosting",
+      "audience": "People with a specific question about Open-source projects and home-lab-self-hosting",
+      "positioning": "One clear question about Open-source projects and home-lab-self-hosting answered per video",
+      "pillars": [
+        "Open-source projects: frequently asked questions",
+        "Myths and misconceptions",
+        "home-lab-self-hosting: frequently asked questions"
+      ],
+      "differentiation": "Each video answers one stated question, with sources",
+      "example_videos": [
+        "A common question about Open-source projects, answered with sources",
+        "Is the usual advice about Open-source projects actually right?"
+      ],
+      "advantages": [
+        "Each video stands alone",
+        "Short videos are feasible"
+      ],
+      "limitations": [
+        "You need a supply of real questions, which takes research",
+        "Less continuity between videos"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "content_type",
+      "prompt": "What kind of technology videos about Technology do you want to make?",
+      "multi": true,
+      "options": [
+        {
+          "id": "coding-tutorials-and-walkthroughs",
+          "label": "Coding tutorials and walkthroughs",
+          "mode": "screen"
+        },
+        {
+          "id": "tool-and-product-reviews",
+          "label": "Tool and product reviews",
+          "mode": "camera"
+        },
+        {
+          "id": "concept-explainers-with-diagrams",
+          "label": "Concept explainers with diagrams",
+          "mode": "voice"
+        },
+        {
+          "id": "build-in-public-project-logs",
+          "label": "Build-in-public project logs",
+          "mode": "screen"
+        },
+        {
+          "id": "news-and-release-analysis",
+          "label": "News and release analysis",
+          "mode": "camera"
+        },
+        {
+          "id": "career-and-industry-commentary",
+          "label": "Career and industry commentary",
+          "mode": "camera"
+        }
+      ],
+      "allow_custom": true,
+      "allow_skip": true
+    },
+    {
+      "id": "capacity",
+      "prompt": "How much time can you realistically give this each week?",
+      "multi": false,
+      "options": [
+        {
+          "id": "up-to-2h",
+          "label": "Up to 2 hours a week"
+        },
+        {
+          "id": "3-5h",
+          "label": "3 to 5 hours a week"
+        },
+        {
+          "id": "6-10h",
+          "label": "6 to 10 hours a week"
+        },
+        {
+          "id": "10h-plus",
+          "label": "More than 10 hours a week"
+        }
+      ],
+      "allow_custom": true,
+      "allow_skip": true
+    },
+    {
+      "id": "language_region",
+      "prompt": "Which language will you record in, and for which region? Add the country or region as your own answer.",
+      "multi": true,
+      "options": [
+        {
+          "id": "en",
+          "label": "English"
+        },
+        {
+          "id": "es",
+          "label": "Spanish"
+        },
+        {
+          "id": "pt",
+          "label": "Portuguese"
+        },
+        {
+          "id": "fr",
+          "label": "French"
+        },
+        {
+          "id": "de",
+          "label": "German"
+        },
+        {
+          "id": "ar",
+          "label": "Arabic"
+        },
+        {
+          "id": "hi",
+          "label": "Hindi"
+        }
+      ],
+      "allow_custom": true,
+      "allow_skip": true
+    },
+    {
+      "id": "goal",
+      "prompt": "What do you want this technology channel to do?",
+      "multi": true,
+      "options": [
+        {
+          "id": "teach-a-technical-skill",
+          "label": "Teach a technical skill"
+        },
+        {
+          "id": "build-a-professional-reputation",
+          "label": "Build a professional reputation"
+        },
+        {
+          "id": "document-what-i-build",
+          "label": "Document what I build"
+        },
+        {
+          "id": "earn-income-from-the-channel-eventually",
+          "label": "Earn income from the channel eventually"
+        },
+        {
+          "id": "explore-without-a-fixed-goal-yet",
+          "label": "Explore without a fixed goal yet"
+        }
+      ],
+      "allow_custom": true,
+      "allow_skip": true
+    }
+  ],
+  "run_id": "7ea45875-660b-4c1b-8cb7-69b99f984fa9",
+  "status": "done",
+  "counters": {
+    "ideas": 2,
+    "angles": 4,
+    "stored": 32,
+    "queries": 4,
+    "rescued": 0,
+    "scripts": 0,
+    "skipped": {},
+    "clusters": 15,
+    "coverage": {
+      "news": 6,
+      "total": 34,
+      "video": 0,
+      "official": 0,
+      "authoritative": 6,
+      "social_discussion": 22
+    },
+    "evidence": 34,
+    "failures": {
+      "gdelt": {
+        "count": 1,
+        "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+        "reason": "network"
+      },
+      "tavily": {
+        "count": 1,
+        "detail": "HTTPError: HTTP Error 401: Unauthorized",
+        "reason": "unauthorized"
+      },
+      "searxng": {
+        "count": 1,
+        "detail": "SearxngError: SearXNG host does not resolve: host.docker.internal",
+        "reason": "unknown"
+      },
+      "firecrawl": {
+        "count": 1,
+        "detail": "HTTPError: HTTP Error 408: Request Timeout",
+        "reason": "network"
+      }
+    },
+    "rejected": 6,
+    "requests": 10,
+    "freshness": {
+      "label": "OUTDATED_IN_CRITICAL_SECTIONS",
+      "current_version": "35.0",
+      "outdated_records": 3,
+      "versioned_records": 6
+    },
+    "gap_added": 0,
+    "generated": 6,
+    "providers": {
+      "exa": 5,
+      "rss": 1,
+      "hackernews": 14,
+      "stackexchange": 8,
+      "github_releases": 6
+    },
+    "qualified": 2,
+    "retrieved": 35,
+    "candidates": 2,
+    "gap_rounds": 0,
+    "developable": 0,
+    "gap_skipped": "gdelt already failed this run's retrieval (network)",
+    "source_plan": [
+      {
+        "role": "news",
+        "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+        "source": "gdelt"
+      },
+      {
+        "role": "facts",
+        "feeds": 1,
+        "reason": "0 official and research feed(s) and 1 news feed(s) for lifestyle",
+        "source": "rss",
+        "categories": [
+          "lifestyle"
+        ],
+        "feed_classes": {
+          "news": 1
+        }
+      },
+      {
+        "role": "facts",
+        "repos": [
+          "nextcloud/server"
+        ],
+        "reason": "public GitHub release feeds for nextcloud/server (the project's own notes; keyless Atom)",
+        "source": "github_releases"
+      },
+      {
+        "role": "audience",
+        "reason": "public GitHub issues naming this tool or topic (audience problems; keyless, rate limited)",
+        "source": "github_issues"
+      },
+      {
+        "role": "audience",
+        "reason": "Stack Overflow questions on this subject (audience problems; keyless, rate limited)",
+        "source": "stackexchange"
+      },
+      {
+        "role": "audience",
+        "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+        "source": "hackernews"
+      },
+      {
+        "role": "facts",
+        "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+        "source": "searxng",
+        "provider": "searxng"
+      },
+      {
+        "role": "facts",
+        "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+        "source": "tavily",
+        "provider": "tavily"
+      },
+      {
+        "role": "facts",
+        "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+        "source": "exa",
+        "provider": "exa"
+      },
+      {
+        "role": "facts",
+        "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+        "source": "firecrawl",
+        "provider": "firecrawl"
+      }
+    ],
+    "unavailable": [],
+    "video_counts": {},
+    "wall_seconds": 169.28,
+    "angles_source": "deterministic",
+    "fallback_used": 0,
+    "idea_progress": [
+      {
+        "error": null,
+        "title": "The 'Smart' Home Blackmail Trial",
+        "words": 0,
+        "idea_id": "ad32cdfa-1fe2-4468-9050-86b3631aed9d",
+        "script_state": "none"
+      },
+      {
+        "error": null,
+        "title": "The IPv6 Lock-In Challenge",
+        "words": 0,
+        "idea_id": "3296cd95-64ff-4551-af35-861803512fd1",
+        "script_state": "none"
+      }
+    ],
+    "stage_seconds": {
+      "gap": 0.01,
+      "gate": 0.03,
+      "plan": 0.0,
+      "save": 0.01,
+      "angle": 0.0,
+      "demand": 0.02,
+      "ideate": 148.81,
+      "cluster": 0.0,
+      "qualify": 0.0,
+      "critique": 0.0,
+      "retrieve": 20.23,
+      "validate": 0.0,
+      "ideate_context": 0.02
+    },
+    "started_epoch": 1796774995.028862,
+    "active_seconds": 169.19,
+    "budget_seconds": 900,
+    "deadline_epoch": 1796775895.121089,
+    "demand_sources": [
+      {
+        "found": 34,
+        "label": "Retrieved titles",
+        "detail": "question-shaped titles among retrieved records",
+        "source": "titles",
+        "outcome": "ok"
+      },
+      {
+        "label": "YouTube comment under a top video",
+        "detail": "no retrieved YouTube video, or YouTube unavailable",
+        "source": "youtube_comments",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Reddit (official API)",
+        "detail": "no Reddit app credentials configured",
+        "source": "reddit",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Quora (indexed via Brave; not an official Quora API)",
+        "detail": "needs a Brave Search key (Quora has no official API)",
+        "source": "quora_indexed",
+        "outcome": "skipped"
+      },
+      {
+        "found": 0,
+        "label": "GitHub issue (public search)",
+        "source": "github_issues",
+        "outcome": "empty"
+      }
+    ],
+    "flagged_claims": 0,
+    "queued_seconds": 0.09,
+    "rejected_gates": 6,
+    "scripts_failed": 0,
+    "time_breakdown": {
+      "queue": 0.0,
+      "parked": null,
+      "admission": 0.09,
+      "inference": 148.8,
+      "retrieval": 20.3
+    },
+    "angles_modelled": 0,
+    "demand_indirect": 2,
+    "demand_observed": 9,
+    "extracted_pages": 3,
+    "ideation_rounds": 3,
+    "recovery_rounds": 0,
+    "sources_queried": [
+      {
+        "failed": 1,
+        "source": "gdelt",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 0
+      },
+      {
+        "failed": 0,
+        "source": "rss",
+        "evidence": 1,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 0,
+        "source": "github_releases",
+        "evidence": 6,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 0,
+        "source": "github_issues",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 0,
+        "source": "stackexchange",
+        "evidence": 8,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 0,
+        "source": "hackernews",
+        "evidence": 14,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 1,
+        "source": "searxng",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 0
+      },
+      {
+        "failed": 1,
+        "source": "tavily",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 0
+      },
+      {
+        "failed": 0,
+        "source": "exa",
+        "evidence": 5,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 1,
+        "source": "firecrawl",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 0
+      }
+    ],
+    "sources_skipped": [
+      {
+        "reason": "no YouTube Data API key configured",
+        "source": "youtube"
+      },
+      {
+        "reason": "no YouTube Data API key and no channel seed: a video lane needs either a key or a channel id. Add a reference channel (a youtube.com/channel/UC\u2026 URL resolves with no key) or configure a YouTube key.",
+        "source": "keyless_video"
+      },
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      },
+      {
+        "reason": "not integrated",
+        "source": "x"
+      },
+      {
+        "reason": "not integrated",
+        "source": "instagram"
+      },
+      {
+        "reason": "not integrated",
+        "source": "tiktok"
+      },
+      {
+        "reason": "no documented public RSS or export; scraping is not used",
+        "source": "google_trends"
+      }
+    ],
+    "private_concepts": 0,
+    "recovery_pending": 6,
+    "rejected_generic": 0,
+    "admission_seconds": 0.09,
+    "critique_fallback": true,
+    "passages_attached": 3,
+    "duplicates_removed": 1,
+    "evidence_by_source": {
+      "exa": 5,
+      "hackernews": 15,
+      "stackexchange": 8,
+      "release:nextcloud/server": 6,
+      "rss:www.theguardian.com/lifeandstyle/rss": 1
+    },
+    "first_idea_seconds": 169.16,
+    "rejected_duplicate": 0,
+    "scripts_generating": 0,
+    "tournament_winners": 3,
+    "deadline_base_epoch": 1796775895.121089,
+    "missing_credentials": [
+      {
+        "reason": "no YouTube Data API key configured",
+        "source": "youtube"
+      },
+      {
+        "reason": "no YouTube Data API key and no channel seed: a video lane needs either a key or a channel id. Add a reference channel (a youtube.com/channel/UC\u2026 URL resolves with no key) or configure a YouTube key.",
+        "source": "keyless_video"
+      },
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      }
+    ],
+    "successful_requests": 6,
+    "tournament_premises": 8,
+    "rejected_sensational": 0,
+    "requests_by_provider": {
+      "exa": 1,
+      "rss": 1,
+      "gdelt": 1,
+      "tavily": 1,
+      "searxng": 1,
+      "firecrawl": 1,
+      "hackernews": 1,
+      "github_issues": 1,
+      "stackexchange": 1,
+      "github_releases": 1
+    },
+    "demand_search_skipped": null,
+    "development_threshold": 85,
+    "enriched_by_firecrawl": 0,
+    "batch_complete_seconds": 169.16,
+    "skipped_for_sufficiency": 2,
+    "budget_remaining_seconds": 730.81,
+    "rejected_already_covered": 0,
+    "scripts_complete_seconds": 169.17,
+    "first_visible_idea_seconds": 169.16
+  },
+  "ideas": [
+    {
+      "id": "3296cd95-64ff-4551-af35-861803512fd1",
+      "title": "The IPv6 Lock-In Challenge",
+      "score": 68.75
+    },
+    {
+      "id": "ad32cdfa-1fe2-4468-9050-86b3631aed9d",
+      "title": "The 'Smart' Home Blackmail Trial",
+      "score": 61.25
+    }
+  ]
+}
