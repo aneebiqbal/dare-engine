@@ -169,7 +169,6 @@ export function DirectorWorkspace({ ideaId }: { ideaId: string }) {
           <h1 className="app-h1 break-words">{idea.title}</h1>
           <p className="text-sm text-muted">
             {idea.tier_label ? `${idea.tier_label} · ` : ""}
-            {idea.production_effort ? `${idea.production_effort} effort · ` : ""}
             {fmtTime(plan.planned_seconds)} planned · script v{plan.script_version}
           </p>
         </div>
@@ -180,7 +179,21 @@ export function DirectorWorkspace({ ideaId }: { ideaId: string }) {
           >
             Open teleprompter
           </Link>
-          <Button size="sm" onClick={() => setStage(derived.next)}>
+          <Button
+            size="sm"
+            onClick={() => {
+              if (derived.next !== stage) {
+                setStage(derived.next);
+                return;
+              }
+              // Already on the stage that has the work: take the creator to the
+              // first unfinished item rather than re-selecting the same tab.
+              const target = derived.unrecorded[0];
+              document
+                .getElementById(target ? `scene-${target.index}` : `stage-${stage}`)
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+          >
             {derived.next === stage ? "Resume here" : `Next: ${STAGES[STAGE_INDEX[derived.next]].label}`}
           </Button>
         </div>
@@ -206,6 +219,7 @@ export function DirectorWorkspace({ ideaId }: { ideaId: string }) {
         </div>
         <p className="text-[0.8125rem] text-muted">{active.hint}</p>
       </div>
+      <span id={`stage-${stage}`} className="block scroll-mt-24" aria-hidden />
 
       {stage === "understand" ? (
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -335,7 +349,7 @@ export function DirectorWorkspace({ ideaId }: { ideaId: string }) {
                   checklist
                 </p>
               </div>
-              <Go href={`/production/teleprompter/${ideaId}`} variant="primary">
+              <Go href={`/production/teleprompter/${ideaId}`} variant="secondary">
                 Open teleprompter
               </Go>
             </div>
@@ -347,7 +361,11 @@ export function DirectorWorkspace({ ideaId }: { ideaId: string }) {
           ) : (
             <ol className="flex flex-col gap-4">
               {plan.scenes.map((s) => (
-                <li key={s.key} className="flex flex-col gap-4 rounded-[20px] border border-border bg-surface p-5 sm:p-6">
+                <li
+                  key={s.key}
+                  id={`scene-${s.index}`}
+                  className="flex scroll-mt-24 flex-col gap-4 rounded-[20px] border border-border bg-surface p-5 sm:p-6"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-baseline gap-3">
                       <span className="folio">Scene {s.index}</span>

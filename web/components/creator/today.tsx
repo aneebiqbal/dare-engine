@@ -517,7 +517,9 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
           ? { label: `${running.length} running`, tone: "live" as const }
           : { label: "Nothing running", tone: "off" as const },
         ...(active.length - running.length > 0 ? [{ label: `${active.length - running.length} queued`, tone: "off" as const }] : []),
-        ...((data.actions.length ?? 0) > 0 ? [{ label: `${data.actions.length} need you`, tone: "bad" as const }] : []),
+        ...((data.actions.length ?? 0) > 0
+          ? [{ label: `${data.actions.length} need${data.actions.length === 1 ? "s" : ""} you`, tone: "bad" as const }]
+          : []),
       ]
     : [];
 

@@ -3,7 +3,7 @@
     "route": "/",
     "size": "desktop",
     "theme": "light",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 1440,
     "client_width": 1440,
@@ -32,9 +32,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 502,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -58,7 +58,7 @@
     "route": "/today",
     "size": "desktop",
     "theme": "light",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 1440,
     "client_width": 1440,
@@ -87,9 +87,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 502,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -422,7 +422,7 @@
     "route": "/",
     "size": "desktop",
     "theme": "dark",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 1440,
     "client_width": 1440,
@@ -451,9 +451,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 502,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -477,7 +477,7 @@
     "route": "/today",
     "size": "desktop",
     "theme": "dark",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 1440,
     "client_width": 1440,
@@ -506,9 +506,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 502,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -841,7 +841,7 @@
     "route": "/",
     "size": "laptop",
     "theme": "light",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 1280,
     "client_width": 1280,
@@ -870,9 +870,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 422,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -896,7 +896,7 @@
     "route": "/today",
     "size": "laptop",
     "theme": "light",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 1280,
     "client_width": 1280,
@@ -925,9 +925,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 422,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -1260,7 +1260,7 @@
     "route": "/",
     "size": "laptop",
     "theme": "dark",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 1280,
     "client_width": 1280,
@@ -1289,9 +1289,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 422,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -1315,7 +1315,7 @@
     "route": "/today",
     "size": "laptop",
     "theme": "dark",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 1280,
     "client_width": 1280,
@@ -1344,9 +1344,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 422,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -1679,7 +1679,7 @@
     "route": "/",
     "size": "tablet",
     "theme": "light",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
@@ -1708,9 +1708,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 451,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -1734,7 +1734,7 @@
     "route": "/today",
     "size": "tablet",
     "theme": "light",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
@@ -1763,9 +1763,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 451,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -1813,7 +1813,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 2,
+    "touch_small": 1,
     "small_controls": [
       {
         "tag": "a",
@@ -1821,13 +1821,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       }
     ],
     "console_errors": []
@@ -1840,7 +1833,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 2,
+    "touch_small": 1,
     "small_controls": [
       {
         "tag": "a",
@@ -1848,13 +1841,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       }
     ],
     "console_errors": []
@@ -1867,7 +1853,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 2,
+    "touch_small": 1,
     "small_controls": [
       {
         "tag": "a",
@@ -1875,13 +1861,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 36,
-        "h": 44
       }
     ],
     "console_errors": []
@@ -1894,7 +1873,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 2,
+    "touch_small": 1,
     "small_controls": [
       {
         "tag": "a",
@@ -1902,13 +1881,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 36,
-        "h": 44
       }
     ],
     "console_errors": []
@@ -1921,7 +1893,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 4,
+    "touch_small": 3,
     "small_controls": [
       {
         "tag": "a",
@@ -1929,13 +1901,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 36,
-        "h": 44
       },
       {
         "tag": "a",
@@ -1962,7 +1927,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 6,
+    "touch_small": 5,
     "small_controls": [
       {
         "tag": "a",
@@ -1970,13 +1935,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       },
       {
         "tag": "input",
@@ -2037,7 +1995,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 6,
+    "touch_small": 5,
     "small_controls": [
       {
         "tag": "a",
@@ -2045,13 +2003,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       },
       {
         "tag": "input",
@@ -2104,7 +2055,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 2,
+    "touch_small": 1,
     "small_controls": [
       {
         "tag": "a",
@@ -2112,13 +2063,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       }
     ],
     "console_errors": []
@@ -2131,7 +2075,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 3,
+    "touch_small": 2,
     "small_controls": [
       {
         "tag": "a",
@@ -2139,13 +2083,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       },
       {
         "tag": "input",
@@ -2161,7 +2098,7 @@
     "route": "/",
     "size": "tablet",
     "theme": "dark",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
@@ -2190,9 +2127,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 451,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -2216,7 +2153,7 @@
     "route": "/today",
     "size": "tablet",
     "theme": "dark",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
@@ -2245,9 +2182,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 451,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -2295,7 +2232,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 2,
+    "touch_small": 1,
     "small_controls": [
       {
         "tag": "a",
@@ -2303,13 +2240,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       }
     ],
     "console_errors": []
@@ -2322,7 +2252,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 2,
+    "touch_small": 1,
     "small_controls": [
       {
         "tag": "a",
@@ -2330,13 +2260,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       }
     ],
     "console_errors": []
@@ -2349,7 +2272,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 2,
+    "touch_small": 1,
     "small_controls": [
       {
         "tag": "a",
@@ -2357,13 +2280,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 36,
-        "h": 44
       }
     ],
     "console_errors": []
@@ -2376,7 +2292,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 2,
+    "touch_small": 1,
     "small_controls": [
       {
         "tag": "a",
@@ -2384,13 +2300,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 36,
-        "h": 44
       }
     ],
     "console_errors": []
@@ -2403,7 +2312,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 4,
+    "touch_small": 3,
     "small_controls": [
       {
         "tag": "a",
@@ -2411,13 +2320,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 36,
-        "h": 44
       },
       {
         "tag": "a",
@@ -2444,7 +2346,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 6,
+    "touch_small": 5,
     "small_controls": [
       {
         "tag": "a",
@@ -2452,13 +2354,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       },
       {
         "tag": "input",
@@ -2519,7 +2414,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 6,
+    "touch_small": 5,
     "small_controls": [
       {
         "tag": "a",
@@ -2527,13 +2422,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       },
       {
         "tag": "input",
@@ -2586,7 +2474,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 2,
+    "touch_small": 1,
     "small_controls": [
       {
         "tag": "a",
@@ -2594,13 +2482,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       }
     ],
     "console_errors": []
@@ -2613,7 +2494,7 @@
     "overflow_x": false,
     "scroll_width": 768,
     "client_width": 768,
-    "touch_small": 3,
+    "touch_small": 2,
     "small_controls": [
       {
         "tag": "a",
@@ -2621,13 +2502,6 @@
         "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
         "w": 1,
         "h": 1
-      },
-      {
-        "tag": "a",
-        "text": "Connect your computer\n\u2192",
-        "cls": "group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5",
-        "w": 30,
-        "h": 44
       },
       {
         "tag": "input",
@@ -2643,7 +2517,7 @@
     "route": "/",
     "size": "phone",
     "theme": "light",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 390,
     "client_width": 390,
@@ -2672,9 +2546,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 350,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -2698,7 +2572,7 @@
     "route": "/today",
     "size": "phone",
     "theme": "light",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 390,
     "client_width": 390,
@@ -2727,9 +2601,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 350,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -3062,7 +2936,7 @@
     "route": "/",
     "size": "phone",
     "theme": "dark",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 390,
     "client_width": 390,
@@ -3091,9 +2965,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 350,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {
@@ -3117,7 +2991,7 @@
     "route": "/today",
     "size": "phone",
     "theme": "dark",
-    "h1": "A concept is waiting for its script",
+    "h1": "A script is written \u2014 claims to check",
     "overflow_x": false,
     "scroll_width": 390,
     "client_width": 390,
@@ -3146,9 +3020,9 @@
       },
       {
         "tag": "a",
-        "text": "Connect your computer",
-        "cls": "inline-flex items-center gap-2 text-sm font-medium text-accent",
-        "w": 350,
+        "text": "All scripts",
+        "cls": "",
+        "w": 59,
         "h": 20
       },
       {

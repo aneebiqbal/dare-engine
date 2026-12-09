@@ -1,199 +1,5 @@
 [
   {
-    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0#prepare",
-    "size": "desktop",
-    "theme": "light",
-    "h1": "The AI Control Panic You Ignore",
-    "overflow_x": false,
-    "scroll_width": 1440,
-    "client_width": 1440,
-    "touch_small": 30,
-    "small_controls": [
-      {
-        "tag": "a",
-        "text": "Skip to content",
-        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
-        "w": 1,
-        "h": 1
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "",
-        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      }
-    ],
-    "console_errors": []
-  },
-  {
-    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0#shots",
-    "size": "desktop",
-    "theme": "light",
-    "h1": "The AI Control Panic You Ignore",
-    "overflow_x": false,
-    "scroll_width": 1440,
-    "client_width": 1440,
-    "touch_small": 21,
-    "small_controls": [
-      {
-        "tag": "a",
-        "text": "Skip to content",
-        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
-        "w": 1,
-        "h": 1
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Panic: Headline shot: Microsof",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Hypothesis: Creator holds up a",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Old Android: Close up on the o",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Kernel Lock: Code scrolling on",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The New Danger: Graphic showing ba",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Setup: Creator installing the ",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Stress Test: Split screen: Bot",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: Watching for Leaks: Close up on ne",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Thread Starvation: Text overla",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Prediction: Creator speaking d",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Comparison: Side by side of bo",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      }
-    ],
-    "console_errors": []
-  },
-  {
     "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0#record",
     "size": "desktop",
     "theme": "light",
@@ -292,12 +98,12 @@
   },
   {
     "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0#prepare",
-    "size": "phone",
+    "size": "desktop",
     "theme": "light",
     "h1": "The AI Control Panic You Ignore",
     "overflow_x": false,
-    "scroll_width": 390,
-    "client_width": 390,
+    "scroll_width": 1440,
+    "client_width": 1440,
     "touch_small": 30,
     "small_controls": [
       {
@@ -381,103 +187,6 @@
         "tag": "input",
         "text": "",
         "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      }
-    ],
-    "console_errors": []
-  },
-  {
-    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0#shots",
-    "size": "phone",
-    "theme": "light",
-    "h1": "The AI Control Panic You Ignore",
-    "overflow_x": false,
-    "scroll_width": 390,
-    "client_width": 390,
-    "touch_small": 21,
-    "small_controls": [
-      {
-        "tag": "a",
-        "text": "Skip to content",
-        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
-        "w": 1,
-        "h": 1
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Panic: Headline shot: Microsof",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Hypothesis: Creator holds up a",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Old Android: Close up on the o",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Kernel Lock: Code scrolling on",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The New Danger: Graphic showing ba",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Setup: Creator installing the ",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Stress Test: Split screen: Bot",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: Watching for Leaks: Close up on ne",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Thread Starvation: Text overla",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Prediction: Creator speaking d",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
-        "w": 16,
-        "h": 16
-      },
-      {
-        "tag": "input",
-        "text": "Shot: The Comparison: Side by side of bo",
-        "cls": "h-4 w-4 shrink-0 accent-[var(--accent)]",
         "w": 16,
         "h": 16
       }
@@ -575,6 +284,103 @@
         "tag": "input",
         "text": "Mark scene 11 recorded",
         "cls": "h-4 w-4 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/director/8ac9ee25-66b4-4c9d-a9bc-22173f2622c0#prepare",
+    "size": "phone",
+    "theme": "light",
+    "h1": "The AI Control Panic You Ignore",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 30,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
+        "w": 16,
+        "h": 16
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "cls": "mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]",
         "w": 16,
         "h": 16
       }

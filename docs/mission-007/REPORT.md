@@ -44,14 +44,19 @@ running → blockers → concept → waiting → unpaired → nothing. The hero 
 *"what should I do right now?"* from real creative state, and the worker
 connection became one fact in the status row.
 
-`home-desktop-light.png` (after) shows: **"A video is ready to film — The AI
-Control Panic You Ignore"** with the primary **Read complete script**. The
-`Scripts` nav item carries a real badge (`1`). The same hero also distinguishes
-`needs_fact_check`: *"A script is written — claims to check"* with **Review the
-claims** as the primary action, so the page never claims a video is ready to
-film while its claims are open.
+`home-desktop-light.png` (after) shows the honest state for the certification
+idea (its script is written but 7 claims are open): **"A script is written —
+claims to check"** with the primary **Review the claims**. When a script is
+genuinely clear it reads **"A video is ready to film"** with **Read complete
+script**. The page never claims a video is ready while its claims are open.
 
-Files: `web/components/creator/today.tsx`.
+The global topbar's next action (`chrome/state.ts`) had the same defect — it
+ranked `paired === false` first, so the bar said *"Connect your computer"* while
+the hero said something else. It now uses the same creative priority (blockers →
+ready scripts → ready ideas → running → connection → waiting), so the bar and
+the hero agree. In the capture the bar reads **"Handle 1"**.
+
+Files: `web/components/creator/today.tsx`, `web/components/chrome/state.ts`.
 
 ### 2.2 Brain — Gate B
 
@@ -194,6 +199,11 @@ Plus the Director's Prepare / Shots / Record stages at desktop and phone:
 
 ### 3.4 Touch targets
 
+**Denominator note.** `audit.json`'s `touch_small` counts the *raw rect* of
+every `button,a,input,select` under 44px. That over-reports: a 16px checkbox
+inside a `min-h-[2.75rem]` label has a 44px hit area but a 16px rect. The
+effective measurement is the one below.
+
 A `elementFromPoint` probe (not just `getBoundingClientRect`) measured the
 **effective** hit area of every control under 44px tall at 390×844 on the seven
 creator surfaces. After the fixes: **0 controls under 44px** on `/studio`,
@@ -246,7 +256,36 @@ checkbox at 41px effective and one button at 43px (both within tolerance).
 
 ## 6. Independent design critic
 
-Findings and resolutions are recorded below after the critic returns.
+An independent agent (which did not write the code) inspected the before/after
+captures and the code. Its verdict: the **Director is the strongest work**; the
+Dashboard hero is a real improvement but was undermined by the topbar; Brain is
+a side-grade; Channel was not yet a real improvement; the teleprompter was a
+real desktop improvement but regressed on phone.
+
+Findings and what happened to each:
+
+| # | Finding | Resolution |
+| --- | --- | --- |
+| 1 CRITICAL | The Director's primary button on Record was a no-op ("Resume here" re-selected the current tab) | **Fixed** — it now scrolls to the first unrecorded scene (or the stage anchor) |
+| 2 | Two lime primaries and a duplicated teleprompter action on Director Record | **Fixed** — banner button demoted to secondary; one lime primary remains |
+| 3 | Today's topbar contradicted its hero (connection first) | **Fixed** — `chrome/state.ts` uses the creative priority |
+| 4 | Channel: three lime elements; duplicated Refresh and stale copy | **Fixed** — Research demoted to ghost, PROPOSED badge to amber, one inline Refresh, the duplicate sentence removed |
+| 5 | Production: three lime elements, the same action twice | **Fixed** — banner button demoted to ghost, RECOMMENDED badge muted |
+| 6 | Idea page contradicted itself ("Ready end to end" vs "Fix 7 claims") | **Fixed** — title is now "N of M parts"; the delivery block shows a real Claims row |
+| 7 | Teleprompter phone was not a focused instrument | **Fixed** — a transport bar (Previous / Mark recorded / Next) now sits under the controls and above the narration; the toolbar is one scrollable row |
+| 8 | The floating assistant dock covered content and CTAs on phone | **Fixed** — hidden below `md` on the creator-workflow routes |
+| 9 | Evidence did not match the report | **Fixed** — re-captured; §2.1 corrected; the touch denominator reconciled in §3.4 |
+| 10 | Phone top bar truncated the next action | **Fixed** — AgentDots/Activity label hidden below `sm`, the action given the remaining width |
+| 11 | Duplicate channel chip ("Breakthrough Pulse" twice) | **Not fixed** — two real channels share a display name; the handle disambiguates on the channel page |
+| 12 | "1 need you" vs "1 needs you" | **Fixed** |
+| 13 | Brain capability strip is a wall of eight pills | **Not fixed** — deliberate wayfinding; each pill links to the real destination |
+| 14 | Channel Today tab is a concept slate | **Not fixed** — see limitations |
+| 15 | Channel phone metric broke mid-value | **Fixed** — facts render as nowrap chips |
+| 16 | Director meta duplicated effort | **Fixed** |
+| 17 | `/director` is still the production board | **Not fixed** — see limitations |
+| 18 | Brain is a dead end when offline | **Partially** — the topbar now offers the connection action; the page itself stays honest |
+| 19 | Production's empty lanes and zero headers | **Partially** — the metric wall is gone; the lanes remain as the real board |
+| 20 | `audit.json` over-reports touch targets | **Fixed** — denominator note added in §3.4 |
 
 ---
 

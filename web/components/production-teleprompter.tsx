@@ -544,7 +544,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
       <h1 className="sr-only">Teleprompter</h1>
       {/* control bar */}
       <div
-        className={`flex flex-wrap items-center gap-2 border-b border-border bg-bg px-3 py-2 text-sm ${
+        className={`flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-border bg-bg px-3 py-2 text-sm lg:flex-wrap lg:overflow-visible ${
           playing ? "opacity-40 hover:opacity-100 focus-within:opacity-100" : ""
         }`}
       >
@@ -621,6 +621,40 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
           <span title="Screen wake lock">{wakeText}</span>
         </span>
       </div>
+
+      {/* Phone recording transport: directly under the controls, above the
+          narration, so mark/previous/next are never below the fold. */}
+      {scene ? (
+        <div className="flex items-stretch gap-2 border-b border-border bg-bg px-3 py-2 lg:hidden">
+          <button
+            type="button"
+            onClick={() => goScene(-1)}
+            disabled={sceneIdx === 0}
+            className="min-h-[2.75rem] flex-1 rounded-full border border-border bg-surface px-3 py-2 text-sm transition-colors duration-1 ease-out hover:border-text disabled:opacity-40"
+          >
+            ← Previous
+          </button>
+          <button
+            type="button"
+            onClick={() => void toggleRecorded(scene)}
+            disabled={saving}
+            aria-pressed={scene.recorded}
+            className={`min-h-[2.75rem] flex-[2] rounded-full border-[1.5px] border-text px-3 py-2 text-sm font-[560] transition-[transform,box-shadow] duration-1 ease-out active:scale-[0.97] disabled:opacity-50 ${
+              scene.recorded ? "bg-text text-bg" : "bg-hi text-hi-ink hover:shadow-[4px_4px_0_0_var(--text)]"
+            }`}
+          >
+            {saving ? "Saving…" : scene.recorded ? "✓ Recorded" : "Mark recorded"}
+          </button>
+          <button
+            type="button"
+            onClick={() => goScene(1)}
+            disabled={sceneIdx >= scenes.length - 1}
+            className="min-h-[2.75rem] flex-1 rounded-full border border-border bg-surface px-3 py-2 text-sm transition-colors duration-1 ease-out hover:border-text disabled:opacity-40"
+          >
+            Next →
+          </button>
+        </div>
+      ) : null}
 
       {plan.experiment_status === "PROPOSED_EXPERIMENT" ? (
         <p className="border-b border-needs/40 bg-needs/10 px-4 py-2 text-sm text-text">
@@ -759,13 +793,13 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
               onClick={() => void toggleRecorded(scene)}
               disabled={saving}
               aria-pressed={scene.recorded}
-              className={`min-h-[3.5rem] rounded-full border-[1.5px] border-text px-6 text-base font-[560] transition-[transform,box-shadow] duration-1 ease-out active:scale-[0.97] disabled:opacity-50 ${
+              className={`hidden min-h-[3.5rem] rounded-full border-[1.5px] border-text px-6 text-base font-[560] transition-[transform,box-shadow] duration-1 ease-out active:scale-[0.97] disabled:opacity-50 lg:block ${
                 scene.recorded ? "bg-text text-bg" : "bg-hi text-hi-ink hover:shadow-[4px_4px_0_0_var(--text)]"
               }`}
             >
               {saving ? "Saving…" : scene.recorded ? "✓ Scene recorded (R to undo)" : "Mark scene recorded (R)"}
             </button>
-            <div className="flex gap-2">
+            <div className="hidden gap-2 lg:flex">
               <button
                 type="button"
                 onClick={() => goScene(-1)}

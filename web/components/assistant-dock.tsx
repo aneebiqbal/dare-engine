@@ -14,6 +14,23 @@ import { Icon } from "./icons";
 const SUGGESTIONS = ["Suggest topics", "Research this topic", "Make it funnier"];
 
 /**
+ * Creator-workflow surfaces where a floating launcher competes with the one
+ * primary action. On a phone it is hidden (the Brain and the topbar Activity
+ * remote remain the way in); on desktop it stays.
+ */
+const FOCUS_ROUTES = [
+  "/",
+  "/scripts",
+  "/studio",
+  "/production",
+  "/brain",
+  "/ideas",
+  "/research",
+  "/channels",
+  "/director",
+];
+
+/**
  * Context for a chat message: where the user is, and the topic/idea the page
  * is about when the URL names one. Read at send time, never assumed.
  */
@@ -53,6 +70,8 @@ function Bubble({ m }: { m: AssistantMessage }) {
  */
 export function AssistantDock() {
   const pathname = usePathname();
+  const quiet =
+    !!pathname && FOCUS_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [historyState, setHistoryState] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -175,7 +194,7 @@ export function AssistantDock() {
         aria-controls={panelId}
         aria-label={open ? "Close assistant" : "Open assistant"}
         title="Assistant"
-        className="fixed bottom-4 right-[calc(var(--rail-w,0px)+1rem)] z-50 flex h-12 w-12 items-center justify-center rounded-full border border-text bg-surface text-text shadow-float transition duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98]"
+        className={`fixed bottom-4 right-[calc(var(--rail-w,0px)+1rem)] z-50 h-12 w-12 items-center justify-center rounded-full border border-text bg-surface text-text shadow-float transition duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98] ${quiet ? "hidden md:flex" : "flex"}`}
       >
         <Icon name={open ? "close" : "spark"} size={20} />
       </button>

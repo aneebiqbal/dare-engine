@@ -128,7 +128,7 @@ function SummaryStrip({ board }: { board: Board }) {
         {next && nextHref ? (
           <Link
             href={nextHref}
-            className="inline-flex min-h-[2.75rem] items-center rounded-full bg-hi px-4 text-sm font-medium text-hi-ink transition-shadow duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)]"
+            className="inline-flex min-h-[2.75rem] items-center rounded-full border-[1.5px] border-text px-4 text-sm font-[560] transition-colors duration-1 ease-out hover:bg-text hover:text-bg"
           >
             Next: {next.action.label}
           </Link>
@@ -368,7 +368,7 @@ function Card({
           ))}
           {card.priority === "high" && <Badge tone="needs">High</Badge>}
           {due && !card.blockers.includes("Overdue") && <Badge tone="muted">Due {due}</Badge>}
-          {card.recommended && <Badge tone="accent">Recommended</Badge>}
+          {card.recommended && <Badge tone="muted">Recommended</Badge>}
         </div>
       </div>
       <Link

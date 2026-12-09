@@ -30,12 +30,10 @@ export function useChromeStats() {
   };
 
   // The single most useful next thing, derived from state the server sent.
+  // Creative work leads; the worker connection is a fallback, so the bar never
+  // contradicts a page whose hero already names the real next action.
   let next: { label: string; href: string; tone: "needs" | "accent" | "quiet" };
-  if (w?.paired === false) {
-    next = { label: "Connect your computer", href: "/settings/devices", tone: "needs" };
-  } else if (w?.online === false && waiting > 0) {
-    next = { label: "Start your worker", href: "/settings/devices", tone: "needs" };
-  } else if (stats.needsYou > 0) {
+  if (stats.needsYou > 0) {
     next = { label: `Handle ${stats.needsYou}`, href: "/", tone: "needs" };
   } else if (stats.readyScripts > 0) {
     next = {
@@ -49,6 +47,12 @@ export function useChromeStats() {
       href: "/research",
       tone: "accent",
     };
+  } else if (running > 0) {
+    next = { label: "Watch it work", href: "/", tone: "quiet" };
+  } else if (w?.paired === false) {
+    next = { label: "Connect your computer", href: "/settings/devices", tone: "needs" };
+  } else if (w?.online === false && waiting > 0) {
+    next = { label: "Start your worker", href: "/settings/devices", tone: "needs" };
   } else if (waiting > 0) {
     next = { label: "Waiting for your computer", href: "/settings/devices", tone: "quiet" };
   } else {

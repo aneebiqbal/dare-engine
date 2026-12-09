@@ -161,16 +161,20 @@ function Header({
                 {CONNECTION_LABEL[connection]}
               </Status>
               {facts.length ? (
-                <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">{facts.join(" · ")}</span>
+                <span className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+                  {facts.map((f) => (
+                    <span key={f} className="whitespace-nowrap">
+                      {f}
+                    </span>
+                  ))}
+                </span>
               ) : null}
             </div>
             <h1 className="app-h1 break-words">{name}</h1>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Go href={`/research?channel=${channel.id}`} variant="primary">
-            Research
-          </Go>
+          <Go href={`/research?channel=${channel.id}`}>Research</Go>
           <Go href={`/ideas?channel=${channel.id}`}>Ideas</Go>
           {channel.public_url ? (
             <a
@@ -182,11 +186,6 @@ function Header({
               View on YouTube
             </a>
           ) : null}
-          {connection !== "planned" ? (
-            <Button size="sm" variant="ghost" onClick={() => void refresh()} disabled={busy}>
-              {busy ? "Refreshing…" : "Refresh"}
-            </Button>
-          ) : null}
         </div>
       </div>
       <CreativeIdentity channelId={channel.id} compact />
@@ -194,18 +193,38 @@ function Header({
         {topics.length ? `${topics.join(" · ")}. ` : ""}
         {connection === "planned"
           ? "A plan inside Clipdesk. No YouTube channel is linked, so there is no public data to show."
-          : updated
-            ? `Public details updated ${updated}.`
-            : channel.provider_status === "pending"
-              ? "First refresh pending."
-              : "Not refreshed yet."}
+          : stale
+            ? null
+            : updated
+              ? `Public details updated ${updated}.`
+              : channel.provider_status === "pending"
+                ? "First refresh pending."
+                : "Not refreshed yet."}
       </p>
       {failed ? (
         <Notice tone="warn">
-          The last refresh failed. Showing saved data{lastOk ? ` from ${lastOk}` : ""}.
+          The last refresh failed. Showing saved data{lastOk ? ` from ${lastOk}` : ""}.{" "}
+          <button
+            type="button"
+            className="inline-flex min-h-[2.75rem] items-center font-medium text-text underline underline-offset-4"
+            onClick={() => void refresh()}
+            disabled={busy}
+          >
+            {busy ? "Refreshing…" : "Refresh"}
+          </button>
         </Notice>
       ) : stale ? (
-        <Notice>This data may be out of date{updated ? ` (updated ${updated})` : ""}. Refresh to check again.</Notice>
+        <Notice>
+          This data may be out of date (updated {updated ?? "earlier"}).{" "}
+          <button
+            type="button"
+            className="inline-flex min-h-[2.75rem] items-center font-medium text-text underline underline-offset-4"
+            onClick={() => void refresh()}
+            disabled={busy}
+          >
+            {busy ? "Refreshing…" : "Refresh"}
+          </button>
+        </Notice>
       ) : null}
       {error ? <Notice tone="warn">{error}</Notice> : null}
     </header>

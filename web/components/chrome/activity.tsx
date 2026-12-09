@@ -647,7 +647,7 @@ export function ActivityButton() {
         className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-xs ring-surface transition hover:bg-surface-2"
       >
         <LiveDot tone={stats.working ? "accent" : stats.needsYou ? "danger" : "muted"} label={stats.working ? "Working" : "Idle"} />
-        <span className="text-muted">Activity</span>
+        <span className="hidden text-muted sm:inline">Activity</span>
         {stats.needsYou ? <span className="font-mono text-[10px] text-danger">{stats.needsYou}</span> : null}
       </button>
       {open ? (

@@ -231,7 +231,7 @@ function Completeness({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => v
   return (
     <Block
       index="What is in place"
-      title={rec.state === "complete" ? "Ready end to end" : `${done} of ${checks.length} parts`}
+      title={`${done} of ${checks.length} parts`}
     >
       {checks.length === 0 ? (
         <p className="text-[0.8125rem] text-muted">
@@ -283,7 +283,16 @@ function Delivery({ idea }: { idea: VideoIdea }) {
       value: d.package === "complete" ? "Complete" : d.package === "pending" ? `Filling ${d.pending_fields.length || 1}` : "None",
       done: d.package === "complete",
     },
-    { label: "Recordable", value: d.recordable ? "Ready" : "Not yet", done: d.recordable },
+    {
+      label: "Script",
+      value: d.recordable ? "Complete" : "Not yet",
+      done: d.recordable,
+    },
+    {
+      label: "Claims",
+      value: (idea.blocking_claims?.length ?? 0) > 0 ? `${idea.blocking_claims?.length} to fix` : "Clear",
+      done: (idea.blocking_claims?.length ?? 0) === 0,
+    },
   ];
   return (
     <Block index="Delivery" title="Where it stands">
