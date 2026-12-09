@@ -104,8 +104,9 @@ Record; open gates → Review; uncovered shots → Shots; missing prep → Prepa
 otherwise Publish) and the primary button is *Next: \<stage\>*. An unmet gate or
 missing scene is shown as missing — nothing is filled in.
 
-Reachable from the idea page (**Open Director**), the production project
-(**Director**) and `/director`.
+Reachable from the idea page (**Open Director**) and the production project
+(**Director**). The `/director` index route remains the operations board — see
+limitations.
 
 Files: `web/app/director/[ideaId]/page.tsx`, `web/components/director-workspace.tsx`.
 
