@@ -208,11 +208,17 @@ claimed as re-certified here.
 | Branch | `mission/006-creator-os` |
 | Main SHA (local + remote) | `24b1264b2a1d0547e3931b3edc74dab385fe564e` |
 | Base SHA | `c68c45a5fa74e1525c98a552eb6b1d1d7b9b6f53` |
-| CI run (main) | `48305824532` |
-| CI `unit` job | **passed** in 2m45s |
-| CI `accept` job | running at the time of writing |
+| CI run (main) | `48305824532` (17m43s, success), `48308126235` (26m21s, success) |
+| CI `unit` job | **passed** (2m45s / 2m56s) |
+| CI `accept` job | **passed** both runs |
 | Production SHA before deploy | `c68c45a`, digest `97b64e8e` |
-| Production SHA after deploy | recorded after the deploy workflow finishes |
+| Production SHA after deploy | `4996a3b263bc3e184e2b6695563820238f2307f2`, digest `4685639332ef55c0…` |
+| Production mode | `REMOTE_WORKER`, scheduler lease held |
+| Production web `/` | HTTP 200 |
+
+Deploy evidence: `24b1264` deployed by run `48309010138` (3m17s, success);
+`4996a3b` deployed by run `48312936567` (3m16s, success). Both deploys were
+CI-gated on a green run of the same commit.
 
 The `Deploy to VPS` workflow is CI-gated: it runs only after the CI run on the
 same commit succeeds and only if that commit is still the head of `main`.
