@@ -1,0 +1,471 @@
+{
+  "creator": "mission003-breakthrough-pulse-39fd34",
+  "channel_id": "950d73aa-211a-4ba8-8809-10e2c4dd6007",
+  "baseline_preferences": {},
+  "baseline_recommendations": [
+    {
+      "id": "ddd89259-0bef-4c05-9935-8f4bb5e95943",
+      "title": "The Invisible Doorbell: Can An Old Phone Trigger A New One Without Wi-Fi?",
+      "score": 66.25,
+      "run_id": "3b7caa29-eb30-4f05-bd3f-a5bf9265da49"
+    }
+  ],
+  "declined": {
+    "id": "ddd89259-0bef-4c05-9935-8f4bb5e95943",
+    "title": "The Invisible Doorbell: Can An Old Phone Trigger A New One Without Wi-Fi?",
+    "score": 66.25,
+    "reason": "too_difficult_to_produce"
+  },
+  "preferences_after_feedback": {
+    "adjustments": {
+      "creator_production_fit": -0.5
+    },
+    "history": [
+      {
+        "reason": "too_difficult_to_produce",
+        "note": "",
+        "at": "2026-12-09T00:24:25.651289+00:00",
+        "adjustments": {
+          "creator_production_fit": -0.5
+        }
+      }
+    ],
+    "reason_counts": {
+      "too_difficult_to_produce": 1
+    },
+    "learning_enabled": true
+  },
+  "subsequent_run": {
+    "run_id": "b1129bcb-4a61-4b62-8513-d6391def5641",
+    "status": "done",
+    "counters": {
+      "brief": true,
+      "ideas": 2,
+      "angles": 6,
+      "stored": 6,
+      "queries": 4,
+      "rescued": 0,
+      "scripts": 1,
+      "skipped": {},
+      "clusters": 23,
+      "coverage": {
+        "news": 20,
+        "total": 31,
+        "video": 3,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 8
+      },
+      "evidence": 31,
+      "failures": {
+        "gdelt": {
+          "count": 1,
+          "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+          "reason": "network"
+        },
+        "tavily": {
+          "count": 2,
+          "detail": "HTTPError: HTTP Error 401: Unauthorized",
+          "reason": "unauthorized"
+        },
+        "searxng": {
+          "count": 1,
+          "detail": "SearxngError: SearXNG host does not resolve: host.docker.internal",
+          "reason": "unknown"
+        }
+      },
+      "rejected": 3,
+      "requests": 22,
+      "freshness": {
+        "label": "INSUFFICIENT_EVIDENCE",
+        "current_version": null,
+        "outdated_records": 0,
+        "versioned_records": 0
+      },
+      "gap_added": 0,
+      "generated": 4,
+      "providers": {
+        "exa": 9,
+        "rss": 14,
+        "stackexchange": 8
+      },
+      "qualified": 3,
+      "retrieved": 32,
+      "candidates": 3,
+      "gap_rounds": 0,
+      "developable": 1,
+      "gap_skipped": "gdelt already failed this run's retrieval (network)",
+      "source_plan": [
+        {
+          "role": "news",
+          "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+          "source": "gdelt"
+        },
+        {
+          "role": "facts",
+          "feeds": 5,
+          "reason": "0 official and research feed(s) and 5 news feed(s) for technology",
+          "source": "rss",
+          "categories": [
+            "technology"
+          ],
+          "feed_classes": {
+            "news": 5
+          }
+        },
+        {
+          "role": "audience",
+          "feeds": 8,
+          "reason": "recent uploads from 8 channel(s) already discovered for this topic (keyless)",
+          "source": "channel_expansion"
+        },
+        {
+          "role": "audience",
+          "reason": "public GitHub issues naming this subject (audience problems; keyless, rate limited)",
+          "source": "github_issues"
+        },
+        {
+          "role": "audience",
+          "reason": "Stack Exchange questions on this subject (audience problems; keyless, rate limited)",
+          "source": "stackexchange"
+        },
+        {
+          "role": "audience",
+          "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+          "source": "hackernews"
+        },
+        {
+          "role": "facts",
+          "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+          "source": "searxng",
+          "provider": "searxng"
+        },
+        {
+          "role": "facts",
+          "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+          "source": "tavily",
+          "provider": "tavily"
+        },
+        {
+          "role": "facts",
+          "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+          "source": "exa",
+          "provider": "exa"
+        },
+        {
+          "role": "facts",
+          "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+          "source": "firecrawl",
+          "provider": "firecrawl"
+        }
+      ],
+      "unavailable": [],
+      "video_counts": {},
+      "wall_seconds": 259.38,
+      "angles_source": "deterministic",
+      "fallback_used": 0,
+      "idea_progress": [
+        {
+          "error": null,
+          "title": "The AI Control Panic You Ignore",
+          "words": 0,
+          "idea_id": "8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+          "script_state": "none"
+        },
+        {
+          "error": null,
+          "title": "The Emergency Call That Works Without A SIM",
+          "words": 0,
+          "idea_id": "d6adba48-a5f9-475e-872c-660933e13f3d",
+          "script_state": "none"
+        },
+        {
+          "error": null,
+          "title": "The AI Control Panic You Ignore",
+          "words": 502,
+          "idea_id": "8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+          "package": "ready",
+          "treatment": "ready",
+          "script_state": "ready",
+          "package_error": null,
+          "flagged_claims": 7,
+          "treatment_error": null
+        }
+      ],
+      "stage_seconds": {
+        "gap": 0.0,
+        "gate": 0.03,
+        "plan": 0.0,
+        "save": 0.01,
+        "angle": 0.0,
+        "demand": 0.01,
+        "ideate": 154.68,
+        "cluster": 0.0,
+        "qualify": 0.0,
+        "critique": 0.0,
+        "retrieve": 12.06,
+        "script:2": 32.4,
+        "validate": 0.0,
+        "package:2": 3.88,
+        "treatment:2": 55.76,
+        "ideate_context": 0.01
+      },
+      "started_epoch": 1796775865.68592,
+      "active_seconds": 258.94,
+      "budget_seconds": 900,
+      "deadline_epoch": 1796776766.1232471,
+      "demand_sources": [
+        {
+          "found": 31,
+          "label": "Retrieved titles",
+          "detail": "question-shaped titles among retrieved records",
+          "source": "titles",
+          "outcome": "ok"
+        },
+        {
+          "label": "YouTube comment under a top video",
+          "detail": "no retrieved YouTube video, or YouTube unavailable",
+          "source": "youtube_comments",
+          "outcome": "skipped"
+        },
+        {
+          "label": "Reddit (official API)",
+          "detail": "no Reddit app credentials configured",
+          "source": "reddit",
+          "outcome": "skipped"
+        },
+        {
+          "label": "Quora (indexed via Brave; not an official Quora API)",
+          "detail": "needs a Brave Search key (Quora has no official API)",
+          "source": "quora_indexed",
+          "outcome": "skipped"
+        },
+        {
+          "label": "GitHub issue (public search)",
+          "detail": "not a software or tool topic",
+          "source": "github_issues",
+          "outcome": "skipped"
+        }
+      ],
+      "flagged_claims": 7,
+      "queued_seconds": 0.44,
+      "rejected_gates": 2,
+      "scripts_failed": 0,
+      "time_breakdown": {
+        "queue": 0.0,
+        "parked": null,
+        "admission": 0.44,
+        "inference": 154.7,
+        "retrieval": 12.1
+      },
+      "video_channels": 2,
+      "angles_modelled": 0,
+      "demand_indirect": 1,
+      "demand_observed": 1,
+      "extracted_pages": 1,
+      "ideation_rounds": 2,
+      "recovery_rounds": 0,
+      "sources_queried": [
+        {
+          "failed": 1,
+          "source": "gdelt",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 0
+        },
+        {
+          "failed": 0,
+          "source": "rss",
+          "evidence": 14,
+          "requests": 5,
+          "successful": 5
+        },
+        {
+          "failed": 0,
+          "source": "channel_expansion",
+          "evidence": 0,
+          "requests": 8,
+          "successful": 8
+        },
+        {
+          "failed": 0,
+          "source": "github_issues",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 0,
+          "source": "stackexchange",
+          "evidence": 8,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 0,
+          "source": "hackernews",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 1,
+          "source": "searxng",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 0
+        },
+        {
+          "failed": 2,
+          "source": "tavily",
+          "evidence": 0,
+          "requests": 2,
+          "successful": 0
+        },
+        {
+          "failed": 0,
+          "source": "exa",
+          "evidence": 9,
+          "requests": 2,
+          "successful": 2
+        },
+        {
+          "failed": 0,
+          "source": "firecrawl",
+          "evidence": 0,
+          "requests": 0,
+          "successful": 0
+        }
+      ],
+      "sources_skipped": [
+        {
+          "reason": "no YouTube Data API key configured",
+          "source": "youtube"
+        },
+        {
+          "reason": "key configured but SocialCrawl disabled in admin",
+          "source": "socialcrawl"
+        },
+        {
+          "reason": "no credentials",
+          "source": "reddit"
+        },
+        {
+          "reason": "no credentials",
+          "source": "web_search"
+        },
+        {
+          "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+          "source": "quora"
+        },
+        {
+          "reason": "not a software / developer topic",
+          "source": "github_releases"
+        },
+        {
+          "reason": "not integrated",
+          "source": "x"
+        },
+        {
+          "reason": "not integrated",
+          "source": "instagram"
+        },
+        {
+          "reason": "not integrated",
+          "source": "tiktok"
+        },
+        {
+          "reason": "no documented public RSS or export; scraping is not used",
+          "source": "google_trends"
+        }
+      ],
+      "private_concepts": 0,
+      "recovery_pending": 4,
+      "rejected_generic": 0,
+      "admission_seconds": 0.44,
+      "critique_fallback": true,
+      "passages_attached": 1,
+      "videos_discovered": 3,
+      "duplicates_removed": 1,
+      "evidence_by_source": {
+        "exa": 10,
+        "stackexchange": 8,
+        "expansion:mobiscrub": 2,
+        "expansion:Trakin Tech": 1,
+        "rss:www.theguardian.com/technology/rss": 6,
+        "rss:feeds.bbci.co.uk/news/technology/rss.xml": 1,
+        "rss:techcrunch.com/category/artificial-intelligence/feed": 4
+      },
+      "first_idea_seconds": 166.85,
+      "rejected_duplicate": 0,
+      "scripts_generating": 0,
+      "tournament_winners": 3,
+      "deadline_base_epoch": 1796776766.1232471,
+      "missing_credentials": [
+        {
+          "reason": "no YouTube Data API key configured",
+          "source": "youtube"
+        },
+        {
+          "reason": "key configured but SocialCrawl disabled in admin",
+          "source": "socialcrawl"
+        },
+        {
+          "reason": "no credentials",
+          "source": "reddit"
+        },
+        {
+          "reason": "no credentials",
+          "source": "web_search"
+        },
+        {
+          "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+          "source": "quora"
+        }
+      ],
+      "successful_requests": 18,
+      "tournament_premises": 8,
+      "first_script_seconds": 199.27,
+      "rejected_sensational": 0,
+      "requests_by_provider": {
+        "exa": 2,
+        "rss": 5,
+        "gdelt": 1,
+        "tavily": 2,
+        "searxng": 1,
+        "hackernews": 1,
+        "github_issues": 1,
+        "stackexchange": 1,
+        "channel_expansion": 8
+      },
+      "demand_search_skipped": null,
+      "development_threshold": 85,
+      "enriched_by_firecrawl": 0,
+      "batch_complete_seconds": 166.85,
+      "skipped_for_sufficiency": 0,
+      "budget_remaining_seconds": 641.06,
+      "package_complete_seconds": 258.93,
+      "rejected_already_covered": 1,
+      "scripts_complete_seconds": 258.93,
+      "first_visible_idea_seconds": 166.85
+    },
+    "ideas": [
+      {
+        "id": "d6adba48-a5f9-475e-872c-660933e13f3d",
+        "title": "The Emergency Call That Works Without A SIM",
+        "score": 62.5
+      },
+      {
+        "id": "8ac9ee25-66b4-4c9d-a9bc-22173f2622c0",
+        "title": "The AI Control Panic You Ignore",
+        "score": 62.5
+      }
+    ]
+  },
+  "preferences_after_reset": {
+    "history": [],
+    "adjustments": {},
+    "reason_counts": {},
+    "learning_enabled": true
+  }
+}
