@@ -1,6 +1,6 @@
 # CLIPDESK MISSION 007 — Definitive Creator Experience, Ultra UI/UX and Video Director
 
-**Date:** 2026-12-09
+**Date:** 2026-12-09 → 2026-12-10
 **Branch:** `mission/007-creator-experience` → `main`
 **Scope:** frontend-first creator experience. No backend, schema or dependency
 changes. No new intelligence infrastructure.
@@ -253,7 +253,10 @@ checkbox at 41px effective and one button at 43px (both within tolerance).
 | Deploy (`8783492`) | `48385066630` success (3m43s) |
 | CI (`c2d429d`) | `48402503671` success (27m15s) |
 | Deploy (`c2d429d`) | `48407719916` success (3m20s), CI-gated |
-| Production commit | `c2d429d84335f588cd2c79860ce96bedd8a1494f` |
+| Docs commit | `3df765ddf0ed84bdeaedf0864aecc6c2862b615a` |
+| CI (`3df765d`) | `48409175623` success (24m54s) |
+| Deploy (`3df765d`) | `48413835071` success (3m15s), CI-gated |
+| Production commit | `3df765ddf0ed84bdeaedf0864aecc6c2862b615a` (docs superset of the code commit; identical `api/app`) |
 | Production health | `/api/healthz` ok, scheduler lease held, `/` and `/signin` 200, authenticated routes 307 to sign-in |
 | `npx tsc --noEmit` | clean |
 | `npx next build` | succeeds (also rebuilt on the host by `scripts/build-web-standalone.sh`) |
