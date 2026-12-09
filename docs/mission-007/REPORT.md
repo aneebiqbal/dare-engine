@@ -245,12 +245,18 @@ checkbox at 41px effective and one button at 43px (both within tolerance).
 
 | Item | Value |
 | --- | --- |
-| Code commit | `PENDING` |
-| Remote `main` | `PENDING` |
-| Production commit | `PENDING` |
-| Source digest | `PENDING` |
-| CI | `PENDING` |
-| Deploy | `PENDING` |
+| Code commit (critic fixes) | `c2d429d84335f588cd2c79860ce96bedd8a1494f` |
+| Code commit (first pass) | `878349216f3e7cfd521bce379633f835bdb957af` |
+| Remote `main` | `c2d429d84335f588cd2c79860ce96bedd8a1494f` |
+| Source digest (`api/app`) | `4685639332ef55c0babc` — unchanged; this mission is frontend-only |
+| CI (`8783492`) | `48381318473` success (18m35s) |
+| Deploy (`8783492`) | `48385066630` success (3m43s) |
+| CI (`c2d429d`) | `48402503671` success (27m15s) |
+| Deploy (`c2d429d`) | `48407719916` success (3m20s), CI-gated |
+| Production commit | `c2d429d84335f588cd2c79860ce96bedd8a1494f` |
+| Production health | `/api/healthz` ok, scheduler lease held, `/` and `/signin` 200, authenticated routes 307 to sign-in |
+| `npx tsc --noEmit` | clean |
+| `npx next build` | succeeds (also rebuilt on the host by `scripts/build-web-standalone.sh`) |
 
 ---
 
