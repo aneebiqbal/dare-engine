@@ -317,8 +317,8 @@ frame. Technical certification only; owner footage not claimed.
 | O Workflow recovery | **PARTIALLY VERIFIED** | not re-run |
 | P Real media render | **VERIFIED** | 1080×1920 H.264/AAC |
 | Q Security and channel isolation | **VERIFIED** | suites green; PAT still active |
-| R Main merged and pushed | pending | below |
-| S Production deployment | pending | below |
+| R Main merged and pushed | **VERIFIED** | `main` and `origin/main` `2c61e9c…` |
+| S Production deployment | **VERIFIED** | `release=2c61e9c`, `in_sync=true`, deploy `48199688262` |
 
 ---
 
@@ -336,7 +336,23 @@ Branch `mission/creative-partner-v4`:
 
 ## 25–28. Final SHAs, remote, production, CI
 
-Pending the merge/push/deploy step.
+| Ref | SHA |
+| --- | --- |
+| `main` (local) | `2c61e9c6d36c6bf21ca8e5ba32ecd60b49e268dc` |
+| `origin/main` (canonical remote) | `2c61e9c6d36c6bf21ca8e5ba32ecd60b49e268dc` |
+
+| Check | Result |
+| --- | --- |
+| CI run `48196748396` | **success** (unit + accept, 19m45s) |
+| Deploy run `48199688262` | **success** (3m11s) |
+| `/api/health` | `release=2c61e9c`, `api_release=2c61e9c…`, `in_sync=true` |
+| API source digest | `97b64e8e…` (changed from `b2df1230…`, proving the new API is live) |
+| `/healthz/runtime` | commit `2c61e9c…`, deployment `production-6d20f83f`, `REMOTE_WORKER` |
+| Web `/` | 200 |
+| `/scripts`, `/today`, `/channels` | 307 (authentication redirect, as designed) |
+
+Production web and API are synchronized on the integrated release. The paired
+worker was restarted onto the fixed lock code and is healthy.
 
 ---
 
