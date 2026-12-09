@@ -177,7 +177,7 @@ function ResearchMore({ channelId }: { channelId: string | null }) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggle(f.id)}
-                  className={`rounded-sm px-3 py-1.5 text-xs transition ${
+                  className={`min-h-[2.75rem] rounded-sm px-3 py-1.5 text-xs transition ${
                     on
                       ? "bg-accent-soft text-accent ring-1 ring-accent/30"
                       : "bg-surface-2 text-muted ring-surface hover:text-text"
@@ -351,7 +351,7 @@ function Brief({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => void }) 
                 {sources.slice(0, 8).map((src) => (
                   <li key={src} className="py-2.5 text-[0.8125rem] leading-[1.5]">
                     {/^https?:\/\//.test(src) ? (
-                      <a href={src} target="_blank" rel="noopener noreferrer" className="break-all underline underline-offset-4">
+                      <a href={src} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[2.75rem] items-center break-all underline underline-offset-4">
                         {src.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80)}
                       </a>
                     ) : (
@@ -591,11 +591,11 @@ export function ResearchIdea({ id }: { id: string }) {
   return (
     <div className="flex w-full flex-col gap-10">
       <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted" aria-label="Breadcrumb">
-        <Link href="/ideas" className="hover:text-text">
+        <Link href="/ideas" className="inline-flex min-h-[2.75rem] items-center hover:text-text">
           ← Ideas
         </Link>
         {idea?.channel_id ? (
-          <Link href={`/channels/${idea.channel_id}`} className="ml-auto hover:text-text">
+          <Link href={`/channels/${idea.channel_id}`} className="ml-auto inline-flex min-h-[2.75rem] items-center hover:text-text">
             Open channel
           </Link>
         ) : null}

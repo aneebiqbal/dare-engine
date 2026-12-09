@@ -1,0 +1,624 @@
+[
+  {
+    "route": "/",
+    "size": "desktop",
+    "theme": "light",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 16,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "clipdesk\nCREATOR OS",
+        "cls": "flex min-w-0 items-center gap-2.5",
+        "w": 131,
+        "h": 41
+      },
+      {
+        "tag": "button",
+        "text": "\u00ab",
+        "cls": "hidden shrink-0 rounded-full border border-border p-2 text-muted transition dura",
+        "w": 26,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "text": "Today",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Scripts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Shorts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "My Brain",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Channels",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Discover",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Library",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Research",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "desktop",
+    "theme": "dark",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 1440,
+    "client_width": 1440,
+    "touch_small": 16,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "clipdesk\nCREATOR OS",
+        "cls": "flex min-w-0 items-center gap-2.5",
+        "w": 131,
+        "h": 41
+      },
+      {
+        "tag": "button",
+        "text": "\u00ab",
+        "cls": "hidden shrink-0 rounded-full border border-border p-2 text-muted transition dura",
+        "w": 26,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "text": "Today",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Scripts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Shorts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "My Brain",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Channels",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Discover",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Library",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Research",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "laptop",
+    "theme": "light",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 16,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "clipdesk\nCREATOR OS",
+        "cls": "flex min-w-0 items-center gap-2.5",
+        "w": 131,
+        "h": 41
+      },
+      {
+        "tag": "button",
+        "text": "\u00ab",
+        "cls": "hidden shrink-0 rounded-full border border-border p-2 text-muted transition dura",
+        "w": 26,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "text": "Today",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Scripts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Shorts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "My Brain",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Channels",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Discover",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Library",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Research",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "laptop",
+    "theme": "dark",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 1280,
+    "client_width": 1280,
+    "touch_small": 16,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "clipdesk\nCREATOR OS",
+        "cls": "flex min-w-0 items-center gap-2.5",
+        "w": 131,
+        "h": 41
+      },
+      {
+        "tag": "button",
+        "text": "\u00ab",
+        "cls": "hidden shrink-0 rounded-full border border-border p-2 text-muted transition dura",
+        "w": 26,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "text": "Today",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Scripts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Shorts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "My Brain",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Channels",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Discover",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Library",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Research",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "tablet",
+    "theme": "light",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 16,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "clipdesk\nCREATOR OS",
+        "cls": "flex min-w-0 items-center gap-2.5",
+        "w": 131,
+        "h": 41
+      },
+      {
+        "tag": "button",
+        "text": "\u00ab",
+        "cls": "hidden shrink-0 rounded-full border border-border p-2 text-muted transition dura",
+        "w": 26,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "text": "Today",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Scripts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Shorts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "My Brain",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Channels",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Discover",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Library",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Research",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "tablet",
+    "theme": "dark",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 768,
+    "client_width": 768,
+    "touch_small": 16,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      },
+      {
+        "tag": "a",
+        "text": "clipdesk\nCREATOR OS",
+        "cls": "flex min-w-0 items-center gap-2.5",
+        "w": 131,
+        "h": 41
+      },
+      {
+        "tag": "button",
+        "text": "\u00ab",
+        "cls": "hidden shrink-0 rounded-full border border-border p-2 text-muted transition dura",
+        "w": 26,
+        "h": 41
+      },
+      {
+        "tag": "a",
+        "text": "Today",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Scripts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Production",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Shorts",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "My Brain",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Channels",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Discover",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Library",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      },
+      {
+        "tag": "a",
+        "text": "Research",
+        "cls": "group flex items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition dura",
+        "w": 223,
+        "h": 40
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "phone",
+    "theme": "light",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  },
+  {
+    "route": "/",
+    "size": "phone",
+    "theme": "dark",
+    "h1": "Give the Brain a channel",
+    "overflow_x": false,
+    "scroll_width": 390,
+    "client_width": 390,
+    "touch_small": 1,
+    "small_controls": [
+      {
+        "tag": "a",
+        "text": "Skip to content",
+        "cls": "sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:",
+        "w": 1,
+        "h": 1
+      }
+    ],
+    "console_errors": []
+  }
+]

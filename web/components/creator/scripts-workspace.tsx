@@ -686,7 +686,7 @@ export function ScriptsWorkspace() {
           role="tab"
           aria-selected={channelId === "all"}
           onClick={() => setChannelId("all")}
-          className={`min-h-[2.5rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
+          className={`min-h-[2.75rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
             channelId === "all" ? "border-text bg-hi text-hi-ink" : "border-border bg-surface-2 text-text"
           }`}
         >
@@ -699,7 +699,7 @@ export function ScriptsWorkspace() {
             role="tab"
             aria-selected={channelId === c.id}
             onClick={() => setChannelId(c.id)}
-            className={`min-h-[2.5rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
+            className={`min-h-[2.75rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
               channelId === c.id ? "border-text bg-hi text-hi-ink" : "border-border bg-surface-2 text-text"
             }`}
           >
@@ -721,7 +721,7 @@ export function ScriptsWorkspace() {
             role="tab"
             aria-selected={view === id}
             onClick={() => setView(id)}
-            className={`min-h-[2.5rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
+            className={`min-h-[2.75rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
               view === id ? "border-text bg-text text-bg" : "border-border bg-surface-2 text-text"
             }`}
           >

@@ -644,7 +644,7 @@ export function ActivityButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Activity. ${stats.working ? `${stats.running} generating` : "Idle"}`}
-        className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-xs ring-surface transition hover:bg-surface-2"
+        className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-xs ring-surface transition hover:bg-surface-2"
       >
         <LiveDot tone={stats.working ? "accent" : stats.needsYou ? "danger" : "muted"} label={stats.working ? "Working" : "Idle"} />
         <span className="text-muted">Activity</span>

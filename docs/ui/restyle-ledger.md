@@ -242,3 +242,23 @@ violation (a link inside a sentence is now underlined, not colour-only).
 | # | Page | Files | Screenshots | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | — | `/scripts` | `components/creator/scripts-workspace.tsx`, `components/creator/scripts-thumbnail.tsx` | `docs/ui/screenshots/scripts/` (1440, light + dark) | done | Editorial flagship + two picks; abstract thumbnail direction art (not text-in-a-box); in-page script reader; library/saved/archived views + channel tabs; grid library cards; plain film labels. Activity is a collapsed-by-default disclosure (`ACTIVITY n`) and research/execution sits behind a collapsed `RESEARCH AND EXECUTION` panel, so an ordinary creator view carries no technical metadata. Added the missing **Finish** action (creator approval) on a finished, not-yet-saved script. Fixed a real crash: `scripts-thumbnail.tsx` used a signed `h >> 5` shift, so any idea whose seed exceeded 2^31 indexed `FRAMES[-1]`, rendered `undefined` and blanked the whole card; it now uses `>>>`. Verified in the browser at 1440 in light and dark with 0 console errors; 390×844 captures still to take. |
+
+---
+
+## Mission 005 — permanent design intelligence + mobile touch repair (2026-12-09)
+
+| # | Page / surface | Files | Screenshots | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| — | Permanent skill | `.claude/skills/clipdesk-ui/SKILL.md` | — | done | Upgraded to **v2.0.0**: added Part 2 (product design intelligence, interaction rules, creator-surface map, engineering requirements, mandatory visual certification protocol, anti-pattern list, version/evolution log). Part 1 tokens unchanged. |
+| — | Global chrome (every page) | `chrome/topbar.tsx`, `shell.tsx`, `chrome/activity.tsx`, `first-visit-hint.tsx`, `tour.tsx` | `docs/mission-005/browser/` (72 captures, 4 sizes × 2 themes) | done | Next-action pill, account button, Activity button, "Got it" and "Skip tour" raised to a 44px hit area. Phone small-target counts fell 16→2 (idea), 10→1 (production), 6→2 (today), 5→1 (discover), 8→1 (scripts), 7→3 (teleprompter). |
+| — | `/research/ideas/[id]` | `components/research-idea.tsx` | same | done | Breadcrumb links, optional-feedback chips and evidence source links given 44px hit areas. |
+| — | `/scripts` | `components/creator/scripts-workspace.tsx` | same | done | Channel/view filter pills 40→44px. |
+| — | `/production` | `components/production-board.tsx` | same | done | "Approve more ideas", "Open Research", "Connect a computer", "All clips", "Research" given 44px hit areas. |
+| — | `/production/teleprompter/[ideaId]` | `components/production-teleprompter.tsx` | same | done | Back link and text-size +/- buttons given 44px hit areas. |
+| — | Shared CTA | `components/dashboard-sections.tsx` (`LinkButton`) | same | done | `LINK_BTN` raised to `min-h-[2.75rem]`. |
+
+Audit: `scripts/mission005_browser_audit.py` — 78 routes inventoried, 9 key routes
+certified at 1440×900 / 1280×800 / 768×1024 / 390×844 in light and dark. **Zero
+horizontal overflow on every route and size.** The only sub-44px control left on
+the certified routes is the intentional `sr-only` "Skip to content" link, which
+is 1×1 until focused by a keyboard user. Full evidence: `docs/mission-005/browser/audit.json`.

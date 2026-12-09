@@ -423,4 +423,184 @@ cannot disagree. Distinguish narration-ready, package-pending, package-complete
 and ready-to-record from the server's own `script_complete`, `package_state` and
 `production_status`; a page never re-derives them from a body.
 
+---
+
+# Part 2 — Product design intelligence (skill v2, 2026-12-09)
+
+Part 1 is the visual system. Part 2 is the product-thinking layer that sits on
+top of it. Both are mandatory for any frontend change. A page that follows the
+tokens but violates the product rules below is not done.
+
+## A. Product design intelligence
+
+Before writing any UI, answer in this order and keep the answers on screen:
+
+1. **Whose screen is this?** Creator or operator. Never mix the two.
+2. **What is the immediate objective?** One sentence, one verb.
+3. **What is the single most important action?** It gets the primary button.
+4. **What can be removed?** Every field, badge, card and paragraph that does
+   not serve the objective is a defect.
+5. **What is the next step after this screen?** The screen must hand off.
+6. **What happens if the user is interrupted?** State is persisted; a return
+   resumes, never restarts.
+
+Rules:
+
+- **Progressive disclosure.** The creator sees the decision, not the database.
+  Scores, tokens, leases, job ids and model names belong in an expandable
+  diagnostics area, never in the primary flow.
+- **One decision per view.** If two actions compete for primary emphasis, the
+  screen is asking two questions. Split it.
+- **System behaviour is understandable.** Every non-obvious state gets a short
+  human sentence and a recovery action ("Waiting for your connected device —
+  research resumes when it comes online"). Never a raw error, never a spinner
+  with no explanation.
+- **User control is preserved.** Destructive or irreversible actions confirm.
+  Non-destructive actions are undoable or reversible. The user can always leave.
+- **Design for interruption.** Autosave edits, persist progress, keep the
+  last screen's content during refresh, and never place a modal that blocks
+  recovery.
+
+## B. Visual design excellence
+
+- **Hierarchy first.** One `h1`, one dominant action, one highlighter accent per
+  viewport. If two elements have equal weight, neither leads.
+- **Type.** Use the Part 1 scale. Page title `clamp(2rem,3.6vw,3.25rem)`, section
+  `clamp(1.4rem,2vw,1.85rem)`, card `1.125rem`, body `0.9375rem/1.55`, label
+  `0.72rem` mono uppercase. Never shrink body text below `0.8125rem`.
+- **Spacing rhythm.** Only the Part 1 steps (4/8/12/16/24/32/48/64/96). Space
+  between sections 48–64px; inside cards 24px. Whitespace is a layout tool, not
+  an accident.
+- **Surfaces.** Background → surface → surface-2 is the only elevation order.
+  Depth comes from a 1px line and a surface step. No drop shadows except
+  `--shadow-float` on the single element that matters. Do not wrap every element
+  in a card.
+- **Colour.** Porcelain/graphite cover ≥85% of a screen. Lime is the single
+  "do this next / live" signal. Coral is error. Lavender is the second accent.
+  Colour always means something; decorative colour is removed.
+- **Density.** Calm, editorial, dense enough to work. A creative tool is not a
+  marketing page: prefer ruled ledgers and tables over grids of identical cards.
+- **Icons.** One system (`@/components/icons`), 1.5–1.6px strokes, 16/20px,
+  `currentColor`. Icon-only controls carry an `aria-label`.
+- **Empty states.** One original ink illustration (or none), one honest sentence
+  about why it is empty, one primary action. Never a generic "No data".
+
+## C. Interaction design
+
+- **Acknowledge immediately.** Every press gives a visible state within
+  `--dur-1` (160ms). Optimistic updates only where a rollback is safe.
+- **Predictable navigation.** One global sidebar; the active row is marked with
+  `aria-current="page"`, graphite text, a lime dot and `surface-2`. The active
+  channel is always visible and one tap away.
+- **Keyboard.** Every control reachable and operable; the Part 1 focus ring is
+  visible on every focusable element; focus is trapped in dialogs and restored
+  on close; `Esc` closes sheets and menus.
+- **Touch.** Essential mobile controls are ≥44×44 CSS px. Where a visual element
+  is smaller, enlarge the invisible hit area (`min-h-[44px]`, `p-3`, or an
+  absolutely-positioned inset hit area) instead of inflating the visual.
+- **Forms.** Labels above fields, inline validation on blur, a single submit
+  action, and a clear error with a recovery step. Never clear a half-filled form
+  on navigation.
+- **Loading.** Keep existing content during refresh; use skeletons only where a
+  first paint would otherwise be blank; stream progressive results as they
+  persist. Never show a fake progress bar.
+- **Errors.** What failed, what was preserved, what to do next. Technical detail
+  lives in a diagnostics disclosure.
+
+## D. Creator-specific experience
+
+The product is a creative director, not a dashboard. Map every surface to the
+real workflow:
+
+| Surface | The creator's question | The answer must be |
+| --- | --- | --- |
+| Today | What should I do now? | One dominant next action |
+| Discover / Ideas | What is worth making? | The best few, with a reason |
+| Studio / Script | What am I making, and how? | Concept + readable script |
+| Prepare | What do I need before I record? | A checklist with owners |
+| Record / Teleprompter | What do I say and do in this scene? | Dominant narration |
+| Production / Edit | What is left to finish? | Real tasks and progress |
+| Publish | Is it ready, and how do I ship it? | Readiness + checklist |
+| Brain | What is the AI actually doing? | Real job state in plain words |
+
+- **Idea comparison.** Show premise, viewer promise, effort, payoff and "why it
+  fits this channel". Keep evaluator scores in a secondary disclosure.
+- **Script reading.** Spoken narration is visually dominant; action, visual,
+  evidence and editing are separate, accessible layers.
+- **Recording.** A focused mode with no navigation or analytics; large readable
+  narration; previous/next; mark complete; resume after refresh.
+- **Assets.** Group by scene → type → readiness → source → rights → action. Never
+  a fake thumbnail. Distinguish ready-to-use, attribution-required, reference
+  only, creator-must-produce and rights-unknown.
+
+## E. Engineering requirements
+
+- **Reusable primitives first.** `web/components/ui.tsx`, `shell.tsx`,
+  `chrome/*`. Do not restyle the same control on N pages; change the primitive.
+- **Tokens only.** No new hex, radius, easing or font. Add a token if the system
+  genuinely lacks one, and say so.
+- **Semantic markup.** Landmarks, one `h1`, headings in order, labelled form
+  controls, `alt` text, `aria-current`, `aria-expanded`, `aria-modal`.
+- **Responsive.** No horizontal scroll at 360px. Hub-and-panel collapses to
+  sequential rows below `md`. Production workspaces go full-width.
+- **Performance.** Prefetch routes, dedupe requests, paginate large lists,
+  defer heavy components, keep polling bounded. Animate only `transform`,
+  `opacity` and `clip-path`.
+- **No new dependencies** for styling, animation or icons. The motion runtime in
+  Part 1 is enough.
+- **Stable behaviour.** Do not change data fetching, routes or API contracts in
+  a restyle. A UI pull request that changes behaviour says so explicitly.
+
+## F. Visual certification protocol (mandatory)
+
+A screenshot nobody inspects is not certification. For every materially changed
+page:
+
+1. Open the real running app in a browser (not a storyboard).
+2. Capture **before** at 1440×900 and 390×844, light and dark.
+3. Audit the before image against this skill; note concrete defects.
+4. Implement.
+5. Capture **after** at the same four combinations plus the relevant state
+   (empty, loading, error, dialog, mobile nav).
+6. **Look at the images.** Run two passes:
+   - Pass 1 functional/structural: primary action obvious? navigation sensible?
+     hierarchy right? responsive? nothing clipped?
+   - Pass 2 craft: spacing consistent? type refined? alignment intentional?
+     surfaces coherent? anything unnecessary? same product?
+7. Fix and re-capture until clean.
+8. Interact, don't just load: click the primary action, open the menu, navigate,
+   edit, resume. Verify with the browser console that there are no errors.
+9. Record a row in `docs/ui/restyle-ledger.md` with before/after paths and any
+   unfinished item.
+10. Never claim a page is certified from source alone, and never commit
+    screenshots that expose private account data.
+
+## G. Design anti-patterns (prohibited)
+
+- Generic AI-SaaS dashboards: equal cards, rainbow charts, metric walls.
+- Card-in-card, a border on everything, a badge on everything.
+- Decorative gradients, glows, glass blur on panels, drop shadows everywhere.
+- Oversized headings and giant empty hero space on a working screen.
+- Technical metadata in a creator flow (scores, tokens, leases, job ids).
+- Dense unstructured paragraphs where a ledger or table belongs.
+- Five buttons competing for one decision; inconsistent button styles.
+- Decorative animation that delays an action; fake progress.
+- Placeholder controls, dead buttons, fake thumbnails, invented links.
+- Nested navigation and per-page sidebars; losing the active channel.
+- An empty state with no action; an error with no recovery.
+
+## H. Skill evolution
+
+- This skill is versioned. Current version: **2.0.0** (2026-12-09).
+- Major rule changes are recorded here with the why, and never made silently by
+  a runtime agent. A proposal to change a production design rule is an eval:
+  state the defect, the rule, the replacement and the before/after evidence.
+- v1.0.0 (2026-12-05): the visual system (Part 1) — tokens, type, components,
+  motion, script delivery.
+- v2.0.0 (2026-12-09): added Part 2 — product design intelligence, interaction
+  and creator-experience rules, the mandatory visual certification protocol,
+  the anti-pattern list and this evolution log. Triggered by Mission 005.
+- Future agents modifying `web/` must load this skill first (repository
+  `CLAUDE.md` enforces it) and follow the latest version.
+
 

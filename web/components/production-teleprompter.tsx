@@ -163,7 +163,7 @@ function Ctl({
       aria-label={label}
       aria-pressed={pressed}
       title={title ?? label}
-      className={`min-h-[2.75rem] rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-1 ease-out ${
+      className={`min-h-[2.75rem] min-w-[2.75rem] rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-1 ease-out ${
         pressed ? "border-text bg-text text-bg" : "border-border bg-surface text-text hover:border-text"
       }`}
     >
@@ -548,7 +548,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
           playing ? "opacity-40 hover:opacity-100 focus-within:opacity-100" : ""
         }`}
       >
-        <Link href="/production" className="rounded-full px-3 py-1.5 text-muted transition-colors duration-1 ease-out hover:bg-surface-2 hover:text-text">
+        <Link href="/production" className="inline-flex min-h-[2.75rem] items-center rounded-full px-3 py-1.5 text-muted transition-colors duration-1 ease-out hover:bg-surface-2 hover:text-text">
           ← Production
         </Link>
         <span className="hidden min-w-0 max-w-[28ch] truncate text-muted md:inline" dir="auto" title={plan.title ?? ""}>

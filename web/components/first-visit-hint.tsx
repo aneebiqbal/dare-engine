@@ -34,7 +34,7 @@ export function FirstVisitHint() {
       <span className="mr-2">{hint}</span>
       <button
         type="button"
-        className="underline underline-offset-2"
+        className="min-h-[2.75rem] px-3 underline underline-offset-2"
         onClick={() => {
           try {
             localStorage.setItem(key, "1");

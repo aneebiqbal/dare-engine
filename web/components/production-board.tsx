@@ -134,7 +134,7 @@ function SummaryStrip({ board }: { board: Board }) {
           {!worker?.paired ? "Not connected" : worker.online ? worker.device_name || "Online" : "Offline"}
         </span>
         {!worker?.online && (
-          <Link href="/settings" className="text-xs text-muted hover:text-accent">
+          <Link href="/settings" className="inline-flex min-h-[2.75rem] items-center text-xs text-muted hover:text-accent">
             {worker?.paired ? "Start ClipDesk on it to run scripts" : "Connect a computer"}
           </Link>
         )}
@@ -622,7 +622,7 @@ export function ProductionBoard({ user }: { user: Me }) {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/research"
-            className="rounded-md px-3 py-2 text-sm text-muted ring-surface hover:bg-surface-2 hover:text-text"
+            className="inline-flex min-h-[2.75rem] items-center rounded-md px-3 py-2 text-sm text-muted ring-surface hover:bg-surface-2 hover:text-text"
           >
             Approve more ideas
           </Link>
@@ -659,7 +659,7 @@ export function ProductionBoard({ user }: { user: Me }) {
               title="Nothing in production yet"
               body="Approve an idea in Research. It appears here with its script, fact-check and recording steps."
               action={
-                <Link href="/research" className="rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink">
+                <Link href="/research" className="inline-flex min-h-[2.75rem] items-center rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink">
                   Open Research
                 </Link>
               }
@@ -823,10 +823,10 @@ export function ProductionBoard({ user }: { user: Me }) {
           )}
 
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-            <Link href="/clips" className="hover:text-accent">
+            <Link href="/clips" className="inline-flex min-h-[2.75rem] items-center hover:text-accent">
               All clips
             </Link>
-            <Link href="/research" className="hover:text-accent">
+            <Link href="/research" className="inline-flex min-h-[2.75rem] items-center hover:text-accent">
               Research
             </Link>
           </div>

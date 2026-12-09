@@ -54,7 +54,7 @@ export function InlineError({ message, onRetry }: { message: string; onRetry?: (
 }
 
 const LINK_BTN =
-  "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-[560] transition duration-1 ease-out active:scale-[0.98]";
+  "inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-[560] transition duration-1 ease-out active:scale-[0.98]";
 const LINK_VARIANT = {
   primary: "bg-hi text-hi-ink border-[1.5px] border-text hover:shadow-[4px_4px_0_0_var(--text)]",
   outline: "bg-surface text-text border-[1.5px] border-text hover:bg-text hover:text-bg",

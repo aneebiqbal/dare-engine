@@ -41,7 +41,7 @@ export function Topbar({
       {/* The one next thing worth doing, from live state. */}
       <Link
         href={next.href}
-        className={`group ml-1 inline-flex min-w-0 max-w-[46vw] items-center gap-2.5 rounded-full border-[1.5px] px-3.5 py-2 text-sm font-medium transition duration-200 ease-out sm:max-w-none ${
+        className={`group ml-1 inline-flex min-h-[2.75rem] min-w-0 max-w-[46vw] items-center gap-2.5 rounded-full border-[1.5px] px-3.5 py-2 text-sm font-medium transition duration-200 ease-out sm:max-w-none ${
           next.tone === "needs"
             ? "border-text bg-text text-bg hover:shadow-[3px_3px_0_0_var(--hi)]"
             : "border-text bg-transparent text-text hover:bg-text hover:text-bg"

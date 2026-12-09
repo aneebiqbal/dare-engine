@@ -142,7 +142,7 @@ export function Tour({ tourId, onClose }: { tourId: string; onClose: () => void 
             <button
               type="button"
               onClick={() => finish(false, true)}
-              className="text-xs text-muted underline-offset-2 hover:underline"
+              className="min-h-[2.75rem] px-3 text-xs text-muted underline-offset-2 hover:underline"
             >
               Skip tour
             </button>
