@@ -274,6 +274,12 @@ the workflow. Raw log: `docs/mission-007/journey.log`.
 | Deploy (`3df765d`) | `48413835071` success (3m15s), CI-gated |
 | Production commit | `3df765ddf0ed84bdeaedf0864aecc6c2862b615a` (docs superset of the code commit; identical `api/app`) |
 | Production health | `/api/healthz` ok, scheduler lease held, `/` and `/signin` 200, authenticated routes 307 to sign-in |
+
+Documentation-only commits follow the code commit (`3df765d`, `caa146a`,
+`53860df`, and later report corrections). They change no `api/app` file, so the
+source digest is identical and `main` is a docs superset of `c2d429d`. Every
+push is CI-gated and every deploy is CI-gated. The exact `main` head at release
+time is recorded in the final engineering report.
 | `npx tsc --noEmit` | clean |
 | `npx next build` | succeeds (also rebuilt on the host by `scripts/build-web-standalone.sh`) |
 
