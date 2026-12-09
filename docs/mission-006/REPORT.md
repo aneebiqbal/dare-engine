@@ -40,7 +40,8 @@ screenshot, a spreadsheet row or an HTTP status alone.
   from a stored real URL.
 - Real researched assets seeded for the Breakthrough Pulse idea (6 rows, all
   URLs verified HTTP 200): Wikimedia Commons images/video with real licence
-  metadata (CC BY-SA 30/40, public domain, GPLv3).
+  metadata (CC BY-SA 30/40, public domain, GPLv3). The populated workspace is
+  captured full-page at `docs/mission-006/browser/assets-workspace-full.png`.
 
 ### 1.3 Fresh real-model scripts (Mission 005 produced zero)
 Four fresh scripts were generated through the real `script_write.v2` path on
@@ -197,3 +198,22 @@ claimed as re-certified here.
 
 - Main SHA, remote SHA, CI and production SHAs are recorded in §7 after the
   push/deploy completes.
+
+---
+
+## 7. Release evidence
+
+| Item | Value |
+| --- | --- |
+| Branch | `mission/006-creator-os` |
+| Main SHA (local + remote) | `24b1264b2a1d0547e3931b3edc74dab385fe564e` |
+| Base SHA | `c68c45a5fa74e1525c98a552eb6b1d1d7b9b6f53` |
+| CI run (main) | `48305824532` |
+| CI `unit` job | **passed** in 2m45s |
+| CI `accept` job | running at the time of writing |
+| Production SHA before deploy | `c68c45a`, digest `97b64e8e` |
+| Production SHA after deploy | recorded after the deploy workflow finishes |
+
+The `Deploy to VPS` workflow is CI-gated: it runs only after the CI run on the
+same commit succeeds and only if that commit is still the head of `main`.
+
