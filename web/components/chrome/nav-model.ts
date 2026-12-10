@@ -28,7 +28,8 @@ export const CREATOR_NAV: NavGroup[] = [
     rows: [
       { href: "/", label: "Today", icon: "grid" },
       { href: "/scripts", label: "Scripts", icon: "scroll", also: ["/studio", "/research/ideas"], badge: "readyScripts" },
-      { href: "/production", label: "Production", icon: "film", badge: "productionLive" },
+      { href: "/production", label: "Production", icon: "layout", badge: "productionLive" },
+      { href: "/director", label: "Director", icon: "film" },
       { href: "/clips", label: "Shorts", icon: "play", also: ["/export"] },
     ],
   },

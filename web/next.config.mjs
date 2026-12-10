@@ -56,7 +56,8 @@ const nextConfig = {
       },
       to("/create", "/"),
       to("/today", "/"),
-      to("/director", "/production"),
+      // /director is the creator's project destination (Mission 008); the old
+      // operations board lives in the production page's team panel.
       // The admin command center consolidated these pages into ten sections.
       to("/admin", "/admin/overview"),
       to("/admin/topics", "/admin/research"),

@@ -319,10 +319,27 @@ function ReadyForYou({ delivered }: { delivered: ReturnType<typeof deliveredItem
 function CapabilityStrip({ caps, active }: { caps: Cap[]; active: ActivityItem[] }) {
   const live = caps.filter((c) => active.some((a) => matches(c, a)));
   if (live.length === 0) {
+    // `WorkingOn` already says nothing is running; offer the full map only.
     return (
-      <p className="text-[0.8125rem] leading-[1.5] text-muted">
-        Nothing is running. Research, scripts and media jobs appear here the moment they start.
-      </p>
+      <details className="group">
+        <summary className="inline-flex min-h-[2.75rem] cursor-pointer list-none items-center text-xs text-muted hover:text-text">
+          All {caps.length} capabilities
+          <Icon name="arrow" size={12} className="ml-1 transition-transform duration-2 ease-out group-open:-rotate-90" />
+        </summary>
+        <ol className="mt-1 grid gap-1 sm:grid-cols-2">
+          {caps.map((c) => (
+            <li key={c.id}>
+              <Link
+                href={c.href}
+                className="flex min-h-[2.75rem] items-center gap-2 px-2 text-[0.8125rem] text-muted hover:text-text"
+              >
+                <span className="min-w-0 flex-1 truncate">{c.label}</span>
+                <span className="hidden max-w-[16ch] truncate text-[11px] sm:inline">{c.blurb}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </details>
     );
   }
   return (

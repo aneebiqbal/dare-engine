@@ -32,6 +32,12 @@ function stageOf(idea: VideoIdea): string {
   return STAGE[idea.production_status] ?? idea.production_status.replace(/_/g, " ");
 }
 
+/** Internal enums are shown as plain words, never raw (skill v5 §Z). */
+function humanize(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return value.replace(/_/g, " ").toLowerCase();
+}
+
 /** The one next thing for a project, derived from its real stored state. */
 function nextOf(idea: VideoIdea): { label: string; href: string } {
   const director = `/director/${idea.id}`;
@@ -174,8 +180,8 @@ export function DirectorHome() {
               {leading.promise ? <p className="max-w-[62ch] text-sm leading-relaxed text-muted">{leading.promise}</p> : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="accent">{leading.opportunity_type || "opportunity"}</Badge>
-              <Badge tone="muted">{stageOf(leading)}</Badge>
+              <Badge tone="accent">{humanize(leading.opportunity_type ?? null) ?? "opportunity"}</Badge>
+              {stageOf(leading) ? <Badge tone="muted">{stageOf(leading)}</Badge> : null}
               {leading.qualification?.outcome_pending ? (
                 <Badge tone="danger">outcome pending</Badge>
               ) : null}

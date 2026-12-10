@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { Logo } from "@/components/landing/primitives";
-import { AgentDots } from "@/components/agent-dots";
 import { ThemeToggle } from "@/components/theme";
 import { dashboardApi, type DashboardChannel } from "@/lib/dashboard-api";
 import { useChromeStats } from "./state";
@@ -59,7 +58,7 @@ function ChannelSection({
   return (
     <div className="flex flex-col gap-0.5">
       <p className="px-3 pb-1 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">Channel</p>
-      {channels.slice(0, 6).map((c) => {
+      {channels.slice(0, 4).map((c) => {
         const href = `/channels/${c.id}`;
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
@@ -81,7 +80,10 @@ function ChannelSection({
             >
               {(c.name || "?").slice(0, 1).toUpperCase()}
             </span>
-            <span className="min-w-0 flex-1 truncate">{c.name}</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate">{c.name}</span>
+              {c.handle ? <span className="truncate text-[11px] text-muted">{c.handle}</span> : null}
+            </span>
             {c.active_runs > 0 ? (
               <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-hi ring-1 ring-text animate-live" />
             ) : null}
@@ -176,20 +178,19 @@ export function Sidebar({
   return (
     <div className="sticky top-0 flex h-[100dvh] flex-col gap-5 p-4">
       <div className="flex items-center justify-between gap-3 px-1">
-        <Link href="/" className="flex min-h-[2.75rem] min-w-0 items-center gap-2.5">
+        <Link href="/" className="flex min-h-[2.75rem] min-w-0 flex-1 items-center gap-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-hi text-hi-ink ring-1.5 ring-text">
             <Logo size={18} />
           </span>
           {!collapsed && (
             <span className="flex min-w-0 flex-col leading-none">
-              <span className="font-display text-base font-bold tracking-tight">clipdesk</span>
-              <span className="mt-1.5 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+              <span className="whitespace-nowrap font-display text-base font-bold tracking-tight">clipdesk</span>
+              <span className="mt-1.5 whitespace-nowrap font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
                 {workspace === "admin" ? "Command" : "Creator OS"}
               </span>
             </span>
           )}
         </Link>
-        {!collapsed && <AgentDots working={stats.working} label="Agent status" />}
         <button
           type="button"
           onClick={onToggle}
