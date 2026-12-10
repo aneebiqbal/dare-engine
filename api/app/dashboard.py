@@ -612,6 +612,7 @@ def _count_action(kind: str, agg: dict | None, title_one: str, title_many: str,
         "id": f"{kind}:{first_id}" if single else kind,
         "kind": kind,
         "severity": "warning",
+        "count": count,
         "title": title_one if count == 1 else title_many.format(n=count),
         "detail": (first_title or detail) if count == 1 else detail,
         "href": f"/research/ideas/{first_id}" if single else list_href,
@@ -689,6 +690,7 @@ def group_failures(failed: list[dict]) -> list[dict]:
             "id": f"research_failed:{key}" if n > 1 else f"research_failed:{runs[0]['id']}",
             "kind": "research_failed",
             "severity": "blocker",
+            "count": n,
             "title": (f"Research failed: {names[0]}" if n == 1
                       else f"{n} research runs failed: {', '.join(names[:3])}"
                       + (f" +{len(names) - 3}" if len(names) > 3 else "")),
@@ -702,7 +704,7 @@ def group_failures(failed: list[dict]) -> list[dict]:
 
 
 def build_actions(waiting: list[dict], worker: dict, failed: list[dict],
-                  aggregates: dict) -> list[dict]:
+                  aggregates: dict, recent: list[dict] | None = None) -> list[dict]:
     """Real blockers only; anything that cannot be determined is omitted
     (quota and model availability are not derivable from stored rows).
     `waiting` is the user's own work that is waiting for a worker."""
@@ -712,7 +714,7 @@ def build_actions(waiting: list[dict], worker: dict, failed: list[dict],
         if worker.get("paired") and not worker.get("online"):
             actions.append({
                 "id": "worker_offline", "kind": "worker_offline",
-                "severity": "blocker",
+                "severity": "blocker", "count": len(waiting),
                 "title": f"{worker.get('device_name') or 'Your device'} is offline",
                 "detail": (f"{len(waiting)} tasks are" if many else "1 task is")
                 + " waiting for it. Start the Clipdesk worker to continue.",
@@ -721,7 +723,7 @@ def build_actions(waiting: list[dict], worker: dict, failed: list[dict],
         else:
             actions.append({
                 "id": "waiting_for_worker", "kind": "waiting_for_worker",
-                "severity": "blocker",
+                "severity": "blocker", "count": len(waiting),
                 "title": (f"{len(waiting)} tasks are" if many else "1 task is")
                 + " waiting for a local worker",
                 "detail": waiting[0]["reason"],
@@ -750,6 +752,33 @@ def build_actions(waiting: list[dict], worker: dict, failed: list[dict],
     ):
         if action:
             actions.append(action)
+    # A run that stopped before it finished can be continued from its last
+    # checkpoint; it needs the creator as much as a failed one does, so it
+    # belongs in the same canonical list the chrome counts.
+    covered: set[str] = set()
+    for a in actions:
+        fix = a.get("fix")
+        if isinstance(fix, dict):
+            covered.update(fix.get("run_ids") or [])
+    stopped = [r for r in (recent or [])
+               if r.get("resume") and r.get("id", "").replace("research_run:", "") not in covered]
+    if stopped:
+        names = [r.get("title") for r in stopped if r.get("title")]
+        n = len(stopped)
+        actions.append({
+            "id": "stopped_runs", "kind": "stopped_runs", "severity": "warning",
+            "count": n,
+            "title": (f"Stopped before it finished: {names[0]}" if n == 1
+                      else f"{n} research runs stopped before they finished"),
+            "detail": ((", ".join(names[:3]) + (f" +{len(names) - 3}" if len(names) > 3 else ""))
+                       if n > 1 else None),
+            "href": None,
+            "fix": {
+                "label": stopped[0]["resume"]["label"] if n == 1 else "Resume all",
+                "href": None,
+                "run_ids": [r["id"].replace("research_run:", "") for r in stopped],
+            },
+        })
     return actions
 
 
@@ -1355,14 +1384,15 @@ def build_dashboard(user: dict) -> dict:
     active, own_waiting = _active({"runs": runs, "jobs": jobs, "deepens": deepens})
     worker = _worker(worker_row)
     stamp = _iso(now)
+    recent_items = _recent(_rows(_RECENT_COLS, recent))
     return {
         "generated_at": stamp,
         "cursor": stamp,
         "channels": _channels(_rows(_CHANNEL_COLS, channels)),
         "active": active,
         "ideas": [_summary(r, now) for r in _rows(_IDEA_COLS, ideas)],
-        "recent": _recent(_rows(_RECENT_COLS, recent)),
-        "actions": build_actions(own_waiting, worker, failed, aggregates or {}),
+        "recent": recent_items,
+        "actions": build_actions(own_waiting, worker, failed, aggregates or {}, recent_items),
         "worker": worker,
     }
 

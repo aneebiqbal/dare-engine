@@ -9,8 +9,8 @@ export function useChromeStats() {
   const snap = feed?.snap ?? null;
   const active = snap?.active ?? [];
   const running = active.filter((a) => effectiveStatus(a) === "running").length;
-  const blockers = (snap?.actions ?? []).filter((a) => a.severity === "blocker").length;
-  const warnings = (snap?.actions ?? []).filter((a) => a.severity === "warning").length;
+  const blockers = (snap?.actions ?? []).filter((a) => a.severity === "blocker");
+  const warnings = (snap?.actions ?? []).filter((a) => a.severity === "warning");
   const waiting = active.filter((a) => effectiveStatus(a) === "waiting_for_worker").length;
   const w = snap?.worker;
   const stats = {
@@ -21,9 +21,11 @@ export function useChromeStats() {
     waiting,
     readyIdeas: (snap?.ideas ?? []).filter((i) => i.display_status === "ready_to_review").length,
     readyScripts: (snap?.ideas ?? []).filter((i) => i.has_script && i.script_state === "ready").length,
-    blockers,
-    warnings,
-    needsYou: blockers + warnings,
+    blockers: blockers.length,
+    warnings: warnings.length,
+    // Count the underlying items, not the grouped action rows: four failed
+    // scripts are four things needing you, whether or not they share a cause.
+    needsYou: [...blockers, ...warnings].reduce((n, a) => n + (a.count ?? 1), 0),
     researchLive: active.some((a) => a.source === "research_run" || a.source === "deepen"),
     productionLive: active.some((a) => a.source === "job"),
     channels: snap?.channels ?? null,

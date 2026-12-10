@@ -1090,7 +1090,7 @@ export function AttentionSection({
 function AttentionList({ incidents, onChanged }: { incidents: Incident[]; onChanged: () => void }) {
   const fixes = useFixes("", onChanged, () => undefined);
   return (
-    <Section title="What needs you" count={incidents.length || undefined}>
+    <Section title="What needs you" count={incidents.reduce((n, i) => n + (i.count ?? 1), 0) || undefined}>
       <div className="rounded-md bg-surface px-4 py-3 ring-surface">
         <IncidentList incidents={incidents} fixes={fixes} />
       </div>
