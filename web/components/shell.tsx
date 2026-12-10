@@ -185,10 +185,10 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
             {account}
           </Topbar>
 
-          <main
-            id="main-content"
-            className="min-w-0 flex-1 px-[clamp(1.25rem,4vw,3rem)] py-8 pb-20 md:pb-8 lg:pr-[calc(var(--rail-w,0px)+4rem)]"
-          >
+          {/* The inspector is a sibling flex item and already takes its own
+              width, so the page must not reserve it again: doing so squeezed
+              the content to ~430px whenever the inspector was open. */}
+          <main id="main-content" className="min-w-0 flex-1 px-[clamp(1.25rem,4vw,3rem)] py-8 pb-20 md:pb-8">
             <div key={pathname} className="animate-entry">
               {children}
             </div>

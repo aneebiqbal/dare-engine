@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import { AgentDots } from "@/components/agent-dots";
 import { LiveDot } from "@/components/work";
+import { useActivityFeed } from "@/components/activity-provider";
 import { useChromeStats } from "./state";
 
 // A now-bar pill is narrow on a phone; long labels truncate. Give the common
@@ -13,9 +14,118 @@ const SHORT_LABEL: Record<string, string> = {
   "Create your first channel": "Create channel",
 };
 
+/** The categories the attention control names, in the creator's order. */
+const KIND_LABEL: Record<string, string> = {
+  worker_offline: "Device",
+  waiting_for_worker: "Device",
+  script_failed: "Failed scripts",
+  research_failed: "Failed research",
+  claims_need_verification: "Claims to check",
+  script_awaiting_approval: "Scripts to approve",
+  recording_missing: "Recording",
+  stopped_runs: "Stopped runs",
+};
+
+/**
+ * The attention control: a compact count that opens the real categories
+ * (skill v6 §AH). It never shows a bare number, and it never repeats the
+ * sidebar's navigation.
+ */
+function AttentionControl() {
+  const stats = useChromeStats();
+  const feed = useActivityFeed();
+  const actions = feed?.snap?.actions ?? [];
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target instanceof HTMLElement && ref.current?.contains(e.target))) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, [open]);
+
+  const groups = actions.filter((a) => a.severity === "blocker" || a.severity === "warning");
+  const tone = stats.working ? "accent" : groups.length ? "danger" : "muted";
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`${stats.needsYou} things need you. Open the list.`}
+        className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs ring-surface transition hover:bg-surface-2"
+      >
+        <LiveDot tone={tone} label={stats.working ? "Working" : groups.length ? "Needs you" : "Idle"} />
+        <span className="hidden text-muted sm:inline">
+          {stats.working
+            ? `${stats.running} running${stats.queued ? ` · ${stats.queued} queued` : ""}`
+            : groups.length
+              ? `${stats.needsYou} needs you`
+              : "Idle"}
+        </span>
+        <Icon name="arrow" size={12} className={`text-muted transition-transform duration-2 ease-out ${open ? "-rotate-90" : "rotate-90"}`} />
+      </button>
+
+      {open ? (
+        <div
+          role="menu"
+          aria-label="What needs you"
+          className="absolute right-0 top-full z-40 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[14px] border border-border bg-surface shadow-float"
+        >
+          <p className="border-b border-border px-4 py-3 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+            What needs you
+          </p>
+          {groups.length === 0 ? (
+            <p className="px-4 py-4 text-[0.8125rem] leading-[1.5] text-muted">
+              Nothing needs you right now. New work appears here the moment it needs a decision.
+            </p>
+          ) : (
+            <ul className="flex max-h-[60vh] flex-col overflow-y-auto">
+              {groups.map((a) => (
+                <li key={a.id}>
+                  <Link
+                    href={a.href ?? "/"}
+                    role="menuitem"
+                    onClick={() => setOpen(false)}
+                    className="flex items-start gap-3 px-4 py-3 transition hover:bg-surface-2"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[0.8125rem] font-medium leading-snug">
+                        {a.title}
+                      </span>
+                      {a.detail ? (
+                        <span className="mt-0.5 block text-[0.8125rem] leading-[1.5] text-muted">{a.detail}</span>
+                      ) : null}
+                    </span>
+                    <span className="shrink-0 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+                      {KIND_LABEL[a.kind] ?? "Attention"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * The top bar is a now-bar, not a toolbar: where you are, the one thing worth
- * doing next, what is happening, and who you are. No row of buttons.
+ * doing next, what needs you, and who you are. No row of buttons.
  */
 export function Topbar({
   section,
@@ -30,7 +140,7 @@ export function Topbar({
   const next = stats.next;
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 overflow-hidden border-b border-border bg-bg px-[clamp(1.25rem,4vw,3rem)] py-3">
+    <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-bg px-[clamp(1.25rem,4vw,3rem)] py-3">
       <button
         type="button"
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-muted transition hover:text-text md:hidden"
@@ -64,21 +174,17 @@ export function Topbar({
       </Link>
 
       <div className="ml-auto flex items-center gap-2">
-        <span className="hidden items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-xs ring-surface md:flex">
-          <LiveDot tone={stats.working ? "accent" : "muted"} label={stats.working ? "Working" : "Idle"} />
-          <span className="text-muted">
-            {stats.working
-              ? `${stats.running} running${stats.queued ? ` · ${stats.queued} queued` : ""}`
-              : stats.needsYou
-                ? `${stats.needsYou} needs you`
-                : "Idle"}
-          </span>
-        </span>
-        {/* The Activity remote already carries this state; keep it off the
-            phone bar so the next action is never truncated. */}
-        <span className="hidden sm:block">
-          <AgentDots working={stats.working} label="Agent status" />
-        </span>
+        <AttentionControl />
+        {/* The assistant lives in the shell, not floating over the content. */}
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("clipdesk:assistant:toggle"))}
+          aria-label="Open assistant"
+          title="Assistant"
+          className="hidden h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-muted transition hover:text-text sm:flex"
+        >
+          <Icon name="spark" size={18} />
+        </button>
         {children}
       </div>
     </header>

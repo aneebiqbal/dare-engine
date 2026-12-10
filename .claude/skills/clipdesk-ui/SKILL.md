@@ -1065,6 +1065,216 @@ Every failed or interrupted workflow has a real, explained action.
 - A route is *certified* only at the denominator actually inspected. Report the
   exact denominator and every route that could not be opened, with the reason.
 - The skill is versioned; major rule changes record the defect, the rule, the
-  replacement and the before/after evidence. Current version: **5.0.0**.
+  replacement and the before/after evidence. Current version: **6.0.0**.
+
+---
+
+# Part 6 — Design DNA (skill v6, 2026-12-10)
+
+Parts 1–5 define the system and its gates. Part 6 names the *canonical visual
+language* extracted from the launch page, so an app screen and a marketing
+screen are recognisably the same product. It is a translation table, not a
+second palette.
+
+## AB. The launch page is the north star
+
+Read `web/app/landing/landing.css`, `web/components/landing/primitives.tsx`,
+`sections/hero.css`, `sections/brain.css` and `brain-engine.ts` before the first
+app change. The strongest characteristics, in order:
+
+1. **A calm editorial desk.** Warm porcelain paper, graphite ink, one
+   highlighter. Nothing competes with the work.
+2. **One highlighter.** Lime marks the single live thing or the next action.
+3. **Bricolage Grotesque display type**, tight leading (0.88–1.02), negative
+   tracking, `wdth` 88–90. Headlines are sentence case, no full stop.
+4. **Instrument Serif italic** as the human voice inside a headline — one word.
+5. **Editorial rules, not boxes.** 1px hairlines and one 1.5px ink rule; a hard
+   offset shadow (`--shadow-float`) on at most one element; depth from a surface
+   step, never a soft shadow or a gradient.
+6. **A 12-column asymmetric grid** with a wide column and a narrow one. Never
+   three identical cards.
+7. **The lime-dot index** (`cd-index`) and the **highlighter mark** (`cd-mark`)
+   as recurring brand gestures.
+8. **Kinetic type and staged reveals** on the marketing page; the app turns the
+   same gestures down (Part 1 §6).
+9. **The Brain as a living network** — a canvas of fragments that converge,
+   with capability hubs around it. The app uses the same organism, calmly.
+
+## AC. Functional translation (marketing → product)
+
+The app is the launch identity at working density. Translate, do not copy:
+
+| Launch gesture | App translation |
+| --- | --- |
+| 9rem hero headline | `clamp(2rem,3.6vw,3.25rem)` page title, one per page |
+| Full-viewport hero stage | A compact Brain presence inside the first viewport |
+| 13vw section rhythm | 48–64px between sections, 24px inside cards |
+| Kinetic word entrance | One 420ms title rise; no per-word masks in the app |
+| Hub-and-panel scene | A wide work column + a narrow contextual inspector |
+| Marketing CTA row | One primary action; the rest are ghost/secondary |
+| `data-tone` scenes | Light/dark theme only; no decorative colour scenes |
+
+## AD. Surface hierarchy (elevation order)
+
+`--bg` → `--surface` → `--surface-2` → `--surface-3`, separated by 1px
+`--border`. Ink rule 1.5px `--text` for deliberate editorial emphasis.
+`--shadow-float` on at most one element per viewport. No ambient shadows, no
+gradients, no glass blur on panels. A card is a sheet, not a raised box.
+
+---
+
+# Part 7 — Spatial intelligence (skill v6)
+
+The defect this part exists to remove: **a narrow content island floating in a
+wide shell**. A page must use the workspace it is given. Fix the shared layout
+system, not individual margins.
+
+## AE. Layout modes (one shared primitive)
+
+Every authenticated page declares one mode. The shell and the page container
+read it; there is no per-page width hack.
+
+| Mode | Use | Composition |
+| --- | --- | ---|
+| `dashboard` | Today, Brain, Director home | Full-width adaptive grid: wide primary + narrow instrument; sections reflow 12→6→1 |
+| `workspace` | Ideas, Research, Studio, Library | Wide list/detail; a narrow inspector only when a selection exists |
+| `reading` | Script reader, research reading | Controlled measure (≤70ch) centred inside a deliberately composed workspace; scene nav as a rail |
+| `production` | Production, Director workspace, recording | Full-bleed operational surface; lane/board uses the whole width |
+| `operational` | Settings, admin, analytics, tables | Efficient density; tables and ledgers span the width |
+| `focus` | Teleprompter, recording | No app chrome; narration dominant; controls in a non-overlaying bar |
+
+Rules:
+
+- **No narrow fixed-width wrapper when the workspace is wider.** A page's
+  content column is `min(available, mode-max)`; it never caps at ~600px on a
+  1440px screen unless the mode is `reading`.
+- **Asymmetric columns, not equal cards.** Wide + narrow (3fr/2fr, 2fr/1fr).
+- **Gutters** `clamp(1.25rem,4vw,3rem)`; the shell reserves the rail only when
+  the rail is open.
+- **Collapse redistributes.** Collapsing the sidebar or the inspector must give
+  the width back to the content, not leave a gap.
+
+## AF. Shared layout primitives
+
+Build once, in `web/components/layout/`:
+
+- `Page` — gutter + mode max-width + vertical rhythm.
+- `Columns` — `ratio` (e.g. `3/2`), stacks below `lg`.
+- `Rail` — the narrow instrument column.
+- `Section` — index label + title + aside, with the editorial rule.
+- `Canvas` — a full-bleed operational surface.
+
+Pages compose these; they do not invent `max-w-[600px]`.
+
+## AG. Responsive contract
+
+Check every page at 1920×1080, 1440×900, 1280×800, 1024×768, 768×1024 and
+390×844. Below 768px: one column, `min-h-[100dvh]`, no horizontal scroll, the
+primary action reachable. Both sidebars collapse; the inspector becomes a
+bottom sheet or a slim action menu and never covers the primary action or the
+narration.
+
+---
+
+# Part 8 — Hierarchy, interaction, motion and the review gate (skill v6)
+
+## AH. Visual hierarchy (every page)
+
+In order, and nothing else on the first viewport:
+
+1. **Page title** — one `h1`, Part 1 scale, sentence case.
+2. **Supporting description** — one line, ≤70ch, muted.
+3. **Primary action** — one, lime fill.
+4. **Current work** — the thing in progress, with its real stage.
+5. **Relevant information** — only what serves the objective.
+6. **Secondary information** — one disclosure away.
+7. **Technical detail** — diagnostics only.
+
+Prohibited: landing-scale headings on a working screen; tiny tracked uppercase
+for ordinary content; more than one lime element competing; a metric wall.
+
+## AI. Interaction intelligence
+
+- One obvious primary action; the rest are secondary/ghost.
+- Real workflow state, never a placeholder; loading keeps content.
+- Immediate feedback (`--dur-1`); optimistic only where rollback is safe.
+- Reversible where possible; destructive confirms and names what is preserved.
+- Context persists (channel, selection, scroll, inspector preference).
+- Keyboard operable, visible focus, `Esc` closes sheets/dialogs, focus restored.
+- Touch targets ≥44×44; nothing depends on hover.
+
+## AJ. Motion intelligence
+
+Motion communicates, never decorates. Allowed: AI activity, task progression,
+state transitions, completion, new information, selection, context change,
+navigation, creative process.
+
+- Animate only `transform`, `opacity`, `clip-path`.
+- Default `cubic-bezier(0.16,1,0.3,1)`; `--dur-1` feedback, `--dur-2`
+  transitions, `--dur-3` reveals.
+- Nothing loops in the app except one live indicator while work truly runs and
+  the signature Brain while it truly executes.
+- `prefers-reduced-motion: reduce` → static final state.
+- Pause expensive animation off-screen; never animate to fake work.
+
+## AK. Signature Brain visualization
+
+One canonical component (`web/components/brain/orb.tsx`), reused on the
+Dashboard, Brain and admin overview. It consumes the canonical execution
+projection (`chrome/remote-model.ts`) — never a capability list.
+
+Required states, each visually distinct and honest: idle, researching,
+developing, writing, verifying, preparing, learning, waiting, failed,
+completed. No overlapping labels, no clipped text, no arbitrary node
+positions, no decorative canvas. A compact variant for the dashboard and a
+detailed variant for Brain. A static, accessible alternative for reduced
+motion. No animation when no job is running.
+
+## AL. Creator-specific design (per surface)
+
+| Surface | Mode | First viewport must show |
+| --- | --- | --- |
+| Today | dashboard | Greeting, one next move, Brain presence, best ideas |
+| Brain | dashboard | Working now, ready for you, needs attention, learning |
+| Channel home | dashboard | Identity (secondary), best ideas, next action |
+| Ideas | workspace | Strongest recommendation prominent, tiers, feedback |
+| Research | workspace | Objective, real stage, partial findings, controls |
+| Studio | workspace | Strongest concepts, comparison, approval |
+| Scripts | workspace | Readiness states, compact library, actions |
+| Script reader | reading | Dominant narration, separated direction, scene nav |
+| Director | production | Project state, stage, next incomplete task |
+| Recording | focus | Scene, narration, action, progress, transport |
+| Production | production | Active projects, stage, next action, missing needs |
+| Assets / Shorts | operational | Scene-linked readiness, real render state |
+| Settings / admin | operational | Dense tables and ledgers, contextual help |
+
+## AM. Mandatory visual review (screenshot-first)
+
+For every materially changed surface:
+
+1. Open the real page with **realistic populated data** (Part 5 T).
+2. Capture **before** at 1440×900 and 390×844, light and dark.
+3. **Inspect the image** and name concrete defects.
+4. Implement the smallest change.
+5. Capture **after** at the same combinations plus the real states.
+6. **Inspect again** (usability pass, then craft pass) and repair.
+7. Exercise the interactions; console clean.
+8. Obtain **independent criticism** from an agent that did not write it; fix
+   the material findings and re-capture.
+9. Record before/after evidence and the exact denominator.
+
+A route is not certified from source, a spreadsheet or an HTTP status. A page
+with broken layout, overlapping labels, dead actions or misleading states fails
+regardless of any score.
+
+## AN. Skill evolution
+
+- v6.0.0 (2026-12-10): added Part 6 (Design DNA extracted from the launch
+  page), Part 7 (spatial intelligence: layout modes, adaptive widths, shared
+  primitives, the responsive contract), Part 8 (visual hierarchy, interaction
+  and motion intelligence, the signature Brain visualization, creator-specific
+  modes, the screenshot-first review gate). Parts 1–5 remain in force. Triggered
+  by Mission 009.
+- Current version: **6.0.0**.
 
 

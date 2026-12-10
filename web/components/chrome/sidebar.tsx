@@ -228,7 +228,7 @@ export function Sidebar({
         {workspace === "creator" ? (
           <ChannelSection channels={channels} collapsed={collapsed} pathname={pathname} />
         ) : null}
-        {groups.map((g) => (
+        {groups.filter((g) => !g.secondary).map((g) => (
           <div key={g.label} className="flex flex-col gap-0.5">
             {!collapsed && (
               <p className="px-3 pb-1 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
@@ -240,6 +240,33 @@ export function Sidebar({
             ))}
           </div>
         ))}
+        {groups.some((g) => g.secondary) ? (
+          <details className="group flex flex-col gap-0.5">
+            <summary className="flex min-h-[2.75rem] cursor-pointer list-none items-center rounded-full px-3 py-2.5 text-sm text-muted transition duration-1 ease-out hover:bg-surface-2 hover:text-text">
+              <span className={`w-5 shrink-0 text-center ${collapsed ? "" : ""}`}>
+                <Icon name="dots" size={16} />
+              </span>
+              {!collapsed && <span className="min-w-0 flex-1">More</span>}
+              {!collapsed && (
+                <Icon name="arrow" size={12} className="transition-transform duration-2 ease-out group-open:-rotate-90" />
+              )}
+            </summary>
+            {!collapsed &&
+              groups
+                .filter((g) => g.secondary)
+                .flatMap((g) => g.rows)
+                .map((r) => (
+                  <RowLink key={r.href} row={r} active={isActive(r, pathname)} collapsed={false} />
+                ))}
+            {collapsed &&
+              groups
+                .filter((g) => g.secondary)
+                .flatMap((g) => g.rows)
+                .map((r) => (
+                  <RowLink key={r.href} row={r} active={isActive(r, pathname)} collapsed />
+                ))}
+          </details>
+        ) : null}
         {isAdmin && collapsed ? (
           <RowLink
             row={

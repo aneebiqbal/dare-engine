@@ -5,11 +5,8 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
-  type PointerEvent,
 } from "react";
 import { api } from "@/lib/api";
 import {
@@ -24,6 +21,7 @@ import { Icon } from "@/components/icons";
 import { LiveDot } from "@/components/work";
 import { useToast } from "@/components/ui";
 import { RailPageContext } from "@/components/right-rail";
+import { BrainPresence } from "@/components/brain/presence";
 import { useChromeStats } from "./state";
 import { dedupeActive, deliveredItems, deliveredToday } from "./remote-model";
 import { DeliveredView, NowView, QueueView } from "./remote-panels";
@@ -504,135 +502,87 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
 
 /* ------------------------------------------------------------ rail + sheet */
 
+/**
+ * The contextual inspector (skill v6 §U, §8 AL). Collapsed it is a slim strip
+ * with a live dot; expanded it shows only what is relevant to the current page
+ * — the Brain's live state, then the page's own context — with the full
+ * activity remote one disclosure away. It never repeats the page's primary
+ * action and never becomes a permanent operations dashboard.
+ */
 export function ContextRail() {
-  // Script-first: the Activity rail stays collapsed so Scripts / Today keep
-  // maximum width. Creators who open it once keep that preference.
-  const [pref, setPref] = useState<"auto" | "open" | "closed">("closed");
-  const [customW, setCustomW] = useState<number | null>(null);
-  const drag = useRef<{ startX: number; startW: number } | null>(null);
+  const [open, setOpen] = useState(false);
+  const feed = useActivityFeed();
+  const working = (feed?.snap?.active ?? []).some((a) => effectiveStatus(a) === "running");
+  const needsYou = (feed?.snap?.actions ?? []).some((a) => a.severity === "blocker" || a.severity === "warning");
 
   useEffect(() => {
     try {
-      const v = localStorage.getItem("clipdesk.rail");
-      setPref(v === "open" || v === "closed" || v === "auto" ? v : "closed");
-      const w = Number(localStorage.getItem("clipdesk.rail.w"));
-      if (Number.isFinite(w) && w >= 280 && w <= 520) setCustomW(w);
+      setOpen(localStorage.getItem("clipdesk.rail") === "open");
     } catch {
       /* storage unavailable */
     }
   }, []);
 
-  // Tell the floating assistant launcher how far left to sit so it never
-  // covers the rail's transport dock.
-  useEffect(() => {
-    const xl = window.matchMedia("(min-width: 1280px)");
-    const apply = () => {
-      const open = pref === "open" || (pref === "auto" && xl.matches);
-      // The rail always occupies its strip (52px) even when the body is
-      // collapsed; the floating assistant launcher is positioned from this, so
-      // it must not sit on top of the strip or the content's right edge.
-      const w = open ? customW ?? 320 : 52;
-      document.documentElement.style.setProperty("--rail-w", `${w}px`);
-    };
-    apply();
-    xl.addEventListener("change", apply);
-    return () => {
-      xl.removeEventListener("change", apply);
-      document.documentElement.style.removeProperty("--rail-w");
-    };
-  }, [pref, customW]);
-
-  const set = (v: "auto" | "open" | "closed") => {
-    setPref(v);
+  const set = (v: boolean) => {
+    setOpen(v);
     try {
-      localStorage.setItem("clipdesk.rail", v);
+      localStorage.setItem("clipdesk.rail", v ? "open" : "closed");
     } catch {
       /* ignore */
     }
   };
 
-  const onDown = (e: PointerEvent) => {
-    drag.current = { startX: e.clientX, startW: customW ?? 320 };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onMove = (e: PointerEvent) => {
-    if (!drag.current) return;
-    const next = Math.round(Math.max(280, Math.min(520, drag.current.startW - (e.clientX - drag.current.startX))));
-    setCustomW(next);
-  };
-  const onUp = () => {
-    if (drag.current && customW) {
-      try {
-        localStorage.setItem("clipdesk.rail.w", String(customW));
-      } catch {
-        /* ignore */
-      }
-    }
-    drag.current = null;
-  };
-
-  // `auto`: collapsed strip below xl, full body from xl up. The body and the
-  // strip are never both displayed, so there is no nested scroll container.
-  const bodyDisplay = pref === "open" ? "flex" : pref === "closed" ? "hidden" : "hidden xl:flex";
-  const stripDisplay = pref === "closed" ? "flex" : pref === "open" ? "hidden" : "flex xl:hidden";
-  const widthCls = pref === "auto" && customW == null ? "w-[52px] xl:w-[320px]" : "";
-  const widthStyle =
-    pref !== "auto" || customW != null
-      ? ({ width: customW ?? (pref === "open" ? 320 : 52), minWidth: customW ?? undefined, maxWidth: customW ?? undefined } as CSSProperties)
-      : undefined;
-
   return (
     <aside
-      aria-label="Activity remote"
-      style={widthStyle}
-      className={`sticky top-0 hidden h-[100dvh] shrink-0 self-start border-l border-border bg-bg motion-safe:transition-[width] motion-safe:duration-2 motion-safe:ease-out lg:block ${widthCls}`}
+      aria-label="Activity inspector"
+      className={`sticky top-0 hidden h-[100dvh] shrink-0 self-start border-l border-border bg-bg motion-safe:transition-[width] motion-safe:duration-2 motion-safe:ease-out lg:block ${
+        open ? "w-[20rem]" : "w-[3.25rem]"
+      }`}
     >
-      <div className={`h-full min-h-0 w-full min-w-0 ${bodyDisplay}`}>
-        <div className="relative flex h-full min-h-0 w-full min-w-0 flex-col">
-          <RemoteBody onCollapse={() => set("closed")} />
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize activity panel"
-            aria-valuemin={280}
-            aria-valuemax={520}
-            aria-valuenow={customW ?? 320}
-            tabIndex={0}
-            title="Drag or use arrow keys to resize"
-            onPointerDown={onDown}
-            onPointerMove={onMove}
-            onPointerUp={onUp}
-            onKeyDown={(e) => {
-              const cur = customW ?? 320;
-              let next: number | null = null;
-              if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = Math.max(280, cur - 16);
-              else if (e.key === "ArrowRight" || e.key === "ArrowUp") next = Math.min(520, cur + 16);
-              else if (e.key === "Home") next = 280;
-              else if (e.key === "End") next = 520;
-              if (next == null) return;
-              e.preventDefault();
-              setCustomW(next);
-              try {
-                localStorage.setItem("clipdesk.rail.w", String(next));
-              } catch {
-                /* ignore */
-              }
-            }}
-            className="absolute left-0 top-0 h-full w-1.5 cursor-col-resize touch-none"
-          />
+      {open ? (
+        <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <span className="flex items-center gap-2 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+              <LiveDot tone={working ? "accent" : needsYou ? "danger" : "muted"} label={working ? "working" : needsYou ? "needs you" : "idle"} />
+              Activity
+            </span>
+            <button
+              type="button"
+              onClick={() => set(false)}
+              aria-label="Collapse activity panel"
+              className="rounded-full border border-border p-2 text-muted transition hover:bg-surface-2 hover:text-text"
+            >
+              <span aria-hidden className="text-[10px] leading-none">»</span>
+            </button>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-4">
+            <BrainPresence variant="compact" />
+            <RailPageContext />
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 border-t border-border py-2.5 text-xs font-medium text-muted hover:text-text">
+                Full activity and controls
+                <Icon name="arrow" size={12} className="transition-transform duration-2 ease-out group-open:-rotate-90" />
+              </summary>
+              <div className="pt-3">
+                {/* Mounted only when opened: the remote polls the dashboard. */}
+                <RemoteBody />
+              </div>
+            </details>
+          </div>
         </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => set("open")}
-        aria-label="Show activity panel"
-        className={`h-full w-full flex-col items-center gap-4 py-4 text-muted transition hover:bg-surface-2 hover:text-text ${stripDisplay}`}
-      >
-        <span aria-hidden className="text-sm">«</span>
-        <span aria-hidden className="font-mono text-[0.72rem] uppercase tracking-[0.14em] [writing-mode:vertical-rl]">
-          Activity
-        </span>
-      </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => set(true)}
+          aria-label="Open activity inspector"
+          className="flex h-full w-full flex-col items-center gap-3 py-4 text-muted transition hover:bg-surface-2 hover:text-text"
+        >
+          <LiveDot tone={working ? "accent" : needsYou ? "danger" : "muted"} label={working ? "Working" : needsYou ? "Needs you" : "Idle"} />
+          <span aria-hidden className="font-mono text-[0.72rem] uppercase tracking-[0.14em] [writing-mode:vertical-rl]">
+            Activity
+          </span>
+        </button>
+      )}
     </aside>
   );
 }

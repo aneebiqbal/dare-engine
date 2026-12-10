@@ -33,6 +33,8 @@ import {
   type IdeaSummary,
 } from "@/lib/dashboard-api";
 import { useChromeStats } from "@/components/chrome/state";
+import { BrainPresence } from "@/components/brain/presence";
+import { Columns, Rail, Workbench } from "@/components/layout/page";
 
 /**
  * My Brain: a capability workspace, not a chat beside a list.
@@ -851,48 +853,61 @@ export function Brain() {
   );
 
   return (
-    <div className="flex flex-col gap-12">
-      <PageHead
-        index="My Brain"
-        title={
-          <>
-            What your <Mark>Brain</Mark> is doing
-          </>
-        }
-        lede="What it is working on, what it has finished for you, and what it knows about your channel — in plain words."
-        actions={
-          channels && channels.length > 1 ? (
-            <label className="flex items-center gap-3">
-              <span className="folio">Channel</span>
-              <Select value={channelId} onChange={(e) => setChannelId(e.target.value)} className="min-w-[12rem]">
-                {channels.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          ) : null
-        }
-      />
+    <Workbench mode="dashboard">
+      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <PageHead
+          index="My Brain"
+          title={
+            <>
+              What your <Mark>Brain</Mark> is doing
+            </>
+          }
+          lede="What it is working on, what it has finished for you, and what it knows about your channel — in plain words."
+          actions={
+            channels && channels.length > 1 ? (
+              <label className="flex items-center gap-3">
+                <span className="folio">Channel</span>
+                <Select value={channelId} onChange={(e) => setChannelId(e.target.value)} className="min-w-[12rem]">
+                  {channels.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            ) : null
+          }
+        />
+        <BrainPresence
+          variant="detailed"
+          className="min-w-[19rem] rounded-[20px] border border-border bg-surface px-5 py-4"
+        />
+      </header>
 
       {loadError ? <InlineError message={loadError} onRetry={() => void loadBase()} /> : null}
 
-      {/* 01 · real execution state, from the canonical projection */}
-      <Block
-        index="01 · Working on"
-        title={item ? `${meta.label} · ${titleFor(item, ideas)}` : `The Brain is ${meta.label.toLowerCase()}`}
-        aside={<span className="max-w-[30ch] text-right text-[0.8125rem] leading-[1.5] text-muted">{meta.detail}</span>}
-      >
-        <WorkingOn active={active} ideas={ideas} loading={!snap && !loadError} />
-        <CapabilityStrip caps={CAPS} active={active} />
-      </Block>
+      <Columns>
+        <div className="flex min-w-0 flex-col gap-12">
+          {/* 01 · real execution state, from the canonical projection */}
+          <Block
+            index="01 · Working on"
+            title={item ? `${meta.label} · ${titleFor(item, ideas)}` : `The Brain is ${meta.label.toLowerCase()}`}
+            aside={
+              <span className="max-w-[30ch] text-right text-[0.8125rem] leading-[1.5] text-muted">{meta.detail}</span>
+            }
+          >
+            <WorkingOn active={active} ideas={ideas} loading={!snap && !loadError} />
+            <CapabilityStrip caps={CAPS} active={active} />
+          </Block>
 
-      <NeedsAttention actions={snap?.actions ?? []} paired={chrome.paired} online={chrome.online} />
-
-      <Block index="02 · Ready for you" title="Finished work you can use">
-        <ReadyForYou delivered={delivered} loading={!snap && !loadError} />
-      </Block>
+          <Block index="02 · Ready for you" title="Finished work you can use">
+            <ReadyForYou delivered={delivered} loading={!snap && !loadError} />
+          </Block>
+        </div>
+        <Rail>
+          <NeedsAttention actions={snap?.actions ?? []} paired={chrome.paired} online={chrome.online} />
+        </Rail>
+      </Columns>
 
       <Split main={conversation} side={knowledge} />
 
@@ -935,6 +950,6 @@ export function Brain() {
           </div>
         </div>
       </Dialog>
-    </div>
+    </Workbench>
   );
 }

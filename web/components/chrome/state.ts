@@ -33,10 +33,26 @@ export function useChromeStats() {
 
   // The single most useful next thing, derived from state the server sent.
   // Creative work leads; the worker connection is a fallback, so the bar never
-  // contradicts a page whose hero already names the real next action.
+  // contradicts a page whose hero already names the real next action. The label
+  // names the action, never a bare count (skill v6 §AH).
+  const firstAction = [...blockers, ...warnings][0];
+  const ACTION_LABEL: Record<string, string> = {
+    claims_need_verification: "Review the claims",
+    script_awaiting_approval: "Approve the script",
+    recording_missing: "Record the next scene",
+    stopped_runs: "Resume the runs",
+    script_failed: "Recover the scripts",
+    research_failed: "Recover the research",
+    worker_offline: "Check your device",
+    waiting_for_worker: "Check your device",
+  };
   let next: { label: string; href: string; tone: "needs" | "accent" | "quiet" };
-  if (stats.needsYou > 0) {
-    next = { label: `Handle ${stats.needsYou}`, href: "/", tone: "needs" };
+  if (firstAction) {
+    next = {
+      label: ACTION_LABEL[firstAction.kind ?? ""] ?? "See what needs you",
+      href: firstAction.href ?? "/",
+      tone: "needs",
+    };
   } else if (stats.readyScripts > 0) {
     next = {
       label: `${stats.readyScripts} script${stats.readyScripts === 1 ? "" : "s"} ready to record`,

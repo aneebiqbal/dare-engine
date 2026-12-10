@@ -756,6 +756,74 @@
   }
 }
 
+/* ---------------------------------------------------------- signature orb */
+/* The one living graphic (skill v6 §AK). Rotation is transform-only and is
+   removed entirely under reduced motion, leaving the resolved frame. */
+
+.brain-orb {
+  display: block;
+  overflow: visible;
+  color: var(--muted);
+}
+.brain-orb__ring,
+.brain-orb__pulse {
+  transform-origin: 100px 100px;
+}
+.brain-orb__ring--rev {
+  animation-direction: reverse;
+}
+.brain-orb__node {
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+.brain-orb__core {
+  transform-origin: 100px 100px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brain-orb__ring,
+  .brain-orb__pulse {
+    animation: orb-spin var(--orb-dur, 20s) linear infinite;
+    animation-play-state: var(--orb-play, running);
+  }
+  .brain-orb[data-state="thinking"] .brain-orb__core,
+  .brain-orb[data-state="researching"] .brain-orb__core,
+  .brain-orb[data-state="developing"] .brain-orb__core,
+  .brain-orb[data-state="writing"] .brain-orb__core,
+  .brain-orb[data-state="verifying"] .brain-orb__core,
+  .brain-orb[data-state="preparing"] .brain-orb__core,
+  .brain-orb[data-state="learning"] .brain-orb__core,
+  .brain-orb[data-state="recovering"] .brain-orb__core {
+    animation: orb-breathe 2.6s var(--ease-in-out) infinite;
+  }
+  /* Waiting holds a calm, slow frame; offline and failed are perfectly still. */
+  .brain-orb[data-state="offline"],
+  .brain-orb[data-state="failed"] {
+    color: var(--coral);
+  }
+  /* Anything inside an off-screen live region stops animating. */
+  .brain-orb [data-live]:not(.is-live) *,
+  [data-live]:not(.is-live) .brain-orb * {
+    animation-play-state: paused !important;
+  }
+}
+
+@keyframes orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .remote-brain .rb-spin,
   .remote-brain .rb-ring,

@@ -14,23 +14,6 @@ import { Icon } from "./icons";
 const SUGGESTIONS = ["Suggest topics", "Research this topic", "Make it funnier"];
 
 /**
- * Creator-workflow surfaces where a floating launcher competes with the one
- * primary action. On a phone it is hidden (the Brain and the topbar Activity
- * remote remain the way in); on desktop it stays.
- */
-const FOCUS_ROUTES = [
-  "/",
-  "/scripts",
-  "/studio",
-  "/production",
-  "/brain",
-  "/ideas",
-  "/research",
-  "/channels",
-  "/director",
-];
-
-/**
  * Context for a chat message: where the user is, and the topic/idea the page
  * is about when the URL names one. Read at send time, never assumed.
  */
@@ -70,15 +53,12 @@ function Bubble({ m }: { m: AssistantMessage }) {
  */
 export function AssistantDock() {
   const pathname = usePathname();
-  const quiet =
-    !!pathname && FOCUS_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [historyState, setHistoryState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<Element | null>(null);
@@ -183,22 +163,16 @@ export function AssistantDock() {
     void send(text);
   }
 
+  // The launcher lives in the top bar (skill v6 §8: no floating control that
+  // covers the content). This listens for it.
+  useEffect(() => {
+    const onToggle = () => setOpen((v) => !v);
+    window.addEventListener("clipdesk:assistant:toggle", onToggle);
+    return () => window.removeEventListener("clipdesk:assistant:toggle", onToggle);
+  }, []);
+
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={open ? "Close assistant" : "Open assistant"}
-        title="Assistant"
-        className={`fixed bottom-4 right-[calc(var(--rail-w,0px)+1rem)] z-50 h-12 w-12 items-center justify-center rounded-full border border-text bg-surface text-text shadow-float transition duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98] ${quiet ? "hidden md:flex" : "flex"}`}
-      >
-        <Icon name={open ? "close" : "spark"} size={20} />
-      </button>
-
       {open && (
         <div className="fixed inset-0 z-40">
           <div

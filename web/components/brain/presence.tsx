@@ -1,0 +1,77 @@
+"use client";
+
+import { useMemo } from "react";
+import { useActivityFeed } from "@/components/activity-provider";
+import {
+  BRAIN_META,
+  brainStateFor,
+  operationFor,
+  progressLabel,
+  titleFor,
+  type BrainState,
+} from "@/components/chrome/remote-model";
+import type { ActivityItem, IdeaSummary } from "@/lib/dashboard-api";
+import { BrainOrb, type OrbState } from "./orb";
+
+/**
+ * The canonical Brain presence: the orb plus the plain sentence that goes with
+ * it. One source of truth (`brainStateFor`) feeds both, so the Dashboard, the
+ * Brain page and the admin overview can never disagree.
+ */
+
+const MAP: Record<BrainState, OrbState> = {
+  thinking: "thinking",
+  researching: "researching",
+  writing: "writing",
+  verifying: "verifying",
+  learning: "learning",
+  waiting: "waiting",
+  recovering: "recovering",
+  sleeping: "sleeping",
+  offline: "offline",
+};
+
+export function useBrainOrb() {
+  const feed = useActivityFeed();
+  const snap = feed?.snap ?? null;
+  const active = useMemo(() => snap?.active ?? [], [snap]);
+  const ideas = useMemo(() => snap?.ideas ?? [], [snap]);
+  const { state, item } = brainStateFor(active, snap?.worker ?? null);
+  return { state: MAP[state], item, active, ideas, meta: BRAIN_META[state] };
+}
+
+export function BrainPresence({
+  variant = "compact",
+  className = "",
+}: {
+  variant?: "compact" | "detailed";
+  className?: string;
+}) {
+  const { state, item, ideas, meta } = useBrainOrb();
+  const detailed = variant === "detailed";
+  const stage = item ? progressLabel(item) : null;
+  const title = item ? titleFor(item, ideas as IdeaSummary[]) : null;
+
+  return (
+    <div className={`flex items-center gap-5 ${detailed ? "sm:items-start" : ""} ${className}`}>
+      <BrainOrb state={state} size={detailed ? "lg" : "sm"} className="shrink-0" />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className="folio">Brain · {meta.label}</span>
+        <p className="font-display text-[1.125rem] font-semibold leading-[1.15] tracking-[-0.02em]">
+          {title ?? meta.detail}
+        </p>
+        {item ? (
+          <p className="text-[0.8125rem] leading-[1.5] text-muted">
+            {operationFor(item)}
+            {stage ? ` · ${stage}` : ""}
+            {item.channel_name ? ` · ${item.channel_name}` : ""}
+          </p>
+        ) : (
+          <p className="text-[0.8125rem] leading-[1.5] text-muted">{meta.detail}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export type { ActivityItem };

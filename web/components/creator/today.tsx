@@ -8,10 +8,12 @@ import {
   dashboardApi,
   dashboardRequest,
   effectiveStatus,
+  humanize,
   liveJobId,
   relativeTime,
   type DashboardData,
 } from "@/lib/dashboard-api";
+import { deliveredItems } from "@/components/chrome/remote-model";
 import type { StoredCandidate } from "@/lib/types";
 import { recoveryApi } from "@/lib/admin-command-api";
 import { ago, researchApi, type BoardCard, type IdeaSummary } from "@/lib/research-api";
@@ -20,12 +22,13 @@ import { AttentionSection, InlineError, Welcome } from "@/components/dashboard-s
 import { useChromeStats } from "@/components/chrome/state";
 import { Icon } from "@/components/icons";
 import { Block, Go, Ledger, LedgerRow } from "@/components/dash/kit";
-import { Lit, LiveWork, StatePanel, panelButton, type WorkRow } from "@/components/dash/brain-now";
+import { Lit, LiveWork, actionButton, type WorkRow } from "@/components/dash/brain-now";
+import { BrainPresence } from "@/components/brain/presence";
+import { Columns, Rail, Workbench } from "@/components/layout/page";
 import { BrainCanvas } from "@/components/landing/brain-canvas";
 import { useThemeTone } from "@/components/theme";
 import { Button, Skeleton, useToast } from "@/components/ui";
 import {
-  ChannelSwitch,
   FactList,
   ReadinessBadge,
   QualityLabel,
@@ -205,7 +208,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
     () => (channels.find((c) => c.ideas_total > 0) ?? channels[0])?.id ?? null,
     [channels],
   );
-  const [channelId, chooseChannel] = useChannelChoice(channels, fallback);
+  const [channelId] = useChannelChoice(channels, fallback);
   const channel = channels.find((c) => c.id === channelId) ?? null;
 
   const loadData = useCallback(async () => {
@@ -286,6 +289,10 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
   );
   const hero = ranked[0] ?? null;
   const others = ranked.slice(1, 3);
+  const delivered = useMemo(
+    () => deliveredItems(data?.recent ?? [], ranked as unknown as Parameters<typeof deliveredItems>[1]),
+    [data, ranked],
+  );
 
   const startResearch = async () => {
     if (!channel) return;
@@ -420,7 +427,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
               sentence: <>A script is written — <Lit>claims</Lit> to check</>,
               sub: hero.title,
               action: (
-                <Link href={`/research/ideas/${hero.id}?tab=facts`} className={panelButton(true)}>
+                <Link href={`/research/ideas/${hero.id}?tab=facts`} className={actionButton}>
                   Review the claims
                 </Link>
               ),
@@ -429,7 +436,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
               sentence: <>A video is <Lit>ready</Lit> to film</>,
               sub: hero.title,
               action: (
-                <Link href={`/research/ideas/${hero.id}?tab=script`} className={panelButton(true)}>
+                <Link href={`/research/ideas/${hero.id}?tab=script`} className={actionButton}>
                   Read complete script
                 </Link>
               ),
@@ -439,7 +446,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
               sentence: <>The Brain is <Lit>writing</Lit> your video</>,
               sub: hero.title,
               action: (
-                <Link href={`/research/ideas/${hero.id}?tab=script`} className={panelButton(true)}>
+                <Link href={`/research/ideas/${hero.id}?tab=script`} className={actionButton}>
                   Watch it write
                 </Link>
               ),
@@ -449,7 +456,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                 sentence: <>The Brain is <Lit>working</Lit></>,
                 sub: `${running[0].label}${running[0].channel_name ? ` for ${running[0].channel_name}` : ""}. ${rows.find((r) => r.id === running[0].id)?.doing ?? ""}`,
                 action: (
-                  <a href="#now" className={panelButton(true)}>
+                  <a href="#now" className={actionButton}>
                     Watch it
                   </a>
                 ),
@@ -459,7 +466,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                   sentence: <><Lit>{blockers.length}</Lit> {blockers.length === 1 ? "thing is" : "things are"} blocked</>,
                   sub: blockers[0].title,
                   action: (
-                    <a href="#needs" className={panelButton(true)}>
+                    <a href="#needs" className={actionButton}>
                       See what to fix
                     </a>
                   ),
@@ -469,7 +476,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                     sentence: <>A concept is waiting for its <Lit>script</Lit></>,
                     sub: hero.title,
                     action: (
-                      <Link href="/scripts" className={panelButton(true)}>
+                      <Link href="/scripts" className={actionButton}>
                         Open Scripts
                       </Link>
                     ),
@@ -479,7 +486,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                       sentence: <>Work is <Lit>waiting</Lit> for your computer</>,
                       sub: "It is paired but not answering. Start the worker and the queue moves.",
                       action: (
-                        <Link href="/settings/devices" className={panelButton(true)}>
+                        <Link href="/settings/devices" className={actionButton}>
                           Check your computer
                         </Link>
                       ),
@@ -489,7 +496,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                         sentence: <>Your computer is <Lit>not connected</Lit></>,
                         sub: "Research and scripts run on your own machine. Until it is paired and online, work only queues.",
                         action: (
-                          <Link href="/settings/devices" className={panelButton(true)}>
+                          <Link href="/settings/devices" className={actionButton}>
                             Connect your computer
                           </Link>
                         ),
@@ -500,46 +507,33 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                           ? `No finished video for ${channel.name} yet. Research selects one and writes the script automatically.`
                           : "Research selects one video and writes the script automatically.",
                         action: channel ? (
-                          <button type="button" className={panelButton(true)} disabled={starting} onClick={() => void startResearch()}>
+                          <button type="button" className={actionButton} disabled={starting} onClick={() => void startResearch()}>
                             {starting ? "Starting…" : "Run research"}
                           </button>
                         ) : null,
                       };
 
-  const facts = data
-    ? [
-        unpaired
-          ? { label: "Computer not connected", tone: "bad" as const }
-          : data.worker?.online
-            ? { label: `${data.worker.device_name ?? "Computer"} online`, tone: "ok" as const }
-            : { label: "Computer offline", tone: "bad" as const },
-        running.length
-          ? { label: `${running.length} running`, tone: "live" as const }
-          : { label: "Nothing running", tone: "off" as const },
-        ...(active.length - running.length > 0 ? [{ label: `${active.length - running.length} queued`, tone: "off" as const }] : []),
-        ...((data.actions.length ?? 0) > 0
-          ? [{
-              label: `${data.actions.reduce((n, a) => n + (a.count ?? 1), 0)} need${data.actions.reduce((n, a) => n + (a.count ?? 1), 0) === 1 ? "s" : ""} you`,
-              tone: "bad" as const,
-            }]
-          : []),
-      ]
-    : [];
-
   return (
-    <div className="flex flex-col gap-12">
-      <StatePanel
-        eyebrow={greeting(displayName, hour)}
-        sentence={state.sentence}
-        sub={state.sub}
-        working={running.length > 0}
-        action={state.action}
-        facts={facts}
-      />
+    <Workbench mode="dashboard">
+      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <div className="flex min-w-0 flex-col gap-4">
+          <p className="folio">
+            {greeting(displayName, hour)} · {channel?.name ?? "No channel"}
+          </p>
+          <h1 className="app-h1 max-w-[22ch]">{state.sentence}</h1>
+          {state.sub ? (
+            <p className="max-w-[56ch] text-[0.9375rem] leading-[1.55] text-muted">{state.sub}</p>
+          ) : null}
+          {state.action ? <div className="flex flex-wrap items-center gap-3">{state.action}</div> : null}
+        </div>
+        <BrainPresence
+          variant="compact"
+          className="min-w-[17rem] rounded-[20px] border border-border bg-surface px-5 py-4"
+        />
+      </header>
 
-      {data && channels.length > 1 ? (
-        <ChannelSwitch channels={channels} value={channelId} onChange={(id) => chooseChannel(id)} />
-      ) : null}
+      {/* Channel switching lives in the sidebar only: two selectors on one
+          screen is one too many (skill v6 §AL). */}
 
       {loadError && !data ? <InlineError message={loadError} onRetry={() => void loadData()} /> : null}
 
@@ -553,7 +547,8 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
       {data && firstRun ? <Welcome worker={data.worker} /> : null}
 
       {data && !firstRun ? (
-        <>
+        <Columns>
+        <div className="flex min-w-0 flex-col gap-12">
           <Block id="now" index="Right now" title={rows.length ? "What the Brain is doing" : "Nothing is running"} rule={false}>
             <LiveWork
               rows={rows}
@@ -595,7 +590,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                 </ul>
               ) : null}
               <div>
-                <Button size="lg" disabled={recovering} onClick={() => void recoverConcepts()}>
+                <Button size="lg" variant="outline" disabled={recovering} onClick={() => void recoverConcepts()}>
                   {recovering ? "Bringing them in…" : "Turn them into ideas"}
                 </Button>
               </div>
@@ -698,6 +693,8 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
 
           {!working ? <IdleDesk ideas={ranked} board={board ?? []} excludeId={hero?.id ?? null} next={chrome.next} /> : null}
 
+        </div>
+        <Rail>
           {needsYou ? (
             <div className="border-t-[1.5px] border-text pt-5">
               <div id="needs" className="scroll-mt-24">
@@ -740,9 +737,34 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
             </Block>
           ) : null}
 
+          {delivered.length > 0 ? (
+            <Block
+              index="Recently finished"
+              title="Ready for you"
+              aside={
+                <Link href="/scripts" className="font-medium text-text underline underline-offset-4">
+                  All work
+                </Link>
+              }
+            >
+              <Ledger label="Recently finished">
+                {delivered.slice(0, 5).map((d) => (
+                  <LedgerRow
+                    key={d.id}
+                    href={d.href ?? undefined}
+                    title={d.title}
+                    detail={[humanize(d.kind), relativeTime(d.at)].filter(Boolean).join(" · ") || undefined}
+                  />
+                ))}
+              </Ledger>
+            </Block>
+          ) : null}
+
           {hero && !channelRunning ? (
             <p className="text-[0.8125rem] leading-[1.5] text-muted">
               Want fresh ones for {channel?.name ?? "this channel"}?{" "}
+              {/* The rail keeps the next action and the live state; this line is a
+                  secondary prompt, so it lives under the up-next ledger. */}
               <button
                 type="button"
                 onClick={() => void startResearch()}
@@ -753,11 +775,12 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
               </button>
             </p>
           ) : null}
-        </>
+        </Rail>
+        </Columns>
       ) : null}
 
       <RejectDialog idea={rejecting} actions={actions} onClose={() => setRejecting(null)} />
-    </div>
+    </Workbench>
   );
 }
 
@@ -867,20 +890,22 @@ function Hero({
       </p>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-6">
+        {/* The header carries the page's one primary action; the idea's own
+            actions are secondary so two buttons never compete (skill v6 §AH). */}
         {scriptReady ? (
           <span onClick={onOpen}>
-            <Go href={href} variant="primary" size="lg">
+            <Go href={href} variant="ghost" size="lg">
               Read complete script
             </Go>
           </span>
         ) : writing ? (
           <span onClick={onOpen}>
-            <Go href={href} variant="primary" size="lg">
+            <Go href={href} variant="ghost" size="lg">
               Watch it write
             </Go>
           </span>
         ) : (
-          <Button size="lg" disabled={actions.busy !== null} onClick={() => void actions.script(idea.id)}>
+          <Button size="lg" variant="outline" disabled={actions.busy !== null} onClick={() => void actions.script(idea.id)}>
             {actions.is("script", idea.id) ? "Starting…" : "Generate script"}
           </Button>
         )}

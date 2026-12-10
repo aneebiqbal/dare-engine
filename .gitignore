@@ -90,3 +90,6 @@ desktop/runtime-dist/
 
 # Written by scripts/deploy-pm2.sh on the host: the commit the API runs.
 api/RELEASE
+
+# Local dev-stack database symlink
+.dev-clipdesk_m7

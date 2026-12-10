@@ -85,6 +85,13 @@ export function Lit({ children }: { children: ReactNode }) {
   return <span className="text-[#D4FF45]">{children}</span>;
 }
 
+/**
+ * The light header action (skill v6 §AH): one primary action on porcelain.
+ * Lime fill, ink border, hard offset shadow — the launch-page button.
+ */
+export const actionButton =
+  "inline-flex min-h-[3.5rem] items-center justify-center gap-2.5 rounded-full border-[1.5px] border-text bg-hi px-6 text-base font-[560] leading-none tracking-[-0.01em] text-hi-ink transition-[transform,box-shadow] duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.97] disabled:opacity-50";
+
 /** A pill button for the dark panel: lime primary or porcelain outline. */
 export const panelButton = (primary: boolean) =>
   `inline-flex min-h-[3.5rem] items-center justify-center gap-2.5 rounded-full border-[1.5px] px-6 text-base font-[560] leading-none tracking-[-0.01em] transition-[transform,box-shadow,background-color,color] duration-1 ease-out active:scale-[0.97] disabled:opacity-50 ${

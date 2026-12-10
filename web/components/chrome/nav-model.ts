@@ -19,18 +19,24 @@ export type NavRow = {
   badge?: NavBadge;
 };
 
-export type NavGroup = { label: string; rows: NavRow[] };
+export type NavGroup = { label: string; rows: NavRow[]; secondary?: boolean };
 export type Workspace = "creator" | "admin";
 
+/**
+ * The creator's order of work (skill v6 §AL). Primary destinations answer
+ * "where do I create?"; operational destinations are one disclosure away and
+ * never mixed into the creative flow.
+ */
 export const CREATOR_NAV: NavGroup[] = [
   {
     label: "Create",
     rows: [
       { href: "/", label: "Today", icon: "grid" },
+      { href: "/ideas", label: "Ideas", icon: "spark" },
+      { href: "/research", label: "Research", icon: "search", not: ["/research/ideas"], badge: "researchLive" },
       { href: "/scripts", label: "Scripts", icon: "scroll", also: ["/studio", "/research/ideas"], badge: "readyScripts" },
-      { href: "/production", label: "Production", icon: "layout", badge: "productionLive" },
       { href: "/director", label: "Director", icon: "film" },
-      { href: "/clips", label: "Shorts", icon: "play", also: ["/export"] },
+      { href: "/production", label: "Production", icon: "layout", badge: "productionLive" },
     ],
   },
   {
@@ -38,17 +44,17 @@ export const CREATOR_NAV: NavGroup[] = [
     rows: [
       { href: "/brain", label: "My Brain", icon: "radio" },
       { href: "/channels", label: "Channels", icon: "layers" },
+      { href: "/clips", label: "Shorts", icon: "play", also: ["/export"] },
       { href: "/discover", label: "Discover", icon: "target" },
       { href: "/library", label: "Library", icon: "archive" },
     ],
   },
   {
-    label: "Advanced",
+    label: "More",
+    secondary: true,
     rows: [
-      { href: "/research", label: "Research", icon: "search", not: ["/research/ideas"], badge: "researchLive" },
-      { href: "/ideas", label: "Ideas", icon: "spark" },
-      { href: "/lab", label: "Lab", icon: "spark" },
       { href: "/analytics", label: "Analytics", icon: "chart" },
+      { href: "/lab", label: "Lab", icon: "spark" },
       { href: "/settings", label: "Settings", icon: "gear", also: ["/help"] },
     ],
   },

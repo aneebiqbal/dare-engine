@@ -16,13 +16,16 @@ writing or changing anything, and follow its latest version exactly.
 - Use only the colours, type, shapes, components and motion values defined in
   the skill. Do not invent a palette, font, radius, easing or component style,
   and do not add an animation or UI library.
-- Follow Parts 3, 4 and 5 (v5): product thinking, creator-specific intelligence,
+- Follow Parts 3–8 (v6): product thinking, creator-specific intelligence,
   implementation discipline, the mandatory pre-flight and review loop, the hard
   product rules, the populated-state mandate, the context-aware shell contract,
   the canonical generation/readiness projection, reversible feedback, safe
-  recovery, the script and recording instruments, and the performance and
-  independent-critic gates. A page that follows the tokens but violates Parts 3,
-  4 or 5 is not done.
+  recovery, the script and recording instruments, the performance and
+  independent-critic gates, **the Design DNA, spatial intelligence (layout
+  modes and adaptive widths), visual hierarchy, interaction and motion
+  intelligence, the signature Brain visualization, and the screenshot-first
+  review gate**. A page that follows the tokens but violates Parts 3–8 is not
+  done.
 - The reference implementation is the launch page: `web/app/landing/` and
   `web/components/landing/`. Match it; do not edit it unless the task is about
   the launch page itself.
