@@ -91,10 +91,20 @@ fabricated-looking tiles; the duplicate channel names on Scripts (handles
 added); the repeated topic in the stopped-run summary; the phone metric
 squeeze; the production empty lanes; one primary action on Today.
 
-**Round 2** re-inspected the corrected set and confirmed the fixes; its
-remaining findings are in §7. (The floating red "1 error" pill visible in some
-phone captures is the Next.js **dev-server** error overlay, not product code —
-the repo has no such component and no exclamation icon.)
+**Round 2** re-inspected the corrected set. It confirmed the fixes and found:
+the phone teleprompter rendered only the shot notes and no narration (P0); the
+duplicate "Breakthrough Pulse" channels; the clipped Library tab; the lavender
+thumbnail; the 13 filled Studio retry buttons; and Production's drag copy with
+one lane. All were fixed in `69eacba`: the phone teleprompter now leads with the
+narration (notes start off below 1024 px and are one tap away); channel handles
+are in the list title; Library tabs wrap; the thumbnail palette is
+graphite/porcelain/lime/coral; Studio retries are outline; Production's copy
+matches the lanes on screen; and the top-bar next action is an outline pill so
+the page keeps the one filled primary.
+
+(The floating red "1 error" pill visible in some phone captures is the Next.js
+**dev-server** error overlay, not product code — the repo has no such component
+and no exclamation icon. It is not present in a production build.)
 
 ---
 
