@@ -828,7 +828,7 @@ function Hero({
 
       {scriptReady && typeof detail?.thumbnail_concept === "string" && detail.thumbnail_concept ? (
         <figure className="relative flex aspect-[16/10] max-w-xl flex-col justify-between overflow-hidden rounded-[14px] border-[1.5px] border-text bg-[#151515] p-5 text-[#F5F2EA]">
-          <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-[#A9A49B]">Thumbnail</span>
+          <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-[#A9A49B]">Thumbnail direction</span>
           <blockquote className="max-w-[28ch] font-[family-name:var(--font-bricolage)] text-[clamp(1.05rem,2vw,1.35rem)] font-semibold leading-[1.12] tracking-[-0.02em]">
             {detail.thumbnail_concept}
           </blockquote>

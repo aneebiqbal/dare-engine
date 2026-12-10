@@ -6,7 +6,7 @@ import pathlib, sys
 from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3210"
-CH = "9b160d66-beed-4d63-adf6-4fc85f0b744b"
+CH = "9b160d66-beed-4d63-adf6-6fc85f0b744b"
 CH2 = "7ad3c69c-9322-4d48-b335-54d86a1c27a7"
 IDEA = "8ac9ee25-66b4-4c9d-a9bc-22173f2622c0"
 OUT = pathlib.Path(__file__).resolve().parents[1] / "docs" / "mission-008" / "audit"

@@ -92,7 +92,11 @@ function asText(raw: unknown): string {
 
 function asList(raw: unknown): string {
   const v = fieldValue(raw);
-  return Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v);
+  if (Array.isArray(v)) {
+    // Values are stored tagged ({value, provenance}); unwrap each one.
+    return v.map((x) => String(fieldValue(x) ?? "")).filter(Boolean).join(", ");
+  }
+  return v == null ? "" : String(v);
 }
 
 function tagged<T>(value: T, provenance = "USER_SUPPLIED") {
@@ -167,8 +171,12 @@ function PersonaSummary({ channel }: { channel: Channel }) {
   const pov = asText(p.point_of_view);
   if (niche) bits.push(niche);
   if (audience) bits.push(`${audience}${level ? ` · ${level}` : ""}`);
-  if (Array.isArray(expertise) && expertise.length) bits.push(expertise.join(", "));
-  if (Array.isArray(pillars) && pillars.length) bits.push(`pillars: ${pillars.join(", ")}`);
+  if (Array.isArray(expertise) && expertise.length) {
+    bits.push(expertise.map((x) => String(fieldValue(x) ?? "")).filter(Boolean).join(", "));
+  }
+  if (Array.isArray(pillars) && pillars.length) {
+    bits.push(`pillars: ${pillars.map((x) => String(fieldValue(x) ?? "")).filter(Boolean).join(", ")}`);
+  }
   if (pov) bits.push(`POV: ${pov}`);
   const strategy = channel.strategy || {};
   const positioning = asText(strategy.positioning);

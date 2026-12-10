@@ -528,7 +528,10 @@ export function ContextRail() {
     const xl = window.matchMedia("(min-width: 1280px)");
     const apply = () => {
       const open = pref === "open" || (pref === "auto" && xl.matches);
-      const w = open ? customW ?? 320 : 0;
+      // The rail always occupies its strip (52px) even when the body is
+      // collapsed; the floating assistant launcher is positioned from this, so
+      // it must not sit on top of the strip or the content's right edge.
+      const w = open ? customW ?? 320 : 52;
       document.documentElement.style.setProperty("--rail-w", `${w}px`);
     };
     apply();

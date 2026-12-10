@@ -421,7 +421,7 @@ export function NextSteps({ steps, fixes }: { steps: NextStep[]; fixes: Fixes })
           <span className="mt-0.5 font-mono text-[11px] text-accent">{String(n + 1).padStart(2, "0")}</span>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-sm font-medium">{s.title}</span>
-            {s.detail ? <span className="truncate text-xs text-muted">{s.detail}</span> : null}
+            {s.detail ? <span className="line-clamp-2 text-xs text-muted">{s.detail}</span> : null}
           </div>
           {s.href ? (
             <Link href={s.href} className="shrink-0 text-xs font-medium text-accent hover:underline">

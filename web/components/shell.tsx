@@ -18,7 +18,9 @@ import { sectionLabel } from "./chrome/sections";
 export function AppShell({ user, children }: { user: Me; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches,
+  );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
@@ -185,7 +187,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
 
           <main
             id="main-content"
-            className="min-w-0 flex-1 px-[clamp(1.25rem,4vw,3rem)] py-8 pb-20 md:pb-8"
+            className="min-w-0 flex-1 px-[clamp(1.25rem,4vw,3rem)] py-8 pb-20 md:pb-8 lg:pr-[calc(var(--rail-w,0px)+4rem)]"
           >
             <div key={pathname} className="animate-entry">
               {children}

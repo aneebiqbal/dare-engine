@@ -232,14 +232,14 @@ function ActionButton({
     return (
       <Link
         href={action.href}
-        className="inline-flex items-center justify-center rounded-full bg-hi px-3 py-1.5 text-xs font-medium text-hi-ink transition hover:shadow-[4px_4px_0_0_var(--text)]"
+        className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-hi px-3 py-1.5 text-xs font-medium text-hi-ink transition hover:shadow-[4px_4px_0_0_var(--text)]"
       >
         {action.label}
       </Link>
     );
   }
   return (
-    <Button size="sm" className="!px-3 !py-1.5 !text-xs" disabled={busy} onClick={() => onRun(card)}>
+    <Button size="sm" className="!px-3 !py-1.5 !text-xs whitespace-nowrap" disabled={busy} onClick={() => onRun(card)}>
       {busy ? "Working…" : action.label}
     </Button>
   );

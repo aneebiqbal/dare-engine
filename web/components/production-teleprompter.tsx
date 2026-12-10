@@ -544,7 +544,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
       <h1 className="sr-only">Teleprompter</h1>
       {/* control bar */}
       <div
-        className={`flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-border bg-bg px-3 py-2 text-sm lg:flex-wrap lg:overflow-visible ${
+        className={`flex flex-wrap items-center gap-2 border-b border-border bg-bg px-3 py-2 text-sm ${
           playing ? "opacity-40 hover:opacity-100 focus-within:opacity-100" : ""
         }`}
       >

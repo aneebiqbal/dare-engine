@@ -96,7 +96,7 @@ export function ThumbnailConcept({
   // was undefined and the whole thumbnail (and the card) crashed. The `??`
   // keeps the card alive even if the frame table is ever shortened.
   const Frame = FRAMES[(h >>> 5) % FRAMES.length] ?? FrameA;
-  const caption = (direction || "Frame the payoff in the first second.").trim();
+  const caption = (direction || "No thumbnail direction has been written yet.").trim();
   const short =
     caption.length > 72 ? `${caption.slice(0, 69).trim()}…` : caption;
 

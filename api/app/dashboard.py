@@ -26,7 +26,7 @@ from .worker_protocol import ONLINE_WINDOW_SECONDS as ONLINE_SECONDS
 
 router = APIRouter()
 
-NEW_DAYS = 14
+NEW_DAYS = 3
 IDEAS_LIMIT = 12
 RECENT_LIMIT = 15
 ACTIVE_LIMIT = 20

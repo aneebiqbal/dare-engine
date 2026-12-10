@@ -80,8 +80,8 @@ def test_script_state():
 
 
 def test_is_new_needs_unseen_and_recent():
-    recent = NOW - datetime.timedelta(days=13, hours=23)
-    old = NOW - datetime.timedelta(days=14, seconds=1)
+    recent = NOW - datetime.timedelta(days=dashboard.NEW_DAYS - 1, hours=23)
+    old = NOW - datetime.timedelta(days=dashboard.NEW_DAYS, seconds=1)
     assert dashboard.is_new(False, recent, NOW) is True
     assert dashboard.is_new(True, recent, NOW) is False
     assert dashboard.is_new(False, old, NOW) is False

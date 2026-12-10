@@ -64,7 +64,7 @@ export function Topbar({
       </Link>
 
       <div className="ml-auto flex items-center gap-2">
-        <span className="hidden items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-xs ring-surface sm:flex">
+        <span className="hidden items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-xs ring-surface md:flex">
           <LiveDot tone={stats.working ? "accent" : "muted"} label={stats.working ? "Working" : "Idle"} />
           <span className="text-muted">
             {stats.working

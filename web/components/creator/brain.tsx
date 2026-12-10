@@ -174,6 +174,13 @@ const MEMORY_LABEL: Record<string, string> = {
   feedback: "Your feedback",
   outcome: "Outcomes",
 };
+/** The list header under the counts, so the same label is not read twice. */
+const MEMORY_HEADER: Record<string, string> = {
+  finding: "Latest finding",
+  rejected_idea: "Latest rejected idea",
+  feedback: "Latest feedback",
+  outcome: "Latest outcome",
+};
 
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
 
@@ -732,7 +739,7 @@ export function Brain() {
     <>
       <Block
         id="knowledge"
-        index="05 · Recently learned"
+        index="04 · Recently learned"
         title="What it remembers"
         aside={memory ? <span>Last {memory.summary.window_days} days</span> : null}
       >
@@ -759,7 +766,7 @@ export function Brain() {
             ) : (
               kinds.map((k) => (
                 <div key={k} className="flex flex-col gap-2">
-                  <span className="folio">{MEMORY_LABEL[k]}</span>
+                  <span className="folio">{MEMORY_HEADER[k]}</span>
                   <Ledger label={MEMORY_LABEL[k]}>
                     {(latest[k] ?? []).slice(0, 4).map((r, i) => (
                       <MemoryLine key={`${k}-${i}`} r={r} />
@@ -776,11 +783,11 @@ export function Brain() {
         ) : null}
       </Block>
 
-      <Block index="06 · Identity" title="What it writes as" aside={<Go href={`/channels/${channelId}`}>Edit in channel</Go>}>
+      <Block index="05 · Identity" title="What it writes as" aside={<Go href={`/channels/${channelId}`}>Edit in channel</Go>}>
         <CreativeIdentity channelId={channelId} />
       </Block>
 
-      <Block index="07 · Persona" title="The active voice">
+      <Block index="06 · Persona" title="The active voice">
         {knowLoading && !personas ? (
           <Skeleton className="h-16" />
         ) : personas && personas.items.length > 0 ? (
@@ -807,7 +814,7 @@ export function Brain() {
         ) : null}
       </Block>
 
-      <Block index="08 · Strategy" title="What you approved">
+      <Block index="07 · Strategy" title="What you approved">
         {knowLoading && !strategy ? (
           <Skeleton className="h-16" />
         ) : strategy ? (
