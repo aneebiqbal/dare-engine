@@ -28,6 +28,15 @@ _research_run_id: contextvars.ContextVar = contextvars.ContextVar(
 _research_deadline: contextvars.ContextVar = contextvars.ContextVar(
     "clipdesk_research_deadline", default=None,
 )
+# The real reason the most recent run_ai call fell back, so a caller can report
+# what actually happened instead of a generic "no valid outline".
+_last_error: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_ai_last_error", default=None,
+)
+
+
+def last_error() -> str | None:
+    return _last_error.get()
 
 
 def set_wait_callback(fn) -> None:
@@ -262,6 +271,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
                             "VALUES (%s, %s, %s, %s, %s, 0, 0, 0, true, %s)",
                             (user["id"], page, kind, "remote_worker", "", usage["error"]),
                         )
+                _last_error.set(usage["error"])
                 return result, fallback
             clamped_by_run = remaining < int(wait)
             wait = max(1, min(int(wait), remaining))
@@ -315,6 +325,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
         except Exception as exc:  # noqa: BLE001 - reported, never silent
             result, fallback = None, True
             usage = {"provider": "remote_worker", "error": str(exc)[:300]}
+            _last_error.set(usage["error"])
         # The usage row is bookkeeping nothing on the run's path reads back:
         # written by the ordered background writer in one autocommit trip, not
         # as a pooled session (~0.95 s) in front of the next stage.
@@ -325,6 +336,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
             usage.get("model", ""), usage.get("prompt_tokens", 0),
             usage.get("completion_tokens", 0), usage.get("latency_ms", 0),
             fallback, usage.get("error")))
+        _last_error.set(usage.get("error"))
         return result, fallback
 
     # Local inference: with no explicit stage model, route by job kind. The
@@ -383,6 +395,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
     except Exception as exc:
         result, fallback = None, True
         error = f"{type(exc).__name__}: {exc}"[:500]
+    _last_error.set(error)
     usage = getattr(llm, "last_usage", {})
     with db.session() as conn:
         with conn.cursor() as cur:

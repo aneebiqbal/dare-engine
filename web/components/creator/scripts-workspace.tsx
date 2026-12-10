@@ -627,8 +627,8 @@ export function ScriptsWorkspace() {
   const retry = async (i: IdeaSummary) => {
     setRetrying(i.id);
     try {
-      await api.prioritizeIdea(i.id);
-      toast("Writing the script again — prioritized", "success");
+      await api.resumeScript(i.id);
+      toast("Resuming from its saved place", "success");
       await load();
     } catch (e) {
       toast(errorText(e, "The script could not be restarted."), "danger");

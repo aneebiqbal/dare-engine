@@ -263,6 +263,24 @@ def test_generate_script_returns_fallback_without_records(monkeypatch):
     assert out is None and fallback is True and not called
 
 
+def test_outline_failure_reports_the_real_reason(monkeypatch):
+    """A failed outline says why, not just that it failed (Mission 008 §17)."""
+    from app import ai
+
+    def fake_run_ai(*args, **kwargs):
+        ai._last_error.set("the inference job failed")
+        return None, True
+
+    monkeypatch.setattr(scripts, "run_ai", fake_run_ai)
+    monkeypatch.setattr(scripts, "single_pass_script", lambda *a, **k: None)
+    _, error = scripts.generate_full_script(
+        {"id": "u"}, {"name": "t", "region": None, "language": None},
+        {"title": "A real specific title", "concept": {}},
+        [{"source_url": "https://x/1"}], None, {"facts": []})
+    assert error and "no valid script outline" in error
+    assert "the inference job failed" in error
+
+
 def test_each_finished_stage_is_handed_over_as_it_lands(monkeypatch):
     """A script interrupted after the outline keeps the outline, not nothing.
 

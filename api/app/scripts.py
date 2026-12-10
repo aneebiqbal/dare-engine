@@ -2405,6 +2405,11 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
             calls += 1
             if fallback or not outline:
                 raise_if_deadline_spent("video_script")
+                from . import ai as _ai
+                detail = (_ai.last_error() or "").strip()
+                if detail:
+                    return None, ("the model returned no valid script outline "
+                                  f"({detail[:160]})")
                 return None, "the model returned no valid script outline"
     progress["outline"] = outline
     _persist()
