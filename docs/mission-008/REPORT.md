@@ -163,9 +163,9 @@ popping in (measured sources are data-driven sections); see §6.
 | AE Performance | **VERIFIED** | `performance.json`; no baseline |
 | AF Open-source readiness | **VERIFIED** | README checklist/troubleshooting/contributing |
 | AG Security preserved | **VERIFIED** | no auth/scope change; reaction endpoint owner-scoped |
-| AH Merge to main | **PENDING** | see §5 |
-| AI Push | **PENDING** | see §5 |
-| AJ Deploy + verify | **EXTERNALLY BLOCKED** | owner/integration-owner step |
+| AH Merge to main | **EXTERNALLY BLOCKED** | not the integration owner; see §5 |
+| AI Push | **VERIFIED (branch)** | `origin/mission/008-…` = `bd33ca1` |
+| AJ Deploy + verify | **EXTERNALLY BLOCKED** | CI-gated deploy is the owner's step |
 
 ---
 
@@ -193,7 +193,18 @@ c158d5b feat(mission008): skill v5, execution checkpoint and 79-route inventory
 Merge/push/deploy are **not done** in this session: the repository workflow
 reserves `main` integration, CI and production deployment for the integration
 owner (`docs/DEVELOPMENT_WORKFLOW.md` §4), and the shared checkout refuses
-commits. The branch is green (`tsc` clean, tests pass) and ready to hand over.
+commits. The branch is green and pushed.
+
+- `npx tsc --noEmit` clean; `npx next build` **succeeds** (First Load JS 106 kB
+  shared; largest route bundle 217 kB).
+- `tests/unit/test_personalization.py` 13 passed.
+- Pushed: `origin/mission/008-world-class-creator-os` = `bd33ca1`
+  (verified with `git ls-remote`).
+- **Exact remaining dependency:** the integration owner (session
+  `clipdesk-21`, worktree `../clipdesk-owner`) must merge the branch into
+  `main`, let CI pass, and trigger the CI-gated deploy. A pull request could
+  not be opened from this session: the authenticated `gh` account (`fizza04`)
+  is not a collaborator on `aneebiqbal/dare-engine` (`must be a collaborator`).
 
 ---
 
