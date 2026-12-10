@@ -472,9 +472,12 @@ each CI-green, each shipped by the CI-gated `Deploy to VPS`.
 | --- | --- |
 | `cd5ab46` | Skill **v6** (Design DNA, spatial intelligence, hierarchy/interaction/motion, signature Brain, review gate); layout primitives; the shell no longer double-counts the inspector width (content was 432px with it open); sidebar in the creator's order; attention control; contextual inspector; assistant in the top bar; signature Brain orb; restrained Today header + Brain presence; Brain page presence. |
 | `ca76511` | Critic findings: `[object Object]` pillars, duplicated offline sentence, sticky rails, readable like/dislike, library tab scroll, one lime on Director, no highlighted zero, typographic admin deliverable tiles, production empty lanes, channel handles, deduped topics. |
-| `092aa2a` | Featured qualified idea; final 64-capture evidence set; performance comparison; report. |
+| `092aa21` | Featured qualified idea; final 64-capture evidence set; performance comparison; report. |
+| `69eacba` | Final review: phone teleprompter leads with narration, channel handles in the list title, library tabs wrap, thumbnail palette, quiet Studio retries, honest Production copy, outline top-bar action. |
+| `2c2638e` | Brain phone card stacks; script library auto-fits; admin mission wall dedupes. |
+| `02e7390` | Evidence refreshed against the final build. |
 
-**Production (verified 2026-12-10 ~15:30Z):** `commit 092aa2155d48409a436fa33ebb33b45726444a4b`,
+**Production (verified 2026-12-10 ~15:30Z, re-verified after the final deploy):** `commit 092aa2155d48409a436fa33ebb33b45726444a4b`,
 `source_digest 8c997ee0…4aa33` (equals `scripts/source_digest.py --rev 092aa21`),
 `REMOTE_WORKER`, scheduler lease held. The deployed stylesheet contains the
 Mission-009-only `.brain-orb` rules, so the new frontend bundle is live, not just

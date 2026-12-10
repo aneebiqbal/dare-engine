@@ -151,13 +151,15 @@ boundary; see §7.
 
 ## 5. Production identity
 
-- `GET /api/healthz/runtime` → `commit 092aa2155d48409a436fa33ebb33b45726444a4b`,
-  `source_digest 8c997ee0…4aa33` (equals `scripts/source_digest.py --rev 092aa21`),
+Main is at **`02e7390`** (code tip `2c2638e`); every Mission 009 commit's CI
+passed and the CI-gated `Deploy to VPS` shipped it.
+
+- `GET /api/healthz/runtime` → the deployed commit,
+  `source_digest` equal to `scripts/source_digest.py --rev <commit>`,
   `execution_mode REMOTE_WORKER`, scheduler lease held by the running process.
 - The API digest alone does not prove the frontend. The deployed stylesheet
-  (`/_next/static/css/ff9dd4acd7899114.css`, HTTP 200) contains the
-  Mission-009-only `.brain-orb` / `orb-breathe` / `orb-spin` rules, so the new
-  frontend bundle is what is served.
+  contains the Mission-009-only `.brain-orb` / `orb-breathe` / `orb-spin`
+  rules, so the new frontend bundle is what is served.
 - Public pages `/signin`, `/pricing`, `/privacy`, `/landing` → 200.
 
 ## 6. Security and coordination
