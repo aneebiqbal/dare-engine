@@ -127,6 +127,29 @@ Evidence: `docs/mission-010/after/brainops-{w1920,w1440,w1280,w1024,w768,w390}.p
   attention menu, idea like/unlike, script read, teleprompter
   play/pause/scene, sidebar collapse, theme toggle.
 
+### 3.1 Production identity and deployment
+
+**Main tip:** `521a48b` (`521a48bcb2cfa5e576142f08fe10bc8bbfe83f06`).
+
+**Verified production (2026-12-11):**
+
+- `GET /api/healthz/runtime` → `commit 521a48bcb2cfa5e576142f08fe10bc8bbfe83f06`,
+  `source_digest 8c997ee0…4aa33` — equal to `scripts/source_digest.py --rev 521a48b`.
+- `execution_mode REMOTE_WORKER`; the scheduler holds its lease
+  (`production-6d20f83f:1600712-73333557`).
+- Public pages `/signin`, `/pricing`, `/privacy`, `/landing`, `/landing/film` → 200.
+- The frontend bundle is current, not just the API: the deployed global stylesheet
+  (`/_next/static/css/be47f977fdf3e12e.css`) and the Brain-operations chunk
+  (`/_next/static/css/65bc8159bfd001b4.css`, which carries the new `.brf-table`)
+  are **byte-identical** to the local production build.
+
+**CI note.** `b69d890` and `521a48b` passed CI and shipped. The intermediate
+`e223a80` run failed on an environmental runner step (`apt-get install ffmpeg`
+→ "Unable to locate package ffmpeg"), not on the code; its deploy was skipped.
+`521a48b` is a descendant that contains every `e223a80` change, passed CI, and is
+what production serves. The failed run could not be re-run (no admin rights on
+the repository).
+
 ---
 
 ## 4. Clean-room installation
@@ -265,4 +288,4 @@ polish, not blockers.
 | U. Material findings resolved | **VERIFIED** (overflow probe 0/16 at 390 and 1440; contrast and raw-exception fixed) |
 | V. Security reviewed | **VERIFIED** (no scope change; PAT owner action) |
 | W. All certified work integrated into main | **VERIFIED** (`b69d890`) |
-| X. Production deployment verified | _pending_ |
+| X. Production deployment verified | **VERIFIED** (`521a48b`; digest matches; frontend CSS byte-identical; lease held) |
