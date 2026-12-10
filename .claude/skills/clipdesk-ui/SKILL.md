@@ -897,5 +897,174 @@ them, remove it.
   next action, persistent channel, the Director as a workflow, recording as an
   instrument) and the evidence discipline. Parts 1–3 unchanged. Triggered by
   Mission 007.
+- v5.0.0 (2026-12-10): added Part 5 — the populated-state mandate, the
+  context-aware shell contract, the canonical generation/readiness projection,
+  reversible creator feedback, safe workflow recovery, script-reading and
+  recording instruments, progressive disclosure, the independent-critic gate
+  and the performance gate. Parts 1–4 remain in force. Triggered by Mission 008.
+
+---
+
+# Part 5 — Operational gates (skill v5, 2026-12-10)
+
+Parts 1–4 define the system. Part 5 makes the product *answerable*: a surface
+that only looks right on empty fixtures, hides what has and has not been
+generated, cannot be recovered, or cannot be criticised is not done.
+
+## T. Populated-state mandate (design with real content, not empties)
+
+A page designed only against its empty state is not designed. For every
+materially changed surface, inspect **all** of these states before calling it
+done, using authorized isolated data:
+
+| State | What to verify |
+| --- | --- |
+| Empty | One honest sentence, one action, no fake rows |
+| Loading | Existing content stays; skeletons only where first paint is blank |
+| Populated (few) | Hierarchy holds with 1–3 real rows |
+| Populated (many) | 20+ rows: no overflow, no layout break, pagination or virtualization |
+| Long text | 60+ char titles, missing fields, and nulls do not break alignment |
+| Failed | What failed, what was preserved, the recovery action |
+| Completed | The deliverable is distinct from the work still missing |
+
+Never invent a row, thumbnail, count or citation to make a screenshot look
+alive. Synthetic fixtures are labelled as such in the report.
+
+## U. Context-aware shell contract
+
+The sidebar and the right action rail are one system and must be **contextual**,
+not global furniture.
+
+### Sidebar
+
+- The **selected channel is always visible** and one tap from every creator
+  surface; switching is instant and persists across Ideas, Scripts, Studio,
+  Production, Director and Brain.
+- Primary navigation answers "where do I create?" in the creator's order
+  (Today → Ideas → Studio → Production → Brain → Channel). Secondary and
+  administrative destinations are grouped and never mixed into the creative
+  flow.
+- A badge is shown only when it means "this needs you now" or "work is live".
+  A count that is merely available is omitted.
+- Collapsed mode keeps icons plus an accessible label; mobile is a drawer with
+  focus management and `Esc` to close.
+
+### Right action rail
+
+- The rail answers **what is happening, what can I do, and what is next** for
+  *this* page. It never repeats the page's primary action and never shows a
+  permanent block of irrelevant information.
+- Per surface: Today → live activity + ready deliverables; Ideas → like /
+  dislike / save / refine; Research → real state + retry / resume / restart;
+  Scripts → readiness + revision + open Director; Director → current stage +
+  next incomplete task; Brain → instructions + attention + worker state.
+- Below `lg` the rail becomes a strip or bottom sheet. It never covers the
+  primary action, the narration, or a dialog.
+- Model, hardware and execution detail is secondary; it is not shown on every
+  creator page by default.
+
+## V. Canonical generation and readiness projection
+
+The creator must be able to answer, without reading logs: **what exists, what
+does not, and what is running.** One canonical projection drives Today, the
+topbar, Channel, Brain, Scripts, Director and Production, so the surfaces can
+never disagree.
+
+### Lifecycle vocabulary (map internal state to one creator sentence)
+
+`not started · scheduled · waiting for device · queued · researching ·
+developing · generating · partly ready · ready for review · needs creator
+input · needs fact check · ready to record · failed · cancelled · completed`
+
+### Deliverable independence
+
+For every video project, expose each deliverable **independently**:
+research, idea, concept, script, director guidance, shot list, assets,
+recording plan, editing guide, publishing package.
+
+- A completed research job does **not** mean a script exists.
+- A generated script does **not** mean recording is ready.
+- A queued job does **not** mean the Brain is actively working.
+- A complete PDF does **not** mean factual readiness.
+
+Every label is derived from the stored artifact; never re-derived from a body
+or a filename. Require the artifact before claiming the label.
+
+## W. Reversible creator feedback
+
+Feedback is a first-class, inspectable, **reversible** signal.
+
+- **Like** = a positive evaluation. **Dislike** = a negative evaluation.
+  **Unlike / remove dislike** reverse the exact learning contribution of the
+  previous reaction, not just its visual state.
+- **Save** is a bookmark, **not** approval. Approval (accepting an opportunity,
+  approving a concept or script) stays an explicit, separate action.
+- Reactions persist across refresh and are scoped to the channel and creator.
+- The preference effect is bounded and visible; the creator can inspect and
+  reset it. Never let one rejected idea permanently bury a subject.
+- Every reaction has an accessible name, a visible selected state, immediate
+  acknowledgment, and a safe optimistic update with rollback on failure.
+
+## X. Safe workflow recovery
+
+Every failed or interrupted workflow has a real, explained action.
+
+| Action | Meaning | Consequence to show |
+| --- | --- | --- |
+| Retry | Re-run the failed stage with existing inputs | Previous partial work is kept |
+| Resume | Continue from the last checkpoint | No duplicate job |
+| Restart | New run from the same objective and instructions | Prior versions are preserved |
+| Regenerate | New version of one deliverable | Manual edits are preserved |
+| Cancel | Stop at the next safe checkpoint | Saved work stays saved |
+| Archive | Hide without deleting | Valued history is kept |
+
+- Never create a duplicate job silently. Use idempotency where a double click is
+  possible.
+- Destructive or expensive actions confirm, and the confirmation names what is
+  preserved.
+- If no worker is paired, say so and queue or explain — never report a restart
+  as successful when it did not run.
+
+## Y. Script reading and recording instruments
+
+- **Script reader.** Spoken narration is visually dominant and separated from
+  camera direction, on-screen action, required visuals, evidence and editing
+  guidance. Comfortable measure (≤70ch), clear scene headings, scene navigation,
+  a focused reading mode, and a readiness panel that names actionable issues in
+  plain language (never a validation identifier).
+- **Scene editor.** A small edit touches one beat and preserves every other
+  scene and every manual edit; version history and undo are available.
+- **Teleprompter / recording.** A focused instrument with no app chrome: large
+  readable narration, previous/next scene, play/pause, font size, scroll speed,
+  mirror where available, mark recorded, resume, and a control bar that never
+  covers the narration. Essential controls stay reachable at 390×844 and by
+  keyboard. Scene completion persists across refresh.
+
+## Z. Progressive disclosure and performance gates
+
+- **Progressive disclosure.** The creator sees the decision, not the database.
+  Scores, tokens, leases, job ids, model names, raw output and provenance live in
+  an expandable diagnostics area, never in the primary flow.
+- **Performance is a gate.** Measure before and after: initial load, cached
+  navigation, channel switch, research/script/director/teleprompter open, asset
+  load, duplicate requests, rendering, LCP and responsiveness. Keep polling
+  bounded, dedupe requests, prefetch routes, defer heavy content, and never
+  replace a usable page with a spinner. A visual change that measurably slows
+  the app is not accepted without a justified tradeoff.
+- **Accessibility is a gate.** Contrast ≥ 4.5:1 (3:1 for UI lines), one `h1`,
+  landmarks, labelled controls, keyboard operation, visible focus, focus trapped
+  in dialogs and restored on close, `prefers-reduced-motion`, essential touch
+  targets ≥ 44×44, no horizontal scroll at 360px, and no hover-only actions.
+
+## AA. Independent criticism and evidence
+
+- No implementation agent certifies its own surface. A second agent that did
+  not write the page inspects the real screenshots and interactions, scores it
+  against the 100-point rubric (Part 2 §F and Part 5), and its material findings
+  are fixed and re-captured.
+- A route is *certified* only at the denominator actually inspected. Report the
+  exact denominator and every route that could not be opened, with the reason.
+- The skill is versioned; major rule changes record the defect, the rule, the
+  replacement and the before/after evidence. Current version: **5.0.0**.
 
 
