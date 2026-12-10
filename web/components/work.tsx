@@ -19,11 +19,12 @@ export const STATUS_META: Record<
   idle: { label: "Idle", tone: "muted", kind: "paused" },
 };
 
-export function LiveDot({ tone = "accent", label }: { tone?: "accent" | "success" | "danger" | "muted"; label?: string }) {
+export function LiveDot({ tone = "accent", label }: { tone?: "accent" | "success" | "danger" | "needs" | "muted"; label?: string }) {
   const tones = {
     accent: "bg-hi ring-1 ring-text",
     success: "bg-success",
     danger: "bg-coral",
+    needs: "bg-needs",
     muted: "bg-muted",
   }[tone];
   return (

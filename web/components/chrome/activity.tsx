@@ -543,7 +543,7 @@ export function ContextRail() {
         <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <span className="flex items-center gap-2 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
-              <LiveDot tone={working ? "accent" : needsYou ? "danger" : "muted"} label={working ? "working" : needsYou ? "needs you" : "idle"} />
+              <LiveDot tone={working ? "accent" : needsYou ? "needs" : "muted"} label={working ? "working" : needsYou ? "needs you" : "idle"} />
               Activity
             </span>
             <button
@@ -577,7 +577,7 @@ export function ContextRail() {
           aria-label="Open activity inspector"
           className="flex h-full w-full flex-col items-center gap-3 py-4 text-muted transition hover:bg-surface-2 hover:text-text"
         >
-          <LiveDot tone={working ? "accent" : needsYou ? "danger" : "muted"} label={working ? "Working" : needsYou ? "Needs you" : "Idle"} />
+          <LiveDot tone={working ? "accent" : needsYou ? "needs" : "muted"} label={working ? "Working" : needsYou ? "Needs you" : "Idle"} />
           <span aria-hidden className="font-mono text-[0.72rem] uppercase tracking-[0.14em] [writing-mode:vertical-rl]">
             Activity
           </span>

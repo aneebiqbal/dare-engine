@@ -55,7 +55,7 @@ function AttentionControl() {
   }, [open]);
 
   const groups = actions.filter((a) => a.severity === "blocker" || a.severity === "warning");
-  const tone = stats.working ? "accent" : groups.length ? "danger" : "muted";
+  const tone = stats.working ? "accent" : groups.length ? "needs" : "muted";
 
   return (
     <div className="relative" ref={ref}>

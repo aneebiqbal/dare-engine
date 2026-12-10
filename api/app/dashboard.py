@@ -763,7 +763,14 @@ def build_actions(waiting: list[dict], worker: dict, failed: list[dict],
     stopped = [r for r in (recent or [])
                if r.get("resume") and r.get("id", "").replace("research_run:", "") not in covered]
     if stopped:
-        names = [r.get("title") for r in stopped if r.get("title")]
+        # Two runs can research the same topic; the summary must not repeat it.
+        seen: set[str] = set()
+        names = []
+        for r in stopped:
+            t = r.get("title")
+            if t and t not in seen:
+                seen.add(t)
+                names.append(t)
         n = len(stopped)
         actions.append({
             "id": "stopped_runs", "kind": "stopped_runs", "severity": "warning",

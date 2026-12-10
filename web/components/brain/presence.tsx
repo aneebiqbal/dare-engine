@@ -67,7 +67,11 @@ export function BrainPresence({
             {item.channel_name ? ` · ${item.channel_name}` : ""}
           </p>
         ) : (
-          <p className="text-[0.8125rem] leading-[1.5] text-muted">{meta.detail}</p>
+          <p className="text-[0.8125rem] leading-[1.5] text-muted">
+            {state === "offline" || state === "failed"
+              ? "Connect a computer to start work."
+              : "Research, scripts and media jobs appear here the moment they start."}
+          </p>
         )}
       </div>
     </div>

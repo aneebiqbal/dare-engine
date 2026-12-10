@@ -145,7 +145,11 @@ export function CreatorAnalytics() {
               <Figure
                 size="lg"
                 label="Ideas approved"
-                value={<Mark>{counted(observed.approved.items.length, observed.approved.more)}</Mark>}
+                value={
+                  observed.approved.items.length
+                    ? <Mark>{counted(observed.approved.items.length, observed.approved.more)}</Mark>
+                    : counted(observed.approved.items.length, observed.approved.more)
+                }
                 href="/ideas"
               />
               <Figure label="Ideas rejected" value={counted(observed.rejected.items.length, observed.rejected.more)} hint="Each one steers the next round." />

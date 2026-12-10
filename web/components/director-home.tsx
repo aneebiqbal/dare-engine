@@ -201,7 +201,7 @@ export function DirectorHome() {
               {leading.promise ? <p className="max-w-[62ch] text-sm leading-relaxed text-muted">{leading.promise}</p> : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="accent">{humanize(leading.opportunity_type ?? null) ?? "opportunity"}</Badge>
+              <Badge tone="muted">{humanize(leading.opportunity_type ?? null) ?? "opportunity"}</Badge>
               {knownStage(leading) ? <Badge tone="muted">{knownStage(leading)}</Badge> : null}
               {leading.qualification?.outcome_pending ? (
                 <Badge tone="danger">outcome pending</Badge>

@@ -554,7 +554,7 @@ function LibraryVideoCard({ i }: { i: IdeaSummary }) {
 
 /* --------------------------------------------------------------- workspace */
 
-type ChannelOpt = { id: string; name: string };
+type ChannelOpt = { id: string; name: string; handle?: string | null };
 
 export function ScriptsWorkspace() {
   const toast = useToast();
@@ -608,6 +608,8 @@ export function ScriptsWorkspace() {
         const items = (r.items ?? []).map((c) => ({
           id: String(c.id),
           name: String(c.display_name || "Channel"),
+          // Two channels can share a display name; the handle tells them apart.
+          handle: c.handle ? `@${String(c.handle)}` : null,
         }));
         setChannels(items);
       })
@@ -704,6 +706,7 @@ export function ScriptsWorkspace() {
             }`}
           >
             {c.name}
+            {c.handle ? <span className="text-muted">· {c.handle}</span> : null}
           </button>
         ))}
       </div>

@@ -22,7 +22,7 @@ import {
   type BrainState,
 } from "@/components/chrome/remote-model";
 import { BrainCore, type CoreMood, type CoreNode } from "./brain-core";
-import { Glyph, Ring, Thumb } from "./brain-visuals";
+import { Glyph, Ring } from "./brain-visuals";
 import "./brain-feature.css";
 
 /* ------------------------------------------------------------------ hooks */
@@ -618,7 +618,7 @@ export function BrainRoom() {
                 <Glyph name={capPanel.glyph} size={16} className="text-muted" />
               </div>
               <p className="mt-2 text-[0.875rem] leading-[1.5] text-muted">{capPanel.line}</p>
-              <div className="mt-3 grid grid-cols-4 gap-3">
+              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-4">
                 {capPanel.metrics.map((m) => (
                   <div key={m.label} className="flex flex-col gap-1">
                     <span className="font-mono text-[0.6rem] uppercase tracking-[0.12em] text-muted">{m.label}</span>
@@ -1044,8 +1044,13 @@ export function BrainRoom() {
         <div className="brf-gallery">
           {gallery.map((g) => (
             <Link key={g.kind} href={g.href} className="brf-art">
-              <span className="brf-art__thumb">
-                <Thumb kind={g.kind} seed={g.seed} className="h-full w-full" />
+              {/* A typographic tile, not abstract artwork: these are counts of
+                  real deliverables, and a fabricated thumbnail would imply media
+                  that does not exist (skill v6 §AL). */}
+              <span className="brf-art__thumb flex items-center justify-center bg-surface-2" aria-hidden>
+                <span className="font-display text-[1.75rem] font-semibold leading-none tracking-[-0.03em] text-text">
+                  {g.title.split(" ")[0]}
+                </span>
               </span>
               <span className="brf-art__kind">{g.kind}</span>
               <span className="brf-art__title">{g.title}</span>

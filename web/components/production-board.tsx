@@ -672,11 +672,16 @@ export function ProductionBoard({ user }: { user: Me }) {
           {board.cards.length === 0 ? (
             <EmptyState
               title="Nothing in production yet"
-              body="Approve an idea in Research. It appears here with its script, fact-check and recording steps."
+              body="Production is where an approved idea becomes a recorded, edited video. Approve one in Research, or start from a script that is already ready."
               action={
-                <Link href="/research" className="inline-flex min-h-[2.75rem] items-center rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink">
-                  Open Research
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href="/scripts" className="inline-flex min-h-[2.75rem] items-center rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink">
+                    Open ready scripts
+                  </Link>
+                  <Link href="/research" className="inline-flex min-h-[2.75rem] items-center rounded-full border border-text px-4 py-2 text-sm font-medium">
+                    Approve an idea
+                  </Link>
+                </div>
               }
             />
           ) : (
@@ -729,8 +734,20 @@ export function ProductionBoard({ user }: { user: Me }) {
               </p>
 
               <div className="-mx-4 overflow-x-auto px-4 pb-2">
-                <div className="grid min-w-[880px] grid-cols-5 gap-3">
-                  {board.lanes.map((lane) => {
+                {/* Only lanes with real work are shown: five permanently empty
+                    lanes are a defect, not a board (skill v6 §AL). */}
+                <div
+                  className="grid gap-3"
+                  style={{
+                    gridTemplateColumns: `repeat(${Math.max(
+                      board.lanes.filter((l) => cards.some((c) => c.lane === l.id)).length,
+                      1,
+                    )}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {board.lanes
+                    .filter((l) => cards.some((c) => c.lane === l.id))
+                    .map((lane) => {
                     const inLane = cards.filter((c) => c.lane === lane.id) as MovableCard[];
                     const verdict = dragging && dragging.lane !== lane.id ? dragging.moves?.[lane.id] : undefined;
                     const isOver = overLane === lane.id && !!dragging && dragging.lane !== lane.id;

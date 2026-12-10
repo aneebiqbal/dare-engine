@@ -516,7 +516,9 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
   return (
     <Workbench mode="dashboard">
       <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-        <div className="flex min-w-0 flex-col gap-4">
+        {/* The header reserves its loaded height so the dashboard below does
+            not shift when the state sentence and action arrive (CLS). */}
+        <div className="flex min-h-[15rem] min-w-0 flex-col gap-4 lg:min-h-[15.5rem]">
           <p className="folio">
             {greeting(displayName, hour)} · {channel?.name ?? "No channel"}
           </p>
@@ -694,7 +696,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
           {!working ? <IdleDesk ideas={ranked} board={board ?? []} excludeId={hero?.id ?? null} next={chrome.next} /> : null}
 
         </div>
-        <Rail>
+        <Rail className="lg:sticky lg:top-8 lg:self-start">
           {needsYou ? (
             <div className="border-t-[1.5px] border-text pt-5">
               <div id="needs" className="scroll-mt-24">

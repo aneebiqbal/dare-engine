@@ -904,7 +904,7 @@ export function Brain() {
             <ReadyForYou delivered={delivered} loading={!snap && !loadError} />
           </Block>
         </div>
-        <Rail>
+        <Rail className="lg:sticky lg:top-8 lg:self-start">
           <NeedsAttention actions={snap?.actions ?? []} paired={chrome.paired} online={chrome.online} />
         </Rail>
       </Columns>

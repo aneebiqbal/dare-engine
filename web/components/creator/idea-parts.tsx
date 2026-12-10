@@ -382,7 +382,7 @@ export function ReactionBar({
     "inline-flex items-center justify-center rounded-full border font-medium transition-colors duration-1 ease-out disabled:opacity-50";
   const size = compact ? "min-h-[2.5rem] px-3 text-[0.8125rem]" : "min-h-[2.75rem] px-4 text-[0.8125rem]";
   const on = "border-text bg-text text-bg";
-  const off = "border-border bg-surface text-muted hover:border-text hover:text-text";
+  const off = "border-border bg-surface-2/60 text-text hover:border-text hover:bg-surface-2";
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Your reaction to this idea">
       <button

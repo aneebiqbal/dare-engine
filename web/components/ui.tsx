@@ -230,7 +230,7 @@ export function Tabs({
           role="tab"
           aria-selected={active === tab.id}
           onClick={() => onChange(tab.id)}
-          className={`flex min-h-[2.75rem] items-center rounded-full px-4 py-2 text-sm transition-colors duration-1 ease-out ${
+          className={`flex min-h-[2.75rem] shrink-0 items-center whitespace-nowrap rounded-full px-4 py-2 text-sm transition-colors duration-1 ease-out ${
             active === tab.id
               ? "bg-surface text-text ring-1 ring-border"
               : "text-muted hover:text-text"

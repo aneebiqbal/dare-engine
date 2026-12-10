@@ -99,6 +99,19 @@ function asList(raw: unknown): string {
   return v == null ? "" : String(v);
 }
 
+/**
+ * A list of plain strings. Some stored lists carry objects that are not the
+ * `{value}` wrapper (`{label, …}`), and `String()` on those rendered
+ * `[object Object]` on screen; only real strings are kept.
+ */
+function asItems(raw: unknown): string[] {
+  const v = fieldValue(raw);
+  if (!Array.isArray(v)) return [];
+  return v
+    .map((x) => fieldValue(x))
+    .filter((x): x is string => typeof x === "string" && x.trim().length > 0);
+}
+
 function tagged<T>(value: T, provenance = "USER_SUPPLIED") {
   return { value, provenance };
 }
@@ -166,17 +179,13 @@ function PersonaSummary({ channel }: { channel: Channel }) {
   const niche = asText(p.niche);
   const audience = asText(p.audience);
   const level = asText(p.audience_level);
-  const expertise = fieldValue(p.expertise);
-  const pillars = fieldValue(p.content_pillars);
+  const expertise = asItems(p.expertise);
+  const pillars = asItems(p.content_pillars);
   const pov = asText(p.point_of_view);
   if (niche) bits.push(niche);
   if (audience) bits.push(`${audience}${level ? ` · ${level}` : ""}`);
-  if (Array.isArray(expertise) && expertise.length) {
-    bits.push(expertise.map((x) => String(fieldValue(x) ?? "")).filter(Boolean).join(", "));
-  }
-  if (Array.isArray(pillars) && pillars.length) {
-    bits.push(`pillars: ${pillars.map((x) => String(fieldValue(x) ?? "")).filter(Boolean).join(", ")}`);
-  }
+  if (expertise.length) bits.push(expertise.join(", "));
+  if (pillars.length) bits.push(`pillars: ${pillars.join(", ")}`);
   if (pov) bits.push(`POV: ${pov}`);
   const strategy = channel.strategy || {};
   const positioning = asText(strategy.positioning);
@@ -752,8 +761,8 @@ export function ReferenceChannels({ channelId }: { channelId: string }) {
                     </a>
                   ) : null}
                   {item.why_relevant ? <p className="text-xs text-muted">{item.why_relevant}</p> : null}
-                  {item.content_pillars?.length ? (
-                    <p className="text-xs text-muted">pillars: {item.content_pillars.join(", ")}</p>
+                  {asItems(item.content_pillars).length ? (
+                    <p className="text-xs text-muted">pillars: {asItems(item.content_pillars).join(", ")}</p>
                   ) : null}
                   {item.video_formats?.length ? (
                     <p className="text-xs text-muted">formats: {item.video_formats.join(", ")}</p>
