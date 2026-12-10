@@ -1066,6 +1066,8 @@ export type CreatorProfile = {
   research_timezone: string;
   research_hour: number;
   daily_research_enabled: boolean;
+  /** Bounded learned preferences, including per-idea like/dislike reactions. */
+  preferences: Record<string, unknown>;
 };
 
 /** Flat value or provenance-wrapped field from onboarding / Studio V2. */

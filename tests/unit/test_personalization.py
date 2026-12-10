@@ -92,3 +92,50 @@ def test_profile_exposes_and_reverses_preferences():
             with conn.cursor() as cur:
                 cur.execute("DELETE FROM creator_profiles WHERE user_id=%s", (user,))
                 cur.execute("DELETE FROM users WHERE id=%s", (user,))
+
+
+# --- Mission 008: reversible like / dislike ---------------------------------
+
+def test_like_then_unlike_reverses_exactly():
+    prefs = personalization.apply_reaction({}, "idea-1", "like", "more_original")
+    assert prefs["reactions"]["idea-1"] == "like"
+    assert prefs["adjustments"]["originality_differentiation"] == 0.5
+    undone = personalization.apply_reaction(prefs, "idea-1", "unlike")
+    assert undone["reactions"] == {}
+    assert undone["adjustments"].get("originality_differentiation", 0.0) == 0.0
+
+
+def test_dislike_then_undislike_restores_the_signal():
+    prefs = personalization.apply_reaction({}, "idea-2", "dislike", "too_generic")
+    assert prefs["reactions"]["idea-2"] == "dislike"
+    assert prefs["adjustments"]["originality_differentiation"] == -0.5
+    undone = personalization.apply_reaction(prefs, "idea-2", "undislike")
+    assert undone["reactions"] == {}
+    assert undone["adjustments"].get("originality_differentiation", 0.0) == 0.0
+
+
+def test_replacing_a_reaction_does_not_double_count():
+    prefs = personalization.apply_reaction({}, "idea-3", "dislike", "too_generic")
+    prefs = personalization.apply_reaction(prefs, "idea-3", "like", "more_original")
+    # The dislike's -0.5 is reversed before the like's +0.5 is applied.
+    assert prefs["adjustments"]["originality_differentiation"] == 0.5
+    assert prefs["reactions"]["idea-3"] == "like"
+
+
+def test_unknown_reaction_action_is_rejected():
+    with pytest.raises(ValueError):
+        personalization.apply_reaction({}, "idea-4", "love")
+
+
+def test_like_lifts_only_a_strong_dimension():
+    prefs = personalization.apply_reaction({}, "idea-5", "like", "stronger_hook")
+    candidate = {"editorial": {"breakdown": {
+        "hook_packaging_potential": {"rating": 4},
+        "viewer_value_payoff": {"rating": 1},
+    }}}
+    assert personalization.ranking_boost(candidate, prefs) == 0.5
+
+
+def test_reactions_for_returns_only_known_ideas():
+    prefs = personalization.apply_reaction({}, "idea-6", "like")
+    assert personalization.reactions_for(prefs, ["idea-6", "idea-7"]) == {"idea-6": "like"}

@@ -4,15 +4,17 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dashboardApi, type DashboardChannel } from "@/lib/dashboard-api";
 import { ago, researchApi, type IdeaFilter, type IdeaSummary } from "@/lib/research-api";
+import { api } from "@/lib/api";
 import { InlineError } from "@/components/dashboard-sections";
 import { Block, Go, PageHead, Unavailable } from "@/components/dash/kit";
-import { Button, Dialog, Input, Mark, Skeleton } from "@/components/ui";
+import { Button, Dialog, Input, Mark, Skeleton, useToast } from "@/components/ui";
 import {
   ChannelSwitch,
   FactList,
   ReadinessBadge,
   Pill,
   QualityLabel,
+  ReactionBar,
   RejectDialog,
   ScriptPreview,
   evidenceLine,
@@ -23,6 +25,7 @@ import {
   type Fact,
   type IdeaActionName,
   type IdeaActions,
+  type Reaction,
 } from "./idea-parts";
 
 /**
@@ -65,6 +68,51 @@ export function IdeasWorkspace() {
   const [comparing, setComparing] = useState(false);
   const [rejecting, setRejecting] = useState<IdeaSummary | null>(null);
   const request = useRef(0);
+  const toast = useToast();
+
+  // Reactions come from the creator's stored preferences, so a refresh keeps
+  // the selected state. A like is an evaluation, never an approval.
+  const [reactions, setReactions] = useState<Record<string, Reaction>>({});
+  const [reactBusy, setReactBusy] = useState<string | null>(null);
+  useEffect(() => {
+    api
+      .profile()
+      .then((res) => {
+        const r = res.profile?.preferences?.reactions;
+        if (r && typeof r === "object") setReactions({ ...(r as Record<string, Reaction>) });
+      })
+      .catch(() => {});
+  }, []);
+
+  const react = useCallback(
+    async (id: string, action: "like" | "unlike" | "dislike" | "undislike") => {
+      const prev = reactions[id] ?? null;
+      const next = action === "like" ? "like" : action === "dislike" ? "dislike" : null;
+      setReactions((p) => {
+        const copy = { ...p };
+        if (next) copy[id] = next;
+        else delete copy[id];
+        return copy;
+      });
+      setReactBusy(id);
+      try {
+        const res = await api.reactIdea(id, action);
+        const r = res.preferences?.reactions;
+        if (r && typeof r === "object") setReactions({ ...(r as Record<string, Reaction>) });
+      } catch (e) {
+        setReactions((p) => {
+          const copy = { ...p };
+          if (prev) copy[id] = prev;
+          else delete copy[id];
+          return copy;
+        });
+        toast(e instanceof Error && e.message ? e.message : "Could not save that reaction", "danger");
+      } finally {
+        setReactBusy(null);
+      }
+    },
+    [reactions, toast],
+  );
 
   useEffect(() => {
     dashboardApi
@@ -136,6 +184,9 @@ export function IdeasWorkspace() {
       onPick={() => toggle(i.id)}
       actions={actions}
       onReject={() => setRejecting(i)}
+      reaction={reactions[i.id] ?? null}
+      reactBusy={reactBusy === i.id}
+      onReact={(action) => void react(i.id, action)}
     />
   );
 
@@ -250,6 +301,9 @@ function IdeaRow({
   onPick,
   actions,
   onReject,
+  reaction,
+  reactBusy,
+  onReact,
 }: {
   idea: IdeaSummary;
   open: boolean;
@@ -258,6 +312,9 @@ function IdeaRow({
   onPick: () => void;
   actions: IdeaActions;
   onReject: () => void;
+  reaction: Reaction | null;
+  reactBusy: boolean;
+  onReact: (action: "like" | "unlike" | "dislike" | "undislike") => void;
 }) {
   const panel = `idea-panel-${idea.id}`;
   return (
@@ -286,6 +343,7 @@ function IdeaRow({
           </span>
         </button>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <ReactionBar compact reaction={reaction} busy={reactBusy} onReact={onReact} />
           {idea.is_new ? <span className="folio text-text">New</span> : null}
           <ReadinessBadge idea={idea} />
           <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-2 rounded-full border border-border px-3 text-[0.8125rem] text-muted hover:border-text hover:text-text">
@@ -294,7 +352,17 @@ function IdeaRow({
           </label>
         </div>
       </div>
-      {open ? <IdeaPanel id={panel} idea={idea} actions={actions} onReject={onReject} /> : null}
+      {open ? (
+        <IdeaPanel
+          id={panel}
+          idea={idea}
+          actions={actions}
+          onReject={onReject}
+          reaction={reaction}
+          reactBusy={reactBusy}
+          onReact={onReact}
+        />
+      ) : null}
     </li>
   );
 }
@@ -304,11 +372,17 @@ function IdeaPanel({
   idea,
   actions,
   onReject,
+  reaction,
+  reactBusy,
+  onReact,
 }: {
   id: string;
   idea: IdeaSummary;
   actions: IdeaActions;
   onReject: () => void;
+  reaction: Reaction | null;
+  reactBusy: boolean;
+  onReact: (action: "like" | "unlike" | "dislike" | "undislike") => void;
 }) {
   const { detail, loading, error } = useIdeaDetail(idea.id);
   const facts = detail ? ideaFacts(detail) : [];
@@ -324,6 +398,7 @@ function IdeaPanel({
       <div className="flex flex-wrap items-center gap-2">
         <QualityLabel recommended={idea.recommended} />
       </div>
+      <ReactionBar reaction={reaction} busy={reactBusy} onReact={onReact} />
       {loading && !detail ? (
         <Skeleton className="h-24" />
       ) : error && !detail ? (

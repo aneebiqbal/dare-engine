@@ -722,7 +722,35 @@ export function ChannelOverview({
         </Button>
       </header>
 
+      {/* The server's own next action for this channel, in plain words. */}
+      {data.next.length ? (
+        <section className="flex flex-col gap-2" aria-labelledby="next-title">
+          <h2 id="next-title" className="text-[15px] font-semibold">
+            Next for this channel
+          </h2>
+          <NextSteps steps={data.next} fixes={fixes} />
+        </section>
+      ) : null}
+
       <TodaysOpportunities channelId={channelId} compact onResearch={() => void reload(true)} />
+
+      <Panel
+        title="Best ideas"
+        eyebrow="Qualified"
+        count={data.ideas.counts.recommended}
+        action={
+          <button
+            type="button"
+            className="inline-flex min-h-[2.75rem] items-center px-2 text-xs text-muted hover:text-text"
+            onClick={() => onTab("ideas")}
+          >
+            All ideas
+          </button>
+        }
+      >
+        <TopRecommendations ideas={data.ideas.recommended} total={data.ideas.counts.recommended} onTab={onTab} />
+      </Panel>
+
       <ReadyToRecord ideas={readyToRecord(data.ideas)} />
 
       <section className="flex flex-col gap-3 border-t border-border pt-6" aria-labelledby="working-title">

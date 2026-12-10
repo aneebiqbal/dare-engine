@@ -2945,6 +2945,54 @@ def idea_feedback(idea_id: str, request: Request, payload: dict):
     return {"idea": get_idea(idea_id), "preferences": prefs, "strategy_reeval": reeval}
 
 
+@router.post("/ideas/{idea_id}/reaction")
+def idea_reaction(idea_id: str, request: Request, payload: dict):
+    """Record or reverse a like/dislike on an idea (reversible preference signal).
+
+    Distinct from a rejection: it never changes the idea's status, and
+    `unlike` / `undislike` undo the exact learning contribution of the
+    previous reaction. Like is a positive evaluation, not creator approval.
+    """
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    action = payload.get("action")
+    if action not in personalization.REACTION_ACTIONS:
+        raise HTTPException(422, "unknown reaction action")
+    reason = payload.get("reason")
+    if action == "dislike" and reason and reason not in personalization.REASONS:
+        raise HTTPException(422, "unknown dislike reason")
+    if action == "like" and reason and reason not in personalization.LIKE_REASONS:
+        raise HTTPException(422, "unknown like reason")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT preferences FROM creator_profiles WHERE user_id = %s",
+                (user["id"],),
+            )
+            row = cur.fetchone()
+    prefs = personalization.apply_reaction(
+        (row[0] if row else None) or {}, idea_id, action, reason, payload.get("note")
+    )
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO creator_profiles (user_id) VALUES (%s) "
+                "ON CONFLICT (user_id) DO NOTHING",
+                (user["id"],),
+            )
+            cur.execute(
+                "UPDATE creator_profiles SET preferences = %s WHERE user_id = %s",
+                (personalization.json_dumps(prefs), user["id"]),
+            )
+    audit(user["id"], "idea.reaction", "video_idea", idea_id, {"action": action, "reason": reason})
+    return {"reaction": prefs.get("reactions", {}).get(idea_id) or None,
+            "preferences": prefs}
+
+
 def _creator_overview(user: dict) -> dict:
     """Everything the 'what is worth creating today' workspace needs in one read."""
     today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()

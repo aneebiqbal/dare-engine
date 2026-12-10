@@ -656,6 +656,15 @@ export const api = {
       `/ideas/${id}/feedback`,
       { reason, note },
     ),
+  /**
+   * Like / dislike an idea, or reverse it. A like is a positive evaluation,
+   * never an approval; `unlike` / `undislike` undo the learning contribution.
+   */
+  reactIdea: (id: string, action: "like" | "unlike" | "dislike" | "undislike", reason?: string, note = "") =>
+    post<{ reaction: string | null; preferences: Record<string, unknown> }>(
+      `/ideas/${id}/reaction`,
+      { action, reason, note },
+    ),
   regenerateIdea: (id: string) => post<VideoIdea>(`/ideas/${id}/regenerate`, {}),
   prioritizeIdea: (id: string) =>
     post<VideoIdea & { control?: string; job_id?: string; display_status?: string }>(

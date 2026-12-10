@@ -37,7 +37,7 @@ STRONG_RATING = 3
 
 def empty() -> dict:
     return {"adjustments": {}, "history": [], "reason_counts": {},
-            "learning_enabled": True}
+            "reactions": {}, "learning_enabled": True}
 
 
 def _copy(prefs: dict) -> dict:
@@ -45,6 +45,7 @@ def _copy(prefs: dict) -> dict:
         "adjustments": dict(prefs.get("adjustments") or {}),
         "history": [dict(h) for h in (prefs.get("history") or [])],
         "reason_counts": dict(prefs.get("reason_counts") or {}),
+        "reactions": dict(prefs.get("reactions") or {}),
         "learning_enabled": bool(prefs.get("learning_enabled", True)),
     }
 
@@ -87,16 +88,117 @@ def json_dumps(value) -> str:
 
 
 def ranking_boost(candidate: dict, prefs: dict) -> float:
-    """A bounded tie-breaker in [-5, 5]; zero when learning is off."""
+    """A bounded tie-breaker in [-5, 5]; zero when learning is off.
+
+    Both directions are honoured: a liked dimension lifts a candidate that is
+    already strong on it, a disliked one lowers it. Weak candidates are not
+    moved, so a reaction never promotes an idea that fails its editorial bar.
+    """
     if not (prefs or {}).get("learning_enabled", True):
         return 0.0
     adjustments = (prefs or {}).get("adjustments") or {}
     breakdown = (candidate.get("editorial") or {}).get("breakdown") or {}
     total = 0.0
     for dim, adjustment in adjustments.items():
-        if adjustment >= 0:
+        if adjustment == 0:
             continue
         rating = (breakdown.get(dim) or {}).get("rating") or 0
         if rating >= STRONG_RATING:
             total += adjustment
     return round(max(-BOOST_BOUND, min(BOOST_BOUND, total)), 2)
+
+
+# --- reversible like / dislike reactions -----------------------------------
+#
+# A reaction is a per-idea signal stored on the creator's preferences. Unlike a
+# rejection, it does not change the idea's status; it nudges the bounded
+# preference adjustments and is fully reversible. `unlike` / `undislike` undo
+# the exact contribution of the previous reaction, not just its visual state.
+
+LIKE_REASONS = (
+    "more_entertaining", "better_creative_direction", "easier_to_produce",
+    "stronger_hook", "more_original", "better_fit", "other",
+)
+
+LIKE_REASON_DELTAS = {
+    "more_entertaining": {"hook_packaging_potential": 0.5},
+    "better_creative_direction": {"originality_differentiation": 0.5},
+    "easier_to_produce": {"creator_production_fit": 0.5},
+    "stronger_hook": {"hook_packaging_potential": 0.5},
+    "more_original": {"originality_differentiation": 0.5},
+    "better_fit": {"audience_relevance": 0.5},
+    "other": {},
+}
+
+REACTION_ACTIONS = ("like", "unlike", "dislike", "undislike")
+
+
+def _clamp(value: float) -> float:
+    return round(max(-ADJUSTMENT_BOUND, min(ADJUSTMENT_BOUND, value)), 2)
+
+
+def _deltas_for(action: str, reason: str | None) -> dict:
+    if action == "like":
+        return dict(LIKE_REASON_DELTAS.get(reason, {})) if reason else {}
+    if action == "dislike":
+        return dict(REASON_DELTAS.get(reason, {})) if reason else {}
+    return {}
+
+
+def _reverse_entry(out: dict, idea_id: str, reaction: str) -> None:
+    """Subtract the contribution of the idea's current reaction exactly once."""
+    for entry in out["history"]:
+        if (
+            entry.get("idea_id") == idea_id
+            and entry.get("reaction") == reaction
+            and not entry.get("reversed")
+        ):
+            entry["reversed"] = True
+            for dim, delta in (entry.get("adjustments") or {}).items():
+                out["adjustments"][dim] = _clamp((out["adjustments"].get(dim) or 0.0) - delta)
+            reason = entry.get("reason")
+            if reason:
+                key = f"{reaction}:{reason}"
+                out["reason_counts"][key] = max(0, out["reason_counts"].get(key, 0) - 1)
+            return
+
+
+def apply_reaction(prefs: dict, idea_id: str, action: str,
+                   reason: str | None = None, note: str | None = None) -> dict:
+    """Apply or reverse a like/dislike on one idea, reversibly and bounded."""
+    if action not in REACTION_ACTIONS:
+        raise ValueError(f"unknown reaction: {action}")
+    out = _copy(prefs)
+    kind = "like" if action in ("like", "unlike") else "dislike"
+    current = out["reactions"].get(idea_id)
+
+    if action in ("like", "dislike"):
+        if current:
+            # Replacing a reaction reverses the old one first, so the net
+            # contribution is exactly the new reaction's.
+            _reverse_entry(out, idea_id, current)
+        deltas = _deltas_for(action, reason)
+        for dim, delta in deltas.items():
+            out["adjustments"][dim] = _clamp((out["adjustments"].get(dim) or 0.0) + delta)
+        if reason:
+            key = f"{kind}:{reason}"
+            out["reason_counts"][key] = out["reason_counts"].get(key, 0) + 1
+        out["history"].insert(0, {
+            "reaction": kind, "idea_id": idea_id, "reason": reason,
+            "note": (note or "")[:300],
+            "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "adjustments": deltas, "reversed": False,
+        })
+        out["history"] = out["history"][:HISTORY_LIMIT]
+        out["reactions"][idea_id] = kind
+    else:
+        if current:
+            _reverse_entry(out, idea_id, current)
+            out["reactions"].pop(idea_id, None)
+    return out
+
+
+def reactions_for(prefs: dict, idea_ids: list[str]) -> dict:
+    """The creator's current reaction for each idea, for selected-state UI."""
+    reactions = (prefs or {}).get("reactions") or {}
+    return {i: reactions[i] for i in idea_ids if reactions.get(i) in ("like", "dislike")}

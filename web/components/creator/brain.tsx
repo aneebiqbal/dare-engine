@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Block, Go, Ledger, LedgerRow, PageHead, Split, Unavailable } from "@/components/dash/kit";
+import { Icon } from "@/components/icons";
 import { InlineError } from "@/components/dashboard-sections";
 import { CreativeIdentity } from "@/components/creative-identity";
 import { LiveOutput } from "@/components/live-output";
@@ -311,32 +312,109 @@ function ReadyForYou({ delivered }: { delivered: ReturnType<typeof deliveredItem
   );
 }
 
-/** The eight capabilities as a wayfinding strip, with a live dot on the one running. */
+/**
+ * Wayfinding, not a wall of pills (skill v5 §U, critic finding 13). Only the
+ * capabilities with real work are shown; the full map is one disclosure away.
+ */
 function CapabilityStrip({ caps, active }: { caps: Cap[]; active: ActivityItem[] }) {
+  const live = caps.filter((c) => active.some((a) => matches(c, a)));
+  if (live.length === 0) {
+    return (
+      <p className="text-[0.8125rem] leading-[1.5] text-muted">
+        Nothing is running. Research, scripts and media jobs appear here the moment they start.
+      </p>
+    );
+  }
   return (
-    <ol className="flex flex-wrap gap-2">
-      {caps.map((c, i) => {
-        const mine = active.filter((a) => matches(c, a));
-        const running = mine.some((a) => effectiveStatus(a) === "running");
-        return (
-          <li key={c.id}>
-            <Link
-              href={c.href}
-              className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-border bg-bg/60 px-3 text-[0.8125rem] font-[540] text-text transition hover:border-text"
-            >
-              <span
-                aria-hidden
-                className={`h-1.5 w-1.5 rounded-full ${running ? "bg-hi animate-live" : mine.length ? "bg-text" : "bg-border"}`}
-              />
-              <span aria-hidden className="font-mono text-[0.62rem] uppercase tracking-[0.1em] opacity-60">
-                0{i + 1}
+    <div className="flex flex-col gap-2">
+      <ol className="flex flex-wrap gap-2">
+        {live.map((c) => {
+          const mine = active.filter((a) => matches(c, a));
+          const running = mine.some((a) => effectiveStatus(a) === "running");
+          return (
+            <li key={c.id}>
+              <Link
+                href={c.href}
+                className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-border bg-bg/60 px-3 text-[0.8125rem] font-[540] text-text transition hover:border-text"
+              >
+                <span
+                  aria-hidden
+                  className={`h-1.5 w-1.5 rounded-full ${running ? "bg-hi animate-live" : "bg-text"}`}
+                />
+                {c.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+      <details className="group">
+        <summary className="inline-flex min-h-[2.75rem] cursor-pointer list-none items-center text-xs text-muted hover:text-text">
+          All {caps.length} capabilities
+          <Icon name="arrow" size={12} className="ml-1 transition-transform duration-2 ease-out group-open:-rotate-90" />
+        </summary>
+        <ol className="mt-1 grid gap-1 sm:grid-cols-2">
+          {caps.map((c) => (
+            <li key={c.id}>
+              <Link
+                href={c.href}
+                className="flex min-h-[2.75rem] items-center gap-2 px-2 text-[0.8125rem] text-muted hover:text-text"
+              >
+                <span className="min-w-0 flex-1 truncate">{c.label}</span>
+                <span className="hidden max-w-[16ch] truncate text-[11px] sm:inline">{c.blurb}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </div>
+  );
+}
+
+/**
+ * Real failures and missing prerequisites, each with the recovery action the
+ * creator can take now (skill v5 §X). Technical job ids stay in the Activity
+ * panel; this block is the plain-language version.
+ */
+function NeedsAttention({ actions, paired, online }: {
+  actions: { id: string; severity: string; title: string; detail?: string | null; href?: string | null }[];
+  paired: boolean | null;
+  online: boolean | null;
+}) {
+  const blockers = actions.filter((a) => a.severity === "blocker" || a.severity === "warning").slice(0, 4);
+  const offline = paired === false || online === false;
+  if (!offline && blockers.length === 0) return null;
+  return (
+    <Block index="Needs attention" title="What needs you">
+      <ul className="flex flex-col divide-y divide-border">
+        {offline ? (
+          <li className="flex flex-wrap items-center gap-3 py-3 first:pt-0">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">Your computer is not connected</span>
+              <span className="block text-xs text-muted">
+                Work that needs the device is queued, not lost. It resumes when a worker comes online.
               </span>
-              {c.label}
+            </span>
+            <Link href="/settings/devices" className="inline-flex min-h-[2.75rem] items-center text-xs font-medium text-accent hover:underline">
+              Connect a device
             </Link>
           </li>
-        );
-      })}
-    </ol>
+        ) : null}
+        {blockers.map((a) => (
+          <li key={a.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{a.title}</span>
+              {a.detail ? <span className="block text-xs text-muted">{a.detail}</span> : null}
+            </span>
+            <Link
+              href={a.href ?? "/"}
+              className="inline-flex min-h-[2.75rem] items-center text-xs font-medium text-accent hover:underline"
+            >
+              {a.href ? "Handle it" : "Open Today"}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Block>
   );
 }
 
@@ -758,6 +836,8 @@ export function Brain() {
         <WorkingOn active={active} ideas={ideas} />
         <CapabilityStrip caps={CAPS} active={active} />
       </Block>
+
+      <NeedsAttention actions={snap?.actions ?? []} paired={chrome.paired} online={chrome.online} />
 
       <Block index="02 · Ready for you" title="Finished work you can use">
         <ReadyForYou delivered={delivered} />

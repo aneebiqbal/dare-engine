@@ -359,6 +359,54 @@ export function useIdeaActions(onChanged: (id: string, action: IdeaActionName) =
 
 export type IdeaActions = ReturnType<typeof useIdeaActions>;
 
+export type Reaction = "like" | "dislike";
+
+/**
+ * Like / dislike, reversible. A like is a positive evaluation of the idea, not
+ * an approval; the selected state comes from the creator's stored preferences
+ * and survives a refresh. `aria-pressed` makes the state available to a
+ * screen reader; the label changes so it is available to everyone else.
+ */
+export function ReactionBar({
+  reaction,
+  busy,
+  onReact,
+  compact = false,
+}: {
+  reaction: Reaction | null;
+  busy: boolean;
+  onReact: (action: "like" | "unlike" | "dislike" | "undislike") => void;
+  compact?: boolean;
+}) {
+  const base =
+    "inline-flex items-center justify-center rounded-full border font-medium transition-colors duration-1 ease-out disabled:opacity-50";
+  const size = compact ? "min-h-[2.5rem] px-3 text-[0.8125rem]" : "min-h-[2.75rem] px-4 text-[0.8125rem]";
+  const on = "border-text bg-text text-bg";
+  const off = "border-border bg-surface text-muted hover:border-text hover:text-text";
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Your reaction to this idea">
+      <button
+        type="button"
+        aria-pressed={reaction === "like"}
+        disabled={busy}
+        onClick={() => onReact(reaction === "like" ? "unlike" : "like")}
+        className={`${base} ${size} ${reaction === "like" ? on : off}`}
+      >
+        {reaction === "like" ? "Liked" : "Like"}
+      </button>
+      <button
+        type="button"
+        aria-pressed={reaction === "dislike"}
+        disabled={busy}
+        onClick={() => onReact(reaction === "dislike" ? "undislike" : "dislike")}
+        className={`${base} ${size} ${reaction === "dislike" ? on : off}`}
+      >
+        {reaction === "dislike" ? "Remove dislike" : "Dislike"}
+      </button>
+    </div>
+  );
+}
+
 /** Confirms "Not interested" and collects the reason the server requires. */
 export function RejectDialog({
   idea,

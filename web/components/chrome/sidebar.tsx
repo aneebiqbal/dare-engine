@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { Logo } from "@/components/landing/primitives";
 import { AgentDots } from "@/components/agent-dots";
 import { ThemeToggle } from "@/components/theme";
+import { dashboardApi, type DashboardChannel } from "@/lib/dashboard-api";
 import { useChromeStats } from "./state";
 import { isActive, navFor, workspaceFor, type NavRow } from "./nav-model";
 
@@ -22,6 +24,81 @@ type Row = NavRow & {
   /** Live badge: a count, or "live" for a pulsing dot. */
   live?: number | "live";
 };
+
+/**
+ * The selected channel, always visible and one tap away (skill v5 §U). Uses
+ * the live dashboard snapshot, so a channel with running work carries a live
+ * dot. Collapsed mode keeps the rail to icons and drops this block.
+ */
+function ChannelSection({
+  channels,
+  collapsed,
+  pathname,
+}: {
+  channels: DashboardChannel[] | null;
+  collapsed: boolean;
+  pathname: string;
+}) {
+  if (collapsed) return null;
+  if (!channels || channels.length === 0) {
+    return (
+      <div className="flex flex-col gap-0.5">
+        <p className="px-3 pb-1 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">Channel</p>
+        <Link
+          href="/channels/new"
+          className="flex min-h-[2.75rem] items-center gap-2.5 rounded-full px-3 py-2.5 text-sm text-muted transition duration-1 ease-out hover:bg-surface-2 hover:text-text"
+        >
+          <span className="w-5 shrink-0 text-center text-accent" aria-hidden>
+            <Icon name="plus" size={15} />
+          </span>
+          <span className="min-w-0 flex-1 truncate">Add a channel</span>
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-0.5">
+      <p className="px-3 pb-1 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">Channel</p>
+      {channels.slice(0, 6).map((c) => {
+        const href = `/channels/${c.id}`;
+        const active = pathname === href || pathname.startsWith(`${href}/`);
+        return (
+          <Link
+            key={c.id}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`group flex min-h-[2.75rem] items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition duration-1 ease-out ${
+              active ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
+            }`}
+          >
+            <span
+              aria-hidden
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold"
+              style={{
+                background: c.avatar_color ?? "var(--surface-3)",
+                color: "var(--text)",
+              }}
+            >
+              {(c.name || "?").slice(0, 1).toUpperCase()}
+            </span>
+            <span className="min-w-0 flex-1 truncate">{c.name}</span>
+            {c.active_runs > 0 ? (
+              <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-hi ring-1 ring-text animate-live" />
+            ) : null}
+          </Link>
+        );
+      })}
+      {channels.length > 6 ? (
+        <Link
+          href="/channels"
+          className="flex min-h-[2.75rem] items-center px-3 text-xs text-muted hover:text-text"
+        >
+          All {channels.length} channels
+        </Link>
+      ) : null}
+    </div>
+  );
+}
 
 function CountBadge({ n }: { n: number }) {
   return (
@@ -70,6 +147,14 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const stats = useChromeStats();
+  const [channels, setChannels] = useState<DashboardChannel[] | null>(null);
+
+  useEffect(() => {
+    dashboardApi
+      .dashboard()
+      .then((d) => setChannels(d.channels))
+      .catch(() => setChannels([]));
+  }, []);
 
   const workspace = workspaceFor(pathname);
   const isAdmin = user.role === "admin";
@@ -139,6 +224,9 @@ export function Sidebar({
       ) : null}
 
       <nav className="-mr-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-2" aria-label="Primary">
+        {workspace === "creator" ? (
+          <ChannelSection channels={channels} collapsed={collapsed} pathname={pathname} />
+        ) : null}
         {groups.map((g) => (
           <div key={g.label} className="flex flex-col gap-0.5">
             {!collapsed && (

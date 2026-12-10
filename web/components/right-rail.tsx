@@ -185,6 +185,7 @@ function ModelStatus() {
 export function RailPageContext() {
   const info = useContext(RailCtx)?.info ?? null;
   const now = Date.now();
+  const [advOpen, setAdvOpen] = useState(false);
   return (
     <>
       {info && (info.next?.length || info.completed?.length || info.controls?.length) ? (
@@ -239,20 +240,33 @@ export function RailPageContext() {
         </Block>
       ) : null}
       {info?.hardware === false ? null : (
-        <Block title="Hardware">
-          <HardwareMonitorSlot compact />
-        </Block>
+        <details
+          className="group"
+          onToggle={(e) => setAdvOpen((e.currentTarget as HTMLDetailsElement).open)}
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-2 text-xs font-medium text-muted hover:text-text">
+            Advanced · hardware and models
+            <Icon name="arrow" size={12} className="transition-transform duration-2 ease-out group-open:-rotate-90" />
+          </summary>
+          {advOpen ? (
+            <div className="flex flex-col gap-5 pb-1">
+              <Block title="Hardware">
+                <HardwareMonitorSlot compact />
+              </Block>
+              <Block
+                title="Models"
+                action={
+                  <Link href="/settings/devices" className="text-[11px] text-muted hover:text-text">
+                    Devices
+                  </Link>
+                }
+              >
+                <ModelStatus />
+              </Block>
+            </div>
+          ) : null}
+        </details>
       )}
-      <Block
-        title="Models"
-        action={
-          <Link href="/settings/devices" className="text-[11px] text-muted hover:text-text">
-            Devices
-          </Link>
-        }
-      >
-        <ModelStatus />
-      </Block>
     </>
   );
 }
