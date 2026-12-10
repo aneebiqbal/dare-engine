@@ -131,14 +131,17 @@ Evidence: `docs/mission-010/after/brainops-{w1920,w1440,w1280,w1024,w768,w390}.p
 
 ### 3.1 Production identity and deployment
 
-**Main tip:** `521a48b` (`521a48bcb2cfa5e576142f08fe10bc8bbfe83f06`).
+**Main tip:** `7dee313` (`7dee313997274c3c4cf441dd7566f98aef1f3b30`) — a
+docs-only follow-up. **Code tip:** `521a48b`
+(`521a48bcb2cfa5e576142f08fe10bc8bbfe83f06`). `origin/main` equals the local
+HEAD.
 
 **Verified production (2026-12-11):**
 
-- `GET /api/healthz/runtime` → `commit 521a48bcb2cfa5e576142f08fe10bc8bbfe83f06`,
-  `source_digest 8c997ee0…4aa33` — equal to `scripts/source_digest.py --rev 521a48b`.
+- `GET /api/healthz/runtime` → `commit 7dee313997274c3c4cf441dd7566f98aef1f3b30`,
+  `source_digest 8c997ee0…4aa33` — equal to `scripts/source_digest.py --rev 7dee313`.
 - `execution_mode REMOTE_WORKER`; the scheduler holds its lease
-  (`production-6d20f83f:1600712-73333557`).
+  (`production-6d20f83f:1606247-3f9df14c`).
 - Public pages `/signin`, `/pricing`, `/privacy`, `/landing`, `/landing/film` → 200.
 - The frontend bundle is current, not just the API: the deployed global stylesheet
   (`/_next/static/css/be47f977fdf3e12e.css`) and the Brain-operations chunk
