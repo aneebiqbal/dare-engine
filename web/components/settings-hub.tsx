@@ -104,8 +104,10 @@ function shortTime(iso: string | null | undefined): string {
 function Diagnostics() {
   const [status, setStatus] = useState<SystemStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (!open) return;
     api
       .systemStatus()
       .then(setStatus)
@@ -113,7 +115,29 @@ function Diagnostics() {
         setStatus(null);
         setError(errorMessage(e, "Could not load diagnostics"));
       });
-  }, []);
+  }, [open]);
+
+  if (!open) {
+    return (
+      <Section
+        title="Diagnostics"
+        action={
+          <button
+            type="button"
+            className="text-xs font-medium text-accent hover:underline"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            Show
+          </button>
+        }
+      >
+        <p className="text-sm text-muted">
+          Version, database, execution mode and worker protocol. Open this to check the technical state.
+        </p>
+      </Section>
+    );
+  }
 
   if (status === null && !error) {
     return (
@@ -184,8 +208,10 @@ function Diagnostics() {
 function ResearchSources() {
   const [sources, setSources] = useState<ResearchSource[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (!open) return;
     researchApi
       .sources()
       .then((r) => setSources(r.sources ?? []))
@@ -193,7 +219,7 @@ function ResearchSources() {
         setSources([]);
         setError(errorMessage(e, "Could not load research sources"));
       });
-  }, []);
+  }, [open]);
 
   let body: ReactNode;
   if (sources === null) {
@@ -246,7 +272,29 @@ function ResearchSources() {
       </Card>
     );
   }
-  return <Section title="Research sources">{body}</Section>;
+  return (
+    <Section
+      title="Research sources"
+      action={
+        <button
+          type="button"
+          className="text-xs font-medium text-accent hover:underline"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? "Hide" : "Show"}
+        </button>
+      }
+    >
+      {open ? (
+        body
+      ) : (
+        <p className="text-sm text-muted">
+          Source status is checked on demand. Open this to see which research sources are available.
+        </p>
+      )}
+    </Section>
+  );
 }
 
 const CATEGORY_LABEL: Record<GatewayProvider["category"], string> = {
@@ -264,8 +312,10 @@ function ResearchGateway({ admin }: { admin: boolean }) {
   const [paid, setPaid] = useState(false);
   const [searx, setSearx] = useState<SearxngHealth | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (!open) return;
     researchApi
       .gatewayProviders()
       .then((r) => {
@@ -282,12 +332,32 @@ function ResearchGateway({ admin }: { admin: boolean }) {
         .then(setSearx)
         .catch(() => setSearx(null));
     }
-  }, [admin]);
+  }, [admin, open]);
 
-  if (providers === null) return <Section title="Research gateway"><Skeleton className="h-20" /></Section>;
+  const action = (
+    <button
+      type="button"
+      className="text-xs font-medium text-accent hover:underline"
+      aria-expanded={open}
+      onClick={() => setOpen((v) => !v)}
+    >
+      {open ? "Hide" : "Show"}
+    </button>
+  );
+
+  if (!open) {
+    return (
+      <Section title="Research gateway" action={action}>
+        <p className="text-sm text-muted">
+          Which research sources are available, what each needs, and why one is off. Open this to check.
+        </p>
+      </Section>
+    );
+  }
+  if (providers === null) return <Section title="Research gateway" action={action}><Skeleton className="h-20" /></Section>;
   if (error) {
     return (
-      <Section title="Research gateway">
+      <Section title="Research gateway" action={action}>
         <Card>
           <p className="text-sm text-danger">{error}</p>
         </Card>
@@ -297,7 +367,7 @@ function ResearchGateway({ admin }: { admin: boolean }) {
   const order = Object.keys(CATEGORY_LABEL) as GatewayProvider["category"][];
   const openEngines = (searx?.engines ?? []).filter((e) => e.state === "open");
   return (
-    <Section title="Research gateway">
+    <Section title="Research gateway" action={action}>
       <Card>
         <p className="mb-3 text-xs text-muted">
           Sources are asked in this order: local first, then free sources, then free quotas.{" "}
@@ -390,14 +460,14 @@ export function SettingsHub({
       </Section>
 
       <Section title="Security">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <EmailVerification />
           <SessionsPanel />
         </div>
       </Section>
 
       <Section title="Organization and plan">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <OrganizationSummary />
           <PlanUsage />
         </div>

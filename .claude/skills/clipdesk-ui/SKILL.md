@@ -602,7 +602,7 @@ page:
 
 ## H. Skill evolution
 
-- This skill is versioned. Current version: **4.0.0** (2026-12-09).
+- This skill is versioned. Current version: **5.0.0** (2026-12-10).
 - Major rule changes are recorded here with the why, and never made silently by
   a runtime agent. A proposal to change a production design rule is an eval:
   state the defect, the rule, the replacement and the before/after evidence.

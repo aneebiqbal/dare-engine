@@ -37,7 +37,7 @@ STRONG_RATING = 3
 
 def empty() -> dict:
     return {"adjustments": {}, "history": [], "reason_counts": {},
-            "reactions": {}, "learning_enabled": True}
+            "reactions": {}, "reaction_contributions": {}, "learning_enabled": True}
 
 
 def _copy(prefs: dict) -> dict:
@@ -46,6 +46,9 @@ def _copy(prefs: dict) -> dict:
         "history": [dict(h) for h in (prefs.get("history") or [])],
         "reason_counts": dict(prefs.get("reason_counts") or {}),
         "reactions": dict(prefs.get("reactions") or {}),
+        "reaction_contributions": {
+            k: dict(v) for k, v in (prefs.get("reaction_contributions") or {}).items()
+        },
         "learning_enabled": bool(prefs.get("learning_enabled", True)),
     }
 
@@ -145,22 +148,22 @@ def _deltas_for(action: str, reason: str | None) -> dict:
     return {}
 
 
-def _reverse_entry(out: dict, idea_id: str, reaction: str) -> None:
-    """Subtract the contribution of the idea's current reaction exactly once."""
-    for entry in out["history"]:
-        if (
-            entry.get("idea_id") == idea_id
-            and entry.get("reaction") == reaction
-            and not entry.get("reversed")
-        ):
-            entry["reversed"] = True
-            for dim, delta in (entry.get("adjustments") or {}).items():
-                out["adjustments"][dim] = _clamp((out["adjustments"].get(dim) or 0.0) - delta)
-            reason = entry.get("reason")
-            if reason:
-                key = f"{reaction}:{reason}"
-                out["reason_counts"][key] = max(0, out["reason_counts"].get(key, 0) - 1)
-            return
+def _reverse_contribution(out: dict, idea_id: str) -> None:
+    """Subtract the idea's stored reaction contribution exactly once.
+
+    The contribution is stored with the reaction, not derived from `history`:
+    history is capped at HISTORY_LIMIT and an evicted entry would otherwise
+    leave the learned adjustment behind after an unlike.
+    """
+    contrib = out["reaction_contributions"].pop(idea_id, None)
+    if not contrib:
+        return
+    for dim, delta in (contrib.get("adjustments") or {}).items():
+        out["adjustments"][dim] = _clamp((out["adjustments"].get(dim) or 0.0) - delta)
+    reason = contrib.get("reason")
+    if reason:
+        key = f"{contrib.get('kind')}:{reason}"
+        out["reason_counts"][key] = max(0, out["reason_counts"].get(key, 0) - 1)
 
 
 def apply_reaction(prefs: dict, idea_id: str, action: str,
@@ -170,19 +173,20 @@ def apply_reaction(prefs: dict, idea_id: str, action: str,
         raise ValueError(f"unknown reaction: {action}")
     out = _copy(prefs)
     kind = "like" if action in ("like", "unlike") else "dislike"
-    current = out["reactions"].get(idea_id)
 
     if action in ("like", "dislike"):
-        if current:
-            # Replacing a reaction reverses the old one first, so the net
-            # contribution is exactly the new reaction's.
-            _reverse_entry(out, idea_id, current)
+        # Replacing a reaction reverses the old contribution first, so the net
+        # adjustment is exactly the new reaction's.
+        _reverse_contribution(out, idea_id)
         deltas = _deltas_for(action, reason)
         for dim, delta in deltas.items():
             out["adjustments"][dim] = _clamp((out["adjustments"].get(dim) or 0.0) + delta)
         if reason:
             key = f"{kind}:{reason}"
             out["reason_counts"][key] = out["reason_counts"].get(key, 0) + 1
+        out["reaction_contributions"][idea_id] = {
+            "kind": kind, "reason": reason, "adjustments": deltas,
+        }
         out["history"].insert(0, {
             "reaction": kind, "idea_id": idea_id, "reason": reason,
             "note": (note or "")[:300],
@@ -192,9 +196,8 @@ def apply_reaction(prefs: dict, idea_id: str, action: str,
         out["history"] = out["history"][:HISTORY_LIMIT]
         out["reactions"][idea_id] = kind
     else:
-        if current:
-            _reverse_entry(out, idea_id, current)
-            out["reactions"].pop(idea_id, None)
+        _reverse_contribution(out, idea_id)
+        out["reactions"].pop(idea_id, None)
     return out
 
 

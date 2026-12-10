@@ -11,7 +11,7 @@ import {
   type IdeaSummary,
   type ResearchSource,
 } from "@/lib/research-api";
-import { isActiveRun, runOutcome, runSourcesOf, scriptFailuresOf } from "@/lib/research-live";
+import { isActiveRun, runOutcome, runSourcesOf, runStageLabel, scriptFailuresOf } from "@/lib/research-live";
 import { Button, Mark, Skeleton, Status, Textarea, useToast, type StatusKind } from "@/components/ui";
 import { Block, Go, Ledger, LedgerRow, PageHead, Split, Unavailable } from "@/components/dash/kit";
 import { InlineError, RunEventTimeline } from "@/components/dashboard-sections";
@@ -53,11 +53,16 @@ const MODES: { id: Mode; label: string; delivers: string; effort: string }[] = [
 const RUN_KIND: Record<string, StatusKind> = {
   running: "running",
   waiting: "queued",
+  waiting_for_worker: "queued",
+  pending: "queued",
+  queued: "queued",
   paused: "paused",
   done: "done",
-  failed: "failed",
-  interrupted: "failed",
+  completed: "done",
+  partially_completed: "experimental",
   budget_exhausted: "preview",
+  interrupted: "failed",
+  failed: "failed",
   cancelled: "paused",
   canceled: "paused",
 };
@@ -162,7 +167,7 @@ function LiveRun({
         <div className="min-w-[12rem] flex-1">
           <p className="text-[0.9375rem] font-medium leading-snug">{run.interest_label || "Every active topic"}</p>
           <p className="text-[0.8125rem] leading-[1.5] text-muted">
-            {live ? words(run.stage) || run.detail || "Working" : runOutcome(run).text}
+            {live ? runStageLabel(run.stage) || words(run.stage) || run.detail || "Working" : runOutcome(run).text}
             {run.created_at ? ` · started ${relativeTime(run.created_at)}` : ""}
             {duration(run) ? ` · ran ${duration(run)}` : ""}
           </p>
@@ -382,6 +387,19 @@ export function ResearchDesk({ initialChannel = "" }: { initialChannel?: string 
       setRunsError(errorMessage(e, "Could not load research runs"));
     }
   }, [channelId]);
+
+  const resumeRun = useCallback(
+    async (id: string) => {
+      try {
+        await channelApi.resumeRun(id);
+        toast("Resuming from its last checkpoint", "success");
+        await loadRuns();
+      } catch (e) {
+        toast(errorText(e, "Could not resume that run"), "danger");
+      }
+    },
+    [loadRuns, toast],
+  );
 
   useEffect(() => {
     setInterests(null);
@@ -640,11 +658,19 @@ export function ResearchDesk({ initialChannel = "" }: { initialChannel?: string 
                     <p className="text-[0.8125rem] leading-[1.5] text-muted">
                       <span className={out.tone === "success" ? "text-success" : out.tone === "danger" ? "text-danger" : undefined}>{out.text}</span>
                       {` · ${(r.ideas_count ?? 0)} idea${(r.ideas_count ?? 0) === 1 ? "" : "s"}`}
+                      {r.result?.recovery_pending
+                        ? ` · ${r.result.recovery_pending} held for recovery`
+                        : ""}
                       {duration(r) ? ` · ${duration(r)}` : ""}
                       {r.created_at ? ` · ${relativeTime(r.created_at)}` : ""}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    {RESUMABLE.has(r.status) ? (
+                      <Button size="sm" variant="secondary" onClick={() => void resumeRun(id)}>
+                        Resume
+                      </Button>
+                    ) : null}
                     <Button size="sm" variant="ghost" onClick={() => setMapFor((cur) => (cur === id ? null : id))}>
                       {mapFor === id ? "Hide map" : "Map"}
                     </Button>

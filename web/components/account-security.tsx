@@ -147,6 +147,10 @@ export function SessionsPanel() {
   }
 
   const others = (items ?? []).filter((s) => !s.current).length;
+  // A long-lived account can accumulate dozens of sessions; rendering all of
+  // them makes the page enormous and shifts everything below it.
+  const [expanded, setExpanded] = useState(false);
+  const shown = items && !expanded ? items.slice(0, 5) : items;
   return (
     <Card>
       <div className="flex flex-col gap-3">
@@ -159,7 +163,7 @@ export function SessionsPanel() {
         {items === null && !error ? <Skeleton className="h-16" /> : null}
         {items && items.length > 0 ? (
           <ul className="flex flex-col">
-            {items.map((s, i) => (
+            {(shown ?? []).map((s, i) => (
               <li
                 key={s.id ?? `session-${i}`}
                 className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2.5 last:border-0"
@@ -182,6 +186,16 @@ export function SessionsPanel() {
               </li>
             ))}
           </ul>
+        ) : null}
+        {items && items.length > 5 ? (
+          <button
+            type="button"
+            className="self-start text-xs font-medium text-accent hover:underline"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+          >
+            {expanded ? "Show fewer" : `Show all ${items.length} sessions`}
+          </button>
         ) : null}
         <p className="text-xs text-muted">
           Only the network (not your exact address) and the browser name are kept with a session.

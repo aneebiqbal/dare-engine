@@ -925,6 +925,7 @@ def start_research(channel_id: str, request: Request, payload: dict | None = Non
 _RESULT_KEYS = (
     "topic_name", "idea_ids", "ai_fallback", "no_new_opportunities",
     "no_new_reason", "steer", "script_failures", "latency_ms", "recovery_pending",
+    "outcome",
 )
 
 

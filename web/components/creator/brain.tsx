@@ -231,12 +231,21 @@ const TONE_LABEL: Record<string, string> = {
 };
 
 /** What the Brain is actually doing right now, in plain words. */
-function WorkingOn({ active, ideas }: { active: ActivityItem[]; ideas: IdeaSummary[] }) {
+function WorkingOn({ active, ideas, loading = false }: {
+  active: ActivityItem[];
+  ideas: IdeaSummary[];
+  loading?: boolean;
+}) {
   const running = active.filter((a) => effectiveStatus(a) === "running");
   return (
     <div className="flex flex-col gap-5">
       <Ledger label="Working on">
-        {active.length === 0 ? (
+        {loading ? (
+          <li className="flex flex-col gap-2 py-4" aria-busy="true" role="status" aria-label="Loading active work">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-3 w-1/3" />
+          </li>
+        ) : active.length === 0 ? (
           <li className="py-4 text-[0.9375rem] leading-[1.55] text-muted">
             Nothing is running. Research, scripts and media jobs appear here the moment they start.
           </li>
@@ -273,7 +282,10 @@ function WorkingOn({ active, ideas }: { active: ActivityItem[]; ideas: IdeaSumma
 }
 
 /** Finished work the creator can actually use, grouped by what it is. */
-function ReadyForYou({ delivered }: { delivered: ReturnType<typeof deliveredItems> }) {
+function ReadyForYou({ delivered, loading = false }: {
+  delivered: ReturnType<typeof deliveredItems>;
+  loading?: boolean;
+}) {
   const groups = useMemo(() => {
     const map = new Map<string, ReturnType<typeof deliveredItems>>();
     for (const d of delivered) {
@@ -284,6 +296,21 @@ function ReadyForYou({ delivered }: { delivered: ReturnType<typeof deliveredItem
     }
     return [...map.entries()];
   }, [delivered]);
+  if (loading) {
+    // Reserve the loaded height so finished work does not push the page down.
+    return (
+      <div className="grid items-start gap-8 lg:grid-cols-2" aria-busy="true" role="status" aria-label="Loading finished work">
+        {[0, 1].map((col) => (
+          <div key={col} className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-14" />
+            <Skeleton className="h-14" />
+            <Skeleton className="h-14" />
+          </div>
+        ))}
+      </div>
+    );
+  }
   if (delivered.length === 0) {
     return (
       <p className="text-[0.9375rem] leading-[1.55] text-muted">
@@ -850,14 +877,14 @@ export function Brain() {
         title={item ? `${meta.label} · ${titleFor(item, ideas)}` : `The Brain is ${meta.label.toLowerCase()}`}
         aside={<span className="max-w-[30ch] text-right text-[0.8125rem] leading-[1.5] text-muted">{meta.detail}</span>}
       >
-        <WorkingOn active={active} ideas={ideas} />
+        <WorkingOn active={active} ideas={ideas} loading={!snap && !loadError} />
         <CapabilityStrip caps={CAPS} active={active} />
       </Block>
 
       <NeedsAttention actions={snap?.actions ?? []} paired={chrome.paired} online={chrome.online} />
 
       <Block index="02 · Ready for you" title="Finished work you can use">
-        <ReadyForYou delivered={delivered} />
+        <ReadyForYou delivered={delivered} loading={!snap && !loadError} />
       </Block>
 
       <Split main={conversation} side={knowledge} />

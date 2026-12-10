@@ -139,3 +139,14 @@ def test_like_lifts_only_a_strong_dimension():
 def test_reactions_for_returns_only_known_ideas():
     prefs = personalization.apply_reaction({}, "idea-6", "like")
     assert personalization.reactions_for(prefs, ["idea-6", "idea-7"]) == {"idea-6": "like"}
+
+
+def test_unlike_reverses_after_history_eviction():
+    """Reversal must not depend on the capped history (Mission 008 audit)."""
+    prefs = personalization.apply_reaction({}, "idea-7", "like", "more_original")
+    for i in range(personalization.HISTORY_LIMIT):
+        prefs = personalization.apply_feedback(prefs, "weak_payoff", note=str(i))
+    assert all(h.get("idea_id") != "idea-7" for h in prefs["history"])
+    undone = personalization.apply_reaction(prefs, "idea-7", "unlike")
+    assert undone["reactions"] == {}
+    assert undone["adjustments"].get("originality_differentiation", 0.0) == 0.0
