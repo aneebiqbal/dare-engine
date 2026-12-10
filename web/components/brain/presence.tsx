@@ -53,8 +53,18 @@ export function BrainPresence({
   const title = item ? titleFor(item, ideas as IdeaSummary[]) : null;
 
   return (
-    <div className={`flex items-center gap-5 ${detailed ? "sm:items-start" : ""} ${className}`}>
-      <BrainOrb state={state} size={detailed ? "lg" : "sm"} className="shrink-0" />
+    <div
+      className={`flex gap-5 ${
+        detailed ? "flex-col items-start sm:flex-row sm:items-center" : "flex-row items-center"
+      } ${className}`}
+    >
+      {/* A detailed orb is large on a desk and modest on a phone, and the text
+          stacks under it so it can never be squeezed out of the card. */}
+      <BrainOrb
+        state={state}
+        size={detailed ? "lg" : "sm"}
+        className={detailed ? "h-40 w-40 shrink-0 sm:h-80 sm:w-80" : "shrink-0"}
+      />
       <div className="flex min-w-0 flex-col gap-1.5">
         <span className="folio">Brain · {meta.label}</span>
         <p className="font-display text-[1.125rem] font-semibold leading-[1.15] tracking-[-0.02em]">

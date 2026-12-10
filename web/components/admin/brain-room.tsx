@@ -310,7 +310,13 @@ export function BrainRoom() {
   const spy = useScrollSpy([...SECTIONS.map((s) => s.id), "diagnostics"]);
 
   const devices: OpsDevice[] = ops?.workers.devices ?? [];
-  const runs: OpsRun[] = useMemo(() => [...(ops?.research.active ?? []), ...(ops?.research.failed ?? [])], [ops]);
+  // A run can appear in both the active and the failed projection; the wall
+  // must show it once, not twice.
+  const runs: OpsRun[] = useMemo(() => {
+    const byId = new Map<string, OpsRun>();
+    for (const r of [...(ops?.research.active ?? []), ...(ops?.research.failed ?? [])]) byId.set(r.id, r);
+    return [...byId.values()];
+  }, [ops]);
   const jobs: OpsJob[] = ops?.jobs.items ?? [];
   const runningRuns = runs.filter((r) => r.status === "running");
   const runningJobs = jobs.filter((j) => j.state === "running");
@@ -362,7 +368,15 @@ export function BrainRoom() {
         });
       }
     }
-    return rows;
+    // A run and its job, or two jobs of one mission, can describe the same
+    // work in the same words; the wall shows that once.
+    const seen = new Set<string>();
+    return rows.filter((r) => {
+      const key = `${r.title}|${r.detail}|${r.meta.join(" · ")}|${r.group}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }, [runs, jobs, command, modelFor]);
 
   const filtered = missions.filter((m) => {
