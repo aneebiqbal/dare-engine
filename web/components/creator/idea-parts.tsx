@@ -407,6 +407,44 @@ export function ReactionBar({
   );
 }
 
+/** One idea's like/dislike, from the creator's stored preferences. */
+export function useIdeaReaction(ideaId: string | null) {
+  const toast = useToast();
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!ideaId) return;
+    api
+      .profile()
+      .then((res) => {
+        const r = (res.profile?.preferences?.reactions as Record<string, unknown> | undefined)?.[ideaId];
+        setReaction(r === "like" || r === "dislike" ? r : null);
+      })
+      .catch(() => {});
+  }, [ideaId]);
+  const react = useCallback(
+    async (action: "like" | "unlike" | "dislike" | "undislike") => {
+      if (!ideaId) return;
+      const prev = reaction;
+      const next = action === "like" ? "like" : action === "dislike" ? "dislike" : null;
+      setReaction(next);
+      setBusy(true);
+      try {
+        const res = await api.reactIdea(ideaId, action);
+        const r = (res.preferences?.reactions as Record<string, unknown> | undefined)?.[ideaId];
+        setReaction(r === "like" || r === "dislike" ? r : null);
+      } catch (e) {
+        setReaction(prev);
+        toast(e instanceof Error && e.message ? e.message : "Could not save that reaction", "danger");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [ideaId, reaction, toast],
+  );
+  return { reaction, busy, react };
+}
+
 /** Confirms "Not interested" and collects the reason the server requires. */
 export function RejectDialog({
   idea,

@@ -6,6 +6,7 @@ import { api, type VideoIdea, type VideoScript } from "@/lib/api";
 import { Button, Input, Select, Status, Textarea, useToast, type StatusKind } from "@/components/ui";
 import { Block, Go, Ledger, LedgerRow, Split, Unavailable } from "@/components/dash/kit";
 import { DossierPreview, PRODUCTION_NEXT, REJECTION_REASONS } from "@/components/create";
+import { ReactionBar, useIdeaReaction } from "./idea-parts";
 
 /**
  * An idea is a journey, not a form: Idea → Script → Fact check → Record →
@@ -136,6 +137,7 @@ export function useIdeaSave(id: string, onSaved: (idea: VideoIdea) => void): { s
 export function Decision({ idea, onSaved }: { idea: VideoIdea; onSaved: (idea: VideoIdea) => void }) {
   const toast = useToast();
   const { save, busy } = useIdeaSave(idea.id, onSaved);
+  const { reaction, busy: reactBusy, react: onReact } = useIdeaReaction(idea.id);
   const [reason, setReason] = useState("");
   const [claimFree, setClaimFree] = useState("");
   const [passing, setPassing] = useState(false);
@@ -168,7 +170,15 @@ export function Decision({ idea, onSaved }: { idea: VideoIdea; onSaved: (idea: V
           </Button>
         </div>
       ) : (
-        <div className="grid gap-x-12 gap-y-8 md:grid-cols-2">
+        <>
+          <div className="flex flex-wrap items-center gap-3 border-b border-border pb-5">
+            <span className="folio">Your reaction</span>
+            <ReactionBar reaction={reaction} busy={reactBusy} onReact={onReact} compact />
+            <p className="text-[0.8125rem] text-muted">
+              A reaction is an evaluation; it never approves the idea.
+            </p>
+          </div>
+          <div className="grid gap-x-12 gap-y-8 md:grid-cols-2">
           <div className="flex flex-col items-start gap-3">
             <span className="folio">Yes</span>
             {idea.status === "approved" ? (
@@ -231,7 +241,8 @@ export function Decision({ idea, onSaved }: { idea: VideoIdea; onSaved: (idea: V
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </>
       )}
     </Block>
   );

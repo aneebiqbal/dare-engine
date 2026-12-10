@@ -1627,4 +1627,16 @@ def ideas_feed(request: Request, channel_id: str | None = None,
         encode_before(page[-1]["created_at"], page[-1]["id"])
         if len(raw) > limit and page else None
     )
-    return {"items": [_summary(r, now) for r in page], "next_before": next_before}
+    items = [_summary(r, now) for r in page]
+    # The creator's reaction travels with each idea, so every surface that
+    # shows an idea (Ideas, channel home, search) agrees without a second call.
+    try:
+        from . import creators
+
+        prefs = (creators.get_profile(user["id"]) or {}).get("preferences") or {}
+        reactions = prefs.get("reactions") or {}
+        for item in items:
+            item["reaction"] = reactions.get(item["id"])
+    except Exception:  # noqa: BLE001 - a reaction is optional, never a failed feed
+        pass
+    return {"items": items, "next_before": next_before}

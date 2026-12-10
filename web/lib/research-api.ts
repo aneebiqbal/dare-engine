@@ -38,6 +38,8 @@ export type IdeaSummary = {
   run_id: string | null;
   recommended: boolean;
   updated_at?: string | null;
+  /** The creator's stored reaction, so every surface agrees without a second call. */
+  reaction?: "like" | "dislike" | null;
   /** Present only when the script failed: the existing regenerate route. */
   retry?: { method: string; path: string } | null;
 };
