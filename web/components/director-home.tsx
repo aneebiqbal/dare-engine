@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, type DirectorToday, type VideoIdea } from "@/lib/api";
+import { researchApi, type IdeaSummary } from "@/lib/research-api";
 import { Badge, Button, Card, EmptyState, Notice, PageState, useToast } from "@/components/ui";
 import { Icon } from "@/components/icons";
 
@@ -149,6 +150,7 @@ export function DirectorHome() {
   const [data, setData] = useState<DirectorToday | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [queue, setQueue] = useState<IdeaSummary[] | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -165,6 +167,15 @@ export function DirectorHome() {
     void load();
   }, [load]);
 
+  // The idea queue: the strongest open ideas that are not yet in production,
+  // so the page still has somewhere to go when the project ledger is empty.
+  useEffect(() => {
+    researchApi
+      .feed({ filter: "latest", limit: 8 })
+      .then((r) => setQueue(r.items))
+      .catch(() => setQueue([]));
+  }, []);
+
   const leading = data?.leading_overall ?? null;
   // One ordered ledger of real projects: what is in production, then what is
   // ready to publish, then what is approved and not yet assigned.
@@ -173,6 +184,9 @@ export function DirectorHome() {
     ...(data?.publish_ready ?? []),
     ...(data?.unassigned_approved ?? []),
   ].filter((idea, i, all) => all.findIndex((x) => x.id === idea.id) === i);
+  const queued = (queue ?? [])
+    .filter((i) => !projects.some((p) => p.id === i.id) && i.status !== "rejected" && i.status !== "archived")
+    .slice(0, 4);
 
   return (
     <div className="flex flex-col gap-10">
@@ -235,6 +249,38 @@ export function DirectorHome() {
             </ul>
           )}
         </section>
+
+        {queued.length > 0 ? (
+          <section className="flex flex-col gap-3" aria-labelledby="queue-title">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="queue-title" className="app-h3">
+                Your idea queue
+              </h2>
+              <Link href="/ideas" className="text-xs font-medium text-accent hover:underline">
+                All ideas
+              </Link>
+            </div>
+            <ul className="flex flex-col divide-y divide-border border-y border-border">
+              {queued.map((idea) => (
+                <li key={idea.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
+                  <Link
+                    href={`/research/ideas/${idea.id}`}
+                    className="min-w-0 flex-1 basis-48 truncate text-sm font-medium hover:text-accent"
+                  >
+                    {idea.title}
+                  </Link>
+                  {idea.recommended ? <Badge tone="success">Qualified</Badge> : <Badge tone="muted">Exploratory</Badge>}
+                  <Link
+                    href={`/research/ideas/${idea.id}`}
+                    className="shrink-0 text-xs font-medium text-accent hover:underline"
+                  >
+                    Develop this
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {data?.review_queue?.length ? (
           <section className="flex flex-col gap-3" aria-labelledby="review-title">
