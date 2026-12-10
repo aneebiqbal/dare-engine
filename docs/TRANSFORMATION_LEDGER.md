@@ -426,3 +426,38 @@ it cannot repair stays unqualified; the script still has to be reviewed for
 entertainment and payoff before it is called exceptional (it carries a real
 misunderstanding mechanism and a checklist payoff, and two sourced claims still
 await fact-check).
+
+## Mission 008 — world-class creator OS (integrated 2026-12-10)
+
+**Owner:** the integration/deployment owner for this mission (the named owner's
+worktree `../clipdesk-owner` no longer exists on this host). Specialist branch:
+`mission/008-world-class-creator-os`. Base `a1e9b3c`; integrated as a clean
+fast-forward, no force push, no branch-protection bypass.
+
+| Commit | Change | Evidence |
+|---|---|---|
+| `c158d5b`…`577a858` | Skill v5; Director home; context sidebar + channel switcher; progressive rail; Brain needs-attention; channel next action; reversible feedback; README | `docs/mission-008/REPORT.md`, 36 captures |
+| `ba469c2` | Research outcomes + recovery on /research; exact reaction reversal after history eviction; Settings/Brain CLS | `tests/unit/test_personalization.py` 14 passed; warm CLS 0.149 → 0.064 |
+| `849bf29` | Real script resume control; outline failure reports its real reason | `tests/unit/test_scripts.py` 30 passed |
+| `acf2f50` | Reaction state travels with the idea; idea page reacts | browser: like → reload → Liked → unlike |
+| `c251f89` | Independent-critique fixes (16 findings, 14 fixed) | 165-image audit set, re-inspected |
+| `77dd9cb` | Director idea queue; honest first-visit hints | browser |
+| `7b357d4` | One honest "needs you" count (6/6/6) across chrome, Today, Brain | browser + `test_dashboard.py` 25 passed |
+| `f1e1e0c` | Final report | this file, `docs/mission-008/REPORT.md` |
+
+**Production (verified 2026-12-10 ~13:35Z):** `GET /api/healthz/runtime` →
+`commit f1e1e0ced8aba469ee297d732760c621e59c87df`,
+`source_digest 8690b657…d1ee` (equals `scripts/source_digest.py` on the
+checkout), `execution_mode REMOTE_WORKER`, scheduler lease held by the running
+process. Public pages `/signin`, `/pricing`, `/privacy` → 200. Every `main`
+commit's CI passed and the CI-gated `Deploy to VPS` shipped it.
+
+**Still open (honest):**
+- Fresh real-model generation not exercised: the authorized worker is offline
+  (`URLError`/TLS to the API in `~/Library/Logs/Clipdesk/worker.log`). The
+  outline failure is now diagnosable; the UI recovery path is certified.
+- The exposed GitHub PAT is unchanged and not revoked — owner action.
+- 60+ secondary routes inherit the shared shell but were not materially
+  redesigned (`docs/mission-008/route-inventory.md`).
+- Open-source clean-room setup not run; README documents the `REMOTE_WORKER`
+  prerequisite.
