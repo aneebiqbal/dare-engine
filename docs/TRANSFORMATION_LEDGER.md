@@ -477,11 +477,13 @@ each CI-green, each shipped by the CI-gated `Deploy to VPS`.
 | `2c2638e` | Brain phone card stacks; script library auto-fits; admin mission wall dedupes. |
 | `02e7390` | Evidence refreshed against the final build. |
 
-**Production (verified 2026-12-10 ~15:30Z, re-verified after the final deploy):** `commit 092aa2155d48409a436fa33ebb33b45726444a4b`,
-`source_digest 8c997ee0…4aa33` (equals `scripts/source_digest.py --rev 092aa21`),
-`REMOTE_WORKER`, scheduler lease held. The deployed stylesheet contains the
-Mission-009-only `.brain-orb` rules, so the new frontend bundle is live, not just
-the API. Public pages 200.
+**Production (verified 2026-12-10 after the final deploy):** `commit
+02e73904f7…` (code tip `2c2638e`), `source_digest 8c997ee0…4aa33` (equals
+`scripts/source_digest.py --rev 02e7390`), `REMOTE_WORKER`, scheduler lease
+held. The deployed stylesheet contains the Mission-009-only `.brain-orb`, the
+`auto-fit` library grid and the responsive Brain-presence classes, so the new
+frontend bundle is live, not just the API. Public pages 200. Main tip
+`bd01159` is a docs-only follow-up to the same build.
 
 **Still open (honest):** fresh real-model generation (worker offline); the
 exposed GitHub PAT (owner action); 60+ secondary routes not materially

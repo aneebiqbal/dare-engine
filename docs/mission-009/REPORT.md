@@ -151,16 +151,18 @@ boundary; see §7.
 
 ## 5. Production identity
 
-Main is at **`02e7390`** (code tip `2c2638e`); every Mission 009 commit's CI
-passed and the CI-gated `Deploy to VPS` shipped it.
+Main is at **`bd01159`**; the code tip is **`2c2638e`**. Every Mission 009
+commit's CI passed and the CI-gated `Deploy to VPS` shipped it.
 
-- `GET /api/healthz/runtime` → the deployed commit,
-  `source_digest` equal to `scripts/source_digest.py --rev <commit>`,
-  `execution_mode REMOTE_WORKER`, scheduler lease held by the running process.
-- The API digest alone does not prove the frontend. The deployed stylesheet
-  contains the Mission-009-only `.brain-orb` / `orb-breathe` / `orb-spin`
-  rules, so the new frontend bundle is what is served.
-- Public pages `/signin`, `/pricing`, `/privacy`, `/landing` → 200.
+**Verified production:** `GET /api/healthz/runtime` →
+`commit 02e73904f7…` (the deploy of the code tip plus the refreshed evidence;
+`bd01159` is a docs-only follow-up and ships the same build),
+`source_digest 8c997ee0…4aa33` (equals `scripts/source_digest.py --rev 02e7390`),
+`execution_mode REMOTE_WORKER`, scheduler lease held by the running process.
+The API digest alone does not prove the frontend, so the deployed stylesheet
+was checked too: it contains the Mission-009-only `.brain-orb`, the
+`auto-fit` library grid and the responsive Brain-presence classes. Public pages
+`/signin`, `/pricing`, `/privacy`, `/landing` → 200.
 
 ## 6. Security and coordination
 
