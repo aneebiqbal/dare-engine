@@ -32,6 +32,11 @@ function stageOf(idea: VideoIdea): string {
   return STAGE[idea.production_status] ?? idea.production_status.replace(/_/g, " ");
 }
 
+/** Only a recognised production phase is labelled; anything else is omitted. */
+function knownStage(idea: VideoIdea): string | null {
+  return STAGE[idea.production_status] ?? null;
+}
+
 /** Internal enums are shown as plain words, never raw (skill v5 §Z). */
 function humanize(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -76,7 +81,9 @@ function ProjectRow({ idea }: { idea: VideoIdea }) {
           {idea.title}
         </Link>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted">
-          <Badge tone={idea.production_status === "ready_to_record" ? "accent" : "muted"}>{stageOf(idea)}</Badge>
+          {knownStage(idea) ? (
+            <Badge tone={idea.production_status === "ready_to_record" ? "accent" : "muted"}>{knownStage(idea)}</Badge>
+          ) : null}
           {idea.priority ? <span>priority {idea.priority}</span> : null}
           {pending ? <span className="text-danger">outcome pending</span> : null}
         </span>
@@ -181,7 +188,7 @@ export function DirectorHome() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="accent">{humanize(leading.opportunity_type ?? null) ?? "opportunity"}</Badge>
-              {stageOf(leading) ? <Badge tone="muted">{stageOf(leading)}</Badge> : null}
+              {knownStage(leading) ? <Badge tone="muted">{knownStage(leading)}</Badge> : null}
               {leading.qualification?.outcome_pending ? (
                 <Badge tone="danger">outcome pending</Badge>
               ) : null}

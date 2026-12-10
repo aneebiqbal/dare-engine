@@ -69,6 +69,13 @@ flowchart LR
 </p>
 <p align="center"><sub>Real screens from the app, captured during certification runs.</sub></p>
 
+<p align="center">
+  <img src="docs/mission-008/after/today-desktop-light.png" alt="The Today desk: one honest next action and the live status row" width="32%">
+  <img src="docs/mission-008/after/director-desktop-light.png" alt="Director: the creator's project destination, next video first" width="32%">
+  <img src="docs/mission-008/after/channel-phone-dark.png" alt="A channel home on a phone: next action, best ideas, needs you" width="32%">
+</p>
+<p align="center"><sub>Current app screens (Mission 008), captured from the running product.</sub></p>
+
 **Sample deliverable.** A real production dossier rendered from a stored
 script: [`docs/screens/pdf/dossier-english-stored.pdf`](docs/screens/pdf/dossier-english-stored.pdf).
 More captures live in [`docs/ui/screenshots/`](docs/ui/screenshots/).
@@ -116,6 +123,32 @@ Open <http://localhost:3100> and sign in. Stop everything with `make down`.
 
 Every experiment is labelled as proposed until you record it, so Clipdesk never
 states a result that has not happened.
+
+## First-run checklist
+
+1. **Create a channel** on `/channels/new` and describe who it is for.
+2. **Add one interest** — a subject you actually want videos about.
+3. **Pair a computer** under **Settings → Devices** (see Quick start). Without a
+   worker, Today, Brain and the channel home say so plainly and queue the work
+   instead of pretending it ran.
+4. **Run research** on the channel, or start the daily discovery.
+5. **Open the winner** in Ideas, like or dislike the rest, and develop the one
+   you want into a script.
+6. **Open Director** (`/director/{idea}`) for the seven-stage production plan.
+7. **Record** with the teleprompter; scene progress persists across a refresh.
+
+## Troubleshooting
+
+| Symptom | What it means | What to do |
+| --- | --- | --- |
+| "Computer not connected" / "No local worker paired" | No paired device is online, so device-bound jobs are queued | Pair a device in **Settings → Devices**; queued work resumes when it connects |
+| Research stays "waiting" | The run is queued behind another job or a worker | Open **Brain → Needs attention** or the Activity panel and retry/resume |
+| "Script failed" / "no valid script outline" | The model returned nothing the schema accepts | Open the idea and retry; the claim gates are never weakened to force a pass |
+| A channel shows no ideas | No research has completed for it yet | Run research, or check the channel's interests |
+| Two channels share a name | They are different channels | The handle under the name disambiguates them |
+
+Every failed run keeps its partial work and offers a real retry, resume or
+restart from the page that shows it. Nothing is silently deleted.
 
 ## What works today
 
@@ -209,6 +242,14 @@ Issues and pull requests are welcome. The most useful feedback right now is on
 the research-to-concept step: where the evidence is thin, and where the critic
 is too strict or too lenient.
 
+- **Design system.** Every UI change follows
+  [`.claude/skills/clipdesk-ui/SKILL.md`](.claude/skills/clipdesk-ui/SKILL.md)
+  (v5). Read it before touching `web/`; it is the enforceable design contract.
+- **Workflow.** One worktree per agent, never commit in the shared checkout:
+  [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md).
+- **Security.** Report vulnerabilities privately to the maintainer; do not open
+  a public issue with exploit detail. Never commit credentials or screenshots
+  of private creator data.
 - [Report a bug or ask a question](https://github.com/aneebiqbal/dare-engine/issues/new)
 - [Read the docs](docs/)
 - [Brand assets](web/public/landing/brand/)

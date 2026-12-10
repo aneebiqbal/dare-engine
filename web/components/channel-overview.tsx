@@ -462,7 +462,7 @@ export function TopRecommendations({ ideas, total, onTab }: { ideas: WorkspaceId
             <Link href={`/research/ideas/${i.id}`} className="min-w-0 flex-1 basis-48 truncate text-sm font-medium hover:text-accent">
               {i.title}
             </Link>
-            <Facts className="shrink-0 pl-5 sm:pl-0" parts={[i.score != null ? `score ${Math.round(i.score * 10) / 10}` : null, `${i.evidence_count} evidence`]} />
+            <Facts className="shrink-0 pl-5 sm:pl-0" parts={[`${i.evidence_count} evidence`]} />
           </li>
         ))}
       </ol>

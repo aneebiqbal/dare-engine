@@ -96,8 +96,13 @@ def main() -> None:
         reqs: list = []
         page.on("request", lambda r: reqs.append(r.url))
         page.goto(f"{BASE}/signin", wait_until="domcontentloaded")
+        page.wait_for_timeout(2000)
         page.click('button:has-text("Continue as Admin")')
-        page.wait_for_selector("main", timeout=30000)
+        page.wait_for_timeout(2500)
+        if page.url.rstrip("/").endswith("/signin"):
+            page.wait_for_timeout(1500)
+            page.click('button:has-text("Continue as Admin")')
+            page.wait_for_timeout(2500)
         page.wait_for_timeout(1500)
 
         for name, path in ROUTES:

@@ -468,7 +468,7 @@ export function RejectDialog({
 
 /* --------------------------------------------------------- channel switch */
 
-export type ChannelOption = { id: string; name: string };
+export type ChannelOption = { id: string; name: string; handle?: string | null };
 
 /** Pills for choosing whose ideas are shown. Hidden when there is one channel. */
 export function ChannelSwitch({
@@ -483,14 +483,21 @@ export function ChannelSwitch({
   all?: boolean;
 }) {
   if (channels.length < 2) return null;
-  const options: { id: string | null; name: string }[] = all
-    ? [{ id: null, name: "All channels" }, ...channels]
+  const options: { id: string | null; name: string; handle?: string | null }[] = all
+    ? [{ id: null, name: "All channels", handle: null }, ...channels]
     : channels;
+  // Two channels can share a display name; the handle disambiguates them.
+  const duplicateNames = new Set(
+    channels.map((c) => c.name).filter((n, i, allNames) => allNames.indexOf(n) !== i),
+  );
   return (
     <div role="group" aria-label="Channel" className="flex flex-wrap gap-2">
       {options.map((c) => (
         <Pill key={c.id ?? "all"} active={value === c.id} onClick={() => onChange(c.id)}>
           {c.name}
+          {c.handle && duplicateNames.has(c.name) ? (
+            <span className="opacity-60"> · {c.handle}</span>
+          ) : null}
         </Pill>
       ))}
     </div>
