@@ -609,7 +609,7 @@ export function ScriptsWorkspace() {
           id: String(c.id),
           name: String(c.display_name || "Channel"),
           // Two channels can share a display name; the handle tells them apart.
-          handle: c.handle ? `@${String(c.handle)}` : null,
+          handle: c.handle ? `@${String(c.handle).replace(/^@+/, "")}` : null,
         }));
         setChannels(items);
       })

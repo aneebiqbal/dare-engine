@@ -62,7 +62,11 @@ function loadSettings(): Settings {
   if (typeof window === "undefined") return DEFAULTS;
   try {
     const raw = window.localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULTS;
+    if (!raw) {
+      // The narration is the point. On a phone the shot notes would take half
+      // the screen, so they start off and are one tap away.
+      return { ...DEFAULTS, notes: window.innerWidth >= 1024 };
+    }
     const s = JSON.parse(raw) as Partial<Settings>;
     return {
       speed: clamp(Number(s.speed) || DEFAULTS.speed, SPEED_MIN, SPEED_MAX),
@@ -709,8 +713,11 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
               <div style={{ height: "40vh" }} aria-hidden />
             </div>
           </div>
+          {/* The notes only take the screen when they are asked for; otherwise
+              the narration keeps the whole instrument. */}
+          {settings.notes && !settings.simplify ? (
           <aside
-            className="flex max-h-[45vh] shrink-0 flex-col gap-4 overflow-y-auto border-t border-border bg-surface-2 p-5 lg:max-h-none lg:w-[360px] lg:border-l lg:border-t-0"
+            className="flex max-h-[32vh] shrink-0 flex-col gap-4 overflow-y-auto border-t border-border bg-surface-2 p-5 lg:max-h-none lg:w-[360px] lg:border-l lg:border-t-0"
             aria-label="Recording note"
           >
             {settings.notes && !settings.simplify ? (
@@ -848,6 +855,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
               </p>
             ) : null}
           </aside>
+          ) : null}
         </div>
       ) : null}
 

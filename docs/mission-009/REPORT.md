@@ -139,7 +139,18 @@ boundary; see §7.
 
 ---
 
-## 5. Security and coordination
+## 5. Production identity
+
+- `GET /api/healthz/runtime` → `commit 092aa2155d48409a436fa33ebb33b45726444a4b`,
+  `source_digest 8c997ee0…4aa33` (equals `scripts/source_digest.py --rev 092aa21`),
+  `execution_mode REMOTE_WORKER`, scheduler lease held by the running process.
+- The API digest alone does not prove the frontend. The deployed stylesheet
+  (`/_next/static/css/ff9dd4acd7899114.css`, HTTP 200) contains the
+  Mission-009-only `.brain-orb` / `orb-breathe` / `orb-spin` rules, so the new
+  frontend bundle is what is served.
+- Public pages `/signin`, `/pricing`, `/privacy`, `/landing` → 200.
+
+## 6. Security and coordination
 
 - No authentication, tenant-scope or authorization change.
 - `breakthrough-pulse-brand/` untouched. The exposed GitHub PAT in the remote
@@ -149,7 +160,7 @@ boundary; see §7.
 
 ---
 
-## 6. Evidence
+## 7. Evidence
 
 - `docs/mission-009/after/` — 64 captures.
 - `docs/mission-009/before/` — 64 captures.
@@ -159,7 +170,7 @@ boundary; see §7.
 
 ---
 
-## 7. Honest limitations
+## 8. Honest limitations
 
 - **Not a 250-hour transformation.** A coherent, browser-verified redesign of
   the shell, Dashboard, Brain, Ideas, Production and Channels landed; the 60+

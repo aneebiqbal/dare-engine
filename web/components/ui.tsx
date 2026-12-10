@@ -222,7 +222,7 @@ export function Tabs({
   return (
     <div
       role="tablist"
-      className="flex flex-nowrap gap-1 overflow-x-auto rounded-full bg-surface-2 p-1 ring-1 ring-border"
+      className="flex flex-wrap gap-1 rounded-[14px] bg-surface-2 p-1 ring-1 ring-border"
     >
       {tabs.map((tab) => (
         <button

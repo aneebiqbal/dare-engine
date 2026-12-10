@@ -270,6 +270,9 @@ export function ChannelsList() {
           <Ledger label="Channels">
             {channels.map((channel) => {
               const name = channel.display_name || channel.handle || channel.channel_ref;
+              // Two channels can share a display name; show the handle so they
+              // are never indistinguishable.
+              const handle = channel.handle ? `@${String(channel.handle).replace(/^@+/, "")}` : null;
               const connection = connectionOf(channel);
               const updated = ago(channel.metadata_refreshed_at);
               const now = live[channel.id];
@@ -284,7 +287,16 @@ export function ChannelsList() {
                   key={channel.id}
                   href={`/channels/${channel.id}`}
                   lead={<Avatar url={channel.avatar_url} name={name} />}
-                  title={<span className="app-h3">{name}</span>}
+                  title={
+                    <span className="app-h3">
+                      {name}
+                      {handle ? (
+                        <span className="ml-2 align-middle font-mono text-[0.72rem] font-normal uppercase tracking-[0.14em] text-muted">
+                          {handle}
+                        </span>
+                      ) : null}
+                    </span>
+                  }
                   detail={
                     <>
                       {facts.length ? `${facts.join(" · ")} · ` : ""}

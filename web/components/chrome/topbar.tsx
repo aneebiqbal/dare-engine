@@ -158,11 +158,7 @@ export function Topbar({
       {/* The one next thing worth doing, from live state. */}
       <Link
         href={next.href}
-        className={`group ml-1 inline-flex min-h-[2.75rem] w-full max-w-[46vw] flex-1 items-center gap-2.5 rounded-full border-[1.5px] px-3 py-2 text-sm font-medium transition duration-200 ease-out sm:w-auto sm:flex-none sm:max-w-none sm:px-3.5 ${
-          next.tone === "needs"
-            ? "border-text bg-text text-bg hover:shadow-[3px_3px_0_0_var(--hi)]"
-            : "border-text bg-transparent text-text hover:bg-text hover:text-bg"
-        }`}
+        className="group ml-1 inline-flex min-h-[2.75rem] w-full max-w-[46vw] flex-1 items-center gap-2.5 rounded-full border-[1.5px] border-text bg-transparent px-3 py-2 text-sm font-medium text-text transition duration-200 ease-out hover:bg-text hover:text-bg sm:w-auto sm:flex-none sm:max-w-none sm:px-3.5"
       >
         <span className="truncate">
           <span className="sm:hidden">{SHORT_LABEL[next.label] ?? next.label}</span>

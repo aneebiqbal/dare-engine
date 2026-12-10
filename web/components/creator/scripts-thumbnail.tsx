@@ -15,8 +15,10 @@ function seedFrom(id: string, extra?: string | null): number {
   return h >>> 0;
 }
 
+// The placeholder palette stays inside the app's own colours: graphite,
+// porcelain, lime, coral. Lavender is reserved for the status vocabulary.
 const BG = ["#151515", "#F5F2EA", "#FF725E"] as const;
-const ACCENTS = ["#D4FF45", "#B9A7FF", "#F5F2EA", "#151515"] as const;
+const ACCENTS = ["#D4FF45", "#F5F2EA", "#151515", "#FF725E"] as const;
 
 function FrameA({ bg, accent, ink }: { bg: string; accent: string; ink: string }) {
   return (

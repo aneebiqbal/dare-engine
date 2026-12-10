@@ -205,7 +205,7 @@ export function StudioHub() {
                 detail={where(i)}
                 actions={
                   i.retry ? (
-                    <Button variant="secondary" size="sm" disabled={retrying === i.id} onClick={() => void retry(i)}>
+                    <Button variant="outline" size="sm" disabled={retrying === i.id} onClick={() => void retry(i)}>
                       {retrying === i.id ? "Starting…" : "Write it again"}
                     </Button>
                   ) : (

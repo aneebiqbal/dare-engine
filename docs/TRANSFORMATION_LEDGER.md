@@ -461,3 +461,26 @@ commit's CI passed and the CI-gated `Deploy to VPS` shipped it.
   redesigned (`docs/mission-008/route-inventory.md`).
 - Open-source clean-room setup not run; README documents the `REMOTE_WORKER`
   prerequisite.
+
+## Mission 009 — Project Renaissance (integrated 2026-12-10)
+
+**Owner:** the same integration/deployment owner (worktree
+`../clipdesk-mission008`). Base: Mission 008 `eb5f12b`. Three commits on `main`,
+each CI-green, each shipped by the CI-gated `Deploy to VPS`.
+
+| Commit | Change |
+| --- | --- |
+| `cd5ab46` | Skill **v6** (Design DNA, spatial intelligence, hierarchy/interaction/motion, signature Brain, review gate); layout primitives; the shell no longer double-counts the inspector width (content was 432px with it open); sidebar in the creator's order; attention control; contextual inspector; assistant in the top bar; signature Brain orb; restrained Today header + Brain presence; Brain page presence. |
+| `ca76511` | Critic findings: `[object Object]` pillars, duplicated offline sentence, sticky rails, readable like/dislike, library tab scroll, one lime on Director, no highlighted zero, typographic admin deliverable tiles, production empty lanes, channel handles, deduped topics. |
+| `092aa2a` | Featured qualified idea; final 64-capture evidence set; performance comparison; report. |
+
+**Production (verified 2026-12-10 ~15:30Z):** `commit 092aa2155d48409a436fa33ebb33b45726444a4b`,
+`source_digest 8c997ee0…4aa33` (equals `scripts/source_digest.py --rev 092aa21`),
+`REMOTE_WORKER`, scheduler lease held. The deployed stylesheet contains the
+Mission-009-only `.brain-orb` rules, so the new frontend bundle is live, not just
+the API. Public pages 200.
+
+**Still open (honest):** fresh real-model generation (worker offline); the
+exposed GitHub PAT (owner action); 60+ secondary routes not materially
+redesigned; admin Brain operations still dense; open-source clean-room setup not
+run. See `docs/mission-009/REPORT.md` §8.

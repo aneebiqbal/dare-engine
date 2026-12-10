@@ -621,6 +621,11 @@ export function ProductionBoard({ user }: { user: Me }) {
   }
 
   const filtered = query || channel || blockedOnly;
+  // Only lanes with real work are shown; the drag copy must not promise a
+  // target that is not on screen.
+  const visibleLanes = board
+    ? board.lanes.filter((l) => cards.some((c) => c.lane === l.id))
+    : [];
 
   return (
     <div className="flex flex-col gap-5">
@@ -729,8 +734,9 @@ export function ProductionBoard({ user }: { user: Me }) {
               />
               <BulkReport report={bulkReport} onClose={() => setBulkReport(null)} />
               <p className="text-[11px] text-muted">
-                Drag a card to another lane, or use its “Move…” menu. Only moves the real state allows are accepted;
-                the others say what has to happen first.
+                {visibleLanes.length > 1
+                  ? "Drag a card to another lane, or use its “Move…” menu. Only moves the real state allows are accepted; the others say what has to happen first."
+                  : "Use a card’s “Move…” menu to change its stage. Only moves the real state allows are accepted; the others say what has to happen first."}
               </p>
 
               <div className="-mx-4 overflow-x-auto px-4 pb-2">
@@ -739,14 +745,10 @@ export function ProductionBoard({ user }: { user: Me }) {
                 <div
                   className="grid gap-3"
                   style={{
-                    gridTemplateColumns: `repeat(${Math.max(
-                      board.lanes.filter((l) => cards.some((c) => c.lane === l.id)).length,
-                      1,
-                    )}, minmax(0, 1fr))`,
+                    gridTemplateColumns: `repeat(${Math.max(visibleLanes.length, 1)}, minmax(0, 1fr))`,
                   }}
                 >
-                  {board.lanes
-                    .filter((l) => cards.some((c) => c.lane === l.id))
+                  {visibleLanes
                     .map((lane) => {
                     const inLane = cards.filter((c) => c.lane === lane.id) as MovableCard[];
                     const verdict = dragging && dragging.lane !== lane.id ? dragging.moves?.[lane.id] : undefined;
