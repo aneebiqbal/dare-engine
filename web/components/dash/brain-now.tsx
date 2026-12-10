@@ -80,9 +80,10 @@ export function StatePanel({
   );
 }
 
-/** The lime word in the state sentence. On graphite, lime is the text itself. */
+/** The highlighted word. Lime is a fill behind ink on paper (never lime text on
+ *  porcelain — it fails contrast); the same mark carries the word on graphite. */
 export function Lit({ children }: { children: ReactNode }) {
-  return <span className="text-[#D4FF45]">{children}</span>;
+  return <span className="cd-mark">{children}</span>;
 }
 
 /**

@@ -175,6 +175,18 @@
   color: var(--text);
 }
 
+@media (max-width: 640px) {
+  .brf-subnav {
+    flex-wrap: wrap;
+    border-radius: var(--radius-md);
+  }
+  .brf-subnav__live {
+    margin-left: 0;
+    width: 100%;
+    padding: 0.35rem 0.9rem 0.2rem;
+  }
+}
+
 /* ------------------------------------------------------------- mission row */
 
 .brf-cause {

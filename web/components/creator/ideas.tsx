@@ -411,7 +411,7 @@ function IdeaRow({
             </span>
           </span>
         </button>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <ReactionBar compact reaction={reaction} busy={reactBusy} onReact={onReact} />
           {idea.is_new ? <span className="folio text-text">New</span> : null}
           <ReadinessBadge idea={idea} />

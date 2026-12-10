@@ -155,10 +155,11 @@ export function Topbar({
         <span className="hidden sm:inline">{section}</span>
       </p>
 
-      {/* The one next thing worth doing, from live state. */}
+      {/* The one next thing worth doing, from live state. A quiet text link, not
+          a second primary: the page's own hero action is the filled one. */}
       <Link
         href={next.href}
-        className="group ml-1 inline-flex min-h-[2.75rem] w-full max-w-[46vw] flex-1 items-center gap-2.5 rounded-full border-[1.5px] border-text bg-transparent px-3 py-2 text-sm font-medium text-text transition duration-200 ease-out hover:bg-text hover:text-bg sm:w-auto sm:flex-none sm:max-w-none sm:px-3.5"
+        className="group ml-1 inline-flex min-h-[2.75rem] w-full min-w-0 max-w-[46vw] flex-1 items-center gap-2 px-2 py-2 text-sm font-medium text-muted transition hover:text-text sm:w-auto sm:flex-none sm:max-w-none"
       >
         <span className="truncate">
           <span className="sm:hidden">{SHORT_LABEL[next.label] ?? next.label}</span>
@@ -169,7 +170,7 @@ export function Topbar({
         </span>
       </Link>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         <AttentionControl />
         {/* The assistant lives in the shell, not floating over the content. */}
         <button

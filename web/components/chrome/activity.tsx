@@ -442,13 +442,13 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
         <div className="flex items-center gap-2">
           {/* While healthy work runs, the dock offers no Resume/Play: the
               primary control is the individual mission's own. */}
-          {executing.length === 0 ? (
+          {executing.length === 0 && resumable ? (
             <TransportButton
-              label={resumable ? "Resume" : "Play"}
-              title={resumable ? "Resume eligible work" : "Nothing to resume right now"}
+              label="Resume"
+              title="Resume eligible work"
               onClick={() => void resumeOne(resumable ?? undefined)}
-              disabled={busy !== null || !resumable}
-              tone={resumable ? "primary" : "idle"}
+              disabled={busy !== null}
+              tone="primary"
             >
               <Icon name="play" size={16} />
             </TransportButton>
@@ -469,15 +469,17 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
           >
             <Icon name="pause" size={16} />
           </TransportButton>
-          <TransportButton
-            label="Stop"
-            title={stoppable ? `Stop “${stoppable.label}”` : "Nothing running to stop"}
-            onClick={() => stopOne(stoppable ?? undefined)}
-            disabled={busy !== null || !stoppable}
-            tone="danger"
-          >
-            <Icon name="stop" size={16} />
-          </TransportButton>
+          {stoppable ? (
+            <TransportButton
+              label="Stop"
+              title={`Stop “${stoppable.label}”`}
+              onClick={() => stopOne(stoppable ?? undefined)}
+              disabled={busy !== null}
+              tone="danger"
+            >
+              <Icon name="stop" size={16} />
+            </TransportButton>
+          ) : null}
         </div>
         <p className="mt-2 whitespace-nowrap font-mono text-[10px] text-muted">
           {executing.length} gen · {waiting.length} wait · {todayCount} done

@@ -115,7 +115,6 @@ function SummaryStrip({ board }: { board: Board }) {
   const { worker, lanes, cards } = board;
   const counts = lanes.filter((l) => l.count > 0);
   const next = cards.find((c) => c.lane !== "done");
-  const nextHref = next ? (next.project ? `/production/${next.project.id}` : `/research/ideas/${next.id}`) : null;
   return (
     <div className="flex flex-col gap-4 rounded-md bg-surface p-4 ring-surface sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
@@ -125,14 +124,6 @@ function SummaryStrip({ board }: { board: Board }) {
             ? counts.map((l) => `${l.count} ${l.label.toLowerCase()}`).join("  ·  ")
             : "Nothing in production yet."}
         </p>
-        {next && nextHref ? (
-          <Link
-            href={nextHref}
-            className="inline-flex min-h-[2.75rem] items-center rounded-full border-[1.5px] border-text px-4 text-sm font-[560] transition-colors duration-1 ease-out hover:bg-text hover:text-bg"
-          >
-            Next: {next.action.label}
-          </Link>
-        ) : null}
       </div>
       {next?.blockers.length ? <p className="text-xs text-danger">{next.blockers.join(" · ")}</p> : null}
       <p className="border-t border-border pt-3 text-xs text-muted">

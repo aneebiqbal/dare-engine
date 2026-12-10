@@ -489,3 +489,23 @@ frontend bundle is live, not just the API. Public pages 200. Main tip
 exposed GitHub PAT (owner action); 60+ secondary routes not materially
 redesigned; admin Brain operations still dense; open-source clean-room setup not
 run. See `docs/mission-009/REPORT.md` §8.
+
+---
+
+## Mission 010 — Exceptional craftsmanship, usability and open-source readiness
+
+**Owner:** the same integration/deployment owner (worktree
+`../clipdesk-mission008`). Base: Mission 009 `28e122c`.
+
+| Commit | Change |
+| --- | --- |
+| `b69d890` | Responsive hydration defect fixed at the root (sidebar `matchMedia` in the initial state); sidebar channel slot reserves its height; Today header reserves a fixed desktop height/track; Admin Brain operations redesigned (device table, compact resources, root-cause grouping, compact blockers); `/landing/film` invalid HTML fixed; admin overview dead links fixed; compose ports env-overridable; `venv` target; duplicate `certify-dry` removed; `START_HERE` rewritten; README keyless-channel + shared-project notes; 79-route audit + 124 production captures + production perf. |
+
+**Production (verified 2026-12-11 after deploy):** _pending_.
+
+**Still open (honest):** fresh real-model generation (worker offline; the
+clean-room stack ran `REMOTE_WORKER` with no paired device); the exposed GitHub
+PAT (owner action); the 60+ secondary routes inspected and retained, not
+redesigned; Today warm CLS 0.063 (under the 0.1 gate, above the 0.05 internal
+target); the clean-room shared Docker volume now holds a scratch admin and
+planned channel. See `docs/mission-010/REPORT.md` §9-§10.

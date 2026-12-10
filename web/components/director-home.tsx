@@ -190,6 +190,7 @@ export function DirectorHome() {
 
   return (
     <div className="flex flex-col gap-10">
+      <h1 className="cd-sr">Director — your videos, from plan to publish</h1>
       <PageState loading={loading} error={data ? null : error} empty={false}>
         {data && error ? <Notice tone="warn">{error}</Notice> : null}
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { ModelStatus, ProviderStatus, PullTask } from "@/lib/types";
@@ -213,8 +214,17 @@ export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
       )}
       {status?.bridge === "down" && (
         <Notice tone="warn">
-          Local engine bridge is offline, so this page cannot show real models.
-          Start it with <code>make mlx-bridge</code>. {status.error ?? ""}
+          Local AI is offline, so real models cannot be listed. Pair a computer to see what
+          is installed.{" "}
+          <Link href="/admin/models?tab=devices" className="underline underline-offset-4 hover:text-text">
+            Device setup
+          </Link>
+          {status.error ? (
+            <details className="mt-2 text-xs">
+              <summary className="cursor-pointer">Technical detail</summary>
+              <pre className="mt-1 whitespace-pre-wrap break-words opacity-80">{status.error}</pre>
+            </details>
+          ) : null}
         </Notice>
       )}
 

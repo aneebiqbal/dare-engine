@@ -4,10 +4,10 @@
       "name": "today",
       "cold": {
         "route": "/",
-        "wall_ms": 1245.6,
-        "dom_content_loaded_ms": 42.3,
-        "load_ms": 42.3,
-        "fcp_ms": 36,
+        "wall_ms": 1247.7,
+        "dom_content_loaded_ms": 44.1,
+        "load_ms": 44.2,
+        "fcp_ms": 40,
         "lcp_ms": 208,
         "cls": 0.1157,
         "requests": 51,
@@ -15,12 +15,12 @@
       },
       "warm": {
         "route": "/",
-        "wall_ms": 1231.5,
-        "dom_content_loaded_ms": 23.8,
-        "load_ms": 26.1,
-        "fcp_ms": 36,
-        "lcp_ms": 80,
-        "cls": 0.063,
+        "wall_ms": 1226.4,
+        "dom_content_loaded_ms": 19.5,
+        "load_ms": 21.5,
+        "fcp_ms": 32,
+        "lcp_ms": 64,
+        "cls": 0.0073,
         "requests": 51,
         "transfer_kb": 7.4
       }
@@ -29,24 +29,24 @@
       "name": "brain",
       "cold": {
         "route": "/brain",
-        "wall_ms": 1232.9,
-        "dom_content_loaded_ms": 26.3,
-        "load_ms": 45.5,
+        "wall_ms": 1228.6,
+        "dom_content_loaded_ms": 23,
+        "load_ms": 38.8,
         "fcp_ms": 40,
-        "lcp_ms": 60,
-        "cls": 0.0683,
-        "requests": 41,
+        "lcp_ms": 80,
+        "cls": 0.059,
+        "requests": 38,
         "transfer_kb": 8.7
       },
       "warm": {
         "route": "/brain",
-        "wall_ms": 1234.6,
-        "dom_content_loaded_ms": 30,
-        "load_ms": 33.7,
-        "fcp_ms": 48,
-        "lcp_ms": 480,
-        "cls": 0.0165,
-        "requests": 41,
+        "wall_ms": 1224.2,
+        "dom_content_loaded_ms": 19.2,
+        "load_ms": 21.6,
+        "fcp_ms": 32,
+        "lcp_ms": 48,
+        "cls": 0.0074,
+        "requests": 39,
         "transfer_kb": 8.7
       }
     },
@@ -54,9 +54,9 @@
       "name": "director",
       "cold": {
         "route": "/director",
-        "wall_ms": 1226.0,
-        "dom_content_loaded_ms": 21.9,
-        "load_ms": 32.2,
+        "wall_ms": 1226.5,
+        "dom_content_loaded_ms": 23.2,
+        "load_ms": 35.7,
         "fcp_ms": 32,
         "lcp_ms": 76,
         "cls": 0.0028,
@@ -65,13 +65,13 @@
       },
       "warm": {
         "route": "/director",
-        "wall_ms": 1219.4,
-        "dom_content_loaded_ms": 13.7,
-        "load_ms": 14.9,
+        "wall_ms": 1220.5,
+        "dom_content_loaded_ms": 15.7,
+        "load_ms": 17.3,
         "fcp_ms": 24,
-        "lcp_ms": 68,
-        "cls": 0.0015,
-        "requests": 38,
+        "lcp_ms": 92,
+        "cls": 0.0028,
+        "requests": 39,
         "transfer_kb": 6.5
       }
     },
@@ -79,22 +79,22 @@
       "name": "ideas",
       "cold": {
         "route": "/ideas",
-        "wall_ms": 1218.3,
-        "dom_content_loaded_ms": 14.3,
-        "load_ms": 26.6,
-        "fcp_ms": 24,
-        "lcp_ms": 120,
+        "wall_ms": 1223.2,
+        "dom_content_loaded_ms": 16.3,
+        "load_ms": 30.1,
+        "fcp_ms": 28,
+        "lcp_ms": 124,
         "cls": 0.058,
         "requests": 38,
         "transfer_kb": 7.0
       },
       "warm": {
         "route": "/ideas",
-        "wall_ms": 1222.9,
-        "dom_content_loaded_ms": 18.6,
-        "load_ms": 20.2,
-        "fcp_ms": 28,
-        "lcp_ms": 124,
+        "wall_ms": 1226.5,
+        "dom_content_loaded_ms": 21.3,
+        "load_ms": 23.1,
+        "fcp_ms": 32,
+        "lcp_ms": 128,
         "cls": 0.0117,
         "requests": 38,
         "transfer_kb": 7.0
@@ -104,22 +104,22 @@
       "name": "scripts",
       "cold": {
         "route": "/scripts",
-        "wall_ms": 1234.2,
-        "dom_content_loaded_ms": 29.4,
-        "load_ms": 47.2,
-        "fcp_ms": 44,
-        "lcp_ms": 60,
+        "wall_ms": 1227.5,
+        "dom_content_loaded_ms": 22.5,
+        "load_ms": 36.2,
+        "fcp_ms": 32,
+        "lcp_ms": 48,
         "cls": 0.0768,
         "requests": 36,
         "transfer_kb": 7.1
       },
       "warm": {
         "route": "/scripts",
-        "wall_ms": 1230.7,
-        "dom_content_loaded_ms": 22,
-        "load_ms": 24.3,
-        "fcp_ms": 36,
-        "lcp_ms": 52,
+        "wall_ms": 1223.8,
+        "dom_content_loaded_ms": 19,
+        "load_ms": 20.8,
+        "fcp_ms": 32,
+        "lcp_ms": 44,
         "cls": 0.0768,
         "requests": 36,
         "transfer_kb": 7.1
@@ -129,72 +129,72 @@
       "name": "channel",
       "cold": {
         "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
-        "wall_ms": 1229.9,
-        "dom_content_loaded_ms": 25.5,
-        "load_ms": 40.7,
-        "fcp_ms": 36,
-        "lcp_ms": 512,
-        "cls": 0.0142,
+        "wall_ms": 1226.5,
+        "dom_content_loaded_ms": 21,
+        "load_ms": 34.4,
+        "fcp_ms": 28,
+        "lcp_ms": 504,
+        "cls": 0.0143,
         "requests": 40,
-        "transfer_kb": 6.7
+        "transfer_kb": 6.6
       },
       "warm": {
         "route": "/channels/9b160d66-beed-4d63-adf6-6fc85f0b744b",
-        "wall_ms": 1231.2,
-        "dom_content_loaded_ms": 26,
-        "load_ms": 27.7,
-        "fcp_ms": 36,
-        "lcp_ms": 512,
-        "cls": 0.0028,
+        "wall_ms": 1220.9,
+        "dom_content_loaded_ms": 16.3,
+        "load_ms": 18,
+        "fcp_ms": 24,
+        "lcp_ms": 484,
+        "cls": 0.0142,
         "requests": 40,
-        "transfer_kb": 6.7
+        "transfer_kb": 6.6
       }
     },
     {
       "name": "production",
       "cold": {
         "route": "/production",
-        "wall_ms": 1231.3,
-        "dom_content_loaded_ms": 26.6,
-        "load_ms": 44,
-        "fcp_ms": 40,
-        "lcp_ms": 56,
-        "cls": 0.054,
+        "wall_ms": 1223.8,
+        "dom_content_loaded_ms": 17,
+        "load_ms": 29.9,
+        "fcp_ms": 28,
+        "lcp_ms": 44,
+        "cls": 0.0102,
         "requests": 35,
         "transfer_kb": 6.7
       },
       "warm": {
         "route": "/production",
-        "wall_ms": 1226.9,
-        "dom_content_loaded_ms": 23.1,
-        "load_ms": 24.8,
-        "fcp_ms": 36,
-        "lcp_ms": 52,
-        "cls": 0.0107,
+        "wall_ms": 1222.2,
+        "dom_content_loaded_ms": 15.7,
+        "load_ms": 17.6,
+        "fcp_ms": 28,
+        "lcp_ms": 40,
+        "cls": 0.01,
         "requests": 35,
-        "transfer_kb": 6.8
+        "transfer_kb": 6.7
       }
     },
     {
       "name": "research",
       "cold": {
         "route": "/research",
-        "wall_ms": 1222.7,
-        "dom_content_loaded_ms": 14.2,
-        "load_ms": 23.1,
-        "fcp_ms": 24,
-        "lcp_ms": 44,
-        "cls": 0.014,
-        "requests": 38,
+        "wall_ms": 1227.1,
+        "dom_content_loaded_ms": 20.3,
+        "load_ms": 33.4,
+        "fcp_ms": 32,
+        "lcp_ms": 40,
+        "cls": 0.0028,
+        "requests": 39,
         "transfer_kb": 6.7
       },
       "warm": {
         "route": "/research",
-        "wall_ms": 1231.6,
-        "dom_content_loaded_ms": 23.6,
-        "load_ms": 25.6,
-        "fcp_ms": 36,
-        "lcp_ms": 44,
+        "wall_ms": 1224.4,
+        "dom_content_loaded_ms": 19.8,
+        "load_ms": 21.5,
+        "fcp_ms": 32,
+        "lcp_ms": 40,
         "cls": 0.0028,
         "requests": 39,
         "transfer_kb": 6.7
@@ -204,22 +204,22 @@
       "name": "settings",
       "cold": {
         "route": "/settings",
-        "wall_ms": 1232.2,
-        "dom_content_loaded_ms": 27.5,
-        "load_ms": 50,
-        "fcp_ms": 48,
-        "lcp_ms": 84,
+        "wall_ms": 1226.1,
+        "dom_content_loaded_ms": 22,
+        "load_ms": 41.5,
+        "fcp_ms": 36,
+        "lcp_ms": 472,
         "cls": 0.0028,
-        "requests": 39,
+        "requests": 40,
         "transfer_kb": 9.6
       },
       "warm": {
         "route": "/settings",
-        "wall_ms": 1230.8,
-        "dom_content_loaded_ms": 26.4,
-        "load_ms": 34.2,
-        "fcp_ms": 44,
-        "lcp_ms": 480,
+        "wall_ms": 1226.7,
+        "dom_content_loaded_ms": 21,
+        "load_ms": 27.2,
+        "fcp_ms": 36,
+        "lcp_ms": 52,
         "cls": 0.0028,
         "requests": 40,
         "transfer_kb": 9.6
@@ -229,21 +229,21 @@
   "client_navigation": [
     {
       "to": "/director",
-      "ms": 1236.4
+      "ms": 1232.3
     },
     {
       "to": "/brain",
-      "ms": 1236.6
+      "ms": 1234.6
     },
     {
       "to": "/ideas",
-      "ms": 1246.9
+      "ms": 1245.6
     }
   ],
   "summary": {
     "routes": 9,
-    "median_cold_load_ms": 42.3,
-    "max_cold_load_ms": 50,
+    "median_cold_load_ms": 35.7,
+    "max_cold_load_ms": 44.2,
     "max_warm_cls": 0.0768,
     "baseline": "docs/mission-008/performance.json",
     "comparison": [
@@ -251,40 +251,40 @@
         "route": "today",
         "cold_load_ms": {
           "before": 226.6,
-          "after": 42.3
+          "after": 44.2
         },
         "warm_cls": {
           "before": 0.0287,
-          "after": 0.063
+          "after": 0.0073
         }
       },
       {
         "route": "brain",
         "cold_load_ms": {
           "before": 218.4,
-          "after": 45.5
+          "after": 38.8
         },
         "warm_cls": {
           "before": 0.1252,
-          "after": 0.0165
+          "after": 0.0074
         }
       },
       {
         "route": "director",
         "cold_load_ms": {
           "before": 607.8,
-          "after": 32.2
+          "after": 35.7
         },
         "warm_cls": {
           "before": 0.0123,
-          "after": 0.0015
+          "after": 0.0028
         }
       },
       {
         "route": "ideas",
         "cold_load_ms": {
           "before": 226,
-          "after": 26.6
+          "after": 30.1
         },
         "warm_cls": {
           "before": 0.0939,
@@ -295,7 +295,7 @@
         "route": "scripts",
         "cold_load_ms": {
           "before": 555.5,
-          "after": 47.2
+          "after": 36.2
         },
         "warm_cls": {
           "before": 0.0982,
@@ -306,29 +306,29 @@
         "route": "channel",
         "cold_load_ms": {
           "before": 258.3,
-          "after": 40.7
+          "after": 34.4
         },
         "warm_cls": {
           "before": 0.0231,
-          "after": 0.0028
+          "after": 0.0142
         }
       },
       {
         "route": "production",
         "cold_load_ms": {
           "before": 427.5,
-          "after": 44
+          "after": 29.9
         },
         "warm_cls": {
           "before": 0.0221,
-          "after": 0.0107
+          "after": 0.01
         }
       },
       {
         "route": "research",
         "cold_load_ms": {
           "before": 441.6,
-          "after": 23.1
+          "after": 33.4
         },
         "warm_cls": {
           "before": 0.0528,
@@ -339,7 +339,7 @@
         "route": "settings",
         "cold_load_ms": {
           "before": 489.6,
-          "after": 50
+          "after": 41.5
         },
         "warm_cls": {
           "before": 0.2227,
