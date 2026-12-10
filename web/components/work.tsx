@@ -339,7 +339,7 @@ export function LiveStrip({ overview }: { overview: AdminOverview }) {
       label: "Research",
       value: overview.research.active.length,
       hint: activeResearch ? activeResearch.game_name : "idle",
-      href: "/admin/games",
+      href: "/admin/research",
       live: overview.research.active.length > 0,
     },
     {

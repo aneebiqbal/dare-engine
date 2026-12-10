@@ -70,11 +70,11 @@ flowchart LR
 <p align="center"><sub>Real screens from the app, captured during certification runs.</sub></p>
 
 <p align="center">
-  <img src="docs/mission-008/after/today-desktop-light.png" alt="The Today desk: one honest next action and the live status row" width="32%">
-  <img src="docs/mission-008/after/director-desktop-light.png" alt="Director: the creator's project destination, next video first" width="32%">
-  <img src="docs/mission-008/after/channel-phone-dark.png" alt="A channel home on a phone: next action, best ideas, needs you" width="32%">
+  <img src="docs/mission-010/after/today-desktop-light.png" alt="The Today desk: one honest next action, the live Brain state and the chosen video" width="32%">
+  <img src="docs/mission-010/after/brain-desktop-light.png" alt="The Brain: what it is doing, what isn ready, what needs you" width="32%">
+  <img src="docs/mission-010/after/channel-phone-dark.png" alt="A channel home on a phone: next action, best ideas, needs you" width="32%">
 </p>
-<p align="center"><sub>Current app screens (Mission 008), captured from the running product.</sub></p>
+<p align="center"><sub>Current app screens, captured from the running product on the isolated certification database.</sub></p>
 
 **Sample deliverable.** A real production dossier rendered from a stored
 script: [`docs/screens/pdf/dossier-english-stored.pdf`](docs/screens/pdf/dossier-english-stored.pdf).
@@ -94,6 +94,25 @@ make create-admin      # prompts for an email and password
 ```
 
 Open <http://localhost:3100> and sign in. Stop everything with `make down`.
+
+The published ports can be changed without editing the compose file, which is
+useful when you run more than one checkout on one machine:
+
+```sh
+API_PORT=8050 RELAY_PORT=8051 WEB_PORT=3120 make up
+```
+
+> **One machine, one stack.** The compose project is named `clipdesk` and its
+> database lives in the `clipdesk_pgdata` volume, so two checkouts that run
+> `make up` on the same host share one database. Give each checkout its own
+> project and volume with `COMPOSE_PROJECT_NAME=clipdesk-mine make up`, or run
+> the non-Docker dev stack (`scripts/dev_stack.sh`), which is fully isolated.
+
+**No YouTube key?** You do not need one. Create the channel without pasting a
+channel URL and Clipdesk records it as a *planned* channel, or choose the
+manual-draft path in the channel wizard. Research then uses the keyless sources
+(RSS, Hacker News, Stack Exchange, SearXNG) and says which sources it actually
+read.
 
 **Pair your computer** so it can run the models:
 
@@ -244,7 +263,7 @@ is too strict or too lenient.
 
 - **Design system.** Every UI change follows
   [`.claude/skills/clipdesk-ui/SKILL.md`](.claude/skills/clipdesk-ui/SKILL.md)
-  (v5). Read it before touching `web/`; it is the enforceable design contract.
+  (v6). Read it before touching `web/`; it is the enforceable design contract.
 - **Workflow.** One worktree per agent, never commit in the shared checkout:
   [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md).
 - **Security.** Report vulnerabilities privately to the maintainer; do not open

@@ -130,7 +130,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     healthcheck:
       test:
         - CMD
@@ -191,7 +191,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8001:8001"
+      - "${RELAY_PORT:-8001}:8001"
     healthcheck:
       test:
         - CMD
@@ -222,7 +222,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "3100:3000"
+      - "${WEB_PORT:-3100}:3000"
     healthcheck:
       test:
         - CMD

@@ -202,7 +202,7 @@ export function AdminOverview() {
         title: `${data.pool.candidate} idea${data.pool.candidate === 1 ? "" : "s"} awaiting review`,
         subtitle: "Approve, reject or assign",
         status: "needs",
-        href: "/admin/pool",
+        href: "/admin/content?tab=ideas",
       });
     }
     if (data.users.locked > 0) {

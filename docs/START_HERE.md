@@ -1,127 +1,94 @@
 # Start here
 
-Two ways to run the same product. Every step below is a command or a screen.
+Clipdesk is a creator's second brain: it researches what your audience wants,
+ranks private premises into one selected video, writes a complete script and
+prepares it for production — with the AI running on your own Mac.
 
-| You are | Run |
-| --- | --- |
-| A gamer, or an admin planning on any browser | the **cloud website** (`docs/deploy-web.md`) |
-| The admin who records and cuts clips | the **desktop app** on your Mac (`docs/desktop-app.md`) |
-
-The two share one database and one API. The cloud holds the plan; the desktop
-does the heavy work. Nothing heavy is uploaded.
+The canonical quick start is the [`README`](../README.md#quick-start). This page
+is the same path as screens, plus the first-user journey.
 
 ## The fastest path: all-in-one on one Mac
 
 ```sh
 cp .env.example .env      # local defaults; .env is gitignored
 make up                   # database, API, worker, web, relay
-make doctor               # every check PASS (14/14)
+make doctor               # environment and connection checks
 make create-admin         # creates the first administrator (prompts)
 ```
 
-Open <http://localhost:3100> and sign in. First run builds the images; later
-starts are seconds. This runs the whole stack on one machine — the way to try it
-today. To give other people access, deploy the cloud half and install the
-desktop app (below).
+Open <http://localhost:3100> and sign in. The first run builds the images; later
+starts are seconds.
 
-## 0. The first-run setup wizard
+`make doctor` prints one line per check. With the documented `.env.example` the
+only expected failures are `LLM_API_KEY present` and `LLM_MODEL set` — those are
+the live-AI settings, and everything else works keyless. `RUN.md` lists every
+check and what each one proves.
 
-Admin → **Setup wizard** walks a fresh install through four verified steps:
-connect the SSD, connect OBS over the network, install the local models, and
-connect the cloud account / AI provider. Each step tests the real thing before
-the next unlocks, and your progress is saved — a returning visit skips completed
-steps and ends with a “you’re ready” summary.
+> Two checkouts on one host share the `clipdesk` compose project and its
+> database volume. Give each its own with
+> `COMPOSE_PROJECT_NAME=clipdesk-mine make up`, or use the fully isolated
+> non-Docker dev stack: `scripts/dev_stack.sh up`.
 
-## 1. Add a game
-Admin → **Games** → **Add game** → search RAWG (or add by slug) → **Add**.
+## The first-user journey
 
-Research runs daily per enabled game, or press **Research now**.
+1. **Create a channel** — `/channels/new`. Name it and describe who it is for.
+   Clipdesk builds a persona and strategy from what you say. No YouTube key is
+   needed: create it as a *planned* channel (or a manual draft) and research runs
+   on the keyless sources.
+2. **Add one interest** — a subject you actually want videos about. Research is
+   bounded to it; anything off-channel is rejected before a script is written.
+3. **Pair a computer** — **Settings → Devices** → create a connect code, then:
 
-## 2. Generate ideas
+   ```sh
+   python3 local/worker_client.py connect --api http://localhost:8000 --code <code>
+   python3 local/worker_client.py run --api http://localhost:8000 --loop
+   ```
 
-Admin → **Games** → the game → **Candidates**.
+   Without a worker, Today, Brain and the channel home say so plainly and queue
+   the work instead of pretending it ran.
+4. **Run research** — the channel home or `/research`. Clipdesk retrieves public,
+   keyless sources (RSS, Hacker News, Stack Exchange, SearXNG) and cites what it
+   used. Watch the real stages in the right-hand inspector.
+5. **Read the one winner** — the mission ranks 8–10 private premises and writes a
+   complete script for the winner. It appears in **Scripts**; the losers stay
+   private.
+6. **Clear the fact check and approve** — the claim gates are never weakened to
+   force a pass. Claims that cannot be supported stay visible.
+7. **Open Director** — `/director/{idea}` for the seven-stage production plan:
+   Understand → Prepare → Shots → Record → Review → Edit → Publish.
+8. **Record** — the teleprompter (`/production/teleprompter/{idea}`) leads with
+   the narration; scene progress persists across a refresh.
 
-Each candidate is a sourced idea: the hook, the question, the win condition and
-the source it came from. **Approve**, then **Assign** to a gamer. Only an
-approved idea reaches a gamer.
+## The Brain
 
-With no source keys the brain runs on the saved sample feed and is flagged
-`fallback`; with `YOUTUBE_API_KEY` / Reddit / `RAWG_API_KEY` it reads live.
+**Today** (`/`) answers what to do next, what the Brain is doing and what needs
+you. **My Brain** (`/brain`) shows the same live state in detail, plus memory and
+the eight capabilities. The Brain is honest about its state: working, scheduled,
+waiting, recovering, failed, ready for review, completed — and offline.
 
-## 3. Play a dare (gamer)
+## Models
 
-Sign in as the gamer (an admin invites one from **Admin → Invites**). Then:
-
-1. **Today** → accept the dare.
-2. **Go Live** → copy the stream address and key into OBS; the page shows the
-   real OBS connection, scene and mic state.
-3. **Remote** → tap **Start** when the moment begins and **Done** when it ends.
-
-## 4. Make clips
-
-Admin → **Studio**.
-
-- **Import from SSD**: plug in the drive, **Refresh drives**, choose a video,
-  **Import**. “Process and release” deletes the inbox copy after a safe import.
-  (You can also upload a file directly, or record in the desktop app.)
-- **Find moments**: the detector ranks the recording and shows each candidate
-  with its score and reasons.
-- **AI also suggest clips** (optional): tick the box, or press **Ask the vision
-  model**. A small vision model samples the recording — about one frame every
-  five seconds, never every frame — and proposes extra moments with a reason and
-  the frame it judged. It loads a model only for that pass and unloads it after.
-- **Accept** a candidate (or **Accept top 3**) → **Generate**. The render shows
-  the real compute path (MLX Whisper on Metal, or CPU), live stages and the
-  finished clip.
-
-The clip is cut, re-transcribed, given word-synced animated captions and the
-grammar (cold open, hook, payoff, clean end). Nothing leaves the machine.
-
-Importing or uploading a recording starts a **project**. Admin → **Projects**
-shows every project’s stage — Planned → Recording → Imported → Analyzing →
-Clips Ready → Reviewed → Exported — derived from the real clips and jobs.
-**Run analysis** queues the detector (and the optional vision pass); two projects
-run one at a time, never two models at once.
-
-## 5. Review, comment, schedule
-
-Open the clip from **Clips**.
-
-- **Captions**: edit the words, their start and end, add or remove lines, and
-  save. The cached transcript is reused — nothing is re-transcribed.
-- Add **commentary / added value** — your own context, required for monetisation.
-- **Approve**, then **Schedule** it on the **Calendar** (drag it onto a day).
-- **Export package** produces the video, thumbnail, title, description and tags.
-
-## 6. Results
-
-**Results** shows views, swipe-through, saves and shares, and a summary of what
-is working. Those numbers feed the idea ranking.
-
-## 7. Models & Setup
-
-Admin → **Models** is the single source of truth for the local engine. It shows
-the three models the engine needs — transcription (MLX Whisper), writing (the
-LLM) and the optional vision model — with installed state, size, “fits this Mac”,
-download progress, working status, unload and a live memory readout.
+Admin → **Models & devices** is the single source of truth for the local engine:
+the installed models, what fits free memory, download progress, and the paired
+computers with their assignment and last heartbeat.
 
 ```sh
 make setup-engine       # Ollama + MLX Whisper
 make mlx-bridge         # host bridge for Metal transcription and the vision model
-make ssd-bridge         # host bridge for the SSD reader
 ```
 
 One-click **Install** pulls a missing model with visible progress. The memory
-readout proves one model loads at a time: each pass unloads the previous model
-and the screen shows it.
+readout proves one model loads at a time: each pass unloads the previous model.
 
-## 8. The desktop app
+## Operations
 
-`docs/desktop-app.md` builds and installs the admin’s app: one application with
-the capture (OBS, or a built-in recorder), the SSD import, the clip engine and
-the Models screen. It talks to the same cloud account and database.
+Admin → **Overview** is the command center: what is running, what stopped and can
+be restarted, repeated failure causes, device fleet, source health and provider
+usage. **Brain operations** (`/admin/brain`) is the operational detail: the live
+session, the mission wall grouped by root cause, the device table and the
+autonomous-control mode.
 
-## 9. Deploy the cloud website
+## Deploy the cloud website
 
 `docs/deploy-web.md` is the exact process: managed Postgres, TLS with Caddy,
 `docker compose up api web`, health check, rate limiting, error reporting and
@@ -129,19 +96,11 @@ the Models screen. It talks to the same cloud account and database.
 
 ## What is real right now
 
-- The full flow runs on real data: real accounts, real jobs, real FFmpeg
-  renders, real OBS state, real local models.
-- The research brain runs on the sample feed unless you add source keys; it says
-  so.
-- The AI writing runs on the recorded provider unless you add a live key; it says
-  so.
-- The vision pass is built and unit-tested; a real suggestion run needs the
-  vision model installed and a real recording.
-
-## What still needs you
-
-- **Your own gameplay recording** (`fixtures/stream_10min.mp4`) — the only thing
-  that makes a real demo clip. Drop it in and run the Studio.
-- **Key credit** for live AI and live research sources.
-- **A host and a domain** for the cloud website, and **a git remote decision**
-  before the repo is published.
+- Research runs on real public sources and cites them; with no keys it uses the
+  keyless lanes and says which sources answered.
+- Idea invention, ranking and script writing run on your local model. With no
+  paired computer the work queues and the UI says so.
+- Shorts transcription, moment detection, captions and the 9:16 render are a
+  preview; the macOS desktop app is a preview and unsigned.
+- See the README's **What works today** table for the honest status of every
+  capability.

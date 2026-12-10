@@ -14,7 +14,13 @@ TEST_ENV := DEV_AUTH_ENABLED=true NEXT_PUBLIC_DEV_AUTH=1 LLM_PROVIDER=recorded \
 	EXECUTION_MODE_DEFAULT=UNAVAILABLE \
 	RATE_LIMIT_REQUESTS=100000 RATE_LIMIT_AUTH=100000
 
-.PHONY: up down status up-cert down-cert logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify certify-dry native-up native-down native-accept worker-install worker-status worker-run maintenance maintenance-install
+.PHONY: up down status up-cert down-cert logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify certify-dry native-up native-down native-accept worker-install worker-status worker-run maintenance maintenance-install venv
+
+# The Python environment the dev stack and the tests expect. The repository
+# symlinks .venv to the shared checkout on this machine; a fresh clone has its
+# own. `scripts/dev_stack.sh` and `scripts/native_test_stack.sh` point here.
+venv:
+	$(VENV)/bin/python -m pip install -r requirements.txt
 
 # Local device worker (macOS LaunchAgent); see docs/worker-mac.md
 WORKER_API ?= http://127.0.0.1:8000
@@ -212,10 +218,6 @@ worker-install:
 
 worker-run: $(VENV)/bin/python
 	$(VENV)/bin/python local/worker_client.py run --api $${CLIPDESK_API:-http://127.0.0.1:8000} --loop --interval 3
-
-# Journey definitions without live providers/models.
-certify-dry: $(VENV)/bin/python
-	$(VENV)/bin/python scripts/certify_journeys.py --dry-run
 
 creative-regression: $(VENV)/bin/python
 	DATABASE_URL=$${DATABASE_URL:-postgresql://mac@127.0.0.1:5432/clipdesk_unit} \

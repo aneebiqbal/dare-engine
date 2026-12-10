@@ -18,12 +18,22 @@ import { sectionLabel } from "./chrome/sections";
 export function AppShell({ user, children }: { user: Me; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [collapsed, setCollapsed] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches,
-  );
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+
+  // The sidebar is hidden below `md`, so the collapsed flag only has a visual
+  // effect on a wide viewport. Reading matchMedia during the initial state
+  // would make the server (expanded) and the phone client (collapsed) disagree
+  // and throw a hydration error, so it is applied after mount instead.
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    setCollapsed(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setCollapsed(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     const open = () => setTourOpen(true);

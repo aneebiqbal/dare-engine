@@ -290,6 +290,60 @@ function missionFromJob(j: OpsJob, model: string | null): Mission {
 
 /* ------------------------------------------------------------- component */
 
+/** Collapse a failure to the cause an operator can act on, dropping the
+ *  channel name so repeated failures on different channels group together. */
+function causeKey(m: Mission): string {
+  const raw = (m.detail || m.title || "").replace(/\s+/g, " ").trim();
+  const stripped = raw
+    .replace(/\b(whatelse|hasnifx|systematic ai|breakthrough pulse|aneep? iqbal|aneep iqbal|unassigned channel)\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return stripped || raw;
+}
+
+function MissionRow({ m, pause, busy, onRun }: { m: Mission; pause?: OpsAction; busy: string | null; onRun: (key: string, a: OpsAction) => void }) {
+  return (
+    <article className="brf-mission">
+      <div className="brf-mission__main">
+        <div className="brf-mission__top">
+          <Status kind={m.kind}>{m.state}</Status>
+          {m.pipeline ? (
+            <span className="font-mono text-[0.66rem] uppercase tracking-[0.14em] text-muted">
+              {PIPELINE_LABEL[m.pipeline]}
+            </span>
+          ) : null}
+        </div>
+        {m.href ? (
+          <Link href={m.href} className="brf-mission__title underline-offset-4 hover:underline">
+            {m.title}
+          </Link>
+        ) : (
+          <h4 className="brf-mission__title">{m.title}</h4>
+        )}
+        <p className="brf-mission__detail">{m.detail}</p>
+        <div className="brf-mission__river" aria-hidden>
+          <i
+            style={{
+              transform: `scaleX(${m.progress})`,
+              background: m.kind === "failed" ? "var(--coral)" : m.kind === "done" ? "var(--success)" : "var(--hi)",
+              boxShadow: m.kind === "failed" || m.kind === "done" ? "none" : "0 0 0 1px var(--text)",
+            }}
+          />
+        </div>
+        {m.meta.length > 0 ? <p className="brf-mission__meta">{m.meta.join("  ·  ")}</p> : null}
+      </div>
+      <div className="brf-mission__actions">
+        {pause ? (
+          <OpsActionButton action={pause} context={m.title} busy={busy === `${m.id}:pause`} onRun={() => onRun(`${m.id}:pause`, pause)} />
+        ) : null}
+        {m.actions.map((a) => (
+          <OpsActionButton key={a.id} action={a} context={m.title} busy={busy === `${m.id}:${a.id}`} onRun={() => onRun(`${m.id}:${a.id}`, a)} />
+        ))}
+      </div>
+    </article>
+  );
+}
+
 export function BrainRoom() {
   const { ops, command, opsError, commandError, reload } = useCommand();
   const { busy, run } = useOpsAction(reload);
@@ -526,17 +580,6 @@ export function BrainRoom() {
     }
   }, [firstPersonaChannel, memoryNote, toast]);
 
-  /* agents */
-  const agentNodes = useMemo(() => {
-    const n = devices.length;
-    return devices.map((d, i) => {
-      const angle = n === 1 ? Math.PI / 2 : -Math.PI / 2 + (i * 2 * Math.PI) / n;
-      return {
-        id: d.id, name: d.name, status: d.status, memory: d.memory, models: d.models, loaded: d.loaded,
-        x: 230 + 158 * Math.cos(angle), y: 230 + 158 * Math.sin(angle),
-      };
-    });
-  }, [devices]);
   const selected = devices.find((d) => d.id === selectedDevice) ?? null;
 
   if (!ops) {
@@ -789,52 +832,43 @@ export function BrainRoom() {
                   <p className="px-1 py-3 text-[0.9375rem] text-muted">
                     {g.key === "needs" ? "Nothing needs attention right now." : `Nothing is ${g.label.toLowerCase()} right now.`}
                   </p>
+                ) : g.key === "needs" && rows.length > 1 ? (
+                  <div className="flex flex-col gap-6">
+                    {(() => {
+                      const groups = new Map<string, Mission[]>();
+                      for (const m of rows) groups.set(causeKey(m), [...(groups.get(causeKey(m)) ?? []), m]);
+                      return [...groups.entries()].map(([cause, items]) => (
+                        <div key={cause} className="brf-cause">
+                          <div className="brf-cause__head">
+                            <span className="brf-cause__label">{cause}</span>
+                            <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+                              {items.length} run{items.length === 1 ? "" : "s"} · {items.map((i) => i.title).join(", ")}
+                            </span>
+                          </div>
+                          {items.map((m) => (
+                            <MissionRow
+                              key={m.id}
+                              m={m}
+                              pause={m.id.startsWith("run:") ? pauseByRun.get(m.id.slice(4)) : undefined}
+                              busy={busy}
+                              onRun={run}
+                            />
+                          ))}
+                        </div>
+                      ));
+                    })()}
+                  </div>
                 ) : (
                   <>
-                    {rows.slice(0, expanded[g.key] ? rows.length : 8).map((m) => {
-                      const pause = m.id.startsWith("run:") ? pauseByRun.get(m.id.slice(4)) : undefined;
-                      return (
-                        <article key={m.id} className="brf-mission">
-                          <div className="brf-mission__main">
-                            <div className="brf-mission__top">
-                              <Status kind={m.kind}>{m.state}</Status>
-                              {m.pipeline ? (
-                                <span className="font-mono text-[0.66rem] uppercase tracking-[0.14em] text-muted">
-                                  {PIPELINE_LABEL[m.pipeline]}
-                                </span>
-                              ) : null}
-                            </div>
-                            {m.href ? (
-                              <Link href={m.href} className="brf-mission__title underline-offset-4 hover:underline">
-                                {m.title}
-                              </Link>
-                            ) : (
-                              <h4 className="brf-mission__title">{m.title}</h4>
-                            )}
-                            <p className="brf-mission__detail">{m.detail}</p>
-                            <div className="brf-mission__river" aria-hidden>
-                              <i
-                                style={{
-                                  transform: `scaleX(${m.progress})`,
-                                  background:
-                                    m.kind === "failed" ? "var(--coral)" : m.kind === "done" ? "var(--success)" : "var(--hi)",
-                                  boxShadow: m.kind === "failed" || m.kind === "done" ? "none" : "0 0 0 1px var(--text)",
-                                }}
-                              />
-                            </div>
-                            {m.meta.length > 0 ? <p className="brf-mission__meta">{m.meta.join("  ·  ")}</p> : null}
-                          </div>
-                          <div className="brf-mission__actions">
-                            {pause ? (
-                              <OpsActionButton action={pause} context={m.title} busy={busy === `${m.id}:pause`} onRun={() => void run(`${m.id}:pause`, pause)} />
-                            ) : null}
-                            {m.actions.map((a) => (
-                              <OpsActionButton key={a.id} action={a} context={m.title} busy={busy === `${m.id}:${a.id}`} onRun={() => void run(`${m.id}:${a.id}`, a)} />
-                            ))}
-                          </div>
-                        </article>
-                      );
-                    })}
+                    {rows.slice(0, expanded[g.key] ? rows.length : 8).map((m) => (
+                      <MissionRow
+                        key={m.id}
+                        m={m}
+                        pause={m.id.startsWith("run:") ? pauseByRun.get(m.id.slice(4)) : undefined}
+                        busy={busy}
+                        onRun={run}
+                      />
+                    ))}
                     {rows.length > 8 ? (
                       <button
                         type="button"
@@ -864,9 +898,7 @@ export function BrainRoom() {
             devices.length === 0 ? (
               <Unavailable>No computer is paired. Research and scripts that need local AI wait until one connects.</Unavailable>
             ) : (
-              <div className="flex justify-center">
-                <AgentMapInline nodes={agentNodes} selected={selectedDevice} onSelect={setSelectedDevice} />
-              </div>
+              <DeviceTable devices={devices} selected={selectedDevice} onSelect={setSelectedDevice} />
             )
           }
           side={
@@ -969,17 +1001,12 @@ export function BrainRoom() {
         ) : (
           <Split
             main={
-              <div className="flex flex-col items-center gap-5">
-                <DialInline
-                  value={
-                    golden.state.resources.available_gb != null && golden.state.resources.swap_used_gb != null
-                      ? golden.state.resources.available_gb / Math.max(0.1, golden.state.resources.available_gb + golden.state.resources.swap_used_gb)
-                      : 0
-                  }
-                  display={golden.state.resources.available_gb != null ? `${golden.state.resources.available_gb} GB` : "—"}
-                  label="free memory"
-                />
-                <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Operating mode">
+              <div className="brf-panel">
+                <h3 className="brf-panel__title">Operating mode</h3>
+                <p className="mt-2 text-[0.875rem] leading-[1.5] text-muted">
+                  How aggressively the Brain schedules work when you are not watching.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label="Operating mode">
                   {golden.state.modes.map((mode) => {
                     const current = mode === golden.state?.mode;
                     return (
@@ -998,16 +1025,26 @@ export function BrainRoom() {
                     );
                   })}
                 </div>
+                <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4 sm:grid-cols-4">
+                  {[
+                    { label: "Free memory", value: golden.state.resources.available_gb != null ? `${golden.state.resources.available_gb} GB` : "—" },
+                    { label: "Swap in use", value: golden.state.resources.swap_used_gb != null ? `${golden.state.resources.swap_used_gb} GB` : "—" },
+                    { label: "Load", value: golden.state.resources.load ?? "—" },
+                    { label: "Idle", value: golden.state.resources.idle_seconds == null ? "—" : `${Math.round(golden.state.resources.idle_seconds)} s` },
+                  ].map((f) => (
+                    <div key={f.label} className="flex flex-col gap-1">
+                      <dt className="folio">{f.label}</dt>
+                      <dd className="font-display text-lg font-semibold leading-none">{f.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-4 border-t border-border pt-3 font-mono text-[0.66rem] uppercase tracking-[0.14em] text-muted">
+                  {golden.state.resources.resident_models.length} resident model{golden.state.resources.resident_models.length === 1 ? "" : "s"}
+                </p>
               </div>
             }
             side={
               <>
-                <Figures>
-                  <Figure label="Swap in use" value={golden.state.resources.swap_used_gb != null ? `${golden.state.resources.swap_used_gb} GB` : "—"} />
-                  <Figure label="Load" value={golden.state.resources.load ?? "—"} />
-                  <Figure label="Idle" value={golden.state.resources.idle_seconds == null ? "—" : `${Math.round(golden.state.resources.idle_seconds)} s`} />
-                  <Figure label="Resident models" value={golden.state.resources.resident_models.length} />
-                </Figures>
                 {golden.state.blockers.length > 0 ? (
                   <ul className="brf-danger-text flex flex-col gap-1 rounded-[14px] bg-danger-soft px-4 py-3 text-[0.8125rem]">
                     {golden.state.blockers.map((b) => (
@@ -1022,12 +1059,12 @@ export function BrainRoom() {
                   <Button size="sm" variant="outline" onClick={() => void golden.recover()} disabled={golden.busy !== null}>
                     Recover resources
                   </Button>
-                  <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
-                    {golden.state.last_defer
-                      ? `Last deferral ${ago(new Date(golden.state.last_defer.at * 1000).toISOString())}: ${golden.state.last_defer.reason}`
-                      : "No resource deferral recorded"}
-                  </span>
                 </div>
+                <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+                  {golden.state.last_defer
+                    ? `Last deferral ${ago(new Date(golden.state.last_defer.at * 1000).toISOString())}: ${golden.state.last_defer.reason}`
+                    : "No resource deferral recorded"}
+                </p>
               </>
             }
           />
@@ -1201,109 +1238,90 @@ function Section({
 
 /* --------------------------------------------------------------- inline art */
 
-function AgentMapInline({
-  nodes,
+/**
+ * The device fleet as an operational table, not a radial diagram: a radial map
+ * cannot show owner, assignment, memory headroom or model state without
+ * obscuring them, and those are the facts an operator needs.
+ */
+function DeviceTable({
+  devices,
   selected,
   onSelect,
 }: {
-  nodes: { id: string; name: string; status: string; memory: { used_gb: number; total_gb: number } | null; models: string[]; loaded: string[]; x: number; y: number }[];
+  devices: OpsDevice[];
   selected: string | null;
   onSelect: (id: string | null) => void;
 }) {
-  const size = 460;
-  const cx = size / 2;
-  const cy = size / 2;
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="brf-network" role="img" aria-label="Device network">
-      <circle cx={cx} cy={cy} r="150" fill="none" stroke="var(--border)" strokeWidth="1.5" strokeDasharray="3 9" />
-      <circle cx={cx} cy={cy} r="104" fill="none" stroke="var(--border)" strokeWidth="1" strokeDasharray="3 9" opacity="0.7" />
-      {nodes.map((n) => (
-        <line
-          key={`l${n.id}`}
-          x1={cx}
-          y1={cy}
-          x2={n.x}
-          y2={n.y}
-          stroke={n.status === "online" ? "var(--hi)" : "var(--border)"}
-          strokeWidth={n.status === "online" ? 2 : 1.2}
-          strokeDasharray={n.status === "online" ? "none" : "3 5"}
-        />
-      ))}
-      <g transform={`translate(${cx - 30}, ${cy - 30})`}>
-        <rect width="60" height="60" rx="16" fill="var(--hi)" />
-        <g transform="translate(11,13) scale(1.6)" color="var(--hi-ink)">
-          <Glyph name="brain" size={24} strokeWidth={1.4} />
-        </g>
-      </g>
-      <text x={cx} y={cy + 52} textAnchor="middle" fill="var(--muted)" fontSize="10" fontFamily="var(--font-geist-mono), monospace" letterSpacing="2">
-        BRAIN
-      </text>
-      {nodes.map((n) => {
-        const active = selected === n.id;
-        const online = n.status === "online";
-        const memPct = n.memory && n.memory.total_gb > 0 ? n.memory.used_gb / n.memory.total_gb : null;
-        return (
-          <g key={n.id} className="is-node" transform={`translate(${n.x}, ${n.y})`} onClick={() => onSelect(active ? null : n.id)}>
-            <circle r="30" fill="var(--surface)" stroke={active ? "var(--hi)" : online ? "var(--text)" : "var(--border)"} strokeWidth={active ? 3 : 1.5} />
-            {memPct != null ? (
-              <circle
-                r="30"
-                fill="none"
-                stroke={memPct > 0.85 ? "var(--coral)" : "var(--hi)"}
-                strokeWidth="3"
-                strokeDasharray={`${2 * Math.PI * 30}`}
-                strokeDashoffset={`${2 * Math.PI * 30 * (1 - memPct)}`}
-                transform="rotate(-90)"
-              />
-            ) : null}
-            <g transform="translate(-13,-13)" color={online ? "var(--text)" : "var(--muted)"}>
-              <Glyph name="chip" size={26} />
-            </g>
-            <text y="50" textAnchor="middle" fill={active ? "var(--text)" : "var(--muted)"} fontSize="11" fontFamily="var(--font-geist-mono), monospace">
-              {n.name.slice(0, 12)}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+    <div className="brf-tablewrap">
+      <table className="brf-table">
+        <thead>
+          <tr>
+            <th scope="col">Device</th>
+            <th scope="col">Status</th>
+            <th scope="col">Assignment</th>
+            <th scope="col">Memory</th>
+            <th scope="col">Models</th>
+            <th scope="col">Last seen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {devices.map((d) => {
+            const active = selected === d.id;
+            const online = d.status === "online";
+            const working = online && Boolean(d.job);
+            const memPct = d.memory && d.memory.total_gb > 0 ? d.memory.used_gb / d.memory.total_gb : null;
+            return (
+              <tr
+                key={d.id}
+                className={active ? "is-active" : undefined}
+                onClick={() => onSelect(active ? null : d.id)}
+              >
+                <td>
+                  <span className="brf-table__device">{d.name}</span>
+                  <span className="brf-table__sub">{d.owner ?? "No owner"}</span>
+                </td>
+                <td>
+                  <Status kind={working ? "running" : online ? "done" : "paused"}>
+                    {working ? "Working" : online ? "Online" : humanize(d.status)}
+                  </Status>
+                </td>
+                <td className="brf-table__mono">
+                  {d.job ? humanize(d.job.kind) : "Idle"}
+                  {d.job?.model ? <span className="brf-table__sub"> {d.job.model}</span> : null}
+                </td>
+                <td>
+                  {memPct == null ? (
+                    <span className="brf-table__mono">—</span>
+                  ) : (
+                    <span className="brf-mem">
+                      <span className="brf-mem__track">
+                        <i
+                          style={{
+                            transform: `scaleX(${memPct})`,
+                            background: memPct > 0.85 ? "var(--coral)" : "var(--hi)",
+                          }}
+                        />
+                      </span>
+                      <span className="brf-table__mono">
+                        {d.memory!.used_gb}/{d.memory!.total_gb} GB
+                      </span>
+                    </span>
+                  )}
+                </td>
+                <td className="brf-table__mono">
+                  {d.models.length === 0 ? "—" : `${d.loaded.length}/${d.models.length} loaded`}
+                </td>
+                <td className="brf-table__mono">{ago(d.last_seen_at)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="brf-table__hint">Select a row to inspect the computer.</p>
+    </div>
   );
 }
 
-function DialInline({ value, display, label }: { value: number; display: ReactNode; label: string }) {
-  const size = 240;
-  const r = size / 2 - 24;
-  const cx = size / 2;
-  const cy = size / 2 - 6;
-  const v = Math.max(0, Math.min(1, value));
-  const arc = (t: number) => {
-    const a = Math.PI * (1 - t);
-    return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
-  };
-  const [x0, y0] = arc(0);
-  const [x1, y1] = arc(1);
-  return (
-    <svg viewBox={`0 0 ${size} ${size * 0.82}`} className="brf-dial" role="img" aria-label={label}>
-      <path d={`M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`} fill="none" stroke="var(--surface-3)" strokeWidth="10" strokeLinecap="round" />
-      <path
-        d={`M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`}
-        fill="none"
-        stroke="var(--hi)"
-        strokeWidth="10"
-        strokeLinecap="round"
-        strokeDasharray={`${Math.PI * r}`}
-        strokeDashoffset={`${Math.PI * r * (1 - v)}`}
-        style={{ transition: "stroke-dashoffset var(--dur-3) var(--ease-out)" }}
-      />
-      <g className="brf-dial__needle" style={{ transform: `rotate(${v * 180 - 90}deg)` }}>
-        <path d={`M ${cx} ${cy} L ${cx} ${cy - (r - 18)}`} stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      </g>
-      <circle cx={cx} cy={cy} r="6" fill="currentColor" />
-      <text x={cx} y={cy + 48} textAnchor="middle" fontSize="30" fontWeight="700" fontFamily="var(--font-bricolage), sans-serif" fill="currentColor">
-        {display}
-      </text>
-      <text x={cx} y={cy + 68} textAnchor="middle" fontSize="10" fontFamily="var(--font-geist-mono), monospace" letterSpacing="2" fill="currentColor" opacity="0.7">
-        {label.toUpperCase()}
-      </text>
-    </svg>
-  );
-}
+/* DialInline was removed with the decorative gauge: the golden-time section
+   now reports the same numbers as a compact resource table. */

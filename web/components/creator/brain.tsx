@@ -854,7 +854,7 @@ export function Brain() {
 
   return (
     <Workbench mode="dashboard">
-      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <PageHead
           index="My Brain"
           title={

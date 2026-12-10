@@ -424,7 +424,9 @@ export function Film({ record = false, format }: { record?: boolean; format?: "h
             <br />
             <Words s={39.7} text="great" className="f-serif" /> <Words s={39.85} text="video" />{" "}
             <span className="f-markwrap">
-              <A s={40.4} d={0.6} k="draw" className="f-markbg" />
+              {/* span, not div: this highlight sits inside a <p>, and a block
+                  element there is invalid HTML (hydration error). */}
+              <A as="span" s={40.4} d={0.6} k="draw" className="f-markbg" />
               <Words s={40.0} text="ideas." />
             </span>
           </p>

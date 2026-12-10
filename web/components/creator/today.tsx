@@ -515,10 +515,12 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
 
   return (
     <Workbench mode="dashboard">
-      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-        {/* The header reserves its loaded height so the dashboard below does
-            not shift when the state sentence and action arrive (CLS). */}
-        <div className="flex min-h-[15rem] min-w-0 flex-col gap-4 lg:min-h-[15.5rem]">
+      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+        {/* The header reserves a fixed desktop height and a fixed right-hand
+            track, so neither the state sentence nor the web font swapping in
+            can change the header's height or wrap the Brain card (CLS). On a
+            phone it wraps, so it keeps a minimum instead of a fixed box. */}
+        <div className="flex min-h-[15rem] min-w-0 flex-col gap-4 lg:h-[16.5rem] lg:min-h-0">
           <p className="folio">
             {greeting(displayName, hour)} · {channel?.name ?? "No channel"}
           </p>

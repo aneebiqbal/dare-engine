@@ -39,65 +39,81 @@ function ChannelSection({
   pathname: string;
 }) {
   if (collapsed) return null;
-  if (!channels || channels.length === 0) {
-    return (
-      <div className="flex flex-col gap-0.5">
-        <p className="px-3 pb-1 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">Channel</p>
-        <Link
-          href="/channels/new"
-          className="flex min-h-[2.75rem] items-center gap-2.5 rounded-full px-3 py-2.5 text-sm text-muted transition duration-1 ease-out hover:bg-surface-2 hover:text-text"
-        >
-          <span className="w-5 shrink-0 text-center text-accent" aria-hidden>
-            <Icon name="plus" size={15} />
-          </span>
-          <span className="min-w-0 flex-1 truncate">Add a channel</span>
-        </Link>
-      </div>
-    );
-  }
+  const loading = channels === null;
+  const list = channels ?? [];
   return (
     <div className="flex flex-col gap-0.5">
       <p className="px-3 pb-1 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">Channel</p>
-      {channels.slice(0, 4).map((c) => {
-        const href = `/channels/${c.id}`;
-        const active = pathname === href || pathname.startsWith(`${href}/`);
-        return (
+      {/* The slot keeps the height of the four rows the rail can show, so the
+          nav below never moves when the channel list arrives (CLS). */}
+      <div className="flex min-h-[11.5rem] flex-col gap-0.5">
+        {loading
+          ? [0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                aria-hidden
+                className="flex min-h-[2.75rem] animate-pulse items-center gap-2.5 rounded-full px-3 py-2.5"
+              >
+                <span className="h-6 w-6 shrink-0 rounded-full bg-surface-2" />
+                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <span className="h-2.5 w-24 rounded-full bg-surface-2" />
+                  <span className="h-2 w-16 rounded-full bg-surface-2" />
+                </span>
+              </div>
+            ))
+          : list.length === 0
+            ? (
+              <Link
+                href="/channels/new"
+                className="flex min-h-[2.75rem] items-center gap-2.5 rounded-full px-3 py-2.5 text-sm text-muted transition duration-1 ease-out hover:bg-surface-2 hover:text-text"
+              >
+                <span className="w-5 shrink-0 text-center text-accent" aria-hidden>
+                  <Icon name="plus" size={15} />
+                </span>
+                <span className="min-w-0 flex-1 truncate">Add a channel</span>
+              </Link>
+            )
+            : list.slice(0, 4).map((c) => {
+                const href = `/channels/${c.id}`;
+                const active = pathname === href || pathname.startsWith(`${href}/`);
+                return (
+                  <Link
+                    key={c.id}
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={`group flex min-h-[2.75rem] items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition duration-1 ease-out ${
+                      active ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
+                    }`}
+                  >
+                    <span
+                      aria-hidden
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold"
+                      style={{
+                        background: c.avatar_color ?? "var(--surface-3)",
+                        color: "var(--text)",
+                      }}
+                    >
+                      {(c.name || "?").slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate">{c.name}</span>
+                      {c.handle ? <span className="truncate text-[11px] text-muted">{c.handle}</span> : null}
+                    </span>
+                    {c.active_runs > 0 ? (
+                      <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-hi ring-1 ring-text animate-live" />
+                    ) : null}
+                  </Link>
+                );
+              })}
+        {!loading && list.length > 6 ? (
           <Link
-            key={c.id}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={`group flex min-h-[2.75rem] items-center gap-2.5 rounded-full px-3 py-2.5 text-sm transition duration-1 ease-out ${
-              active ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
-            }`}
+            href="/channels"
+            className="flex min-h-[2.75rem] items-center px-3 text-xs text-muted hover:text-text"
           >
-            <span
-              aria-hidden
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold"
-              style={{
-                background: c.avatar_color ?? "var(--surface-3)",
-                color: "var(--text)",
-              }}
-            >
-              {(c.name || "?").slice(0, 1).toUpperCase()}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate">{c.name}</span>
-              {c.handle ? <span className="truncate text-[11px] text-muted">{c.handle}</span> : null}
-            </span>
-            {c.active_runs > 0 ? (
-              <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-hi ring-1 ring-text animate-live" />
-            ) : null}
+            All {list.length} channels
           </Link>
-        );
-      })}
-      {channels.length > 6 ? (
-        <Link
-          href="/channels"
-          className="flex min-h-[2.75rem] items-center px-3 text-xs text-muted hover:text-text"
-        >
-          All {channels.length} channels
-        </Link>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }
