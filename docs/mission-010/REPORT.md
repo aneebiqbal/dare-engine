@@ -43,19 +43,21 @@ Two async-height sources were reserving the wrong height:
   header is now a fixed-track grid on `lg` with a fixed left-column height.
 
 Production-build results (`docs/mission-010/performance.json`, measured against
-the standalone production server, not the dev server):
+the standalone production server, not the dev server). Warm CLS is the settled
+value; the cold figure varies with when the self-hosted font swaps in (Today
+measured 0.005–0.12 across runs).
 
 | route | warm CLS before → after | cold load before → after |
 | --- | --- | --- |
-| today | 0.125 → **0.063** | 226 → **42 ms** |
-| brain | 0.125 → **0.017** | 218 → **46 ms** |
-| director | 0.012 → **0.002** | 608 → **32 ms** |
-| ideas | 0.094 → **0.012** | 226 → **27 ms** |
-| scripts | 0.098 → **0.077** | 556 → **47 ms** |
-| channel | 0.023 → **0.003** | 258 → **41 ms** |
-| production | 0.022 → **0.011** | 428 → **44 ms** |
-| research | 0.053 → **0.003** | 442 → **23 ms** |
-| settings | 0.223 → **0.003** | 490 → **50 ms** |
+| today | 0.125 → **0.007** | 226 → **44 ms** |
+| brain | 0.125 → **0.007** | 218 → **39 ms** |
+| director | 0.012 → **0.003** | 608 → **36 ms** |
+| ideas | 0.094 → **0.012** | 226 → **30 ms** |
+| scripts | 0.098 → **0.077** | 556 → **36 ms** |
+| channel | 0.023 → **0.014** | 258 → **34 ms** |
+| production | 0.022 → **0.010** | 428 → **30 ms** |
+| research | 0.053 → **0.003** | 442 → **33 ms** |
+| settings | 0.223 → **0.003** | 490 → **42 ms** |
 
 (Before = Mission 008/009 dev-mode reference; the Mission 010 numbers are a
 production build, so the load-time comparison is indicative, not apples to
@@ -252,8 +254,10 @@ polish, not blockers.
   No generated deliverable is claimed.
 - **The 60+ secondary routes were inspected and retained, not materially
   redesigned.** They inherit the shell and primitives.
-- **Today's warm CLS is 0.063**, under the 0.1 gate but above the 0.05 internal
-  target; the remainder is the skeleton → content transition.
+- **Today's warm CLS is 0.007** (0.125 in the Mission 008 reference); the
+  cold figure still varies with font-swap timing. Every route is under the 0.1
+  gate; Scripts (0.077) is the highest, from the library section being inserted
+  after the loading skeleton.
 - **The exposed GitHub PAT is unrevoked** (owner action).
 - **Admin Brain operations is improved but still dense**; the Live/Agents/Golden
   tabs are operational surfaces, not a marketing page.
@@ -268,7 +272,7 @@ polish, not blockers.
 | A. All remaining routes individually reviewed | **VERIFIED** (79 opened, 0 errors; 16 redesigned, rest retained with evidence) |
 | B. Shared layout stable across widths | **VERIFIED** (124 captures at 6 widths; shell fixes) |
 | C. Sidebar and inspector visually certified | **VERIFIED** |
-| D. Dashboard visually refined and stable | **PARTIALLY VERIFIED** (CLS 0.063 warm, above the 0.05 internal target) |
+| D. Dashboard visually refined and stable | **VERIFIED** (warm CLS 0.125 → 0.007) |
 | E. Brain understandable and truthful | **VERIFIED** |
 | F. Administrative Brain redesigned | **VERIFIED** |
 | G. Channel home genuinely useful | **VERIFIED** (retained from Mission 009; re-checked) |
