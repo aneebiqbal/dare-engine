@@ -244,7 +244,20 @@ export function IdeasWorkspace() {
             aside={<span>{count(qualified.length)}</span>}
           >
             {qualified.length > 0 ? (
-              <ul className="flex flex-col divide-y divide-border border-y border-border">{qualified.map(row)}</ul>
+              <>
+                <FeaturedIdea
+                  idea={qualified[0]}
+                  reaction={reactions[qualified[0].id] ?? null}
+                  reactBusy={reactBusy === qualified[0].id}
+                  onReact={(a) => void react(qualified[0].id, a)}
+                  onReject={() => setRejecting(qualified[0])}
+                />
+                {qualified.length > 1 ? (
+                  <ul className="mt-8 flex flex-col divide-y divide-border border-y border-border">
+                    {qualified.slice(1).map(row)}
+                  </ul>
+                ) : null}
+              </>
             ) : (
               <Unavailable>
                 Nothing here has passed the critic yet. The ideas below are leads: deepen one or run research again.
@@ -288,6 +301,62 @@ export function IdeasWorkspace() {
       </Dialog>
       <RejectDialog idea={rejecting} actions={actions} onClose={() => setRejecting(null)} />
     </div>
+  );
+}
+
+/* --------------------------------------------------------------- featured */
+
+/**
+ * The strongest qualified idea, presented as a real opportunity rather than
+ * one more row: premise, hook, payoff and effort, with the same reversible
+ * feedback as the list. Compact, never a marketing card (skill v6 §AL).
+ */
+function FeaturedIdea({
+  idea,
+  reaction,
+  reactBusy,
+  onReact,
+  onReject,
+}: {
+  idea: IdeaSummary;
+  reaction: Reaction | null;
+  reactBusy: boolean;
+  onReact: (action: "like" | "unlike" | "dislike" | "undislike") => void;
+  onReject: () => void;
+}) {
+  const { detail, loading, error } = useIdeaDetail(idea.id);
+  const facts = detail ? ideaFacts(detail) : [];
+  const shown = facts.filter((f) => ["premise", "hook", "payoff", "effort", "why"].includes(f.key)).slice(0, 5);
+  const href = `/research/ideas/${idea.id}`;
+  return (
+    <article className="flex flex-col gap-5 rounded-[20px] border border-border bg-surface p-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <QualityLabel recommended={idea.recommended} />
+        <ReadinessBadge idea={idea} />
+        {idea.channel_name ? <span className="folio">{idea.channel_name}</span> : null}
+      </div>
+      <h3 className="app-h2 max-w-[26ch]">
+        <Link href={href} className="underline-offset-4 hover:underline">
+          {idea.title}
+        </Link>
+      </h3>
+      {loading && !detail ? (
+        <Skeleton className="h-16" />
+      ) : error && !detail ? (
+        <p className="text-[0.8125rem] text-muted">The details did not load. Open the idea to read it.</p>
+      ) : shown.length ? (
+        <FactList facts={shown} />
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-5">
+        <ReactionBar reaction={reaction} busy={reactBusy} onReact={onReact} />
+        <Go href={href} variant="ghost" size="sm">
+          Open
+        </Go>
+        <Button variant="danger" size="sm" onClick={onReject}>
+          Not for me
+        </Button>
+      </div>
+    </article>
   );
 }
 

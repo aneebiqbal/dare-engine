@@ -68,7 +68,7 @@ def main() -> None:
                 for theme in ("light", "dark"):
                     sep = "&" if "?" in path else "?"
                     page.goto(f"{BASE}{path}{sep}theme={theme}", wait_until="domcontentloaded")
-                    page.wait_for_timeout(1800)
+                    page.wait_for_timeout(3200)
                     if page.url.rstrip("/").endswith("/signin"):
                         raise SystemExit(f"session lost on {path}")
                     target = OUT / f"{name}-{size_name}-{theme}.png"
