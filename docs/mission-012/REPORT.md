@@ -12,8 +12,8 @@ evidence, honest gates. Nothing here is a promise about views or revenue.
 
 | | |
 | --- | --- |
-| Main / origin/main | `a424144` ( Mission 012 tip ) |
-| Production runtime | `be226ae` — `source_digest d9aea46da6…` matches `source_digest.py --rev be226ae`; `REMOTE_WORKER`; scheduler lease held; `/signin`, `/landing`, `/pricing`, `/privacy` 200 |
+| Main / origin/main | `3f05608` ( Mission 012 tip; product tip `37e15fd` ) |
+| Production runtime | `37e15fd` — `source_digest bb5143dc09…` matches `source_digest.py --rev 37e15fd`; `REMOTE_WORKER`; scheduler lease held; `/signin`, `/landing`, `/pricing`, `/privacy` 200 |
 | Unit suite | **2,024 passed, 2 skipped** (`tests/unit`, isolated DB) |
 | TypeScript | clean (`tsc --noEmit -p .`) |
 
