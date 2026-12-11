@@ -130,6 +130,11 @@ _SUBJECT_STOP = frozenset({
     "people", "person", "thing", "things", "stuff", "ways", "way", "something",
     "anything", "everything", "really", "very", "much", "more", "most", "some",
     "many", "into", "onto", "over", "under", "again", "also", "just", "like",
+    # Two-letter function words: the subject tokenizer keeps 2-character
+    # domain terms ("ai", "ml", "5g", "4k"), so it must drop these explicitly.
+    "is", "am", "are", "be", "do", "to", "of", "in", "on", "at", "by", "or",
+    "as", "it", "my", "me", "we", "us", "he", "she", "its", "and", "the",
+    "for", "was", "were", "did", "a", "an", "if", "so", "up", "out", "off",
 })
 _CHANNEL_STEM_RE = re.compile(r"(?:ing|ed|es|s)$")
 
@@ -164,12 +169,24 @@ def _token_overlap(candidate: set[str], persona: set[str]) -> set[str]:
     return {p for p in persona if any(_token_match(p, c) for c in candidate)}
 
 
+def _subject_tokens(text: str) -> set[str]:
+    """Stemmed subject tokens, keeping short domain terms.
+
+    The general claim tokenizer drops words of three characters or fewer,
+    which silently removed "ai" — the single most important subject word on a
+    technology channel — from both the persona and the candidate, so every AI
+    concept was judged off-channel.
+    """
+    return {_stem(w) for w in re.findall(r"[^\W_]+", (text or "").lower(), re.UNICODE)
+            if w not in _SUBJECT_STOP}
+
+
 def _persona_tokens(creator: dict | None, keys: tuple[str, ...]) -> set[str]:
     """Significant stemmed tokens from a persona's declared list fields."""
     out: set[str] = set()
     for key in keys:
         for item in _items((creator or {}).get(key)):
-            out |= {_stem(w) for w in _tokens(item) if w not in _SUBJECT_STOP}
+            out |= _subject_tokens(item)
     return out
 
 
@@ -206,7 +223,7 @@ def channel_fit(candidate: dict, creator: dict | None) -> dict:
                  "format_match": None}
     subject = _persona_tokens(creator, _CHANNEL_SUBJECT_KEYS)
     if subject:
-        haystack = {_stem(w) for w in _tokens(candidate_subject(candidate))}
+        haystack = _subject_tokens(candidate_subject(candidate))
         matched = sorted(_token_overlap(haystack, subject))
         fit["matched"] = matched
         if not matched:

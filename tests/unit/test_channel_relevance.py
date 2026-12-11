@@ -60,6 +60,19 @@ def test_an_off_channel_subject_is_a_hard_gate():
     assert "off_channel_subject" in qualification.hard_gates(forex, BREAKTHROUGH, [])
 
 
+def test_a_short_subject_term_like_ai_still_matches():
+    """The subject tokenizer kept only 3+ character words, so "ai" vanished
+    from both sides and every AI concept was judged off-channel on a channel
+    that had literally declared "ai" as a niche."""
+    persona = {"interests": ["technology", "ai"]}
+    ai = _candidate(
+        "Can You Spot The AI Disclaimer?",
+        "Viewers cannot tell which clips are generated.",
+        "Show two clips and guess which one is synthetic.")
+    fit = qualification.channel_fit(ai, persona)
+    assert fit["gates"] == [] and "ai" in fit["matched"]
+
+
 def test_the_same_subject_is_on_channel_where_it_belongs():
     forex = _candidate(
         "Why Smart People Lose Money Trading",
