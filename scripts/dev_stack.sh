@@ -203,6 +203,12 @@ common_env() {
   # An explicit id per stack makes them distinct; production derives it from
   # the database and needs no value here.
   export DEPLOYMENT_ID="${DEV_DEPLOYMENT_ID:-dev-${DEV_API_PORT:-api}-${DB_NAME}}"
+  # macOS swap is sticky historical paging. On a 36 GB Mac that has loaded a
+  # 23 GB model the swap ratio sits near 0.92 with most memory free, and the
+  # conservative defaults stall every heavy claim. A dev stack is not the
+  # place to reproduce that thrash; production keeps its defaults.
+  export CLIPDESK_SWAP_EMERGENCY_RATIO="${CLIPDESK_SWAP_EMERGENCY_RATIO:-0.99}"
+  export CLIPDESK_SWAP_SATURATED_RATIO="${CLIPDESK_SWAP_SATURATED_RATIO:-0.99}"
   export STORAGE_DRIVER=local
   export STORAGE_LOCAL_DIR="$DEV_DIR/storage"
   export UPLOAD_TMP_DIR="$DEV_DIR/uploads"
