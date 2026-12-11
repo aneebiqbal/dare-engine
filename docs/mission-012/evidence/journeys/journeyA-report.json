@@ -1,0 +1,430 @@
+{
+  "api": "http://127.0.0.1:8030",
+  "device": "real",
+  "simulated": false,
+  "topic": "AI tools",
+  "finished_at": "2026-12-11T20:36:26Z",
+  "summary": {
+    "PASS": 10,
+    "PARTIAL": 8,
+    "FAIL": 1,
+    "UNAVAILABLE": 1
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "Provide minimal creator information",
+      "status": "PASS",
+      "evidence": {
+        "channel_id": "a78a41fb-b3d5-4827-9a3f-969271166502",
+        "questions_offered": 9,
+        "answered": 9,
+        "save_status": 200,
+        "followups_status": 200,
+        "followups": "{'questions': [{'id': 'interests', 'prompt': 'What do you want to make videos about?', 'hint': 'Pick or type up to five. Suggestions come from your channel.', 'multi': True, 'options': [{'id': 'technology', 'label': 'technology', 'from': 'your channel niches'}], 'allow_custom': True, 'required': True, 'group': 'core', 'why': None, 'source': 'bank'}, {'id': 'expertise', 'prompt': 'How well do you k"
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 2,
+      "step": "Evidence-backed channel persona",
+      "status": "PASS",
+      "evidence": {
+        "complete_status": 200,
+        "route": "/me/channels/{channel_id}/personas",
+        "has_provenance": true,
+        "persona_bytes": 1662
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 3,
+      "step": "Review and approve strategy",
+      "status": "PASS",
+      "evidence": {
+        "generate_status": 200,
+        "approve_status": 200,
+        "approve": "{'approved': {'id': '7176dddb-ebe2-4c43-8816-ab9fcb7172d5', 'version': 1, 'status': 'approved', 'source': 'intelligence', 'strategy': {'model': {'used': True, 'detail': None, 'status': 'ok'}, 'notes': [], 'schema': 1, 'sections': {'niches': {'key': 'niches', 'kind': 'items', 'basis': [{'ref': 'inter",
+        "waited_s": 10.1
+      },
+      "seconds": 10.1
+    },
+    {
+      "n": 4,
+      "step": "Add topic 'AI tools'",
+      "status": "PASS",
+      "evidence": {
+        "interest_id": "7d3fec6b-51e4-4e4a-a6b2-e22b89ac462a"
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 5,
+      "step": "Investigate real audience frustrations",
+      "status": "PARTIAL",
+      "evidence": {
+        "run_id": "be901910-e7b8-4342-9bb5-8d8fdc39a37e",
+        "status": "done",
+        "stage": "save",
+        "waited_s": 95.2,
+        "timeout": false,
+        "evidence_by_source": {
+          "exa": 10,
+          "hackernews": 15,
+          "github_issues": 10,
+          "stackexchange": 8,
+          "rss:www.theguardian.com/science/rss": 2,
+          "rss:www.theguardian.com/technology/rss": 1,
+          "rss:techcrunch.com/category/artificial-intelligence/feed": 1
+        },
+        "queried": [
+          "youtube",
+          "gdelt",
+          "rss",
+          "github_issues",
+          "stackexchange",
+          "hackernews",
+          "searxng",
+          "tavily",
+          "exa",
+          "firecrawl"
+        ],
+        "audience_problems": "UNAVAILABLE",
+        "timeline_first_seconds": {
+          "pipeline_created": 0.0,
+          "search_plan_created": 0.5,
+          "provider_request_started": 0.5,
+          "stage_changed": 9.0,
+          "evidence_collected": 9.0,
+          "evidence_verified": 9.1,
+          "idea_generation_started": 9.1,
+          "model_queued": 9.1,
+          "model_running": 11.2,
+          "device_lease_acquired": 11.2,
+          "model_idle": 22.3,
+          "script_continuation_started": 94.1,
+          "script_generation_started": 94.1,
+          "script_continuation_finished": 94.2,
+          "idea_generated": 94.2,
+          "claim_validation_started": 94.2,
+          "idea_saved": 94.2,
+          "pipeline_completed": 94.2,
+          "lease_released": 94.2
+        },
+        "error": null
+      },
+      "seconds": 95.3
+    },
+    {
+      "n": 6,
+      "step": "4\u20135 differentiated concepts",
+      "status": "PARTIAL",
+      "evidence": {
+        "count": 3,
+        "complete_artifacts": 0,
+        "distinct_mechanisms": 0,
+        "duplicate_premises": [
+          [
+            "The $1.35B Secret AI Coders Are Hiding",
+            "What The $1.35B AI Gap Actually Is"
+          ]
+        ],
+        "concepts": [
+          {
+            "title": "The $1.35B Secret AI Coders Are Hiding",
+            "premise": "We explore the gap between standard AI coding tools and enterprise modernization mentioned in e4 to see what specific tasks AI actually misses.",
+            "mechanism": null,
+            "exploratory": false,
+            "readiness": "NEEDS_FACT_CHECK",
+            "effort": null,
+            "artifact_fields": "1/12",
+            "missing": [
+              "premise_sentence",
+              "target_audience",
+              "reason_to_watch",
+              "original_contribution",
+              "humor_mechanism",
+              "twist",
+              "visual_direction",
+              "viewer_payoff",
+              "production_effort",
+              "required_resources",
+              "packaging"
+            ],
+            "packaging_options": 0,
+            "packaging_distinct": true,
+            "premise_words": 23,
+            "jargon_rate": 0.0
+          },
+          {
+            "title": "What The $1.35B AI Gap Actually Is",
+            "premise": "We explore the gap between standard AI coding tools and enterprise modernization mentioned in e4 to see what specific tasks AI actually misses.",
+            "mechanism": null,
+            "exploratory": false,
+            "readiness": "NEEDS_FACT_CHECK",
+            "effort": null,
+            "artifact_fields": "1/12",
+            "missing": [
+              "premise_sentence",
+              "target_audience",
+              "reason_to_watch",
+              "original_contribution",
+              "humor_mechanism",
+              "twist",
+              "visual_direction",
+              "viewer_payoff",
+              "production_effort",
+              "required_resources",
+              "packaging"
+            ],
+            "packaging_options": 0,
+            "packaging_distinct": true,
+            "premise_words": 23,
+            "jargon_rate": 0.0
+          },
+          {
+            "title": "Does Full Code Context Actually Help You?",
+            "premise": "We answer the viewer question from e9 by comparing AI performance on a single file versus a full monorepo to see if context really matters.",
+            "mechanism": null,
+            "exploratory": false,
+            "readiness": "NEEDS_FACT_CHECK",
+            "effort": null,
+            "artifact_fields": "1/12",
+            "missing": [
+              "premise_sentence",
+              "target_audience",
+              "reason_to_watch",
+              "original_contribution",
+              "humor_mechanism",
+              "twist",
+              "visual_direction",
+              "viewer_payoff",
+              "production_effort",
+              "required_resources",
+              "packaging"
+            ],
+            "packaging_options": 0,
+            "packaging_distinct": true,
+            "premise_words": 25,
+            "jargon_rate": 0.0
+          }
+        ]
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 7,
+      "step": "Select the most entertaining feasible concept",
+      "status": "PASS",
+      "evidence": {
+        "approval_gated_until_script": true,
+        "idea_id": "9253a53b-3e67-4b24-bad5-4072f2d6e96b",
+        "title": "The $1.35B Secret AI Coders Are Hiding",
+        "approve_status": 409,
+        "approve_response": "{'detail': 'a complete script is required before approval', 'error': {'status': 409, 'message': 'a complete script is required before approval'}}",
+        "why": "first non-exploratory, script-ready, lowest effort, least jargon"
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 8,
+      "step": "Complete natural narration",
+      "status": "PARTIAL",
+      "evidence": {
+        "shape": "narrative",
+        "scenes": 0,
+        "scenes_with_say_and_show": 0,
+        "scene_field_coverage": {
+          "purpose": 0,
+          "say": 0,
+          "show": 0,
+          "action": 0,
+          "camera": 0,
+          "edit": 0,
+          "transition": 0
+        },
+        "spoken_lines": 9,
+        "spoken_words": 309,
+        "max_words_per_line": 38,
+        "lines_over_35_words": 4,
+        "essay_phrases": [],
+        "depends_on_real_result": 0,
+        "waited_s": 24.1,
+        "script_requested_http": 200,
+        "script_state": null
+      },
+      "seconds": 24.1
+    },
+    {
+      "n": 9,
+      "step": "Humor, twist and visual direction",
+      "status": "FAIL",
+      "evidence": {
+        "humor_mechanism": false,
+        "twist": null,
+        "visual_direction": false,
+        "viewer_payoff": false,
+        "scenes_with_humor_or_sound_cue": 0,
+        "humor": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 10,
+      "step": "Title/thumbnail alternatives",
+      "status": "PARTIAL",
+      "evidence": {
+        "options": 0,
+        "complete_thumbnails": 0,
+        "sensational_titles": [],
+        "packaging": []
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 11,
+      "step": "Per-claim fact check",
+      "status": "PASS",
+      "evidence": {
+        "http": 200,
+        "claims": 19,
+        "verdicts": {
+          "UNSUPPORTED": 5,
+          "SUPPORTED": 13,
+          "PARTIALLY_SUPPORTED": 1
+        }
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 12,
+      "step": "Scene-by-scene recording mode",
+      "status": "UNAVAILABLE",
+      "evidence": {
+        "searched": "GET routes containing 'recording'"
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 13,
+      "step": "Production PDF export",
+      "status": "PARTIAL",
+      "evidence": {
+        "exports": {
+          "/ideas/{idea_id}/pdf": {
+            "http": 200,
+            "pdf": true,
+            "bytes": 59876,
+            "pages": 19
+          }
+        },
+        "separate_recording_and_editing_exports": 0
+      },
+      "seconds": 0.8
+    },
+    {
+      "n": 14,
+      "step": "Archive an unwanted idea",
+      "status": "PASS",
+      "evidence": {
+        "idea_id": "73f02e71-ca6e-4c23-9e95-91a0e586a40e",
+        "http": 200,
+        "status_after": "archived"
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 15,
+      "step": "Research again \u2192 different concepts",
+      "status": "PASS",
+      "evidence": {
+        "run_id": "f46f18ca-3e34-4061-9cda-7f5bb6015e5e",
+        "status": "done",
+        "waited_s": 117.8,
+        "new_concepts": 3,
+        "overlap_with_first_run": [
+          {
+            "new": "The API That Exposes Fake Art",
+            "max_overlap": 0.07
+          },
+          {
+            "new": "The Secret API That Exposes AI Images",
+            "max_overlap": 0.12
+          },
+          {
+            "new": "Why AI Code Makes You Dumber",
+            "max_overlap": 0.1
+          }
+        ],
+        "no_new_reason": null
+      },
+      "seconds": 117.9
+    },
+    {
+      "n": 16,
+      "step": "Creative feedback",
+      "status": "PASS",
+      "evidence": {
+        "feedback_http": 200,
+        "signal_http": 200
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 17,
+      "step": "Recommendations adapt",
+      "status": "PASS",
+      "evidence": {
+        "memory_http": 200,
+        "feedback_in_memory": true
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 18,
+      "step": "Skill improvement proposal + evaluation",
+      "status": "PARTIAL",
+      "evidence": {
+        "route": "/skills/registry",
+        "skills": 34,
+        "with_executions": 0,
+        "proposal_routes": []
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 19,
+      "step": "Execution and hardware metrics",
+      "status": "PARTIAL",
+      "evidence": {
+        "http": 200,
+        "fields_present": {
+          "cpu": false,
+          "memory": false,
+          "gpu": false,
+          "model": true,
+          "elapsed": true,
+          "remaining": true
+        }
+      },
+      "seconds": 0.1
+    },
+    {
+      "n": 20,
+      "step": "Refresh, pause/cancel and recovery",
+      "status": "PARTIAL",
+      "evidence": {
+        "pause_http": 200,
+        "status_while_paused": "running",
+        "resume_http": 409,
+        "status_before_cancel": "paused",
+        "cancel_exercised": true,
+        "cancel_http": 200,
+        "final_status": "cancelled",
+        "cancel_to_stop_s": 0.0,
+        "first_run_concepts_after_refresh": 3
+      },
+      "seconds": 9.3
+    }
+  ]
+}

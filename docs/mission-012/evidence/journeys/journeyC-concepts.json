@@ -1,0 +1,1673 @@
+[
+  {
+    "id": "6a502c27-b944-4e07-8308-2d52cac7cd8e",
+    "topic_id": "a6a37fc2-3e7c-4eac-a351-802d5549d79d",
+    "run_id": "c6bec1dd-583a-4833-b338-2000e4578f78",
+    "fingerprint": "17eddcaa1d115c77da6220752e635f353631524f605a1b062092f6416bb06e1a",
+    "title": "Is Meal Prep Actually Cheaper Than Takeout?",
+    "angle": "The Financial Efficiency Test",
+    "audience": "Budget-conscious home cooks looking for proof that prepping is worth the upfront effort.",
+    "why_now": "Research into the dollar value of time saved through grocery shopping suggests a quantifiable benefit to efficient meal planning [e6].",
+    "hook": "I calculated the exact dollar value of my time saved.",
+    "promise": "A transparent breakdown of whether your Sunday prep session actually pays off in your bank account.",
+    "platform": "youtube_long",
+    "duration_seconds": null,
+    "language": "en",
+    "production_effort": null,
+    "thumbnail_concept": null,
+    "alternative_titles": [],
+    "sources": [
+      "https://aaec.vt.edu/news/articles/snap.html"
+    ],
+    "editorial": {
+      "score": 90.0,
+      "verdict": "VIABLE",
+      "coverage": 0.7,
+      "rejected": false,
+      "breakdown": {
+        "timeliness": {
+          "rating": 4.0,
+          "weight": 5,
+          "anchor_4": "it matters this week, not last year",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "evidence_quality": {
+          "rating": 3.0,
+          "weight": 5,
+          "anchor_4": "claims trace to legitimate sources",
+          "weighted": 3.75,
+          "evidenced": true
+        },
+        "audience_relevance": {
+          "rating": 4.0,
+          "weight": 20,
+          "anchor_4": "the intended audience clearly wants this",
+          "weighted": 20.0,
+          "evidenced": true
+        },
+        "viewer_value_payoff": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "the promised value is delivered inside",
+          "weighted": 15.0,
+          "evidenced": false
+        },
+        "creator_production_fit": {
+          "rating": 2.0,
+          "weight": 10,
+          "anchor_4": "the creator can actually make it",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "verified_current_demand": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "permitted current evidence shows demand",
+          "weighted": 15.0,
+          "evidenced": true
+        },
+        "hook_packaging_potential": {
+          "rating": 3.0,
+          "weight": 15,
+          "anchor_4": "a strong opening and an honest title",
+          "weighted": 11.25,
+          "evidenced": false
+        },
+        "originality_differentiation": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "a distinguishable take, not a copy",
+          "weighted": 15.0,
+          "evidenced": true
+        }
+      },
+      "score_max": 100,
+      "uncertainty": 0.3,
+      "qualification": {
+        "gates": [],
+        "demand": {
+          "indirect": 1,
+          "observed": 6,
+          "demand_match": true
+        },
+        "signals": [
+          "e4345f39-724f-487e-93bb-014fc330058b",
+          "455de2c0-657c-42ff-acf8-fdd06708c8df",
+          "55e0d7dd-b694-4e9a-a57d-4de8028cfcbc",
+          "2bbd9ba4-9da7-420e-99f6-0e4712647bcf",
+          "36f38c22-5f08-4459-8472-ebef3658cb78",
+          "e18b740b-f071-4362-9a86-7ff746dd7127",
+          "cd75d0bf-051d-4ea4-8b1b-2857bad5a14b"
+        ],
+        "creative": {
+          "defects": [
+            "INVENTED_EXPERIENCE",
+            "EMPTY_HUMOR"
+          ],
+          "concept_score": 3,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "repairable": [
+          "empty_humor",
+          "low_curiosity"
+        ],
+        "channel_fit": {
+          "gates": [],
+          "matched": [
+            "cooke"
+          ],
+          "format_match": false,
+          "production_match": false
+        },
+        "specificity": {
+          "hook": 3,
+          "title": 2,
+          "payoff": 4
+        },
+        "uncertainty": [],
+        "evidence_refs": [
+          {
+            "id": "e6",
+            "url": "https://aaec.vt.edu/news/articles/snap.html",
+            "title": "Research Short: Putting a dollar value on time saved through SNAP online grocery shopping | Department of Agricultural and Applied Economics | Virginia Tech",
+            "summary": "Research Short: Putting a dollar value on time saved through SNAP online grocery shopping Interested in starting a collaboration? Connect with George Davis to explore opportunities",
+            "provider": "exa",
+            "authority": "authoritative",
+            "published_at": "2026-12-07T15:15:45+00:00"
+          }
+        ],
+        "classification": "CONTENT_GAP_HYPOTHESIS",
+        "outcome_pending": false,
+        "creative_quality": {
+          "lenses": [
+            {
+              "lens": "AUDIENCE_QUESTION",
+              "fields": [
+                "sources"
+              ],
+              "reason": "cites a viewer question: e6 'Research Short: Putting a dollar value on time saved through SNAP onli'",
+              "evidence_ids": [
+                "e6"
+              ]
+            },
+            {
+              "lens": "PRACTICAL_EXPERIMENT",
+              "fields": [
+                "demonstration"
+              ],
+              "reason": "the demonstration is a test: 'time'",
+              "evidence_ids": []
+            },
+            {
+              "lens": "UNEXPLORED_COMPARISON",
+              "fields": [
+                "demonstration"
+              ],
+              "reason": "compares two named things ('vs.') and no cited video already makes that comparison",
+              "evidence_ids": []
+            }
+          ],
+          "scores": {
+            "payoff": {
+              "score": 1,
+              "reasons": [
+                "the payoff happens on camera (test)",
+                "payoff defect: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "curiosity": {
+              "score": 0,
+              "reasons": [
+                "rests on an open question: AUDIENCE_QUESTION",
+                "curiosity comes from packaging or a flat premise: EMPTY_HUMOR"
+              ],
+              "evidence_ids": [
+                "e6"
+              ]
+            },
+            "feasibility": {
+              "score": 3,
+              "reasons": [
+                "relies on an experience or equipment nobody supplied"
+              ],
+              "evidence_ids": []
+            },
+            "originality": {
+              "score": 2,
+              "reasons": [
+                "generic format: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "reach_potential": {
+              "score": 1,
+              "reasons": [
+                "rests on something everyday, not one tool version"
+              ],
+              "evidence_ids": []
+            },
+            "audience_relevance": {
+              "score": 3,
+              "reasons": [
+                "matches the channel's niche/audience/pillars on: cook",
+                "cites a viewer question: e6 'Research Short: Putting a dollar value on time saved through SNAP onli'"
+              ],
+              "evidence_ids": [
+                "e6"
+              ]
+            }
+          },
+          "defects": [
+            {
+              "code": "EMPTY_HUMOR",
+              "field": "humor_mechanism",
+              "reason": "humor has no mechanism ('role_reversal')",
+              "fixable": false,
+              "evidence_ids": []
+            },
+            {
+              "code": "INVENTED_EXPERIENCE",
+              "field": "hook",
+              "reason": "reports an experience nobody supplied: 'I calculated the' (experiment_status PROPOSED_EXPERIMENT)",
+              "fixable": true,
+              "evidence_ids": []
+            }
+          ],
+          "version": "creative-quality-2",
+          "defect_codes": [
+            "INVENTED_EXPERIENCE",
+            "EMPTY_HUMOR"
+          ],
+          "primary_lens": "AUDIENCE_QUESTION",
+          "near_duplicates": []
+        },
+        "deferred_reasons": [],
+        "opportunity_lens": "AUDIENCE_QUESTION",
+        "algorithm_version": "ccie-qualification-2",
+        "evidence_authority": {
+          "news": 0,
+          "total": 1,
+          "video": 0,
+          "official": 0,
+          "authoritative": 1,
+          "social_discussion": 0
+        }
+      },
+      "rules_applied": [
+        "audience_relevance",
+        "creator_production_fit",
+        "evidence_quality",
+        "hook_packaging_potential",
+        "originality_differentiation",
+        "timeliness",
+        "verified_current_demand",
+        "viewer_value_payoff"
+      ],
+      "rejection_gates": [],
+      "algorithm_version": "ccie-editorial-1"
+    },
+    "rules_applied": [
+      {
+        "slug": "platform_access_policy",
+        "version": 1
+      },
+      {
+        "slug": "instagram_native_presentation",
+        "version": 1
+      },
+      {
+        "slug": "tiktok_viewer_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_derived_metrics_approval",
+        "version": 1
+      },
+      {
+        "slug": "yt_synthetic_content_disclosure",
+        "version": 1
+      },
+      {
+        "slug": "yt_live_discovery",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_audience_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_originality",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_comprehension",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_self_contained_payoff",
+        "version": 1
+      }
+    ],
+    "claims": [],
+    "script": null,
+    "status": "candidate",
+    "current_version": 0,
+    "edited_fields": [],
+    "created_at": "2026-12-12T02:28:12.265965+05:00",
+    "updated_at": "2026-12-12T02:28:12.306737+05:00",
+    "production_status": "idea",
+    "production_notes": null,
+    "checklist": {},
+    "platform_drafts": {},
+    "recording_id": null,
+    "owner_id": "6f9b50af-5903-45e8-bd99-841171cf245c",
+    "editorial_review": null,
+    "claim_resolutions": [],
+    "rejection_reason": null,
+    "channel_id": "9187620a-4edf-4a25-898e-bd37da458f28",
+    "approved_version": null,
+    "approval_fingerprint": null,
+    "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+    "demand_signal_ids": [
+      "455de2c0-657c-42ff-acf8-fdd06708c8df",
+      "55e0d7dd-b694-4e9a-a57d-4de8028cfcbc",
+      "2bbd9ba4-9da7-420e-99f6-0e4712647bcf",
+      "36f38c22-5f08-4459-8472-ebef3658cb78",
+      "e18b740b-f071-4362-9a86-7ff746dd7127",
+      "e4345f39-724f-487e-93bb-014fc330058b",
+      "cd75d0bf-051d-4ea4-8b1b-2857bad5a14b"
+    ],
+    "angles": [
+      {
+        "angle": "Open on this frustration: Viewers are unsure if the effort of meal prepping translates to actual savings, often feeling overwhelmed by the initial work [e6].. Show one fix a stranger can follow in one sitting",
+        "source": "deterministic_fallback",
+        "approach": "audience_frustration",
+        "why_original": "the video starts from a problem a person hit, not a spec sheet"
+      },
+      {
+        "angle": "Make Is Meal Prep Actually Cheaper Than Takeout? visible and entertaining in one sitting, with one payoff a stranger understands",
+        "source": "deterministic_fallback",
+        "approach": "accessible_demonstration",
+        "why_original": "accessible and filmable, not a technical comparison"
+      }
+    ],
+    "gaps": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "youtube already failed this run's retrieval (unavailable)",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 1,
+        "observed": 6,
+        "demand_match": true
+      },
+      "rescued": true,
+      "signals": [
+        "e4345f39-724f-487e-93bb-014fc330058b",
+        "455de2c0-657c-42ff-acf8-fdd06708c8df",
+        "55e0d7dd-b694-4e9a-a57d-4de8028cfcbc",
+        "2bbd9ba4-9da7-420e-99f6-0e4712647bcf",
+        "36f38c22-5f08-4459-8472-ebef3658cb78",
+        "e18b740b-f071-4362-9a86-7ff746dd7127",
+        "cd75d0bf-051d-4ea4-8b1b-2857bad5a14b"
+      ],
+      "creative": {
+        "defects": [
+          "INVENTED_EXPERIENCE",
+          "EMPTY_HUMOR"
+        ],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [
+        "empty_humor",
+        "low_curiosity"
+      ],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "cooke"
+        ],
+        "format_match": false,
+        "production_match": false
+      },
+      "specificity": {
+        "hook": 3,
+        "title": 2,
+        "payoff": 4
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e6",
+          "url": "https://aaec.vt.edu/news/articles/snap.html",
+          "title": "Research Short: Putting a dollar value on time saved through SNAP online grocery shopping | Department of Agricultural and Applied Economics | Virginia Tech",
+          "summary": "Research Short: Putting a dollar value on time saved through SNAP online grocery shopping Interested in starting a collaboration? Connect with George Davis to explore opportunities",
+          "provider": "exa",
+          "authority": "authoritative",
+          "published_at": "2026-12-07T15:15:45+00:00"
+        }
+      ],
+      "classification": "CONTENT_GAP_HYPOTHESIS",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "AUDIENCE_QUESTION",
+            "fields": [
+              "sources"
+            ],
+            "reason": "cites a viewer question: e6 'Research Short: Putting a dollar value on time saved through SNAP onli'",
+            "evidence_ids": [
+              "e6"
+            ]
+          },
+          {
+            "lens": "PRACTICAL_EXPERIMENT",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "the demonstration is a test: 'time'",
+            "evidence_ids": []
+          },
+          {
+            "lens": "UNEXPLORED_COMPARISON",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "compares two named things ('vs.') and no cited video already makes that comparison",
+            "evidence_ids": []
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 1,
+            "reasons": [
+              "the payoff happens on camera (test)",
+              "payoff defect: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 0,
+            "reasons": [
+              "rests on an open question: AUDIENCE_QUESTION",
+              "curiosity comes from packaging or a flat premise: EMPTY_HUMOR"
+            ],
+            "evidence_ids": [
+              "e6"
+            ]
+          },
+          "feasibility": {
+            "score": 3,
+            "reasons": [
+              "relies on an experience or equipment nobody supplied"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 2,
+            "reasons": [
+              "generic format: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 1,
+            "reasons": [
+              "rests on something everyday, not one tool version"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 3,
+            "reasons": [
+              "matches the channel's niche/audience/pillars on: cook",
+              "cites a viewer question: e6 'Research Short: Putting a dollar value on time saved through SNAP onli'"
+            ],
+            "evidence_ids": [
+              "e6"
+            ]
+          }
+        },
+        "defects": [
+          {
+            "code": "EMPTY_HUMOR",
+            "field": "humor_mechanism",
+            "reason": "humor has no mechanism ('role_reversal')",
+            "fixable": false,
+            "evidence_ids": []
+          },
+          {
+            "code": "INVENTED_EXPERIENCE",
+            "field": "hook",
+            "reason": "reports an experience nobody supplied: 'I calculated the' (experiment_status PROPOSED_EXPERIMENT)",
+            "fixable": true,
+            "evidence_ids": []
+          }
+        ],
+        "version": "creative-quality-2",
+        "defect_codes": [
+          "INVENTED_EXPERIENCE",
+          "EMPTY_HUMOR"
+        ],
+        "primary_lens": "AUDIENCE_QUESTION",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [
+        "rescued_defect:INVENTED_EXPERIENCE",
+        "rescued_defect:EMPTY_HUMOR",
+        "rescued_after_hard_gates"
+      ],
+      "opportunity_lens": "AUDIENCE_QUESTION",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 0,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 1,
+        "social_discussion": 0
+      }
+    },
+    "concept": {
+      "effort": "quick",
+      "premise": "We test the common belief that meal prepping saves money by calculating the real dollar value of time and food costs compared to ordering out.",
+      "archetype": "useful_experiment",
+      "mechanism": "PRACTICAL_EXPERIMENT",
+      "demonstration": "I lay out the ingredients for a week of prepped meals and their total cost. Next to it, I list the cost of ordering the same type of food for those days. I then add a 'time cost' variable based on my hourly rate for cooking vs. waiting.",
+      "visible_result": "A final tally showing the net financial difference between prepping and ordering, including the hidden cost of time.",
+      "humor_mechanism": "role_reversal",
+      "audience_problem": "Viewers are unsure if the effort of meal prepping translates to actual savings, often feeling overwhelmed by the initial work [e6].",
+      "existing_coverage": [],
+      "experiment_status": "PROPOSED_EXPERIMENT",
+      "why_keep_watching": "The math is simple but surprising; you'll see if the 'time saved' actually outweighs the ingredient costs.",
+      "unique_contribution": "Applies a financial lens to meal prep, moving beyond taste to prove the economic viability of the habit [e6].",
+      "viewer_transformation": "From skeptical about time investment to confident in the financial logic of prepping."
+    },
+    "assignee_id": null,
+    "assigned_by": null,
+    "assigned_at": null,
+    "due_date": null,
+    "priority": "medium",
+    "recommendation": {
+      "state": "incomplete",
+      "missing": [
+        {
+          "item": "spoken_script",
+          "reason": "no script yet"
+        },
+        {
+          "item": "narrative",
+          "reason": "no beat-by-beat narrative"
+        },
+        {
+          "item": "scenes",
+          "reason": "fewer scenes than beats needed"
+        },
+        {
+          "item": "visual_instructions",
+          "reason": "no visual instructions"
+        },
+        {
+          "item": "shot_list",
+          "reason": "no shot list"
+        },
+        {
+          "item": "recording_prep",
+          "reason": "no recording preparation"
+        },
+        {
+          "item": "thumbnail_concepts",
+          "reason": "no thumbnail concept (or still pending)"
+        },
+        {
+          "item": "publishing_description",
+          "reason": "no publishing description (or still pending)"
+        },
+        {
+          "item": "shorts",
+          "reason": "no Shorts opportunity"
+        }
+      ],
+      "checks": {
+        "title": true,
+        "premise": true,
+        "audience": true,
+        "evidence": true,
+        "hook": true,
+        "spoken_script": false,
+        "narrative": false,
+        "scenes": false,
+        "examples": true,
+        "visual_instructions": false,
+        "shot_list": false,
+        "recording_prep": false,
+        "thumbnail_concepts": false,
+        "publishing_description": false,
+        "shorts": false
+      }
+    },
+    "readiness": "NEEDS_FACT_CHECK"
+  },
+  {
+    "id": "f1ec1ee7-ade8-42e5-985c-26238e68e8c2",
+    "topic_id": "a6a37fc2-3e7c-4eac-a351-802d5549d79d",
+    "run_id": "c6bec1dd-583a-4833-b338-2000e4578f78",
+    "fingerprint": "f11198cc213dab43092488c155493e3ff6073a52fccdd8411a2493311788e889",
+    "title": "Keep Your Meal Prep Fresh Until Thursday",
+    "angle": "Addressing the specific scientific finding that vitamin C degrades in prepped vegetables, offering a practical fix for busy cooks.",
+    "audience": "Health-conscious home cooks who want to eat well but don't have time for daily cooking.",
+    "why_now": "New research highlights that vitamin C levels in prepped vegetables drop significantly by Thursday, challenging the assumption that prepping is always healthy [e7].",
+    "hook": "Your meal prep is losing nutrients by Thursday. Here is how to stop it.",
+    "promise": "You will learn a simple storage and prep technique that keeps your vegetables crisp and nutritious for the entire work week.",
+    "platform": "youtube_long",
+    "duration_seconds": null,
+    "language": "en",
+    "production_effort": null,
+    "thumbnail_concept": null,
+    "alternative_titles": [],
+    "sources": [
+      "https://fitchef.com/shorts/meal-prep-nutrient-loss-days/",
+      "https://my.clevelandclinic.org/health/articles/culinary-medicine"
+    ],
+    "editorial": {
+      "score": 86.25,
+      "verdict": "VIABLE",
+      "coverage": 0.7,
+      "rejected": false,
+      "breakdown": {
+        "timeliness": {
+          "rating": 4.0,
+          "weight": 5,
+          "anchor_4": "it matters this week, not last year",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "evidence_quality": {
+          "rating": 3.0,
+          "weight": 5,
+          "anchor_4": "claims trace to legitimate sources",
+          "weighted": 3.75,
+          "evidenced": true
+        },
+        "audience_relevance": {
+          "rating": 4.0,
+          "weight": 20,
+          "anchor_4": "the intended audience clearly wants this",
+          "weighted": 20.0,
+          "evidenced": true
+        },
+        "viewer_value_payoff": {
+          "rating": 2.0,
+          "weight": 15,
+          "anchor_4": "the promised value is delivered inside",
+          "weighted": 7.5,
+          "evidenced": false
+        },
+        "creator_production_fit": {
+          "rating": 2.0,
+          "weight": 10,
+          "anchor_4": "the creator can actually make it",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "verified_current_demand": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "permitted current evidence shows demand",
+          "weighted": 15.0,
+          "evidenced": true
+        },
+        "hook_packaging_potential": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "a strong opening and an honest title",
+          "weighted": 15.0,
+          "evidenced": false
+        },
+        "originality_differentiation": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "a distinguishable take, not a copy",
+          "weighted": 15.0,
+          "evidenced": true
+        }
+      },
+      "score_max": 100,
+      "uncertainty": 0.3,
+      "qualification": {
+        "gates": [],
+        "demand": {
+          "indirect": 1,
+          "observed": 6,
+          "demand_match": true
+        },
+        "signals": [
+          "e4345f39-724f-487e-93bb-014fc330058b",
+          "455de2c0-657c-42ff-acf8-fdd06708c8df",
+          "55e0d7dd-b694-4e9a-a57d-4de8028cfcbc",
+          "2bbd9ba4-9da7-420e-99f6-0e4712647bcf",
+          "36f38c22-5f08-4459-8472-ebef3658cb78",
+          "e18b740b-f071-4362-9a86-7ff746dd7127",
+          "cd75d0bf-051d-4ea4-8b1b-2857bad5a14b"
+        ],
+        "creative": {
+          "defects": [
+            "EMPTY_HUMOR"
+          ],
+          "concept_score": 3,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "repairable": [
+          "empty_humor",
+          "low_curiosity"
+        ],
+        "channel_fit": {
+          "gates": [],
+          "matched": [
+            "cooke"
+          ],
+          "format_match": true,
+          "production_match": false
+        },
+        "specificity": {
+          "hook": 3,
+          "title": 2,
+          "payoff": 2
+        },
+        "uncertainty": [],
+        "evidence_refs": [
+          {
+            "id": "e7",
+            "url": "https://fitchef.com/shorts/meal-prep-nutrient-loss-days/",
+            "title": "Your Meal Prep Lost Half Its Vitamin C by Thursday - FitChef",
+            "summary": "Worth scoping honestly: this data covers only vitamin C and one form of folate in seven vegetables measured under controlled lab conditions, not a home kitchen. The things most mea",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-06-25T18:26:55+00:00"
+          },
+          {
+            "id": "e8",
+            "url": "https://my.clevelandclinic.org/health/articles/culinary-medicine",
+            "title": "What Is Culinary Medicine?",
+            "summary": "The goal is for you to learn practical meal preparation skills and create ... You don\u2019t have to compromise your health or the taste of your meals. ... A key idea behind culinary me",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-11-02T14:55:47+00:00"
+          }
+        ],
+        "classification": "PRACTICAL_PROBLEM",
+        "outcome_pending": false,
+        "creative_quality": {
+          "lenses": [
+            {
+              "lens": "AUDIENCE_QUESTION",
+              "fields": [
+                "sources"
+              ],
+              "reason": "cites a viewer question: e8 'What Is Culinary Medicine? The goal is for you to learn practical meal'",
+              "evidence_ids": [
+                "e8"
+              ]
+            }
+          ],
+          "scores": {
+            "payoff": {
+              "score": 0,
+              "reasons": [
+                "payoff defect: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "curiosity": {
+              "score": 0,
+              "reasons": [
+                "rests on an open question: AUDIENCE_QUESTION",
+                "curiosity comes from packaging or a flat premise: EMPTY_HUMOR"
+              ],
+              "evidence_ids": [
+                "e8"
+              ]
+            },
+            "feasibility": {
+              "score": 3,
+              "reasons": [
+                "needs time or resources beyond one recording session: over 4 days"
+              ],
+              "evidence_ids": []
+            },
+            "originality": {
+              "score": 2,
+              "reasons": [
+                "generic format: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "reach_potential": {
+              "score": 1,
+              "reasons": [
+                "rests on something everyday, not one tool version"
+              ],
+              "evidence_ids": []
+            },
+            "audience_relevance": {
+              "score": 2,
+              "reasons": [
+                "shares no term with the channel's niche, audience or pillars",
+                "cites a viewer question: e8 'What Is Culinary Medicine? The goal is for you to learn practical meal'"
+              ],
+              "evidence_ids": [
+                "e8"
+              ]
+            }
+          },
+          "defects": [
+            {
+              "code": "EMPTY_HUMOR",
+              "field": "humor_mechanism",
+              "reason": "humor has no mechanism ('hidden_discovery')",
+              "fixable": false,
+              "evidence_ids": []
+            }
+          ],
+          "version": "creative-quality-2",
+          "defect_codes": [
+            "EMPTY_HUMOR"
+          ],
+          "primary_lens": "AUDIENCE_QUESTION",
+          "near_duplicates": []
+        },
+        "deferred_reasons": [],
+        "opportunity_lens": "AUDIENCE_QUESTION",
+        "algorithm_version": "ccie-qualification-2",
+        "evidence_authority": {
+          "news": 2,
+          "total": 2,
+          "video": 0,
+          "official": 0,
+          "authoritative": 0,
+          "social_discussion": 0
+        }
+      },
+      "rules_applied": [
+        "audience_relevance",
+        "creator_production_fit",
+        "evidence_quality",
+        "hook_packaging_potential",
+        "originality_differentiation",
+        "timeliness",
+        "verified_current_demand",
+        "viewer_value_payoff"
+      ],
+      "rejection_gates": [],
+      "algorithm_version": "ccie-editorial-1"
+    },
+    "rules_applied": [
+      {
+        "slug": "platform_access_policy",
+        "version": 1
+      },
+      {
+        "slug": "instagram_native_presentation",
+        "version": 1
+      },
+      {
+        "slug": "tiktok_viewer_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_derived_metrics_approval",
+        "version": 1
+      },
+      {
+        "slug": "yt_synthetic_content_disclosure",
+        "version": 1
+      },
+      {
+        "slug": "yt_live_discovery",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_audience_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_originality",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_comprehension",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_self_contained_payoff",
+        "version": 1
+      }
+    ],
+    "claims": [],
+    "script": null,
+    "status": "candidate",
+    "current_version": 0,
+    "edited_fields": [],
+    "created_at": "2026-12-12T02:28:12.265965+05:00",
+    "updated_at": "2026-12-12T02:28:12.306737+05:00",
+    "production_status": "idea",
+    "production_notes": null,
+    "checklist": {},
+    "platform_drafts": {},
+    "recording_id": null,
+    "owner_id": "6f9b50af-5903-45e8-bd99-841171cf245c",
+    "editorial_review": null,
+    "claim_resolutions": [],
+    "rejection_reason": null,
+    "channel_id": "9187620a-4edf-4a25-898e-bd37da458f28",
+    "approved_version": null,
+    "approval_fingerprint": null,
+    "opportunity_type": "PRACTICAL_PROBLEM",
+    "demand_signal_ids": [
+      "455de2c0-657c-42ff-acf8-fdd06708c8df",
+      "55e0d7dd-b694-4e9a-a57d-4de8028cfcbc",
+      "2bbd9ba4-9da7-420e-99f6-0e4712647bcf",
+      "36f38c22-5f08-4459-8472-ebef3658cb78",
+      "e18b740b-f071-4362-9a86-7ff746dd7127",
+      "e4345f39-724f-487e-93bb-014fc330058b",
+      "cd75d0bf-051d-4ea4-8b1b-2857bad5a14b"
+    ],
+    "angles": [
+      {
+        "angle": "Open on this frustration: Viewers believe meal prep is a healthy shortcut, but they are unknowingly serving themselves nutrient-depleted food by mid-week.. Show one fix a stranger can follow in one sitting",
+        "source": "deterministic_fallback",
+        "approach": "audience_frustration",
+        "why_original": "the video starts from a problem a person hit, not a spec sheet"
+      },
+      {
+        "angle": "Make Keep Your Meal Prep Fresh Until Thursday visible and entertaining in one sitting, with one payoff a stranger understands",
+        "source": "deterministic_fallback",
+        "approach": "accessible_demonstration",
+        "why_original": "accessible and filmable, not a technical comparison"
+      }
+    ],
+    "gaps": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "youtube already failed this run's retrieval (unavailable)",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 1,
+        "observed": 6,
+        "demand_match": true
+      },
+      "rescued": true,
+      "signals": [
+        "e4345f39-724f-487e-93bb-014fc330058b",
+        "455de2c0-657c-42ff-acf8-fdd06708c8df",
+        "55e0d7dd-b694-4e9a-a57d-4de8028cfcbc",
+        "2bbd9ba4-9da7-420e-99f6-0e4712647bcf",
+        "36f38c22-5f08-4459-8472-ebef3658cb78",
+        "e18b740b-f071-4362-9a86-7ff746dd7127",
+        "cd75d0bf-051d-4ea4-8b1b-2857bad5a14b"
+      ],
+      "creative": {
+        "defects": [
+          "EMPTY_HUMOR"
+        ],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [
+        "empty_humor",
+        "low_curiosity"
+      ],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "cooke"
+        ],
+        "format_match": true,
+        "production_match": false
+      },
+      "specificity": {
+        "hook": 3,
+        "title": 2,
+        "payoff": 2
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e7",
+          "url": "https://fitchef.com/shorts/meal-prep-nutrient-loss-days/",
+          "title": "Your Meal Prep Lost Half Its Vitamin C by Thursday - FitChef",
+          "summary": "Worth scoping honestly: this data covers only vitamin C and one form of folate in seven vegetables measured under controlled lab conditions, not a home kitchen. The things most mea",
+          "provider": "exa",
+          "authority": "news",
+          "published_at": "2026-06-25T18:26:55+00:00"
+        },
+        {
+          "id": "e8",
+          "url": "https://my.clevelandclinic.org/health/articles/culinary-medicine",
+          "title": "What Is Culinary Medicine?",
+          "summary": "The goal is for you to learn practical meal preparation skills and create ... You don\u2019t have to compromise your health or the taste of your meals. ... A key idea behind culinary me",
+          "provider": "exa",
+          "authority": "news",
+          "published_at": "2026-11-02T14:55:47+00:00"
+        }
+      ],
+      "classification": "PRACTICAL_PROBLEM",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "AUDIENCE_QUESTION",
+            "fields": [
+              "sources"
+            ],
+            "reason": "cites a viewer question: e8 'What Is Culinary Medicine? The goal is for you to learn practical meal'",
+            "evidence_ids": [
+              "e8"
+            ]
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 0,
+            "reasons": [
+              "payoff defect: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 0,
+            "reasons": [
+              "rests on an open question: AUDIENCE_QUESTION",
+              "curiosity comes from packaging or a flat premise: EMPTY_HUMOR"
+            ],
+            "evidence_ids": [
+              "e8"
+            ]
+          },
+          "feasibility": {
+            "score": 3,
+            "reasons": [
+              "needs time or resources beyond one recording session: over 4 days"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 2,
+            "reasons": [
+              "generic format: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 1,
+            "reasons": [
+              "rests on something everyday, not one tool version"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 2,
+            "reasons": [
+              "shares no term with the channel's niche, audience or pillars",
+              "cites a viewer question: e8 'What Is Culinary Medicine? The goal is for you to learn practical meal'"
+            ],
+            "evidence_ids": [
+              "e8"
+            ]
+          }
+        },
+        "defects": [
+          {
+            "code": "EMPTY_HUMOR",
+            "field": "humor_mechanism",
+            "reason": "humor has no mechanism ('hidden_discovery')",
+            "fixable": false,
+            "evidence_ids": []
+          }
+        ],
+        "version": "creative-quality-2",
+        "defect_codes": [
+          "EMPTY_HUMOR"
+        ],
+        "primary_lens": "AUDIENCE_QUESTION",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [
+        "rescued_defect:EMPTY_HUMOR",
+        "rescued_after_hard_gates"
+      ],
+      "opportunity_lens": "AUDIENCE_QUESTION",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 2,
+        "total": 2,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 0
+      }
+    },
+    "concept": {
+      "effort": "moderate",
+      "premise": "We apply culinary medicine principles to preserve the nutritional value of prepped meals, ensuring they stay healthy and tasty all week long.",
+      "archetype": "myth_testing",
+      "mechanism": "hidden_discovery",
+      "demonstration": "I prepare two batches of the same vegetable mix: one stored traditionally, one using a 'culinary medicine' technique (e.g., acidulation or specific layering). I show the visual difference in texture and color over 4 days.",
+      "visible_result": "The 'medical' prep method shows visibly fresher, brighter vegetables on Thursday compared to the dull, wilted traditional batch.",
+      "humor_mechanism": "hidden_discovery",
+      "audience_problem": "Viewers believe meal prep is a healthy shortcut, but they are unknowingly serving themselves nutrient-depleted food by mid-week.",
+      "existing_coverage": [],
+      "experiment_status": "PROPOSED_EXPERIMENT",
+      "why_keep_watching": "We open the containers on Day 1, 2, 3, and 4 to reveal the hidden degradation process and see which method survives the week.",
+      "unique_contribution": "Connects the abstract concept of 'culinary medicine' [e8] with a tangible, visual test of food freshness that most tutorials ignore.",
+      "viewer_transformation": "Moves from blindly prepping food to understanding how storage affects nutrition, allowing them to make smarter prep choices."
+    },
+    "assignee_id": null,
+    "assigned_by": null,
+    "assigned_at": null,
+    "due_date": null,
+    "priority": "medium",
+    "recommendation": {
+      "state": "incomplete",
+      "missing": [
+        {
+          "item": "spoken_script",
+          "reason": "no script yet"
+        },
+        {
+          "item": "narrative",
+          "reason": "no beat-by-beat narrative"
+        },
+        {
+          "item": "scenes",
+          "reason": "fewer scenes than beats needed"
+        },
+        {
+          "item": "visual_instructions",
+          "reason": "no visual instructions"
+        },
+        {
+          "item": "shot_list",
+          "reason": "no shot list"
+        },
+        {
+          "item": "recording_prep",
+          "reason": "no recording preparation"
+        },
+        {
+          "item": "thumbnail_concepts",
+          "reason": "no thumbnail concept (or still pending)"
+        },
+        {
+          "item": "publishing_description",
+          "reason": "no publishing description (or still pending)"
+        },
+        {
+          "item": "shorts",
+          "reason": "no Shorts opportunity"
+        }
+      ],
+      "checks": {
+        "title": true,
+        "premise": true,
+        "audience": true,
+        "evidence": true,
+        "hook": true,
+        "spoken_script": false,
+        "narrative": false,
+        "scenes": false,
+        "examples": true,
+        "visual_instructions": false,
+        "shot_list": false,
+        "recording_prep": false,
+        "thumbnail_concepts": false,
+        "publishing_description": false,
+        "shorts": false
+      }
+    },
+    "readiness": "NEEDS_FACT_CHECK"
+  },
+  {
+    "id": "29b473a0-85d5-499f-bbce-15897c04463b",
+    "topic_id": "a6a37fc2-3e7c-4eac-a351-802d5549d79d",
+    "run_id": "c6bec1dd-583a-4833-b338-2000e4578f78",
+    "fingerprint": "ccbdc72751827fdc2d1627466361c6029e1168f5f456f42c083b6a08a1ad90c3",
+    "title": "The $0 Meal Prep Math Problem",
+    "angle": "The Component-Based Ledger: A step-by-step calculation of the 'break-even point' where component-based prep becomes cheaper than takeout, using real-world data from SNAP online shopping research [e6].",
+    "audience": "Budget-conscious home cooks who use online grocery services and want to maximize the value of their SNAP benefits or grocery budget.",
+    "why_now": "As online grocery shopping and SNAP benefits become more integrated with digital tools, understanding the precise value of time saved through efficient meal planning is critical for budget-conscious households. [e6]",
+    "hook": "I will solve the $0 meal prep math problem by tracking every minute and dollar.",
+    "promise": "You will see a side-by-side ledger where I track every minute and dollar spent on a week of takeout versus a week of component-based prep, revealing the true break-even point.",
+    "platform": "youtube_long",
+    "duration_seconds": null,
+    "language": "en",
+    "production_effort": null,
+    "thumbnail_concept": null,
+    "alternative_titles": [],
+    "sources": [],
+    "editorial": {
+      "score": 68.75,
+      "verdict": "VIABLE",
+      "coverage": 0.35,
+      "rejected": false,
+      "breakdown": {
+        "timeliness": {
+          "rating": 4.0,
+          "weight": 5,
+          "anchor_4": "it matters this week, not last year",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "evidence_quality": {
+          "rating": 3.0,
+          "weight": 5,
+          "anchor_4": "claims trace to legitimate sources",
+          "weighted": 3.75,
+          "evidenced": true
+        },
+        "audience_relevance": {
+          "rating": 2.0,
+          "weight": 20,
+          "anchor_4": "the intended audience clearly wants this",
+          "weighted": 10.0,
+          "evidenced": false
+        },
+        "viewer_value_payoff": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "the promised value is delivered inside",
+          "weighted": 15.0,
+          "evidenced": false
+        },
+        "creator_production_fit": {
+          "rating": 2.0,
+          "weight": 10,
+          "anchor_4": "the creator can actually make it",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "verified_current_demand": {
+          "rating": 1.0,
+          "weight": 15,
+          "anchor_4": "permitted current evidence shows demand",
+          "weighted": 3.75,
+          "evidenced": false
+        },
+        "hook_packaging_potential": {
+          "rating": 3.0,
+          "weight": 15,
+          "anchor_4": "a strong opening and an honest title",
+          "weighted": 11.25,
+          "evidenced": false
+        },
+        "originality_differentiation": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "a distinguishable take, not a copy",
+          "weighted": 15.0,
+          "evidenced": true
+        }
+      },
+      "score_max": 100,
+      "uncertainty": 0.65,
+      "qualification": {
+        "gates": [],
+        "demand": {
+          "indirect": 0,
+          "observed": 0,
+          "demand_match": false
+        },
+        "signals": [],
+        "creative": {
+          "defects": [],
+          "concept_score": 3,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "repairable": [],
+        "channel_fit": {
+          "gates": [],
+          "matched": [
+            "cooke"
+          ],
+          "format_match": false,
+          "production_match": true
+        },
+        "specificity": {
+          "hook": 2,
+          "title": 2,
+          "payoff": 4
+        },
+        "uncertainty": [
+          "fabricated_evidence",
+          "no_evidenced_demand"
+        ],
+        "evidence_refs": [],
+        "classification": "CONTENT_GAP_HYPOTHESIS",
+        "outcome_pending": false,
+        "creative_quality": {
+          "lenses": [
+            {
+              "lens": "PRACTICAL_EXPERIMENT",
+              "fields": [
+                "demonstration"
+              ],
+              "reason": "the demonstration is a test: 'split-screen'",
+              "evidence_ids": []
+            }
+          ],
+          "scores": {
+            "payoff": {
+              "score": 3,
+              "reasons": [
+                "visible result is an artifact ('graph')",
+                "the payoff happens on camera (test)",
+                "no vague-promise or walkthrough defect"
+              ],
+              "evidence_ids": []
+            },
+            "curiosity": {
+              "score": 1,
+              "reasons": [
+                "premise or hook holds a tension ('assume')"
+              ],
+              "evidence_ids": []
+            },
+            "feasibility": {
+              "score": 4,
+              "reasons": [
+                "a single-session screen or camera recording"
+              ],
+              "evidence_ids": []
+            },
+            "originality": {
+              "score": 4,
+              "reasons": [
+                "no copy, near-duplicate or generic format found"
+              ],
+              "evidence_ids": []
+            },
+            "reach_potential": {
+              "score": 3,
+              "reasons": [
+                "names a scale or a first/last a stranger can feel",
+                "rests on something everyday, not one tool version",
+                "a payoff that travels without a trade audience"
+              ],
+              "evidence_ids": []
+            },
+            "audience_relevance": {
+              "score": 2,
+              "reasons": [
+                "matches the channel's niche/audience/pillars on: cook"
+              ],
+              "evidence_ids": []
+            }
+          },
+          "defects": [],
+          "version": "creative-quality-2",
+          "defect_codes": [],
+          "primary_lens": "PRACTICAL_EXPERIMENT",
+          "near_duplicates": []
+        },
+        "deferred_reasons": [],
+        "opportunity_lens": "PRACTICAL_EXPERIMENT",
+        "algorithm_version": "ccie-qualification-2",
+        "evidence_authority": {
+          "news": 0,
+          "total": 0,
+          "video": 0,
+          "official": 0,
+          "authoritative": 0,
+          "social_discussion": 0
+        }
+      },
+      "rules_applied": [
+        "audience_relevance",
+        "creator_production_fit",
+        "evidence_quality",
+        "hook_packaging_potential",
+        "originality_differentiation",
+        "timeliness",
+        "verified_current_demand",
+        "viewer_value_payoff"
+      ],
+      "rejection_gates": [],
+      "algorithm_version": "ccie-editorial-1"
+    },
+    "rules_applied": [],
+    "claims": [],
+    "script": null,
+    "status": "candidate",
+    "current_version": 0,
+    "edited_fields": [],
+    "created_at": "2026-12-12T02:28:12.265965+05:00",
+    "updated_at": "2026-12-12T02:28:12.306737+05:00",
+    "production_status": "idea",
+    "production_notes": null,
+    "checklist": {},
+    "platform_drafts": {},
+    "recording_id": null,
+    "owner_id": "6f9b50af-5903-45e8-bd99-841171cf245c",
+    "editorial_review": null,
+    "claim_resolutions": [],
+    "rejection_reason": null,
+    "channel_id": "9187620a-4edf-4a25-898e-bd37da458f28",
+    "approved_version": null,
+    "approval_fingerprint": null,
+    "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+    "demand_signal_ids": [
+      "455de2c0-657c-42ff-acf8-fdd06708c8df",
+      "55e0d7dd-b694-4e9a-a57d-4de8028cfcbc",
+      "2bbd9ba4-9da7-420e-99f6-0e4712647bcf",
+      "36f38c22-5f08-4459-8472-ebef3658cb78",
+      "e18b740b-f071-4362-9a86-7ff746dd7127",
+      "e4345f39-724f-487e-93bb-014fc330058b",
+      "cd75d0bf-051d-4ea4-8b1b-2857bad5a14b"
+    ],
+    "angles": [
+      {
+        "angle": "Open on this frustration: They struggle to see the long-term financial benefit of meal prep because they only look at immediate ingredient costs, ignoring the value of their time and convenience.. Show one fix a stranger can follow in one sitting",
+        "source": "deterministic_fallback",
+        "approach": "audience_frustration",
+        "why_original": "the video starts from a problem a person hit, not a spec sheet"
+      },
+      {
+        "angle": "Make The $0 Meal Prep Math Problem visible and entertaining in one sitting, with one payoff a stranger understands",
+        "source": "deterministic_fallback",
+        "approach": "accessible_demonstration",
+        "why_original": "accessible and filmable, not a technical comparison"
+      }
+    ],
+    "gaps": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "youtube already failed this run's retrieval (unavailable)",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 0,
+        "demand_match": false
+      },
+      "signals": [],
+      "creative": {
+        "defects": [],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "cooke"
+        ],
+        "format_match": false,
+        "production_match": true
+      },
+      "specificity": {
+        "hook": 2,
+        "title": 2,
+        "payoff": 4
+      },
+      "uncertainty": [
+        "fabricated_evidence",
+        "no_evidenced_demand"
+      ],
+      "evidence_refs": [],
+      "classification": "CONTENT_GAP_HYPOTHESIS",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "PRACTICAL_EXPERIMENT",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "the demonstration is a test: 'split-screen'",
+            "evidence_ids": []
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 3,
+            "reasons": [
+              "visible result is an artifact ('graph')",
+              "the payoff happens on camera (test)",
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 1,
+            "reasons": [
+              "premise or hook holds a tension ('assume')"
+            ],
+            "evidence_ids": []
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "a single-session screen or camera recording"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 4,
+            "reasons": [
+              "no copy, near-duplicate or generic format found"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 3,
+            "reasons": [
+              "names a scale or a first/last a stranger can feel",
+              "rests on something everyday, not one tool version",
+              "a payoff that travels without a trade audience"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 2,
+            "reasons": [
+              "matches the channel's niche/audience/pillars on: cook"
+            ],
+            "evidence_ids": []
+          }
+        },
+        "defects": [],
+        "version": "creative-quality-2",
+        "defect_codes": [],
+        "primary_lens": "PRACTICAL_EXPERIMENT",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [],
+      "opportunity_lens": "PRACTICAL_EXPERIMENT",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 0,
+        "total": 0,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 0
+      }
+    },
+    "concept": {
+      "effort": "moderate",
+      "premise": "We often assume meal prep saves money, but this video runs a transparent test to calculate the exact dollar value of time saved versus food cost, using real-world data from SNAP online shopping research. We will identify the specific 'break-even' week where prepping becomes profitable.",
+      "archetype": "The Budget Hacker",
+      "mechanism": "UNANSWERED_QUESTION",
+      "demonstration": "I will film a split-screen ledger. On the left, I will log the cost and time of ordering 5 dinners out (using real app screenshots/receipts). On the right, I will log the cost and time of preparing those same meals using the 'Cook Once' method from Candidate 1. I will then apply the 'dollar value of time saved' metric from SNAP research [e6] to both sides, creating a visible 'Net Savings' bar that grows or shrinks as I add ingredients.",
+      "visible_result": "A final 'Net Savings' bar graph showing exactly how many weeks of prepping it takes to break even against takeout costs.",
+      "humor_mechanism": "misunderstanding: The viewer assumes the 'cheapest' option is always the best, but I will reveal that the 'most expensive' ingredient (time) is actually the most valuable asset, flipping the script on what 'cheap' means.",
+      "audience_problem": "They struggle to see the long-term financial benefit of meal prep because they only look at immediate ingredient costs, ignoring the value of their time and convenience.",
+      "existing_coverage": [],
+      "experiment_status": "PROPOSED_EXPERIMENT",
+      "why_keep_watching": "The viewer watches the 'math' unfold in real-time, checking if their own habits match the data or if takeout is secretly cheaper.",
+      "unique_contribution": "Applying SNAP research metrics to home cooking to provide a data-driven answer to 'is it worth it?' rather than just a subjective opinion.",
+      "viewer_transformation": "Gains a clear, numerical framework for deciding when to cook and when to order, reducing decision fatigue."
+    },
+    "assignee_id": null,
+    "assigned_by": null,
+    "assigned_at": null,
+    "due_date": null,
+    "priority": "medium",
+    "recommendation": {
+      "state": "incomplete",
+      "missing": [
+        {
+          "item": "evidence",
+          "reason": "cites no source"
+        },
+        {
+          "item": "spoken_script",
+          "reason": "no script yet"
+        },
+        {
+          "item": "narrative",
+          "reason": "no beat-by-beat narrative"
+        },
+        {
+          "item": "scenes",
+          "reason": "fewer scenes than beats needed"
+        },
+        {
+          "item": "visual_instructions",
+          "reason": "no visual instructions"
+        },
+        {
+          "item": "shot_list",
+          "reason": "no shot list"
+        },
+        {
+          "item": "recording_prep",
+          "reason": "no recording preparation"
+        },
+        {
+          "item": "thumbnail_concepts",
+          "reason": "no thumbnail concept (or still pending)"
+        },
+        {
+          "item": "publishing_description",
+          "reason": "no publishing description (or still pending)"
+        },
+        {
+          "item": "shorts",
+          "reason": "no Shorts opportunity"
+        }
+      ],
+      "checks": {
+        "title": true,
+        "premise": true,
+        "audience": true,
+        "evidence": false,
+        "hook": true,
+        "spoken_script": false,
+        "narrative": false,
+        "scenes": false,
+        "examples": true,
+        "visual_instructions": false,
+        "shot_list": false,
+        "recording_prep": false,
+        "thumbnail_concepts": false,
+        "publishing_description": false,
+        "shorts": false
+      }
+    },
+    "readiness": "NEEDS_FACT_CHECK"
+  }
+]

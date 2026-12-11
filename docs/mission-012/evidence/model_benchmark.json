@@ -1,0 +1,106 @@
+{
+  "creative": [
+    {
+      "model": "qwen3:4b",
+      "wall_s": 58.0,
+      "completion_tokens": 4259,
+      "tokens_per_s": 73.4,
+      "valid_json": true,
+      "keys": [
+        "hook",
+        "payoff",
+        "title",
+        "visual_demo"
+      ],
+      "sample": "{\"title\": \"How to See Your Phone's Battery Health Without Opening the Case\", \"hook\": \"Your phone battery is healthy? Here's how to check without opening the cas"
+    },
+    {
+      "model": "qwen2.5-coder:14b",
+      "wall_s": 11.0,
+      "completion_tokens": 226,
+      "tokens_per_s": 20.5,
+      "valid_json": true,
+      "keys": [
+        "hook",
+        "payoff",
+        "title",
+        "visual_demo"
+      ],
+      "sample": "{\n  \"title\": \"Unboxing the Future: The Revolutionary New Tech Tool You Need to Know\",\n  \"hook\": \"Are you ready to step into the future of technology? In this vi"
+    },
+    {
+      "model": "qwen3.8:27b-mlx",
+      "wall_s": 41.0,
+      "completion_tokens": 1036,
+      "tokens_per_s": 25.3,
+      "valid_json": true,
+      "keys": [
+        "hook",
+        "payoff",
+        "title",
+        "visual_demo"
+      ],
+      "sample": "{\n  \"title\": \"We Cut Open a $7 'AI Smart Plug' \u2014 Here's What's Actually Inside\",\n  \"hook\": \"Open on a close-up of the product box: 'AI-Powered Smart Home Contro"
+    },
+    {
+      "model": "qwen3.6:35b-mlx",
+      "wall_s": 37.4,
+      "completion_tokens": 2761,
+      "tokens_per_s": 73.8,
+      "valid_json": true,
+      "keys": [
+        "hook",
+        "payoff",
+        "title",
+        "visual_demo"
+      ],
+      "sample": "{\n  \"title\": \"How Headphones Erase Sound: The Science of Silence\",\n  \"hook\": \"Your noise-canceling headphones don't just block sound; they actively destroy it u"
+    }
+  ],
+  "classify": [
+    {
+      "model": "qwen3:4b",
+      "wall_s": 28.3,
+      "completion_tokens": 2166,
+      "tokens_per_s": 76.4,
+      "valid_json": true,
+      "keys": [
+        "labels"
+      ],
+      "sample": "{\"labels\": [\"factual\", \"opinion\", \"question\", \"creative_direction\", \"factual\"]}"
+    },
+    {
+      "model": "qwen2.5-coder:14b",
+      "wall_s": 1.3,
+      "completion_tokens": 26,
+      "tokens_per_s": 19.8,
+      "valid_json": true,
+      "keys": [
+        "labels"
+      ],
+      "sample": "{\n  \"labels\": [\"factual\", \"opinion\", \"question\", \"creative_direction\", \"factual\"]\n}"
+    },
+    {
+      "model": "qwen3.8:27b-mlx",
+      "wall_s": 13.5,
+      "completion_tokens": 264,
+      "tokens_per_s": 19.5,
+      "valid_json": true,
+      "keys": [
+        "labels"
+      ],
+      "sample": "{\"labels\": [\"factual\", \"opinion\", \"question\", \"creative_direction\", \"factual\"]}"
+    },
+    {
+      "model": "qwen3.6:35b-mlx",
+      "wall_s": 9.8,
+      "completion_tokens": 966,
+      "tokens_per_s": 98.1,
+      "valid_json": true,
+      "keys": [
+        "labels"
+      ],
+      "sample": "{\"labels\": [\"factual\", \"opinion\", \"question\", \"creative_direction\", \"factual\"]}"
+    }
+  ]
+}

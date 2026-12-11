@@ -1,0 +1,1738 @@
+[
+  {
+    "id": "9253a53b-3e67-4b24-bad5-4072f2d6e96b",
+    "topic_id": "a61f857c-d36f-4583-acf6-1ad567d8a81c",
+    "run_id": "be901910-e7b8-4342-9bb5-8d8fdc39a37e",
+    "fingerprint": "9161896ed7e79c19345bc51f6d3d0b3d0dfb5031bb68cd36cbf75ca1215da84a",
+    "title": "The $1.35B Secret AI Coders Are Hiding",
+    "angle": "Investigating the specific gap between standard AI coding tools and enterprise modernization needs.",
+    "audience": "Curious non-experts interested in technology and AI who want to understand the business side of tech trends.",
+    "why_now": "Palantir alums just hit a $1.35B valuation betting on what AI coding tools miss, signaling a major shift in the industry [e4].",
+    "hook": "The $1.35B secret that enterprise coders are using right now.",
+    "promise": "An explanation of why current AI tools fall short for complex projects and what the new wave of tools is trying to fix.",
+    "platform": "youtube_long",
+    "duration_seconds": null,
+    "language": "en",
+    "production_effort": null,
+    "thumbnail_concept": null,
+    "alternative_titles": [],
+    "sources": [
+      "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/"
+    ],
+    "editorial": {
+      "score": 68.75,
+      "verdict": "VIABLE",
+      "coverage": 0.35,
+      "rejected": false,
+      "breakdown": {
+        "timeliness": {
+          "rating": 4.0,
+          "weight": 5,
+          "anchor_4": "it matters this week, not last year",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "evidence_quality": {
+          "rating": 3.0,
+          "weight": 5,
+          "anchor_4": "claims trace to legitimate sources",
+          "weighted": 3.75,
+          "evidenced": true
+        },
+        "audience_relevance": {
+          "rating": 2.0,
+          "weight": 20,
+          "anchor_4": "the intended audience clearly wants this",
+          "weighted": 10.0,
+          "evidenced": false
+        },
+        "viewer_value_payoff": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "the promised value is delivered inside",
+          "weighted": 15.0,
+          "evidenced": false
+        },
+        "creator_production_fit": {
+          "rating": 2.0,
+          "weight": 10,
+          "anchor_4": "the creator can actually make it",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "verified_current_demand": {
+          "rating": 1.0,
+          "weight": 15,
+          "anchor_4": "permitted current evidence shows demand",
+          "weighted": 3.75,
+          "evidenced": false
+        },
+        "hook_packaging_potential": {
+          "rating": 3.0,
+          "weight": 15,
+          "anchor_4": "a strong opening and an honest title",
+          "weighted": 11.25,
+          "evidenced": false
+        },
+        "originality_differentiation": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "a distinguishable take, not a copy",
+          "weighted": 15.0,
+          "evidenced": true
+        }
+      },
+      "score_max": 100,
+      "uncertainty": 0.65,
+      "qualification": {
+        "gates": [],
+        "demand": {
+          "indirect": 0,
+          "observed": 0,
+          "demand_match": false
+        },
+        "signals": [],
+        "creative": {
+          "defects": [],
+          "concept_score": 4,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "repairable": [],
+        "channel_fit": {
+          "gates": [],
+          "matched": [
+            "ai"
+          ],
+          "format_match": true,
+          "production_match": false
+        },
+        "specificity": {
+          "hook": 3,
+          "title": 3,
+          "payoff": 4
+        },
+        "uncertainty": [
+          "no_evidenced_demand"
+        ],
+        "evidence_refs": [
+          {
+            "id": "e4",
+            "url": "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/",
+            "title": "Palantir alums hit $1.35B valuation betting on what AI coding tools miss",
+            "summary": "Conduct's valuation has jumped 4.5-fold in less than six months as investors double down on AI-driven software modernization for enterprises.",
+            "provider": "rss",
+            "authority": "news",
+            "published_at": "2026-12-10T13:00:00+00:00"
+          }
+        ],
+        "classification": "CONTENT_GAP_HYPOTHESIS",
+        "outcome_pending": false,
+        "creative_quality": {
+          "lenses": [
+            {
+              "lens": "NEW_CAPABILITY",
+              "fields": [
+                "sources"
+              ],
+              "reason": "builds on a release: e4 'Palantir alums hit $1.35B valuation betting on what AI coding tools mi'",
+              "evidence_ids": [
+                "e4"
+              ]
+            },
+            {
+              "lens": "PRACTICAL_EXPERIMENT",
+              "fields": [
+                "demonstration"
+              ],
+              "reason": "the demonstration is a test: 'break'",
+              "evidence_ids": []
+            }
+          ],
+          "scores": {
+            "payoff": {
+              "score": 4,
+              "reasons": [
+                "visible result is an artifact ('map')",
+                "promise names a reusable takeaway ('fix')",
+                "the payoff happens on camera (test)",
+                "no vague-promise or walkthrough defect"
+              ],
+              "evidence_ids": []
+            },
+            "curiosity": {
+              "score": 3,
+              "reasons": [
+                "premise or hook holds a tension ('actually')",
+                "title names a concrete subject and act",
+                "names the unknown the video resolves"
+              ],
+              "evidence_ids": [
+                "e4"
+              ]
+            },
+            "feasibility": {
+              "score": 4,
+              "reasons": [
+                "a single-session screen or camera recording"
+              ],
+              "evidence_ids": []
+            },
+            "originality": {
+              "score": 4,
+              "reasons": [
+                "no copy, near-duplicate or generic format found"
+              ],
+              "evidence_ids": []
+            },
+            "reach_potential": {
+              "score": 2,
+              "reasons": [
+                "curiosity 3/4: a real open question",
+                "a payoff that travels without a trade audience"
+              ],
+              "evidence_ids": []
+            },
+            "audience_relevance": {
+              "score": 1,
+              "reasons": [
+                "shares no term with the channel's niche, audience or pillars"
+              ],
+              "evidence_ids": []
+            }
+          },
+          "defects": [],
+          "version": "creative-quality-2",
+          "defect_codes": [],
+          "primary_lens": "NEW_CAPABILITY",
+          "near_duplicates": []
+        },
+        "deferred_reasons": [],
+        "opportunity_lens": "NEW_CAPABILITY",
+        "algorithm_version": "ccie-qualification-2",
+        "evidence_authority": {
+          "news": 1,
+          "total": 1,
+          "video": 0,
+          "official": 0,
+          "authoritative": 0,
+          "social_discussion": 0
+        }
+      },
+      "rules_applied": [
+        "audience_relevance",
+        "creator_production_fit",
+        "evidence_quality",
+        "hook_packaging_potential",
+        "originality_differentiation",
+        "timeliness",
+        "verified_current_demand",
+        "viewer_value_payoff"
+      ],
+      "rejection_gates": [],
+      "algorithm_version": "ccie-editorial-1"
+    },
+    "rules_applied": [
+      {
+        "slug": "platform_access_policy",
+        "version": 1
+      },
+      {
+        "slug": "instagram_native_presentation",
+        "version": 1
+      },
+      {
+        "slug": "tiktok_viewer_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_derived_metrics_approval",
+        "version": 1
+      },
+      {
+        "slug": "yt_synthetic_content_disclosure",
+        "version": 1
+      },
+      {
+        "slug": "yt_live_discovery",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_audience_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_originality",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_comprehension",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_self_contained_payoff",
+        "version": 1
+      }
+    ],
+    "claims": [],
+    "script": null,
+    "status": "candidate",
+    "current_version": 0,
+    "edited_fields": [],
+    "created_at": "2026-12-12T01:33:53.119679+05:00",
+    "updated_at": "2026-12-12T01:33:53.138672+05:00",
+    "production_status": "idea",
+    "production_notes": null,
+    "checklist": {},
+    "platform_drafts": {},
+    "recording_id": null,
+    "owner_id": "a805e73a-6d55-4693-852d-b5fc286400c5",
+    "editorial_review": null,
+    "claim_resolutions": [],
+    "rejection_reason": null,
+    "channel_id": "a78a41fb-b3d5-4827-9a3f-969271166502",
+    "approved_version": null,
+    "approval_fingerprint": null,
+    "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+    "demand_signal_ids": [
+      "ea745e58-ddfd-4881-a087-21718453c10c",
+      "7dd5c953-6472-44d6-900f-2a76e2d92581",
+      "0ca14d60-5352-4ce0-abc5-27ec5f2ce749",
+      "4798baf8-fcb8-4e7e-9f1d-6c7d35b9a56e",
+      "77d9074c-9d59-447b-84b3-83928be3691e",
+      "cfe4fd0f-bd74-48ae-9aba-1a4d2daad10b",
+      "e5779431-e4ba-4f97-9063-4dea839eb6c0",
+      "8c1033c6-0e0e-4e3c-9ab8-6c40e5e6f8c2"
+    ],
+    "angles": [
+      {
+        "angle": "Open on this frustration: Viewers feel left behind by generic AI tutorials that don't address the complex realities of professional software development.. Show one fix a stranger can follow in one sitting",
+        "source": "deterministic_fallback",
+        "approach": "audience_frustration",
+        "why_original": "the video starts from a problem a person hit, not a spec sheet"
+      },
+      {
+        "angle": "Make The $1.35B Secret AI Coders Are Hiding visible and entertaining in one sitting, with one payoff a stranger understands",
+        "source": "deterministic_fallback",
+        "approach": "accessible_demonstration",
+        "why_original": "accessible and filmable, not a technical comparison"
+      }
+    ],
+    "gaps": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "the evidence already holds 33 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 0,
+        "demand_match": false
+      },
+      "signals": [],
+      "creative": {
+        "defects": [],
+        "concept_score": 4,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "ai"
+        ],
+        "format_match": true,
+        "production_match": false
+      },
+      "specificity": {
+        "hook": 3,
+        "title": 3,
+        "payoff": 4
+      },
+      "uncertainty": [
+        "no_evidenced_demand"
+      ],
+      "evidence_refs": [
+        {
+          "id": "e4",
+          "url": "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/",
+          "title": "Palantir alums hit $1.35B valuation betting on what AI coding tools miss",
+          "summary": "Conduct's valuation has jumped 4.5-fold in less than six months as investors double down on AI-driven software modernization for enterprises.",
+          "provider": "rss",
+          "authority": "news",
+          "published_at": "2026-12-10T13:00:00+00:00"
+        }
+      ],
+      "classification": "CONTENT_GAP_HYPOTHESIS",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "NEW_CAPABILITY",
+            "fields": [
+              "sources"
+            ],
+            "reason": "builds on a release: e4 'Palantir alums hit $1.35B valuation betting on what AI coding tools mi'",
+            "evidence_ids": [
+              "e4"
+            ]
+          },
+          {
+            "lens": "PRACTICAL_EXPERIMENT",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "the demonstration is a test: 'break'",
+            "evidence_ids": []
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 4,
+            "reasons": [
+              "visible result is an artifact ('map')",
+              "promise names a reusable takeaway ('fix')",
+              "the payoff happens on camera (test)",
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 3,
+            "reasons": [
+              "premise or hook holds a tension ('actually')",
+              "title names a concrete subject and act",
+              "names the unknown the video resolves"
+            ],
+            "evidence_ids": [
+              "e4"
+            ]
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "a single-session screen or camera recording"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 4,
+            "reasons": [
+              "no copy, near-duplicate or generic format found"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 2,
+            "reasons": [
+              "curiosity 3/4: a real open question",
+              "a payoff that travels without a trade audience"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 1,
+            "reasons": [
+              "shares no term with the channel's niche, audience or pillars"
+            ],
+            "evidence_ids": []
+          }
+        },
+        "defects": [],
+        "version": "creative-quality-2",
+        "defect_codes": [],
+        "primary_lens": "NEW_CAPABILITY",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [],
+      "opportunity_lens": "NEW_CAPABILITY",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 1,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 0
+      }
+    },
+    "concept": {
+      "effort": "moderate",
+      "premise": "We explore the gap between standard AI coding tools and enterprise modernization mentioned in e4 to see what specific tasks AI actually misses.",
+      "archetype": "internet_investigation",
+      "mechanism": "HIDDEN_DISCOVERY",
+      "demonstration": "I break down a typical enterprise coding workflow to show where standard AI tools fail, then introduce the concept of 'software modernization' as the missing link.",
+      "visible_result": "A clear visual map showing the 'blind spots' of current AI tools and how new approaches aim to fill them.",
+      "humor_mechanism": "Funny misunderstanding: Treating the AI's failure not as a bug, but as a deliberate 'secret' that investors are paying to uncover.",
+      "audience_problem": "Viewers feel left behind by generic AI tutorials that don't address the complex realities of professional software development.",
+      "existing_coverage": [],
+      "experiment_status": "OBSERVED_EXTERNAL_RESULT",
+      "why_keep_watching": "The viewer follows the investigation from a simple coding task to a billion-dollar business insight, revealing the 'why' behind the tech.",
+      "unique_contribution": "Connects a high-level financial news story to a practical understanding of AI tool limitations, making abstract trends tangible.",
+      "viewer_transformation": "From seeing AI as a magic box to understanding it as a tool with specific, investable weaknesses."
+    },
+    "assignee_id": null,
+    "assigned_by": null,
+    "assigned_at": null,
+    "due_date": null,
+    "priority": "medium",
+    "recommendation": {
+      "state": "incomplete",
+      "missing": [
+        {
+          "item": "spoken_script",
+          "reason": "no script yet"
+        },
+        {
+          "item": "narrative",
+          "reason": "no beat-by-beat narrative"
+        },
+        {
+          "item": "scenes",
+          "reason": "fewer scenes than beats needed"
+        },
+        {
+          "item": "visual_instructions",
+          "reason": "no visual instructions"
+        },
+        {
+          "item": "shot_list",
+          "reason": "no shot list"
+        },
+        {
+          "item": "recording_prep",
+          "reason": "no recording preparation"
+        },
+        {
+          "item": "thumbnail_concepts",
+          "reason": "no thumbnail concept (or still pending)"
+        },
+        {
+          "item": "publishing_description",
+          "reason": "no publishing description (or still pending)"
+        },
+        {
+          "item": "shorts",
+          "reason": "no Shorts opportunity"
+        }
+      ],
+      "checks": {
+        "title": true,
+        "premise": true,
+        "audience": true,
+        "evidence": true,
+        "hook": true,
+        "spoken_script": false,
+        "narrative": false,
+        "scenes": false,
+        "examples": true,
+        "visual_instructions": false,
+        "shot_list": false,
+        "recording_prep": false,
+        "thumbnail_concepts": false,
+        "publishing_description": false,
+        "shorts": false
+      }
+    },
+    "readiness": "NEEDS_FACT_CHECK"
+  },
+  {
+    "id": "7f3f56b8-31ba-47ed-85a3-d2c150ed46cf",
+    "topic_id": "a61f857c-d36f-4583-acf6-1ad567d8a81c",
+    "run_id": "be901910-e7b8-4342-9bb5-8d8fdc39a37e",
+    "fingerprint": "b2585f8f29ef972d5bb3b6141ccb2215fd92f37b1b5ebc2102f7361a4a60ced6",
+    "title": "What The $1.35B AI Gap Actually Is",
+    "angle": "Investigating the specific gap between standard AI assistants and complex enterprise modernization tasks that investors are betting on.",
+    "audience": "Curious non-experts interested in technology and AI who want to understand the real limits of coding tools.",
+    "why_now": "New funding for Conduct highlights a critical blind spot in how we use AI for software development [e4].",
+    "hook": "Standard AI coding tools are missing the mark on enterprise projects, creating a $1.35B opportunity for what they actually fail to do.",
+    "promise": "You will see exactly where current AI assistants break down on complex codebases.",
+    "platform": "youtube_long",
+    "duration_seconds": null,
+    "language": "en",
+    "production_effort": null,
+    "thumbnail_concept": null,
+    "alternative_titles": [],
+    "sources": [
+      "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/"
+    ],
+    "editorial": {
+      "score": 68.75,
+      "verdict": "VIABLE",
+      "coverage": 0.35,
+      "rejected": false,
+      "breakdown": {
+        "timeliness": {
+          "rating": 4.0,
+          "weight": 5,
+          "anchor_4": "it matters this week, not last year",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "evidence_quality": {
+          "rating": 3.0,
+          "weight": 5,
+          "anchor_4": "claims trace to legitimate sources",
+          "weighted": 3.75,
+          "evidenced": true
+        },
+        "audience_relevance": {
+          "rating": 2.0,
+          "weight": 20,
+          "anchor_4": "the intended audience clearly wants this",
+          "weighted": 10.0,
+          "evidenced": false
+        },
+        "viewer_value_payoff": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "the promised value is delivered inside",
+          "weighted": 15.0,
+          "evidenced": false
+        },
+        "creator_production_fit": {
+          "rating": 2.0,
+          "weight": 10,
+          "anchor_4": "the creator can actually make it",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "verified_current_demand": {
+          "rating": 1.0,
+          "weight": 15,
+          "anchor_4": "permitted current evidence shows demand",
+          "weighted": 3.75,
+          "evidenced": false
+        },
+        "hook_packaging_potential": {
+          "rating": 3.0,
+          "weight": 15,
+          "anchor_4": "a strong opening and an honest title",
+          "weighted": 11.25,
+          "evidenced": false
+        },
+        "originality_differentiation": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "a distinguishable take, not a copy",
+          "weighted": 15.0,
+          "evidenced": true
+        }
+      },
+      "score_max": 100,
+      "uncertainty": 0.65,
+      "qualification": {
+        "gates": [],
+        "demand": {
+          "indirect": 0,
+          "observed": 0,
+          "demand_match": false
+        },
+        "signals": [],
+        "creative": {
+          "defects": [
+            "EMPTY_HUMOR"
+          ],
+          "concept_score": 4,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "repairable": [
+          "empty_humor"
+        ],
+        "channel_fit": {
+          "gates": [],
+          "matched": [
+            "ai"
+          ],
+          "format_match": true,
+          "production_match": true
+        },
+        "specificity": {
+          "hook": 3,
+          "title": 3,
+          "payoff": 4
+        },
+        "uncertainty": [
+          "no_evidenced_demand"
+        ],
+        "evidence_refs": [
+          {
+            "id": "e4",
+            "url": "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/",
+            "title": "Palantir alums hit $1.35B valuation betting on what AI coding tools miss",
+            "summary": "Conduct's valuation has jumped 4.5-fold in less than six months as investors double down on AI-driven software modernization for enterprises.",
+            "provider": "rss",
+            "authority": "news",
+            "published_at": "2026-12-10T13:00:00+00:00"
+          }
+        ],
+        "classification": "CONTENT_GAP_HYPOTHESIS",
+        "outcome_pending": false,
+        "creative_quality": {
+          "lenses": [
+            {
+              "lens": "NEW_CAPABILITY",
+              "fields": [
+                "sources"
+              ],
+              "reason": "builds on a release: e4 'Palantir alums hit $1.35B valuation betting on what AI coding tools mi'",
+              "evidence_ids": [
+                "e4"
+              ]
+            },
+            {
+              "lens": "PRACTICAL_EXPERIMENT",
+              "fields": [
+                "demonstration"
+              ],
+              "reason": "the demonstration is a test: 'side-by-side'",
+              "evidence_ids": []
+            },
+            {
+              "lens": "UNEXPLORED_COMPARISON",
+              "fields": [
+                "demonstration"
+              ],
+              "reason": "compares two named things ('side-by-side') and no cited video already makes that comparison",
+              "evidence_ids": []
+            }
+          ],
+          "scores": {
+            "payoff": {
+              "score": 1,
+              "reasons": [
+                "the payoff happens on camera (test)",
+                "payoff defect: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "curiosity": {
+              "score": 3,
+              "reasons": [
+                "premise or hook holds a tension ('actually')",
+                "title names a concrete subject and act",
+                "names the unknown the video resolves",
+                "flat premise, but the hook asks a real question"
+              ],
+              "evidence_ids": [
+                "e4"
+              ]
+            },
+            "feasibility": {
+              "score": 4,
+              "reasons": [
+                "a single-session screen or camera recording"
+              ],
+              "evidence_ids": []
+            },
+            "originality": {
+              "score": 2,
+              "reasons": [
+                "generic format: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "reach_potential": {
+              "score": 1,
+              "reasons": [
+                "curiosity 3/4: a real open question"
+              ],
+              "evidence_ids": []
+            },
+            "audience_relevance": {
+              "score": 1,
+              "reasons": [
+                "shares no term with the channel's niche, audience or pillars"
+              ],
+              "evidence_ids": []
+            }
+          },
+          "defects": [
+            {
+              "code": "EMPTY_HUMOR",
+              "field": "humor_mechanism",
+              "reason": "humor has no mechanism ('funny_misunderstanding')",
+              "fixable": false,
+              "evidence_ids": []
+            }
+          ],
+          "version": "creative-quality-2",
+          "defect_codes": [
+            "EMPTY_HUMOR"
+          ],
+          "primary_lens": "NEW_CAPABILITY",
+          "near_duplicates": []
+        },
+        "deferred_reasons": [],
+        "opportunity_lens": "NEW_CAPABILITY",
+        "algorithm_version": "ccie-qualification-2",
+        "evidence_authority": {
+          "news": 1,
+          "total": 1,
+          "video": 0,
+          "official": 0,
+          "authoritative": 0,
+          "social_discussion": 0
+        }
+      },
+      "rules_applied": [
+        "audience_relevance",
+        "creator_production_fit",
+        "evidence_quality",
+        "hook_packaging_potential",
+        "originality_differentiation",
+        "timeliness",
+        "verified_current_demand",
+        "viewer_value_payoff"
+      ],
+      "rejection_gates": [],
+      "algorithm_version": "ccie-editorial-1"
+    },
+    "rules_applied": [
+      {
+        "slug": "platform_access_policy",
+        "version": 1
+      },
+      {
+        "slug": "instagram_native_presentation",
+        "version": 1
+      },
+      {
+        "slug": "tiktok_viewer_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_derived_metrics_approval",
+        "version": 1
+      },
+      {
+        "slug": "yt_synthetic_content_disclosure",
+        "version": 1
+      },
+      {
+        "slug": "yt_live_discovery",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_audience_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_originality",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_comprehension",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_self_contained_payoff",
+        "version": 1
+      }
+    ],
+    "claims": [],
+    "script": null,
+    "status": "candidate",
+    "current_version": 0,
+    "edited_fields": [],
+    "created_at": "2026-12-12T01:33:53.119679+05:00",
+    "updated_at": "2026-12-12T01:33:53.138672+05:00",
+    "production_status": "idea",
+    "production_notes": null,
+    "checklist": {},
+    "platform_drafts": {},
+    "recording_id": null,
+    "owner_id": "a805e73a-6d55-4693-852d-b5fc286400c5",
+    "editorial_review": null,
+    "claim_resolutions": [],
+    "rejection_reason": null,
+    "channel_id": "a78a41fb-b3d5-4827-9a3f-969271166502",
+    "approved_version": null,
+    "approval_fingerprint": null,
+    "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+    "demand_signal_ids": [
+      "ea745e58-ddfd-4881-a087-21718453c10c",
+      "7dd5c953-6472-44d6-900f-2a76e2d92581",
+      "0ca14d60-5352-4ce0-abc5-27ec5f2ce749",
+      "4798baf8-fcb8-4e7e-9f1d-6c7d35b9a56e",
+      "77d9074c-9d59-447b-84b3-83928be3691e",
+      "cfe4fd0f-bd74-48ae-9aba-1a4d2daad10b",
+      "e5779431-e4ba-4f97-9063-4dea839eb6c0",
+      "8c1033c6-0e0e-4e3c-9ab8-6c40e5e6f8c2"
+    ],
+    "angles": [
+      {
+        "angle": "Open on this frustration: Viewers are frustrated by generic AI tutorials that don't explain why some coding projects still fail or feel incomplete.. Show one fix a stranger can follow in one sitting",
+        "source": "deterministic_fallback",
+        "approach": "audience_frustration",
+        "why_original": "the video starts from a problem a person hit, not a spec sheet"
+      },
+      {
+        "angle": "Make What The $1.35B AI Gap Actually Is visible and entertaining in one sitting, with one payoff a stranger understands",
+        "source": "deterministic_fallback",
+        "approach": "accessible_demonstration",
+        "why_original": "accessible and filmable, not a technical comparison"
+      }
+    ],
+    "gaps": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "the evidence already holds 33 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 0,
+        "demand_match": false
+      },
+      "rescued": true,
+      "signals": [],
+      "creative": {
+        "defects": [
+          "EMPTY_HUMOR"
+        ],
+        "concept_score": 4,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [
+        "empty_humor"
+      ],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "ai"
+        ],
+        "format_match": true,
+        "production_match": true
+      },
+      "specificity": {
+        "hook": 3,
+        "title": 3,
+        "payoff": 4
+      },
+      "uncertainty": [
+        "no_evidenced_demand"
+      ],
+      "evidence_refs": [
+        {
+          "id": "e4",
+          "url": "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/",
+          "title": "Palantir alums hit $1.35B valuation betting on what AI coding tools miss",
+          "summary": "Conduct's valuation has jumped 4.5-fold in less than six months as investors double down on AI-driven software modernization for enterprises.",
+          "provider": "rss",
+          "authority": "news",
+          "published_at": "2026-12-10T13:00:00+00:00"
+        }
+      ],
+      "classification": "CONTENT_GAP_HYPOTHESIS",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "NEW_CAPABILITY",
+            "fields": [
+              "sources"
+            ],
+            "reason": "builds on a release: e4 'Palantir alums hit $1.35B valuation betting on what AI coding tools mi'",
+            "evidence_ids": [
+              "e4"
+            ]
+          },
+          {
+            "lens": "PRACTICAL_EXPERIMENT",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "the demonstration is a test: 'side-by-side'",
+            "evidence_ids": []
+          },
+          {
+            "lens": "UNEXPLORED_COMPARISON",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "compares two named things ('side-by-side') and no cited video already makes that comparison",
+            "evidence_ids": []
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 1,
+            "reasons": [
+              "the payoff happens on camera (test)",
+              "payoff defect: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 3,
+            "reasons": [
+              "premise or hook holds a tension ('actually')",
+              "title names a concrete subject and act",
+              "names the unknown the video resolves",
+              "flat premise, but the hook asks a real question"
+            ],
+            "evidence_ids": [
+              "e4"
+            ]
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "a single-session screen or camera recording"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 2,
+            "reasons": [
+              "generic format: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 1,
+            "reasons": [
+              "curiosity 3/4: a real open question"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 1,
+            "reasons": [
+              "shares no term with the channel's niche, audience or pillars"
+            ],
+            "evidence_ids": []
+          }
+        },
+        "defects": [
+          {
+            "code": "EMPTY_HUMOR",
+            "field": "humor_mechanism",
+            "reason": "humor has no mechanism ('funny_misunderstanding')",
+            "fixable": false,
+            "evidence_ids": []
+          }
+        ],
+        "version": "creative-quality-2",
+        "defect_codes": [
+          "EMPTY_HUMOR"
+        ],
+        "primary_lens": "NEW_CAPABILITY",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [
+        "rescued_defect:EMPTY_HUMOR",
+        "rescued_after_hard_gates"
+      ],
+      "opportunity_lens": "NEW_CAPABILITY",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 1,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 0
+      }
+    },
+    "concept": {
+      "effort": "moderate",
+      "premise": "We explore the gap between standard AI coding tools and enterprise modernization mentioned in e4 to see what specific tasks AI actually misses.",
+      "archetype": "internet_investigation",
+      "mechanism": "hidden_discovery",
+      "demonstration": "I present a side-by-side comparison on camera: a simple, standard AI coding task versus a complex enterprise modernization scenario, explaining why the latter is where the $1.35B valuation comes from.",
+      "visible_result": "A clear visual distinction between 'easy' AI tasks and the 'missed' enterprise tasks that require different tools.",
+      "humor_mechanism": "funny_misunderstanding",
+      "audience_problem": "Viewers are frustrated by generic AI tutorials that don't explain why some coding projects still fail or feel incomplete.",
+      "existing_coverage": [],
+      "experiment_status": "PROPOSED_EXPERIMENT",
+      "why_keep_watching": "We trace the logic from a simple code snippet to a complex system failure, revealing the specific 'missing' capability investors are paying for.",
+      "unique_contribution": "Most videos show what AI can do; this reveals what it actively misses, based on the latest market shift toward enterprise modernization.",
+      "viewer_transformation": "From thinking AI is just 'better or worse' to understanding that different tools solve fundamentally different types of problems."
+    },
+    "assignee_id": null,
+    "assigned_by": null,
+    "assigned_at": null,
+    "due_date": null,
+    "priority": "medium",
+    "recommendation": {
+      "state": "incomplete",
+      "missing": [
+        {
+          "item": "spoken_script",
+          "reason": "no script yet"
+        },
+        {
+          "item": "narrative",
+          "reason": "no beat-by-beat narrative"
+        },
+        {
+          "item": "scenes",
+          "reason": "fewer scenes than beats needed"
+        },
+        {
+          "item": "visual_instructions",
+          "reason": "no visual instructions"
+        },
+        {
+          "item": "shot_list",
+          "reason": "no shot list"
+        },
+        {
+          "item": "recording_prep",
+          "reason": "no recording preparation"
+        },
+        {
+          "item": "thumbnail_concepts",
+          "reason": "no thumbnail concept (or still pending)"
+        },
+        {
+          "item": "publishing_description",
+          "reason": "no publishing description (or still pending)"
+        },
+        {
+          "item": "shorts",
+          "reason": "no Shorts opportunity"
+        }
+      ],
+      "checks": {
+        "title": true,
+        "premise": true,
+        "audience": true,
+        "evidence": true,
+        "hook": true,
+        "spoken_script": false,
+        "narrative": false,
+        "scenes": false,
+        "examples": true,
+        "visual_instructions": false,
+        "shot_list": false,
+        "recording_prep": false,
+        "thumbnail_concepts": false,
+        "publishing_description": false,
+        "shorts": false
+      }
+    },
+    "readiness": "NEEDS_FACT_CHECK"
+  },
+  {
+    "id": "73f02e71-ca6e-4c23-9e95-91a0e586a40e",
+    "topic_id": "a61f857c-d36f-4583-acf6-1ad567d8a81c",
+    "run_id": "be901910-e7b8-4342-9bb5-8d8fdc39a37e",
+    "fingerprint": "9a0eafffa1563ab2166e576792270e236843d23d772d4fff8211e8847caa16ac",
+    "title": "Does Full Code Context Actually Help You?",
+    "angle": "Testing if 'full context' coding tools outperform single-file assistants on real-world tasks.",
+    "audience": "Curious non-experts interested in technology and AI who want practical advice on tool selection.",
+    "why_now": "Investors are betting big on what standard AI coding tools miss, suggesting a gap in how these tools handle complex codebases [e4].",
+    "hook": "Is your code actually smarter when the AI sees the whole project?",
+    "promise": "A clear verdict on whether giving an AI tool more information improves the output quality.",
+    "platform": "youtube_long",
+    "duration_seconds": null,
+    "language": "en",
+    "production_effort": null,
+    "thumbnail_concept": null,
+    "alternative_titles": [],
+    "sources": [
+      "https://stackoverflow.com/questions/79872256/monorepo-ai-tools-copilot-cursor-does-having-full-codebase-context-provide",
+      "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/"
+    ],
+    "editorial": {
+      "score": 65.0,
+      "verdict": "VIABLE",
+      "coverage": 0.35,
+      "rejected": false,
+      "breakdown": {
+        "timeliness": {
+          "rating": 4.0,
+          "weight": 5,
+          "anchor_4": "it matters this week, not last year",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "evidence_quality": {
+          "rating": 3.0,
+          "weight": 5,
+          "anchor_4": "claims trace to legitimate sources",
+          "weighted": 3.75,
+          "evidenced": true
+        },
+        "audience_relevance": {
+          "rating": 2.0,
+          "weight": 20,
+          "anchor_4": "the intended audience clearly wants this",
+          "weighted": 10.0,
+          "evidenced": false
+        },
+        "viewer_value_payoff": {
+          "rating": 3.0,
+          "weight": 15,
+          "anchor_4": "the promised value is delivered inside",
+          "weighted": 11.25,
+          "evidenced": false
+        },
+        "creator_production_fit": {
+          "rating": 2.0,
+          "weight": 10,
+          "anchor_4": "the creator can actually make it",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "verified_current_demand": {
+          "rating": 1.0,
+          "weight": 15,
+          "anchor_4": "permitted current evidence shows demand",
+          "weighted": 3.75,
+          "evidenced": false
+        },
+        "hook_packaging_potential": {
+          "rating": 3.0,
+          "weight": 15,
+          "anchor_4": "a strong opening and an honest title",
+          "weighted": 11.25,
+          "evidenced": false
+        },
+        "originality_differentiation": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "a distinguishable take, not a copy",
+          "weighted": 15.0,
+          "evidenced": true
+        }
+      },
+      "score_max": 100,
+      "uncertainty": 0.65,
+      "qualification": {
+        "gates": [],
+        "demand": {
+          "indirect": 0,
+          "observed": 0,
+          "demand_match": false
+        },
+        "signals": [],
+        "creative": {
+          "defects": [],
+          "concept_score": 3,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "repairable": [],
+        "channel_fit": {
+          "gates": [],
+          "matched": [
+            "ai"
+          ],
+          "format_match": false,
+          "production_match": true
+        },
+        "specificity": {
+          "hook": 3,
+          "title": 2,
+          "payoff": 3
+        },
+        "uncertainty": [],
+        "evidence_refs": [
+          {
+            "id": "e9",
+            "url": "https://stackoverflow.com/questions/79872256/monorepo-ai-tools-copilot-cursor-does-having-full-codebase-context-provide",
+            "title": "Monorepo + AI tools (Copilot, Cursor): does having full codebase context provide real advantages in practice?",
+            "summary": "",
+            "provider": "stackexchange",
+            "authority": "social",
+            "published_at": "2026-01-20T18:32:53+00:00"
+          },
+          {
+            "id": "e4",
+            "url": "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/",
+            "title": "Palantir alums hit $1.35B valuation betting on what AI coding tools miss",
+            "summary": "Conduct's valuation has jumped 4.5-fold in less than six months as investors double down on AI-driven software modernization for enterprises.",
+            "provider": "rss",
+            "authority": "news",
+            "published_at": "2026-12-10T13:00:00+00:00"
+          }
+        ],
+        "classification": "BREAKING_DEVELOPMENT",
+        "outcome_pending": false,
+        "creative_quality": {
+          "lenses": [
+            {
+              "lens": "AUDIENCE_QUESTION",
+              "fields": [
+                "sources"
+              ],
+              "reason": "cites a viewer question: e9 'Monorepo + AI tools (Copilot, Cursor): does having full codebase conte'",
+              "evidence_ids": [
+                "e9"
+              ]
+            },
+            {
+              "lens": "NEW_CAPABILITY",
+              "fields": [
+                "sources"
+              ],
+              "reason": "builds on a release: e4 'Palantir alums hit $1.35B valuation betting on what AI coding tools mi'",
+              "evidence_ids": [
+                "e4"
+              ]
+            },
+            {
+              "lens": "PRACTICAL_EXPERIMENT",
+              "fields": [
+                "demonstration"
+              ],
+              "reason": "the demonstration is a test: 'side-by-side'",
+              "evidence_ids": []
+            },
+            {
+              "lens": "UNEXPLORED_COMPARISON",
+              "fields": [
+                "demonstration"
+              ],
+              "reason": "compares two named things ('side-by-side') and no cited video already makes that comparison",
+              "evidence_ids": []
+            }
+          ],
+          "scores": {
+            "payoff": {
+              "score": 3,
+              "reasons": [
+                "promise names a reusable takeaway ('verdict')",
+                "the payoff happens on camera (test)",
+                "no vague-promise or walkthrough defect"
+              ],
+              "evidence_ids": []
+            },
+            "curiosity": {
+              "score": 3,
+              "reasons": [
+                "premise or hook holds a tension ('really')",
+                "rests on an open question: AUDIENCE_QUESTION",
+                "names the unknown the video resolves"
+              ],
+              "evidence_ids": [
+                "e4",
+                "e9"
+              ]
+            },
+            "feasibility": {
+              "score": 4,
+              "reasons": [
+                "a single-session screen or camera recording"
+              ],
+              "evidence_ids": []
+            },
+            "originality": {
+              "score": 4,
+              "reasons": [
+                "no copy, near-duplicate or generic format found"
+              ],
+              "evidence_ids": []
+            },
+            "reach_potential": {
+              "score": 2,
+              "reasons": [
+                "curiosity 3/4: a real open question",
+                "a payoff that travels without a trade audience"
+              ],
+              "evidence_ids": []
+            },
+            "audience_relevance": {
+              "score": 2,
+              "reasons": [
+                "shares no term with the channel's niche, audience or pillars",
+                "cites a viewer question: e9 'Monorepo + AI tools (Copilot, Cursor): does having full codebase conte'"
+              ],
+              "evidence_ids": [
+                "e9"
+              ]
+            }
+          },
+          "defects": [],
+          "version": "creative-quality-2",
+          "defect_codes": [],
+          "primary_lens": "AUDIENCE_QUESTION",
+          "near_duplicates": []
+        },
+        "deferred_reasons": [],
+        "opportunity_lens": "AUDIENCE_QUESTION",
+        "algorithm_version": "ccie-qualification-2",
+        "evidence_authority": {
+          "news": 1,
+          "total": 2,
+          "video": 0,
+          "official": 0,
+          "authoritative": 0,
+          "social_discussion": 1
+        }
+      },
+      "rules_applied": [
+        "audience_relevance",
+        "creator_production_fit",
+        "evidence_quality",
+        "hook_packaging_potential",
+        "originality_differentiation",
+        "timeliness",
+        "verified_current_demand",
+        "viewer_value_payoff"
+      ],
+      "rejection_gates": [],
+      "algorithm_version": "ccie-editorial-1"
+    },
+    "rules_applied": [
+      {
+        "slug": "platform_access_policy",
+        "version": 1
+      },
+      {
+        "slug": "instagram_native_presentation",
+        "version": 1
+      },
+      {
+        "slug": "tiktok_viewer_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_derived_metrics_approval",
+        "version": 1
+      },
+      {
+        "slug": "yt_synthetic_content_disclosure",
+        "version": 1
+      },
+      {
+        "slug": "yt_live_discovery",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_audience_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_originality",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_comprehension",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_self_contained_payoff",
+        "version": 1
+      }
+    ],
+    "claims": [],
+    "script": null,
+    "status": "candidate",
+    "current_version": 0,
+    "edited_fields": [],
+    "created_at": "2026-12-12T01:32:51.359645+05:00",
+    "updated_at": "2026-12-12T01:33:53.138672+05:00",
+    "production_status": "idea",
+    "production_notes": null,
+    "checklist": {},
+    "platform_drafts": {},
+    "recording_id": null,
+    "owner_id": "a805e73a-6d55-4693-852d-b5fc286400c5",
+    "editorial_review": null,
+    "claim_resolutions": [],
+    "rejection_reason": null,
+    "channel_id": "a78a41fb-b3d5-4827-9a3f-969271166502",
+    "approved_version": null,
+    "approval_fingerprint": null,
+    "opportunity_type": "BREAKING_DEVELOPMENT",
+    "demand_signal_ids": [
+      "ea745e58-ddfd-4881-a087-21718453c10c",
+      "7dd5c953-6472-44d6-900f-2a76e2d92581",
+      "0ca14d60-5352-4ce0-abc5-27ec5f2ce749",
+      "4798baf8-fcb8-4e7e-9f1d-6c7d35b9a56e",
+      "77d9074c-9d59-447b-84b3-83928be3691e",
+      "cfe4fd0f-bd74-48ae-9aba-1a4d2daad10b",
+      "e5779431-e4ba-4f97-9063-4dea839eb6c0",
+      "8c1033c6-0e0e-4e3c-9ab8-6c40e5e6f8c2"
+    ],
+    "angles": [
+      {
+        "angle": "Open on this frustration: Viewers are confused about whether upgrading to tools with full codebase context provides real advantages in practice [e9].. Show one fix a stranger can follow in one sitting",
+        "source": "deterministic_fallback",
+        "approach": "audience_frustration",
+        "why_original": "the video starts from a problem a person hit, not a spec sheet"
+      },
+      {
+        "angle": "Make Does Full Code Context Actually Help You? visible and entertaining in one sitting, with one payoff a stranger understands",
+        "source": "deterministic_fallback",
+        "approach": "accessible_demonstration",
+        "why_original": "accessible and filmable, not a technical comparison"
+      }
+    ],
+    "gaps": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "the evidence already holds 33 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 0,
+        "demand_match": false
+      },
+      "signals": [],
+      "creative": {
+        "defects": [],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "ai"
+        ],
+        "format_match": false,
+        "production_match": true
+      },
+      "specificity": {
+        "hook": 3,
+        "title": 2,
+        "payoff": 3
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e9",
+          "url": "https://stackoverflow.com/questions/79872256/monorepo-ai-tools-copilot-cursor-does-having-full-codebase-context-provide",
+          "title": "Monorepo + AI tools (Copilot, Cursor): does having full codebase context provide real advantages in practice?",
+          "summary": "",
+          "provider": "stackexchange",
+          "authority": "social",
+          "published_at": "2026-01-20T18:32:53+00:00"
+        },
+        {
+          "id": "e4",
+          "url": "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/",
+          "title": "Palantir alums hit $1.35B valuation betting on what AI coding tools miss",
+          "summary": "Conduct's valuation has jumped 4.5-fold in less than six months as investors double down on AI-driven software modernization for enterprises.",
+          "provider": "rss",
+          "authority": "news",
+          "published_at": "2026-12-10T13:00:00+00:00"
+        }
+      ],
+      "classification": "BREAKING_DEVELOPMENT",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "AUDIENCE_QUESTION",
+            "fields": [
+              "sources"
+            ],
+            "reason": "cites a viewer question: e9 'Monorepo + AI tools (Copilot, Cursor): does having full codebase conte'",
+            "evidence_ids": [
+              "e9"
+            ]
+          },
+          {
+            "lens": "NEW_CAPABILITY",
+            "fields": [
+              "sources"
+            ],
+            "reason": "builds on a release: e4 'Palantir alums hit $1.35B valuation betting on what AI coding tools mi'",
+            "evidence_ids": [
+              "e4"
+            ]
+          },
+          {
+            "lens": "PRACTICAL_EXPERIMENT",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "the demonstration is a test: 'side-by-side'",
+            "evidence_ids": []
+          },
+          {
+            "lens": "UNEXPLORED_COMPARISON",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "compares two named things ('side-by-side') and no cited video already makes that comparison",
+            "evidence_ids": []
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 3,
+            "reasons": [
+              "promise names a reusable takeaway ('verdict')",
+              "the payoff happens on camera (test)",
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 3,
+            "reasons": [
+              "premise or hook holds a tension ('really')",
+              "rests on an open question: AUDIENCE_QUESTION",
+              "names the unknown the video resolves"
+            ],
+            "evidence_ids": [
+              "e4",
+              "e9"
+            ]
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "a single-session screen or camera recording"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 4,
+            "reasons": [
+              "no copy, near-duplicate or generic format found"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 2,
+            "reasons": [
+              "curiosity 3/4: a real open question",
+              "a payoff that travels without a trade audience"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 2,
+            "reasons": [
+              "shares no term with the channel's niche, audience or pillars",
+              "cites a viewer question: e9 'Monorepo + AI tools (Copilot, Cursor): does having full codebase conte'"
+            ],
+            "evidence_ids": [
+              "e9"
+            ]
+          }
+        },
+        "defects": [],
+        "version": "creative-quality-2",
+        "defect_codes": [],
+        "primary_lens": "AUDIENCE_QUESTION",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [],
+      "opportunity_lens": "AUDIENCE_QUESTION",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 1,
+        "total": 2,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 1
+      }
+    },
+    "concept": {
+      "effort": "quick",
+      "premise": "We answer the viewer question from e9 by comparing AI performance on a single file versus a full monorepo to see if context really matters.",
+      "archetype": "free_vs_paid_showdown",
+      "mechanism": "UNANSWERED_QUESTION",
+      "demonstration": "I present two identical coding tasks side-by-side: one where the AI only sees a single file, and another where it has access to the entire project structure.",
+      "visible_result": "A direct visual comparison of the code outputs, highlighting differences in accuracy and completeness between the two contexts.",
+      "humor_mechanism": "Role reversal: The AI is treated as a worker whose performance depends entirely on the 'desk space' (context) provided to it.",
+      "audience_problem": "Viewers are confused about whether upgrading to tools with full codebase context provides real advantages in practice [e9].",
+      "existing_coverage": [],
+      "experiment_status": "PROPOSED_EXPERIMENT",
+      "why_keep_watching": "The viewer waits to see if the 'smarter' AI actually produces better code or just hallucinates more confidently.",
+      "unique_contribution": "Most videos explain features; this video tests the actual utility of those features against a specific, relatable task.",
+      "viewer_transformation": "From unsure about tool capabilities to having a concrete benchmark for choosing between single-file and full-context AI assistants."
+    },
+    "assignee_id": null,
+    "assigned_by": null,
+    "assigned_at": null,
+    "due_date": null,
+    "priority": "medium",
+    "recommendation": {
+      "state": "incomplete",
+      "missing": [
+        {
+          "item": "spoken_script",
+          "reason": "no script yet"
+        },
+        {
+          "item": "narrative",
+          "reason": "no beat-by-beat narrative"
+        },
+        {
+          "item": "scenes",
+          "reason": "fewer scenes than beats needed"
+        },
+        {
+          "item": "visual_instructions",
+          "reason": "no visual instructions"
+        },
+        {
+          "item": "shot_list",
+          "reason": "no shot list"
+        },
+        {
+          "item": "recording_prep",
+          "reason": "no recording preparation"
+        },
+        {
+          "item": "thumbnail_concepts",
+          "reason": "no thumbnail concept (or still pending)"
+        },
+        {
+          "item": "publishing_description",
+          "reason": "no publishing description (or still pending)"
+        },
+        {
+          "item": "shorts",
+          "reason": "no Shorts opportunity"
+        }
+      ],
+      "checks": {
+        "title": true,
+        "premise": true,
+        "audience": true,
+        "evidence": true,
+        "hook": true,
+        "spoken_script": false,
+        "narrative": false,
+        "scenes": false,
+        "examples": true,
+        "visual_instructions": false,
+        "shot_list": false,
+        "recording_prep": false,
+        "thumbnail_concepts": false,
+        "publishing_description": false,
+        "shorts": false
+      }
+    },
+    "readiness": "NEEDS_FACT_CHECK"
+  }
+]

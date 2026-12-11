@@ -1,0 +1,414 @@
+{
+  "api": "http://127.0.0.1:8030",
+  "device": "real",
+  "simulated": false,
+  "topic": "meal prep",
+  "finished_at": "2026-12-11T21:50:26Z",
+  "summary": {
+    "PASS": 10,
+    "PARTIAL": 6,
+    "FAIL": 3,
+    "UNAVAILABLE": 1
+  },
+  "steps": [
+    {
+      "n": 1,
+      "step": "Provide minimal creator information",
+      "status": "PASS",
+      "evidence": {
+        "channel_id": "9187620a-4edf-4a25-898e-bd37da458f28",
+        "questions_offered": 9,
+        "answered": 9,
+        "save_status": 200,
+        "followups_status": 200,
+        "followups": "{'questions': [{'id': 'interests', 'prompt': 'What do you want to make videos about?', 'hint': 'Pick or type up to five. Suggestions come from your channel.', 'multi': True, 'options': [{'id': 'cooking', 'label': 'cooking', 'from': 'your channel niches'}], 'allow_custom': True, 'required': True, 'group': 'core', 'why': None, 'source': 'bank'}, {'id': 'expertise', 'prompt': 'How well do you know th"
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 2,
+      "step": "Evidence-backed channel persona",
+      "status": "PASS",
+      "evidence": {
+        "complete_status": 200,
+        "route": "/me/channels/{channel_id}/personas",
+        "has_provenance": true,
+        "persona_bytes": 1637
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 3,
+      "step": "Review and approve strategy",
+      "status": "PASS",
+      "evidence": {
+        "generate_status": 200,
+        "approve_status": 200,
+        "approve": "{'approved': {'id': '23f19a68-3c5c-41bd-86a0-28d39d6ad8c0', 'version': 1, 'status': 'approved', 'source': 'intelligence', 'strategy': {'model': {'used': True, 'detail': None, 'status': 'ok'}, 'notes': [], 'schema': 1, 'sections': {'niches': {'key': 'niches', 'kind': 'items', 'basis': [{'ref': 'inter",
+        "waited_s": 15.1
+      },
+      "seconds": 15.1
+    },
+    {
+      "n": 4,
+      "step": "Add topic 'meal prep'",
+      "status": "PASS",
+      "evidence": {
+        "interest_id": "e0a166b5-85bc-420c-95c5-c7e925cd3a17"
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 5,
+      "step": "Investigate real audience frustrations",
+      "status": "PARTIAL",
+      "evidence": {
+        "run_id": "c6bec1dd-583a-4833-b338-2000e4578f78",
+        "status": "done",
+        "stage": "save",
+        "waited_s": 148.9,
+        "timeout": false,
+        "evidence_by_source": {
+          "exa": 10,
+          "hackernews": 15,
+          "github_issues": 10,
+          "stackexchange": 8,
+          "rss:www.theguardian.com/food/rss": 1
+        },
+        "queried": [
+          "rss",
+          "github_issues",
+          "stackexchange",
+          "hackernews",
+          "tavily",
+          "exa",
+          "firecrawl"
+        ],
+        "audience_problems": "UNAVAILABLE",
+        "timeline_first_seconds": {
+          "pipeline_created": 0.0,
+          "search_plan_created": 0.0,
+          "provider_request_started": 0.0,
+          "stage_changed": 12.9,
+          "evidence_collected": 13.0,
+          "evidence_verified": 13.0,
+          "idea_generation_started": 13.0,
+          "model_queued": 13.1,
+          "model_running": 14.1,
+          "device_lease_acquired": 14.1,
+          "model_idle": 28.3,
+          "idea_generated": 146.6,
+          "script_generation_started": 146.7,
+          "claim_validation_started": 146.7,
+          "idea_saved": 146.7,
+          "pipeline_completed": 146.7,
+          "lease_released": 146.7
+        },
+        "error": null
+      },
+      "seconds": 149.0
+    },
+    {
+      "n": 6,
+      "step": "4\u20135 differentiated concepts",
+      "status": "PARTIAL",
+      "evidence": {
+        "count": 3,
+        "complete_artifacts": 0,
+        "distinct_mechanisms": 0,
+        "duplicate_premises": [],
+        "concepts": [
+          {
+            "title": "Is Meal Prep Actually Cheaper Than Takeout?",
+            "premise": "We test the common belief that meal prepping saves money by calculating the real dollar value of time and food costs compared to ordering out.",
+            "mechanism": null,
+            "exploratory": false,
+            "readiness": "NEEDS_FACT_CHECK",
+            "effort": null,
+            "artifact_fields": "1/12",
+            "missing": [
+              "premise_sentence",
+              "target_audience",
+              "reason_to_watch",
+              "original_contribution",
+              "humor_mechanism",
+              "twist",
+              "visual_direction",
+              "viewer_payoff",
+              "production_effort",
+              "required_resources",
+              "packaging"
+            ],
+            "packaging_options": 0,
+            "packaging_distinct": true,
+            "premise_words": 25,
+            "jargon_rate": 0.0
+          },
+          {
+            "title": "Keep Your Meal Prep Fresh Until Thursday",
+            "premise": "We apply culinary medicine principles to preserve the nutritional value of prepped meals, ensuring they stay healthy and tasty all week long.",
+            "mechanism": null,
+            "exploratory": false,
+            "readiness": "NEEDS_FACT_CHECK",
+            "effort": null,
+            "artifact_fields": "1/12",
+            "missing": [
+              "premise_sentence",
+              "target_audience",
+              "reason_to_watch",
+              "original_contribution",
+              "humor_mechanism",
+              "twist",
+              "visual_direction",
+              "viewer_payoff",
+              "production_effort",
+              "required_resources",
+              "packaging"
+            ],
+            "packaging_options": 0,
+            "packaging_distinct": true,
+            "premise_words": 22,
+            "jargon_rate": 0.0
+          },
+          {
+            "title": "The $0 Meal Prep Math Problem",
+            "premise": "We often assume meal prep saves money, but this video runs a transparent test to calculate the exact dollar value of time saved versus food cost, using real-world data from SNAP online shopping research. We will identify the specific 'break-even' week where prepping becomes profitable.",
+            "mechanism": null,
+            "exploratory": false,
+            "readiness": "NEEDS_FACT_CHECK",
+            "effort": null,
+            "artifact_fields": "1/12",
+            "missing": [
+              "premise_sentence",
+              "target_audience",
+              "reason_to_watch",
+              "original_contribution",
+              "humor_mechanism",
+              "twist",
+              "visual_direction",
+              "viewer_payoff",
+              "production_effort",
+              "required_resources",
+              "packaging"
+            ],
+            "packaging_options": 0,
+            "packaging_distinct": true,
+            "premise_words": 47,
+            "jargon_rate": 0.0
+          }
+        ]
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 7,
+      "step": "Select the most entertaining feasible concept",
+      "status": "PASS",
+      "evidence": {
+        "approval_gated_until_script": true,
+        "idea_id": "6a502c27-b944-4e07-8308-2d52cac7cd8e",
+        "title": "Is Meal Prep Actually Cheaper Than Takeout?",
+        "approve_status": 409,
+        "approve_response": "{'detail': 'a complete script is required before approval', 'error': {'status': 409, 'message': 'a complete script is required before approval'}}",
+        "why": "first non-exploratory, script-ready, lowest effort, least jargon"
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 8,
+      "step": "Complete natural narration",
+      "status": "FAIL",
+      "evidence": {
+        "shape": "none",
+        "scenes": 0,
+        "scenes_with_say_and_show": 0,
+        "scene_field_coverage": {
+          "purpose": 0,
+          "say": 0,
+          "show": 0,
+          "action": 0,
+          "camera": 0,
+          "edit": 0,
+          "transition": 0
+        },
+        "spoken_lines": 0,
+        "spoken_words": 0,
+        "max_words_per_line": 0,
+        "lines_over_35_words": 0,
+        "essay_phrases": [],
+        "depends_on_real_result": 0,
+        "waited_s": 1204.1,
+        "script_requested_http": 200,
+        "script_state": null
+      },
+      "seconds": 1204.1
+    },
+    {
+      "n": 9,
+      "step": "Humor, twist and visual direction",
+      "status": "FAIL",
+      "evidence": {
+        "humor_mechanism": false,
+        "twist": null,
+        "visual_direction": false,
+        "viewer_payoff": false,
+        "scenes_with_humor_or_sound_cue": 0,
+        "humor": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 10,
+      "step": "Title/thumbnail alternatives",
+      "status": "FAIL",
+      "evidence": {
+        "options": 0,
+        "complete_thumbnails": 0,
+        "sensational_titles": [],
+        "packaging": []
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 11,
+      "step": "Per-claim fact check",
+      "status": "PARTIAL",
+      "evidence": {
+        "http": 200,
+        "claims": 0,
+        "verdicts": {}
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 12,
+      "step": "Scene-by-scene recording mode",
+      "status": "UNAVAILABLE",
+      "evidence": {
+        "searched": "GET routes containing 'recording'"
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 13,
+      "step": "Production PDF export",
+      "status": "PARTIAL",
+      "evidence": {
+        "exports": {
+          "/ideas/{idea_id}/pdf": {
+            "http": 200,
+            "pdf": true,
+            "bytes": 29361,
+            "pages": 7
+          }
+        },
+        "separate_recording_and_editing_exports": 0
+      },
+      "seconds": 0.2
+    },
+    {
+      "n": 14,
+      "step": "Archive an unwanted idea",
+      "status": "PASS",
+      "evidence": {
+        "idea_id": "29b473a0-85d5-499f-bbce-15897c04463b",
+        "http": 200,
+        "status_after": "archived"
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 15,
+      "step": "Research again \u2192 different concepts",
+      "status": "PASS",
+      "evidence": {
+        "run_id": "93d23f2c-e45a-45c4-b574-0b937b3622e4",
+        "status": "done",
+        "waited_s": 115.5,
+        "new_concepts": 3,
+        "overlap_with_first_run": [
+          {
+            "new": "The Mental Load Trap: Why Meal Prep Fails",
+            "max_overlap": 0.03
+          },
+          {
+            "new": "Culinary Medicine: Eat Well Without The Rules",
+            "max_overlap": 0.06
+          },
+          {
+            "new": "The $0 Meal Prep Math Problem",
+            "max_overlap": 0.09
+          }
+        ],
+        "no_new_reason": null
+      },
+      "seconds": 115.6
+    },
+    {
+      "n": 16,
+      "step": "Creative feedback",
+      "status": "PASS",
+      "evidence": {
+        "feedback_http": 200,
+        "signal_http": 200
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 17,
+      "step": "Recommendations adapt",
+      "status": "PASS",
+      "evidence": {
+        "memory_http": 200,
+        "feedback_in_memory": true
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 18,
+      "step": "Skill improvement proposal + evaluation",
+      "status": "PARTIAL",
+      "evidence": {
+        "route": "/skills/registry",
+        "skills": 34,
+        "with_executions": 0,
+        "proposal_routes": []
+      },
+      "seconds": 0.0
+    },
+    {
+      "n": 19,
+      "step": "Execution and hardware metrics",
+      "status": "PARTIAL",
+      "evidence": {
+        "http": 200,
+        "fields_present": {
+          "cpu": false,
+          "memory": false,
+          "gpu": false,
+          "model": true,
+          "elapsed": true,
+          "remaining": true
+        }
+      },
+      "seconds": 0.1
+    },
+    {
+      "n": 20,
+      "step": "Refresh, pause/cancel and recovery",
+      "status": "PASS",
+      "evidence": {
+        "pause_http": 200,
+        "status_while_paused": "paused",
+        "resume_http": 200,
+        "status_before_cancel": "running",
+        "cancel_exercised": true,
+        "cancel_http": 200,
+        "final_status": "cancelled",
+        "cancel_to_stop_s": 4.1,
+        "first_run_concepts_after_refresh": 3
+      },
+      "seconds": 12.2
+    }
+  ]
+}

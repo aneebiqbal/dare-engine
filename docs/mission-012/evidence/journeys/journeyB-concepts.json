@@ -1,0 +1,1563 @@
+[
+  {
+    "id": "64d364a4-4a6a-442f-891d-da0e68fb26b0",
+    "topic_id": "e7b057e9-8074-446c-84b2-3746b6c41a12",
+    "run_id": "5d40582e-d58d-4444-bd22-86e94ae18b13",
+    "fingerprint": "7fb4ee0f3024c37d8343f6a0d27fcfb2421483b7f5c50350e7b966676452d072",
+    "title": "When Copper Fails: The PCB Hole Limit You Can't See",
+    "angle": "The Aspect Ratio Trap",
+    "audience": "Beginners who want to build projects without prior experience but are confused by manufacturing constraints.",
+    "why_now": "New insights into PCB aspect ratios reveal that thicker boards and larger ratios often lead to copper plating failures in the middle of holes [e6].",
+    "hook": "This hole is too deep for copper to survive. Let's calculate the limit.",
+    "promise": "A simple calculation that predicts whether your vias will work before you order the board.",
+    "platform": "youtube_long",
+    "duration_seconds": null,
+    "language": "en",
+    "production_effort": null,
+    "thumbnail_concept": null,
+    "alternative_titles": [],
+    "sources": [
+      "https://www.skpcb.com/en/blog/high-layer-count-pcb-drilling-aspect-ratio-plating-throw/"
+    ],
+    "editorial": {
+      "score": 82.5,
+      "verdict": "VIABLE",
+      "coverage": 0.7,
+      "rejected": false,
+      "breakdown": {
+        "timeliness": {
+          "rating": 4.0,
+          "weight": 5,
+          "anchor_4": "it matters this week, not last year",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "evidence_quality": {
+          "rating": 3.0,
+          "weight": 5,
+          "anchor_4": "claims trace to legitimate sources",
+          "weighted": 3.75,
+          "evidenced": true
+        },
+        "audience_relevance": {
+          "rating": 4.0,
+          "weight": 20,
+          "anchor_4": "the intended audience clearly wants this",
+          "weighted": 20.0,
+          "evidenced": true
+        },
+        "viewer_value_payoff": {
+          "rating": 2.0,
+          "weight": 15,
+          "anchor_4": "the promised value is delivered inside",
+          "weighted": 7.5,
+          "evidenced": false
+        },
+        "creator_production_fit": {
+          "rating": 2.0,
+          "weight": 10,
+          "anchor_4": "the creator can actually make it",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "verified_current_demand": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "permitted current evidence shows demand",
+          "weighted": 15.0,
+          "evidenced": true
+        },
+        "hook_packaging_potential": {
+          "rating": 3.0,
+          "weight": 15,
+          "anchor_4": "a strong opening and an honest title",
+          "weighted": 11.25,
+          "evidenced": false
+        },
+        "originality_differentiation": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "a distinguishable take, not a copy",
+          "weighted": 15.0,
+          "evidenced": true
+        }
+      },
+      "score_max": 100,
+      "uncertainty": 0.3,
+      "qualification": {
+        "gates": [],
+        "demand": {
+          "indirect": 0,
+          "observed": 7,
+          "demand_match": true
+        },
+        "signals": [
+          "fb7e0f38-2252-4926-96e4-07d59a787b7d",
+          "4c7aaf65-a656-4d65-b2cc-1bb42bcf95ab",
+          "25652822-96cd-40b6-ae4d-486ee063e71e",
+          "5f08128e-99ac-4f70-8a8c-cb72927d0fe2",
+          "d7b3a68f-7f58-43ef-be58-6da9e47bd53e",
+          "f6ea758a-7300-4bd3-933f-2a95fd9cb878",
+          "2f113602-8045-488c-9dbe-ce7e6206b08e"
+        ],
+        "creative": {
+          "defects": [
+            "EMPTY_HUMOR"
+          ],
+          "concept_score": 4,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "repairable": [
+          "empty_humor",
+          "low_curiosity",
+          "off_channel_subject"
+        ],
+        "channel_fit": {
+          "gates": [
+            "off_channel_subject"
+          ],
+          "matched": [],
+          "format_match": false,
+          "production_match": true
+        },
+        "specificity": {
+          "hook": 3,
+          "title": 3,
+          "payoff": 2
+        },
+        "uncertainty": [],
+        "evidence_refs": [
+          {
+            "id": "e6",
+            "url": "https://www.skpcb.com/en/blog/high-layer-count-pcb-drilling-aspect-ratio-plating-throw/",
+            "title": "PCB Aspect Ratio: Will Copper Reach the Middle of the Hole | Sunking PCB",
+            "summary": "| Design input | Effect on aspect ratio | Commonly overlooked | | --- | --- | --- | ... Thicker board, larger ratio | Thickness is an output of the stackup, not a free variable | |",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-10-18T23:38:16+00:00"
+          }
+        ],
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "outcome_pending": false,
+        "creative_quality": {
+          "lenses": [
+            {
+              "lens": "PRACTICAL_EXPERIMENT",
+              "fields": [
+                "demonstration"
+              ],
+              "reason": "the demonstration is a test: 'measure'",
+              "evidence_ids": []
+            }
+          ],
+          "scores": {
+            "payoff": {
+              "score": 1,
+              "reasons": [
+                "the payoff happens on camera (test)",
+                "payoff defect: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "curiosity": {
+              "score": 0,
+              "reasons": [
+                "title names a concrete subject and act",
+                "curiosity comes from packaging or a flat premise: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "feasibility": {
+              "score": 4,
+              "reasons": [
+                "quick to produce: hidden discovery baseline: quick"
+              ],
+              "evidence_ids": []
+            },
+            "originality": {
+              "score": 2,
+              "reasons": [
+                "generic format: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "reach_potential": {
+              "score": 0,
+              "reasons": [
+                "no mass-appeal signal found; it may still be a good niche video"
+              ],
+              "evidence_ids": []
+            },
+            "audience_relevance": {
+              "score": 1,
+              "reasons": [
+                "shares no term with the channel's niche, audience or pillars"
+              ],
+              "evidence_ids": []
+            }
+          },
+          "defects": [
+            {
+              "code": "EMPTY_HUMOR",
+              "field": "humor_mechanism",
+              "reason": "humor has no mechanism ('surprising_explanation')",
+              "fixable": false,
+              "evidence_ids": []
+            }
+          ],
+          "version": "creative-quality-2",
+          "defect_codes": [
+            "EMPTY_HUMOR"
+          ],
+          "primary_lens": "PRACTICAL_EXPERIMENT",
+          "near_duplicates": []
+        },
+        "deferred_reasons": [],
+        "opportunity_lens": "PRACTICAL_EXPERIMENT",
+        "algorithm_version": "ccie-qualification-2",
+        "evidence_authority": {
+          "news": 1,
+          "total": 1,
+          "video": 0,
+          "official": 0,
+          "authoritative": 0,
+          "social_discussion": 0
+        }
+      },
+      "rules_applied": [
+        "audience_relevance",
+        "creator_production_fit",
+        "evidence_quality",
+        "hook_packaging_potential",
+        "originality_differentiation",
+        "timeliness",
+        "verified_current_demand",
+        "viewer_value_payoff"
+      ],
+      "rejection_gates": [],
+      "algorithm_version": "ccie-editorial-1"
+    },
+    "rules_applied": [
+      {
+        "slug": "platform_access_policy",
+        "version": 1
+      },
+      {
+        "slug": "instagram_native_presentation",
+        "version": 1
+      },
+      {
+        "slug": "tiktok_viewer_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_derived_metrics_approval",
+        "version": 1
+      },
+      {
+        "slug": "yt_synthetic_content_disclosure",
+        "version": 1
+      },
+      {
+        "slug": "yt_live_discovery",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_audience_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_originality",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_comprehension",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_self_contained_payoff",
+        "version": 1
+      }
+    ],
+    "claims": [],
+    "script": null,
+    "status": "candidate",
+    "current_version": 0,
+    "edited_fields": [],
+    "created_at": "2026-12-12T02:22:52.497131+05:00",
+    "updated_at": "2026-12-12T02:22:52.535027+05:00",
+    "production_status": "idea",
+    "production_notes": null,
+    "checklist": {},
+    "platform_drafts": {},
+    "recording_id": null,
+    "owner_id": "5576fc8e-c987-46ae-ab76-ca29f00a2cf6",
+    "editorial_review": null,
+    "claim_resolutions": [],
+    "rejection_reason": null,
+    "channel_id": "9140fd0b-d141-4c43-a8e4-7958e6b7a180",
+    "approved_version": null,
+    "approval_fingerprint": null,
+    "opportunity_type": "EVERGREEN_OPPORTUNITY",
+    "demand_signal_ids": [
+      "fb7e0f38-2252-4926-96e4-07d59a787b7d",
+      "4c7aaf65-a656-4d65-b2cc-1bb42bcf95ab",
+      "25652822-96cd-40b6-ae4d-486ee063e71e",
+      "5f08128e-99ac-4f70-8a8c-cb72927d0fe2",
+      "d7b3a68f-7f58-43ef-be58-6da9e47bd53e",
+      "f6ea758a-7300-4bd3-933f-2a95fd9cb878",
+      "2f113602-8045-488c-9dbe-ce7e6206b08e"
+    ],
+    "angles": [
+      {
+        "angle": "Open on this frustration: Viewers assume all holes are filled equally, leading to unexpected open circuits that are impossible to fix after manufacturing.. Show one fix a stranger can follow in one sitting",
+        "source": "deterministic_fallback",
+        "approach": "audience_frustration",
+        "why_original": "the video starts from a problem a person hit, not a spec sheet"
+      },
+      {
+        "angle": "Make When Copper Fails: The PCB Hole Limit You Can't See visible and entertaining in one sitting, with one payoff a stranger understands",
+        "source": "deterministic_fallback",
+        "approach": "accessible_demonstration",
+        "why_original": "accessible and filmable, not a technical comparison"
+      }
+    ],
+    "gaps": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "youtube already failed this run's retrieval (rate_limited)",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 7,
+        "demand_match": true
+      },
+      "rescued": true,
+      "signals": [
+        "fb7e0f38-2252-4926-96e4-07d59a787b7d",
+        "4c7aaf65-a656-4d65-b2cc-1bb42bcf95ab",
+        "25652822-96cd-40b6-ae4d-486ee063e71e",
+        "5f08128e-99ac-4f70-8a8c-cb72927d0fe2",
+        "d7b3a68f-7f58-43ef-be58-6da9e47bd53e",
+        "f6ea758a-7300-4bd3-933f-2a95fd9cb878",
+        "2f113602-8045-488c-9dbe-ce7e6206b08e"
+      ],
+      "creative": {
+        "defects": [
+          "EMPTY_HUMOR"
+        ],
+        "concept_score": 4,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [
+        "empty_humor",
+        "low_curiosity",
+        "off_channel_subject"
+      ],
+      "channel_fit": {
+        "gates": [
+          "off_channel_subject"
+        ],
+        "matched": [],
+        "format_match": false,
+        "production_match": true
+      },
+      "specificity": {
+        "hook": 3,
+        "title": 3,
+        "payoff": 2
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e6",
+          "url": "https://www.skpcb.com/en/blog/high-layer-count-pcb-drilling-aspect-ratio-plating-throw/",
+          "title": "PCB Aspect Ratio: Will Copper Reach the Middle of the Hole | Sunking PCB",
+          "summary": "| Design input | Effect on aspect ratio | Commonly overlooked | | --- | --- | --- | ... Thicker board, larger ratio | Thickness is an output of the stackup, not a free variable | |",
+          "provider": "exa",
+          "authority": "news",
+          "published_at": "2026-10-18T23:38:16+00:00"
+        }
+      ],
+      "classification": "EVERGREEN_OPPORTUNITY",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "PRACTICAL_EXPERIMENT",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "the demonstration is a test: 'measure'",
+            "evidence_ids": []
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 1,
+            "reasons": [
+              "the payoff happens on camera (test)",
+              "payoff defect: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 0,
+            "reasons": [
+              "title names a concrete subject and act",
+              "curiosity comes from packaging or a flat premise: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "quick to produce: hidden discovery baseline: quick"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 2,
+            "reasons": [
+              "generic format: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 0,
+            "reasons": [
+              "no mass-appeal signal found; it may still be a good niche video"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 1,
+            "reasons": [
+              "shares no term with the channel's niche, audience or pillars"
+            ],
+            "evidence_ids": []
+          }
+        },
+        "defects": [
+          {
+            "code": "EMPTY_HUMOR",
+            "field": "humor_mechanism",
+            "reason": "humor has no mechanism ('surprising_explanation')",
+            "fixable": false,
+            "evidence_ids": []
+          }
+        ],
+        "version": "creative-quality-2",
+        "defect_codes": [
+          "EMPTY_HUMOR"
+        ],
+        "primary_lens": "PRACTICAL_EXPERIMENT",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [
+        "rescued_defect:EMPTY_HUMOR",
+        "rescued_after_hard_gates"
+      ],
+      "opportunity_lens": "PRACTICAL_EXPERIMENT",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 1,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 0
+      }
+    },
+    "concept": {
+      "effort": "quick",
+      "premise": "We calculate the aspect ratio on screen to show exactly when copper fails to reach the middle of a drilled hole.",
+      "archetype": "hidden_discovery",
+      "mechanism": "ACCESSIBLE_DEMONSTRATION",
+      "demonstration": "I use a ruler and a calculator on screen to measure a standard PCB stackup, then show a cross-section diagram where the copper plating thins out in the center.",
+      "visible_result": "The viewer sees the exact point where the hole depth exceeds the plating capability, visualized as a broken line in the cross-section.",
+      "humor_mechanism": "surprising_explanation",
+      "audience_problem": "Viewers assume all holes are filled equally, leading to unexpected open circuits that are impossible to fix after manufacturing.",
+      "existing_coverage": [],
+      "experiment_status": "VERIFIED_COMPLETED_EXPERIMENT",
+      "why_keep_watching": "We test different board thicknesses against the plating limit to see which ones survive and which ones fail.",
+      "unique_contribution": "Turns a dry manufacturing spec into a visual 'will it break' test that anyone can run on their own designs.",
+      "viewer_transformation": "From guessing hole sizes to calculating aspect ratios that guarantee reliable connections."
+    },
+    "assignee_id": null,
+    "assigned_by": null,
+    "assigned_at": null,
+    "due_date": null,
+    "priority": "medium",
+    "recommendation": {
+      "state": "incomplete",
+      "missing": [
+        {
+          "item": "spoken_script",
+          "reason": "no script yet"
+        },
+        {
+          "item": "narrative",
+          "reason": "no beat-by-beat narrative"
+        },
+        {
+          "item": "scenes",
+          "reason": "fewer scenes than beats needed"
+        },
+        {
+          "item": "visual_instructions",
+          "reason": "no visual instructions"
+        },
+        {
+          "item": "shot_list",
+          "reason": "no shot list"
+        },
+        {
+          "item": "recording_prep",
+          "reason": "no recording preparation"
+        },
+        {
+          "item": "thumbnail_concepts",
+          "reason": "no thumbnail concept (or still pending)"
+        },
+        {
+          "item": "publishing_description",
+          "reason": "no publishing description (or still pending)"
+        },
+        {
+          "item": "shorts",
+          "reason": "no Shorts opportunity"
+        }
+      ],
+      "checks": {
+        "title": true,
+        "premise": true,
+        "audience": true,
+        "evidence": true,
+        "hook": true,
+        "spoken_script": false,
+        "narrative": false,
+        "scenes": false,
+        "examples": true,
+        "visual_instructions": false,
+        "shot_list": false,
+        "recording_prep": false,
+        "thumbnail_concepts": false,
+        "publishing_description": false,
+        "shorts": false
+      }
+    },
+    "readiness": "NEEDS_FACT_CHECK"
+  },
+  {
+    "id": "da87c653-f719-493e-b60d-95cb4633e5df",
+    "topic_id": "e7b057e9-8074-446c-84b2-3746b6c41a12",
+    "run_id": "5d40582e-d58d-4444-bd22-86e94ae18b13",
+    "fingerprint": "7f61585cca39b48c5f179c21089ab7c592e6b7687a332be169faf0af5dd37ddb",
+    "title": "The Datasheet Lie That Breaks Your PCB Grounding",
+    "angle": "Trace a common PCB failure back to the specific app note that caused it, proving why copying reference designs fails on camera.",
+    "audience": "Makers and engineers frustrated by boards that work in simulation but fail in reality.",
+    "why_now": "Recent analysis highlights how design rule checks miss critical mechanical and grounding issues found in app notes [e2].",
+    "hook": "Your datasheet is lying to you about grounding.",
+    "promise": "A visual proof that your layout is wrong because the manual was misleading.",
+    "platform": "youtube_long",
+    "duration_seconds": null,
+    "language": "en",
+    "production_effort": null,
+    "thumbnail_concept": null,
+    "alternative_titles": [],
+    "sources": [
+      "https://resources.altium.com/p/pcb-grounding-mistakes-your-datasheet-taught-you"
+    ],
+    "editorial": {
+      "score": 78.75,
+      "verdict": "VIABLE",
+      "coverage": 0.7,
+      "rejected": false,
+      "breakdown": {
+        "timeliness": {
+          "rating": 4.0,
+          "weight": 5,
+          "anchor_4": "it matters this week, not last year",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "evidence_quality": {
+          "rating": 3.0,
+          "weight": 5,
+          "anchor_4": "claims trace to legitimate sources",
+          "weighted": 3.75,
+          "evidenced": true
+        },
+        "audience_relevance": {
+          "rating": 4.0,
+          "weight": 20,
+          "anchor_4": "the intended audience clearly wants this",
+          "weighted": 20.0,
+          "evidenced": true
+        },
+        "viewer_value_payoff": {
+          "rating": 2.0,
+          "weight": 15,
+          "anchor_4": "the promised value is delivered inside",
+          "weighted": 7.5,
+          "evidenced": false
+        },
+        "creator_production_fit": {
+          "rating": 2.0,
+          "weight": 10,
+          "anchor_4": "the creator can actually make it",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "verified_current_demand": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "permitted current evidence shows demand",
+          "weighted": 15.0,
+          "evidenced": true
+        },
+        "hook_packaging_potential": {
+          "rating": 2.0,
+          "weight": 15,
+          "anchor_4": "a strong opening and an honest title",
+          "weighted": 7.5,
+          "evidenced": false
+        },
+        "originality_differentiation": {
+          "rating": 4.0,
+          "weight": 15,
+          "anchor_4": "a distinguishable take, not a copy",
+          "weighted": 15.0,
+          "evidenced": true
+        }
+      },
+      "score_max": 100,
+      "uncertainty": 0.3,
+      "qualification": {
+        "gates": [],
+        "demand": {
+          "indirect": 0,
+          "observed": 7,
+          "demand_match": true
+        },
+        "signals": [
+          "fb7e0f38-2252-4926-96e4-07d59a787b7d",
+          "4c7aaf65-a656-4d65-b2cc-1bb42bcf95ab",
+          "25652822-96cd-40b6-ae4d-486ee063e71e",
+          "5f08128e-99ac-4f70-8a8c-cb72927d0fe2",
+          "d7b3a68f-7f58-43ef-be58-6da9e47bd53e",
+          "f6ea758a-7300-4bd3-933f-2a95fd9cb878",
+          "2f113602-8045-488c-9dbe-ce7e6206b08e"
+        ],
+        "creative": {
+          "defects": [
+            "EMPTY_HUMOR"
+          ],
+          "concept_score": 4,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "repairable": [
+          "empty_humor",
+          "off_channel_subject"
+        ],
+        "channel_fit": {
+          "gates": [
+            "off_channel_subject"
+          ],
+          "matched": [],
+          "format_match": true,
+          "production_match": true
+        },
+        "specificity": {
+          "hook": 2,
+          "title": 4,
+          "payoff": 2
+        },
+        "uncertainty": [],
+        "evidence_refs": [
+          {
+            "id": "e8",
+            "url": "https://resources.altium.com/p/pcb-grounding-mistakes-your-datasheet-taught-you",
+            "title": "PCB Grounding Mistakes Your Datasheet Taught You | Altium",
+            "summary": "PCB grounding mistakes rarely start with the designer; they start in the datasheet, the app note, and the reference design that gets copied straight into production. On this episod",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-09-22T00:00:00+00:00"
+          }
+        ],
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "outcome_pending": false,
+        "creative_quality": {
+          "lenses": [],
+          "scores": {
+            "payoff": {
+              "score": 1,
+              "reasons": [
+                "the payoff happens on camera (fix)",
+                "payoff defect: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "curiosity": {
+              "score": 1,
+              "reasons": [
+                "title names a concrete subject and act",
+                "names the unknown the video resolves",
+                "curiosity comes from packaging or a flat premise: EMPTY_HUMOR"
+              ],
+              "evidence_ids": []
+            },
+            "feasibility": {
+              "score": 4,
+              "reasons": [
+                "a single-session screen or camera recording"
+              ],
+              "evidence_ids": []
+            },
+            "originality": {
+              "score": 1,
+              "reasons": [
+                "generic format: EMPTY_HUMOR",
+                "no opportunity lens"
+              ],
+              "evidence_ids": []
+            },
+            "reach_potential": {
+              "score": 0,
+              "reasons": [
+                "no mass-appeal signal found; it may still be a good niche video"
+              ],
+              "evidence_ids": []
+            },
+            "audience_relevance": {
+              "score": 1,
+              "reasons": [
+                "shares no term with the channel's niche, audience or pillars"
+              ],
+              "evidence_ids": []
+            }
+          },
+          "defects": [
+            {
+              "code": "EMPTY_HUMOR",
+              "field": "humor_mechanism",
+              "reason": "humor has no mechanism ('funny_misunderstanding')",
+              "fixable": false,
+              "evidence_ids": []
+            }
+          ],
+          "version": "creative-quality-2",
+          "defect_codes": [
+            "EMPTY_HUMOR"
+          ],
+          "primary_lens": null,
+          "near_duplicates": []
+        },
+        "deferred_reasons": [],
+        "opportunity_lens": null,
+        "algorithm_version": "ccie-qualification-2",
+        "evidence_authority": {
+          "news": 1,
+          "total": 1,
+          "video": 0,
+          "official": 0,
+          "authoritative": 0,
+          "social_discussion": 0
+        }
+      },
+      "rules_applied": [
+        "audience_relevance",
+        "creator_production_fit",
+        "evidence_quality",
+        "hook_packaging_potential",
+        "originality_differentiation",
+        "timeliness",
+        "verified_current_demand",
+        "viewer_value_payoff"
+      ],
+      "rejection_gates": [],
+      "algorithm_version": "ccie-editorial-1"
+    },
+    "rules_applied": [
+      {
+        "slug": "platform_access_policy",
+        "version": 1
+      },
+      {
+        "slug": "instagram_native_presentation",
+        "version": 1
+      },
+      {
+        "slug": "tiktok_viewer_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_derived_metrics_approval",
+        "version": 1
+      },
+      {
+        "slug": "yt_synthetic_content_disclosure",
+        "version": 1
+      },
+      {
+        "slug": "yt_live_discovery",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_audience_relevance",
+        "version": 1
+      },
+      {
+        "slug": "yt_longform_originality",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_comprehension",
+        "version": 1
+      },
+      {
+        "slug": "yt_shorts_self_contained_payoff",
+        "version": 1
+      }
+    ],
+    "claims": [],
+    "script": null,
+    "status": "candidate",
+    "current_version": 0,
+    "edited_fields": [],
+    "created_at": "2026-12-12T02:22:52.497131+05:00",
+    "updated_at": "2026-12-12T02:22:52.535027+05:00",
+    "production_status": "idea",
+    "production_notes": null,
+    "checklist": {},
+    "platform_drafts": {},
+    "recording_id": null,
+    "owner_id": "5576fc8e-c987-46ae-ab76-ca29f00a2cf6",
+    "editorial_review": null,
+    "claim_resolutions": [],
+    "rejection_reason": null,
+    "channel_id": "9140fd0b-d141-4c43-a8e4-7958e6b7a180",
+    "approved_version": null,
+    "approval_fingerprint": null,
+    "opportunity_type": "EVERGREEN_OPPORTUNITY",
+    "demand_signal_ids": [
+      "fb7e0f38-2252-4926-96e4-07d59a787b7d",
+      "4c7aaf65-a656-4d65-b2cc-1bb42bcf95ab",
+      "25652822-96cd-40b6-ae4d-486ee063e71e",
+      "5f08128e-99ac-4f70-8a8c-cb72927d0fe2",
+      "d7b3a68f-7f58-43ef-be58-6da9e47bd53e",
+      "f6ea758a-7300-4bd3-933f-2a95fd9cb878",
+      "2f113602-8045-488c-9dbe-ce7e6206b08e"
+    ],
+    "angles": [
+      {
+        "angle": "Open on this frustration: Viewers blindly copy reference designs from datasheets, only to find their circuits behave unpredictably or fail testing.. Show one fix a stranger can follow in one sitting",
+        "source": "deterministic_fallback",
+        "approach": "audience_frustration",
+        "why_original": "the video starts from a problem a person hit, not a spec sheet"
+      },
+      {
+        "angle": "Make The Datasheet Lie That Breaks Your PCB Grounding visible and entertaining in one sitting, with one payoff a stranger understands",
+        "source": "deterministic_fallback",
+        "approach": "accessible_demonstration",
+        "why_original": "accessible and filmable, not a technical comparison"
+      }
+    ],
+    "gaps": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "youtube already failed this run's retrieval (rate_limited)",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 7,
+        "demand_match": true
+      },
+      "rescued": true,
+      "signals": [
+        "fb7e0f38-2252-4926-96e4-07d59a787b7d",
+        "4c7aaf65-a656-4d65-b2cc-1bb42bcf95ab",
+        "25652822-96cd-40b6-ae4d-486ee063e71e",
+        "5f08128e-99ac-4f70-8a8c-cb72927d0fe2",
+        "d7b3a68f-7f58-43ef-be58-6da9e47bd53e",
+        "f6ea758a-7300-4bd3-933f-2a95fd9cb878",
+        "2f113602-8045-488c-9dbe-ce7e6206b08e"
+      ],
+      "creative": {
+        "defects": [
+          "EMPTY_HUMOR"
+        ],
+        "concept_score": 4,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [
+        "empty_humor",
+        "off_channel_subject"
+      ],
+      "channel_fit": {
+        "gates": [
+          "off_channel_subject"
+        ],
+        "matched": [],
+        "format_match": true,
+        "production_match": true
+      },
+      "specificity": {
+        "hook": 2,
+        "title": 4,
+        "payoff": 2
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e8",
+          "url": "https://resources.altium.com/p/pcb-grounding-mistakes-your-datasheet-taught-you",
+          "title": "PCB Grounding Mistakes Your Datasheet Taught You | Altium",
+          "summary": "PCB grounding mistakes rarely start with the designer; they start in the datasheet, the app note, and the reference design that gets copied straight into production. On this episod",
+          "provider": "exa",
+          "authority": "news",
+          "published_at": "2026-09-22T00:00:00+00:00"
+        }
+      ],
+      "classification": "EVERGREEN_OPPORTUNITY",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [],
+        "scores": {
+          "payoff": {
+            "score": 1,
+            "reasons": [
+              "the payoff happens on camera (fix)",
+              "payoff defect: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 1,
+            "reasons": [
+              "title names a concrete subject and act",
+              "names the unknown the video resolves",
+              "curiosity comes from packaging or a flat premise: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "a single-session screen or camera recording"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 1,
+            "reasons": [
+              "generic format: EMPTY_HUMOR",
+              "no opportunity lens"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 0,
+            "reasons": [
+              "no mass-appeal signal found; it may still be a good niche video"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 1,
+            "reasons": [
+              "shares no term with the channel's niche, audience or pillars"
+            ],
+            "evidence_ids": []
+          }
+        },
+        "defects": [
+          {
+            "code": "EMPTY_HUMOR",
+            "field": "humor_mechanism",
+            "reason": "humor has no mechanism ('funny_misunderstanding')",
+            "fixable": false,
+            "evidence_ids": []
+          }
+        ],
+        "version": "creative-quality-2",
+        "defect_codes": [
+          "EMPTY_HUMOR"
+        ],
+        "primary_lens": null,
+        "near_duplicates": []
+      },
+      "deferred_reasons": [
+        "rescued_defect:EMPTY_HUMOR",
+        "rescued_after_hard_gates"
+      ],
+      "opportunity_lens": null,
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 1,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 0
+      }
+    },
+    "concept": {
+      "effort": "moderate",
+      "premise": "We trace a common grounding error back to its source in the datasheet, proving why copying reference designs fails on camera.",
+      "archetype": "failure_investigation",
+      "mechanism": "MISSING_DEMONSTRATION",
+      "demonstration": "I hold up a standard component datasheet, highlight the 'reference design' diagram, then show a physical PCB layout where following that exact diagram creates a ground loop or noise issue.",
+      "visible_result": "The viewer sees the specific spot on the schematic where the error originates and how it manifests as a physical flaw in the board layout.",
+      "humor_mechanism": "funny_misunderstanding",
+      "audience_problem": "Viewers blindly copy reference designs from datasheets, only to find their circuits behave unpredictably or fail testing.",
+      "existing_coverage": [],
+      "experiment_status": "OBSERVED_EXTERNAL_RESULT",
+      "why_keep_watching": "We peel back the layers of the 'official' recommendation to reveal the hidden mechanical and electrical conflict that standard checks ignore.",
+      "unique_contribution": "Most tutorials show how to draw lines; this shows why those lines are wrong based on the very document you trusted.",
+      "viewer_transformation": "From blindly trusting datasheets to critically auditing reference designs for hidden mechanical and grounding traps."
+    },
+    "assignee_id": null,
+    "assigned_by": null,
+    "assigned_at": null,
+    "due_date": null,
+    "priority": "medium",
+    "recommendation": {
+      "state": "incomplete",
+      "missing": [
+        {
+          "item": "spoken_script",
+          "reason": "no script yet"
+        },
+        {
+          "item": "narrative",
+          "reason": "no beat-by-beat narrative"
+        },
+        {
+          "item": "scenes",
+          "reason": "fewer scenes than beats needed"
+        },
+        {
+          "item": "visual_instructions",
+          "reason": "no visual instructions"
+        },
+        {
+          "item": "shot_list",
+          "reason": "no shot list"
+        },
+        {
+          "item": "recording_prep",
+          "reason": "no recording preparation"
+        },
+        {
+          "item": "thumbnail_concepts",
+          "reason": "no thumbnail concept (or still pending)"
+        },
+        {
+          "item": "publishing_description",
+          "reason": "no publishing description (or still pending)"
+        },
+        {
+          "item": "shorts",
+          "reason": "no Shorts opportunity"
+        }
+      ],
+      "checks": {
+        "title": true,
+        "premise": true,
+        "audience": true,
+        "evidence": true,
+        "hook": true,
+        "spoken_script": false,
+        "narrative": false,
+        "scenes": false,
+        "examples": true,
+        "visual_instructions": false,
+        "shot_list": false,
+        "recording_prep": false,
+        "thumbnail_concepts": false,
+        "publishing_description": false,
+        "shorts": false
+      }
+    },
+    "readiness": "NEEDS_FACT_CHECK"
+  },
+  {
+    "id": "1fb8cf14-6e4c-4d89-b865-da278142fed7",
+    "topic_id": "e7b057e9-8074-446c-84b2-3746b6c41a12",
+    "run_id": "5d40582e-d58d-4444-bd22-86e94ae18b13",
+    "fingerprint": "083ed658eca10a218ff9a1cd9d814d9e4fce159866b883ce0aa73a2d6f665565",
+    "title": "Why Copying Reference Designs Breaks Your PCB Grounding",
+    "angle": "The Datasheet Lie: Why copying reference designs breaks your circuit",
+    "audience": "Makers and engineers who rely on datasheets for quick prototyping but lack the experience to spot subtle grounding flaws.",
+    "why_now": "Many modern components come with reference designs that prioritize simplicity over performance, leading makers to replicate errors that cause intermittent noise in sensitive circuits.",
+    "hook": "Your datasheet is lying to you about grounding. I will catch it in the act.",
+    "promise": "A visual proof that your layout is wrong because the manual was misleading, and how to fix it.",
+    "platform": "youtube_long",
+    "duration_seconds": null,
+    "language": "en",
+    "production_effort": null,
+    "thumbnail_concept": null,
+    "alternative_titles": [],
+    "sources": [
+      "https://resources.altium.com/p/pcb-grounding-mistakes-your-datasheet-taught-you"
+    ],
+    "editorial": {
+      "score": 57.5,
+      "verdict": "VIABLE",
+      "coverage": 0.35,
+      "rejected": false,
+      "breakdown": {
+        "timeliness": {
+          "rating": 4.0,
+          "weight": 5,
+          "anchor_4": "it matters this week, not last year",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "evidence_quality": {
+          "rating": 3.0,
+          "weight": 5,
+          "anchor_4": "claims trace to legitimate sources",
+          "weighted": 3.75,
+          "evidenced": true
+        },
+        "audience_relevance": {
+          "rating": 2.0,
+          "weight": 20,
+          "anchor_4": "the intended audience clearly wants this",
+          "weighted": 10.0,
+          "evidenced": false
+        },
+        "viewer_value_payoff": {
+          "rating": 3.0,
+          "weight": 15,
+          "anchor_4": "the promised value is delivered inside",
+          "weighted": 11.25,
+          "evidenced": false
+        },
+        "creator_production_fit": {
+          "rating": 2.0,
+          "weight": 10,
+          "anchor_4": "the creator can actually make it",
+          "weighted": 5.0,
+          "evidenced": true
+        },
+        "verified_current_demand": {
+          "rating": 1.0,
+          "weight": 15,
+          "anchor_4": "permitted current evidence shows demand",
+          "weighted": 3.75,
+          "evidenced": false
+        },
+        "hook_packaging_potential": {
+          "rating": 3.0,
+          "weight": 15,
+          "anchor_4": "a strong opening and an honest title",
+          "weighted": 11.25,
+          "evidenced": false
+        },
+        "originality_differentiation": {
+          "rating": 2.0,
+          "weight": 15,
+          "anchor_4": "a distinguishable take, not a copy",
+          "weighted": 7.5,
+          "evidenced": true
+        }
+      },
+      "score_max": 100,
+      "uncertainty": 0.65,
+      "qualification": {
+        "gates": [],
+        "demand": {
+          "indirect": 0,
+          "observed": 0,
+          "demand_match": false
+        },
+        "signals": [],
+        "creative": {
+          "defects": [],
+          "concept_score": 4,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "repairable": [],
+        "channel_fit": {
+          "gates": [],
+          "matched": [
+            "make"
+          ],
+          "format_match": false,
+          "production_match": true
+        },
+        "specificity": {
+          "hook": 3,
+          "title": 4,
+          "payoff": 3
+        },
+        "uncertainty": [
+          "no_evidenced_demand"
+        ],
+        "evidence_refs": [
+          {
+            "id": "e8",
+            "url": "https://resources.altium.com/p/pcb-grounding-mistakes-your-datasheet-taught-you",
+            "title": "PCB Grounding Mistakes Your Datasheet Taught You | Altium",
+            "summary": "PCB grounding mistakes rarely start with the designer; they start in the datasheet, the app note, and the reference design that gets copied straight into production. On this episod",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-09-22T00:00:00+00:00"
+          }
+        ],
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "outcome_pending": false,
+        "creative_quality": {
+          "lenses": [],
+          "scores": {
+            "payoff": {
+              "score": 3,
+              "reasons": [
+                "promise names a reusable takeaway ('fix')",
+                "the payoff happens on camera (reveal)",
+                "no vague-promise or walkthrough defect"
+              ],
+              "evidence_ids": []
+            },
+            "curiosity": {
+              "score": 2,
+              "reasons": [
+                "title names a concrete subject and act",
+                "names the unknown the video resolves"
+              ],
+              "evidence_ids": []
+            },
+            "feasibility": {
+              "score": 4,
+              "reasons": [
+                "a single-session screen or camera recording"
+              ],
+              "evidence_ids": []
+            },
+            "originality": {
+              "score": 3,
+              "reasons": [
+                "no opportunity lens"
+              ],
+              "evidence_ids": []
+            },
+            "reach_potential": {
+              "score": 2,
+              "reasons": [
+                "curiosity 2/4: a real open question",
+                "a payoff that travels without a trade audience"
+              ],
+              "evidence_ids": []
+            },
+            "audience_relevance": {
+              "score": 1,
+              "reasons": [
+                "shares no term with the channel's niche, audience or pillars"
+              ],
+              "evidence_ids": []
+            }
+          },
+          "defects": [],
+          "version": "creative-quality-2",
+          "defect_codes": [],
+          "primary_lens": null,
+          "near_duplicates": []
+        },
+        "deferred_reasons": [],
+        "opportunity_lens": null,
+        "algorithm_version": "ccie-qualification-2",
+        "evidence_authority": {
+          "news": 1,
+          "total": 1,
+          "video": 0,
+          "official": 0,
+          "authoritative": 0,
+          "social_discussion": 0
+        }
+      },
+      "rules_applied": [
+        "audience_relevance",
+        "creator_production_fit",
+        "evidence_quality",
+        "hook_packaging_potential",
+        "originality_differentiation",
+        "timeliness",
+        "verified_current_demand",
+        "viewer_value_payoff"
+      ],
+      "rejection_gates": [],
+      "algorithm_version": "ccie-editorial-1"
+    },
+    "rules_applied": [],
+    "claims": [],
+    "script": null,
+    "status": "candidate",
+    "current_version": 0,
+    "edited_fields": [],
+    "created_at": "2026-12-12T02:22:52.497131+05:00",
+    "updated_at": "2026-12-12T02:22:52.535027+05:00",
+    "production_status": "idea",
+    "production_notes": null,
+    "checklist": {},
+    "platform_drafts": {},
+    "recording_id": null,
+    "owner_id": "5576fc8e-c987-46ae-ab76-ca29f00a2cf6",
+    "editorial_review": null,
+    "claim_resolutions": [],
+    "rejection_reason": null,
+    "channel_id": "9140fd0b-d141-4c43-a8e4-7958e6b7a180",
+    "approved_version": null,
+    "approval_fingerprint": null,
+    "opportunity_type": "EVERGREEN_OPPORTUNITY",
+    "demand_signal_ids": [
+      "fb7e0f38-2252-4926-96e4-07d59a787b7d",
+      "4c7aaf65-a656-4d65-b2cc-1bb42bcf95ab",
+      "25652822-96cd-40b6-ae4d-486ee063e71e",
+      "5f08128e-99ac-4f70-8a8c-cb72927d0fe2",
+      "d7b3a68f-7f58-43ef-be58-6da9e47bd53e",
+      "f6ea758a-7300-4bd3-933f-2a95fd9cb878",
+      "2f113602-8045-488c-9dbe-ce7e6206b08e"
+    ],
+    "angles": [
+      {
+        "angle": "Open on this frustration: Beginners trust datasheets implicitly, not realizing that reference designs are often simplified for testing rather than optimized for real-world performance.. Show one fix a stranger can follow in one sitting",
+        "source": "deterministic_fallback",
+        "approach": "audience_frustration",
+        "why_original": "the video starts from a problem a person hit, not a spec sheet"
+      },
+      {
+        "angle": "Make Why Copying Reference Designs Breaks Your PCB Grounding visible and entertaining in one sitting, with one payoff a stranger understands",
+        "source": "deterministic_fallback",
+        "approach": "accessible_demonstration",
+        "why_original": "accessible and filmable, not a technical comparison"
+      }
+    ],
+    "gaps": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "youtube already failed this run's retrieval (rate_limited)",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 0,
+        "demand_match": false
+      },
+      "signals": [],
+      "creative": {
+        "defects": [],
+        "concept_score": 4,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "make"
+        ],
+        "format_match": false,
+        "production_match": true
+      },
+      "specificity": {
+        "hook": 3,
+        "title": 4,
+        "payoff": 3
+      },
+      "uncertainty": [
+        "no_evidenced_demand"
+      ],
+      "evidence_refs": [
+        {
+          "id": "e8",
+          "url": "https://resources.altium.com/p/pcb-grounding-mistakes-your-datasheet-taught-you",
+          "title": "PCB Grounding Mistakes Your Datasheet Taught You | Altium",
+          "summary": "PCB grounding mistakes rarely start with the designer; they start in the datasheet, the app note, and the reference design that gets copied straight into production. On this episod",
+          "provider": "exa",
+          "authority": "news",
+          "published_at": "2026-09-22T00:00:00+00:00"
+        }
+      ],
+      "classification": "EVERGREEN_OPPORTUNITY",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [],
+        "scores": {
+          "payoff": {
+            "score": 3,
+            "reasons": [
+              "promise names a reusable takeaway ('fix')",
+              "the payoff happens on camera (reveal)",
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 2,
+            "reasons": [
+              "title names a concrete subject and act",
+              "names the unknown the video resolves"
+            ],
+            "evidence_ids": []
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "a single-session screen or camera recording"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 3,
+            "reasons": [
+              "no opportunity lens"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 2,
+            "reasons": [
+              "curiosity 2/4: a real open question",
+              "a payoff that travels without a trade audience"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 1,
+            "reasons": [
+              "shares no term with the channel's niche, audience or pillars"
+            ],
+            "evidence_ids": []
+          }
+        },
+        "defects": [],
+        "version": "creative-quality-2",
+        "defect_codes": [],
+        "primary_lens": null,
+        "near_duplicates": []
+      },
+      "deferred_reasons": [],
+      "opportunity_lens": null,
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 1,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 0
+      }
+    },
+    "concept": {
+      "effort": "moderate",
+      "premise": "I will take a standard component datasheet, copy its 'Reference Design' exactly onto a breadboard, and then prove that this specific layout creates a ground loop that kills the signal.",
+      "archetype": "The Role Reversal",
+      "mechanism": "MISSING_DEMONSTRATION",
+      "demonstration": "I will hold up a datasheet, highlight the 'ideal' ground connection, then build that exact circuit on a breadboard. I will connect an oscilloscope probe to the ground pin and show the noise spike appearing only when I follow the datasheet's diagram exactly.",
+      "visible_result": "The oscilloscope trace jumping wildly (noise) when following the datasheet, versus a clean flat line when I add a single 'star ground' wire that the datasheet omitted.",
+      "humor_mechanism": "Role reversal: The 'expert' guide (the datasheet) is treated as a mischievous character. I will personify the datasheet as a 'liar' by putting a tiny paper hat on it and having the oscilloscope 'slap' the ground pin with noise whenever the 'liar's' instructions are followed.",
+      "audience_problem": "Beginners trust datasheets implicitly, not realizing that reference designs are often simplified for testing rather than optimized for real-world performance.",
+      "existing_coverage": [],
+      "experiment_status": "PROPOSED_EXPERIMENT",
+      "why_keep_watching": "We peel back the layers of the 'official' recommendation to reveal the hidden mechanical and electrical conflict that standard checks ignore.",
+      "unique_contribution": "I will demonstrate the specific mechanical error (ground loop) caused by copying a diagram, turning an abstract electrical concept into a visible noise spike on a screen.",
+      "viewer_transformation": "From blindly trusting datasheets to critically auditing reference designs for hidden mechanical and grounding traps."
+    },
+    "assignee_id": null,
+    "assigned_by": null,
+    "assigned_at": null,
+    "due_date": null,
+    "priority": "medium",
+    "recommendation": {
+      "state": "incomplete",
+      "missing": [
+        {
+          "item": "spoken_script",
+          "reason": "no script yet"
+        },
+        {
+          "item": "narrative",
+          "reason": "no beat-by-beat narrative"
+        },
+        {
+          "item": "scenes",
+          "reason": "fewer scenes than beats needed"
+        },
+        {
+          "item": "visual_instructions",
+          "reason": "no visual instructions"
+        },
+        {
+          "item": "shot_list",
+          "reason": "no shot list"
+        },
+        {
+          "item": "recording_prep",
+          "reason": "no recording preparation"
+        },
+        {
+          "item": "thumbnail_concepts",
+          "reason": "no thumbnail concept (or still pending)"
+        },
+        {
+          "item": "publishing_description",
+          "reason": "no publishing description (or still pending)"
+        },
+        {
+          "item": "shorts",
+          "reason": "no Shorts opportunity"
+        }
+      ],
+      "checks": {
+        "title": true,
+        "premise": true,
+        "audience": true,
+        "evidence": true,
+        "hook": true,
+        "spoken_script": false,
+        "narrative": false,
+        "scenes": false,
+        "examples": true,
+        "visual_instructions": false,
+        "shot_list": false,
+        "recording_prep": false,
+        "thumbnail_concepts": false,
+        "publishing_description": false,
+        "shorts": false
+      }
+    },
+    "readiness": "NEEDS_FACT_CHECK"
+  }
+]
