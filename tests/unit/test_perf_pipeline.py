@@ -373,13 +373,16 @@ def test_ideation_instructions_are_compact_and_keep_every_rule():
     # became product requirements, adding two rules (~195 characters). The
     # ceiling moved once, deliberately and here, rather than silently; the
     # packet is ~30 prompt tokens larger, which does not move latency.
-    assert len(text) < 5400, len(text)
+    # 2026-12-11: the proposed-experiment tense rule (~185 characters) — a
+    # past-tense hook reported an experience the creator never had. Moved
+    # deliberately again, with the rule present below.
+    assert len(text) < 5750, len(text)
     # Whitespace-normalised: the instruction is wrapped across lines, and its
     # wording has been revised several times; the guard is that each rule is
     # still present, not that a particular phrasing survives.
     flat = " ".join(text.split())
     for rule in ("PROPOSED_EXPERIMENT", "EXPECT", "Never present a proposed result",
-                 "version number", "I tried", "Do not copy an evidence title",
+                 "FUTURE or conditional", "version number", "I tried", "Do not copy an evidence title",
                  "explained", "step-by-step", "the truth about", "Understanding",
                  "you'll learn", "last 7 days", "source of a fact",
                  "PRACTICAL_SOLUTION", "never do a long task twice",
