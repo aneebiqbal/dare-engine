@@ -143,6 +143,12 @@ class Journey:
         if st != 200:
             raise SystemExit(f"device connect refused: {st}")
         env = {**os.environ, "CLIPDESK_WORKER_TOKEN": res["token"],
+               # macOS swap is sticky historical paging; on a 36 GB Mac that
+               # has loaded a 23 GB model the swap ratio sits near 0.90 with
+               # 80%+ memory free, and the conservative default stalled every
+               # heavy claim. The certification host is not memory-bound.
+               "CLIPDESK_SWAP_EMERGENCY_RATIO": "0.99",
+               "CLIPDESK_SWAP_SATURATED_RATIO": "0.99",
                "CLIPDESK_TELEMETRY": "1"}
         log_file = open(self.out / "worker.log", "w")  # noqa: SIM115 - lives with the process
         self.worker_proc = subprocess.Popen(
