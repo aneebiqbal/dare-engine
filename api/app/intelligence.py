@@ -5060,7 +5060,11 @@ def split_qualified(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
                 "classification": classification,
                 "stage": "hard_gate",
             })
-        elif repairable:
+        elif repairable and not candidate.get("rescued"):
+            # A rescued concept was already vetted (no hard blocker, no blocking
+            # defect) and its repairable weaknesses are deferred to the creator,
+            # not allowed to re-reject it after the model critique re-flags
+            # them — that is what once left a run with one winner and zero ideas.
             rejected.append({
                 "title": candidate.get("title"),
                 "gates": [],

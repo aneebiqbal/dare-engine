@@ -1207,7 +1207,10 @@ function StepScenarios({ s, update, next, back }: StepProps) {
   const [jobError, setJobError] = useState<string | null>(null);
   const [source, setSource] = useState<{ source: "ai" | "curated"; model: string | null } | null>(null);
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
-  const inflight = useRef(false);
+  // The in-flight request's own cancel signal. A StrictMode double mount (or a
+  // real remount) cancels the first load; the replacement must still run, and
+  // the stale one must not leave the step stuck on "Generating…".
+  const inflight = useRef<{ cancelled: boolean } | null>(null);
   const signal = useRef({ cancelled: false });
   const sig = selectionSig(s);
 
@@ -1221,12 +1224,13 @@ function StepScenarios({ s, update, next, back }: StepProps) {
 
   const load = useCallback(
     async (more: boolean) => {
-      if (!s.category || inflight.current) return;
-      inflight.current = true;
+      const live = signal.current;
+      if (!s.category) return;
+      if (inflight.current && !inflight.current.cancelled) return;
+      inflight.current = live;
       setLoading(true);
       setError(null);
       setJobError(null);
-      const live = signal.current;
       try {
         const res: ScenariosResult = await channelApi.scenarios({
           category: s.category,
@@ -1271,8 +1275,8 @@ function StepScenarios({ s, update, next, back }: StepProps) {
       } catch (e) {
         if (!live.cancelled) setError(errorText(e, "Could not load channel directions"));
       } finally {
-        inflight.current = false;
-        if (!live.cancelled) setLoading(false);
+        if (inflight.current === live) inflight.current = null;
+        setLoading(false);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1470,7 +1474,8 @@ function StepPersona({ s, update, next, back }: StepProps) {
   const [jobStatus, setJobStatus] = useState<string | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
-  const inflight = useRef(false);
+  // See StepScenarios: a cancelled first load must not block the replacement.
+  const inflight = useRef<{ cancelled: boolean } | null>(null);
   const signal = useRef({ cancelled: false });
   const sig = JSON.stringify([selectionSig(s), [...s.chosen].sort()]);
   const publicChannel = publicOf(s);
@@ -1498,11 +1503,12 @@ function StepPersona({ s, update, next, back }: StepProps) {
   );
 
   const load = useCallback(async () => {
-    if (!s.category || inflight.current) return;
-    inflight.current = true;
+    const live = signal.current;
+    if (!s.category) return;
+    if (inflight.current && !inflight.current.cancelled) return;
+    inflight.current = live;
     setLoading(true);
     setError(null);
-    const live = signal.current;
     try {
       const chosen = s.scenarios
         .filter((x) => s.chosen.includes(x.id))
@@ -1542,8 +1548,8 @@ function StepPersona({ s, update, next, back }: StepProps) {
     } catch (e) {
       if (!live.cancelled) setError(errorText(e, "Could not draft the persona"));
     } finally {
-      inflight.current = false;
-      if (!live.cancelled) setLoading(false);
+      if (inflight.current === live) inflight.current = null;
+      setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.category, s.niches, s.answers, s.scenarios, s.chosen, s.questions, publicChannel, apply]);
