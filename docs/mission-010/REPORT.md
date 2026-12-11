@@ -120,8 +120,9 @@ Evidence: `docs/mission-010/after/brainops-{w1920,w1440,w1280,w1024,w768,w390}.p
 ## 3. Browser certification
 
 - Before: `docs/mission-010/before/` — 156 captures (79 routes × 2 sizes).
-- After: `docs/mission-010/after/` — 124 captures (16 surfaces × 2 sizes × 2
-  themes, plus 10 surfaces at 1920/1440/1280/1024/768/390).
+- After: `docs/mission-010/after/` — 152 captures (16 surfaces × 2 sizes × 2
+  themes = 64, ten surfaces at 1920/1440/1280/1024/768/390 = 60, plus the
+  critic-fix set).
 - Realistic populated data from the isolated `clipdesk_m7` scratch database
   (26 qualified ideas, 4 exploratory, scripts ready/failed, stopped runs,
   channels, claims). No production creator data was touched.
@@ -276,7 +277,7 @@ polish, not blockers.
 | Gate | Classification |
 | --- | --- |
 | A. All remaining routes individually reviewed | **VERIFIED** (79 opened, 0 errors; 16 redesigned, rest retained with evidence) |
-| B. Shared layout stable across widths | **VERIFIED** (124 captures at 6 widths; shell fixes) |
+| B. Shared layout stable across widths | **VERIFIED** (152 after-captures incl. 6 widths; shell fixes; 0 overflow) |
 | C. Sidebar and inspector visually certified | **VERIFIED** |
 | D. Dashboard visually refined and stable | **VERIFIED** (warm CLS 0.125 → 0.007) |
 | E. Brain understandable and truthful | **VERIFIED** |
