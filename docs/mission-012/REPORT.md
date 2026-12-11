@@ -1,6 +1,6 @@
 # CLIPDESK MISSION 012 — autonomous creator brain & product certification
 
-**Base:** `83d6932` (Mission 011 tip). **Date:** 2026-01-12.
+**Base:** `83d6932` (Mission 011 tip). **Date:** 2026-12-12.
 **Design north star:** `web/app/landing/`.
 
 The deliverable is the application: real code, real model runs, real browser
@@ -14,11 +14,11 @@ evidence, honest gates. Nothing here is a promise about views or revenue.
 | --- | --- |
 | Main / origin/main | `3f05608` ( Mission 012 tip; product tip `37e15fd` ) |
 | Production runtime | `37e15fd` — `source_digest bb5143dc09…` matches `source_digest.py --rev 37e15fd`; `REMOTE_WORKER`; scheduler lease held; `/signin`, `/landing`, `/pricing`, `/privacy` 200 |
-| Unit suite | **2,024 passed, 2 skipped** (`tests/unit`, isolated DB) |
+| Unit suite | **2,025 passed, 2 skipped** (`tests/unit`, isolated DB) |
 | TypeScript | clean (`tsc --noEmit -p .`) |
 
-Product commits `0273576`…`66ff765`; the last product commit `66ff765` is in
-CI. `a424144` is a dev-stack-only change.
+Product commits `0273576`…`37e15fd`; `a424144` and the `docs(mission012)`
+commits are not product changes.
 
 ---
 
