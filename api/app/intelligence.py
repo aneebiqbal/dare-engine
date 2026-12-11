@@ -2516,6 +2516,10 @@ REJECTION_ADVICE = {
                            "authoritative or news evidence item",
     "unsupported_urgency": "why_now claimed recency without an evidence item "
                            "from the last 7 days",
+    "off_channel_subject": "the concept sits outside the channel's declared "
+                           "subjects; retarget it to the channel's subject or "
+                           "make the connection to the creator's audience "
+                           "explicit in the title and premise",
     "missing_audience": "no audience was named",
     "missing_audience_value": "no promise was given",
     "fabricated_evidence": "it cited no evidence id",

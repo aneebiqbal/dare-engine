@@ -34,7 +34,6 @@ HARD_GATES = frozenset({
     "near_duplicate_existing_idea",
     "already_covered",
     "incompatible_creator_preferences",
-    "off_channel_subject",       # outside the persona's declared interests
     "too_short",                 # a title/hook with nothing to repair into a video
 })
 
@@ -56,6 +55,10 @@ REPAIRABLE_GATES = frozenset({
     "generic_packaging",
     "missing_reason_to_watch",
     "missing_mechanism",
+    # Editorial fit, not integrity: a literal token match cannot know that a
+    # PCB concept belongs to an electronics channel. The concept is repaired
+    # or shown as exploratory, never silently accepted as on-channel.
+    "off_channel_subject",
     # Entertainment packaging: a format weakness, not an integrity problem.
     "TECHNICAL_EXPLANATION", "BORING_SUMMARY", "ARTICLE_RECOMMENDATION",
     "PREDICTABLE_TRY", "EMPTY_HUMOR", "GENERIC_TUTORIAL",

@@ -589,6 +589,23 @@ def test_rescue_never_ships_integrity_blockers():
     assert len(rescued) == 1 and rescued[0]["rescued"] is True
 
 
+def test_an_off_channel_concept_is_rescued_as_exploratory():
+    """Editorial fit is not integrity: an off-channel concept is kept, labelled,
+    for the creator to decide — a literal token match cannot know that a PCB
+    concept belongs to an electronics channel."""
+    off = _candidate(
+        "Why Your PCB Design Fails The Physical Test",
+        "Build the same board twice and see which layout survives.",
+        sources=["https://www.federalreserve.gov/p1"],
+        evidence_refs=[{"id": "e1", "authority": "official"}])
+    off["qualification"] = {"gates": ["off_channel_subject"], "deferred_reasons": []}
+    off["creative_defects"] = []
+    rescued = intelligence.rescue_best_candidates([off])
+    assert len(rescued) == 1 and rescued[0]["rescued"] is True
+    assert "rescued_gate:off_channel_subject" in \
+        rescued[0]["qualification"]["deferred_reasons"]
+
+
 def test_a_rescued_winner_is_visible_and_top_n_is_bounded():
     # A rescued concept is vetted (no hard blocker, no blocking defect) and is
     # ranked with the rest. Excluding it meant a run whose only qualified

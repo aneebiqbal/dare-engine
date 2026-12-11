@@ -57,7 +57,13 @@ def test_an_off_channel_subject_is_a_hard_gate():
         "Chart one trade and count the exits.")
     fit = qualification.channel_fit(forex, BREAKTHROUGH)
     assert fit["gates"] == ["off_channel_subject"]
-    assert "off_channel_subject" in qualification.hard_gates(forex, BREAKTHROUGH, [])
+    # Editorial fit, not integrity: it is repaired or shown as exploratory,
+    # never a hard refuse (a literal token match cannot know that a PCB
+    # concept belongs to an electronics channel).
+    assert "off_channel_subject" not in qualification.hard_gates(forex, BREAKTHROUGH, [])
+    from app import calibration
+
+    assert calibration.gate_class("off_channel_subject") == calibration.REPAIRABLE
 
 
 def test_a_short_subject_term_like_ai_still_matches():
