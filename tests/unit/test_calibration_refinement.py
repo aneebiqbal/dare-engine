@@ -101,6 +101,9 @@ def test_refinement_skips_fundamentally_broken_concepts(monkeypatch):
     broken["qualification"] = {"gates": ["near_duplicate_premise"]}
     broken["creative_defects"] = []
     promising = _experiment("A Different Mechanism Entirely")
+    # Repairable, not already selectable: the pass spends its slots on concepts
+    # that need them, and a selectable one is already good enough to lead.
+    promising["creative_defects"] = ["EMPTY_HUMOR"]
     seen = []
 
     def fake_run_ai(*args, **kwargs):

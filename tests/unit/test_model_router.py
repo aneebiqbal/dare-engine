@@ -190,6 +190,21 @@ def test_every_job_kind_in_the_codebase_has_a_capability():
     assert not missing, f"job kinds with no capability mapping: {sorted(missing)}"
 
 
+def test_helper_owned_kinds_are_mapped():
+    """Kinds held in a module constant and passed through a helper.
+
+    The AST scan above only sees literal arguments, so `opportunity_angle` and
+    `channel_profile_followups` — both passed as variables — were unmapped and
+    silently ran on the text model.
+    """
+    from app import channel_profile, opportunities
+
+    known = set(model_router.registry()["kind_capability"])
+    for kind in (opportunities.KIND_SLATE, opportunities.KIND_ANGLE,
+                 channel_profile.FOLLOWUP_KIND):
+        assert kind in known, f"{kind} has no capability mapping"
+
+
 def test_every_registry_creative_kind_routes_as_creative():
     """The device's creative set must be the registry's, not a hand-written list.
 

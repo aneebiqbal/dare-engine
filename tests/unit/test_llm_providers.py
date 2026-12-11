@@ -9,8 +9,17 @@ sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
 from app.llm.base import LLMError  # noqa: E402
+from app.llm.openai_compat import OpenAICompatibleLLM  # noqa: E402
 from app.llm.recorded import RecordedLLM  # noqa: E402
 from app.llm.stub import StubLLM  # noqa: E402
+
+
+class _ArrayLLM(OpenAICompatibleLLM):
+    def _post(self, messages, model=None, max_tokens=None, think=None,
+              timeout=None, kind=None):
+        return {"choices": [{"message": {"content":
+                                          '[{"beat": "a", "point": "p"}]'}}],
+                "usage": {"prompt_tokens": 1, "completion_tokens": 1}}
 
 
 def test_recorded_provider_accepts_a_model_override(tmp_path):
@@ -23,3 +32,21 @@ def test_recorded_provider_accepts_a_model_override(tmp_path):
 def test_stub_provider_accepts_a_model_override():
     with pytest.raises(LLMError):
         StubLLM().complete_json("s", "u", kind="research", model="16k")
+
+
+def test_a_bare_array_is_normalised_for_a_single_property_schema():
+    """Local parity with the remote worker's outline normalisation.
+
+    A chat model can answer an outline schema with a bare array; the local
+    client discarded it as "no valid script outline" while the remote worker
+    accepted it.
+    """
+    schema = {"type": "object", "required": ["beats"],
+              "properties": {"beats": {"type": "array"}}}
+    out = _ArrayLLM("http://127.0.0.1:1/v1", "k", "m").complete_json("s", "u", schema=schema)
+    assert out == {"beats": [{"beat": "a", "point": "p"}]}
+
+
+def test_a_non_object_without_a_schema_is_still_refused():
+    with pytest.raises(LLMError):
+        _ArrayLLM("http://127.0.0.1:1/v1", "k", "m").complete_json("s", "u")

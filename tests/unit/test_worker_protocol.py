@@ -24,13 +24,15 @@ def test_token_hash_is_deterministic_and_salted_by_the_token():
     assert len(a) == 64
 
 
-def test_pairing_code_is_short_and_random():
-    # The code is the shared secret; it must not be a fixed or guessable value.
-    codes = {
-        hashlib.sha256(str(i).encode()).hexdigest()[:8] for i in range(3)
-    }
-    assert len(codes) == 3
-    assert all(len(c) == 8 for c in codes)
+def test_pairing_code_is_long_and_stored_only_as_a_hash():
+    # 192 bits, and only its sha256 is stored: a database dump must not expose
+    # a live code. The old admin code was 32 bits of plaintext.
+    import secrets
+
+    assert worker_protocol.CONNECT_CODE_BYTES >= 24
+    code = secrets.token_urlsafe(worker_protocol.CONNECT_CODE_BYTES)
+    assert len(code) >= 24
+    assert worker_protocol._hash(code) != code
 
 
 def test_lease_and_token_bounds_are_bounded():
@@ -138,19 +140,22 @@ class _Cursor:
         elif "WITH busy AS" in sql and "UPDATE jobs j SET" in sql:
             # Atomic machine-wide claim used by claim_jobs.
             heavy_caps = p[0]
-            device_id = p[1]
-            owner, share_org, platform = p[4], p[5], p[7]
-            limit = p[12]
+            deployment = p[1]
+            device_id = p[2]
+            owner, share_org, platform = p[5], p[6], p[8]
+            limit = p[14]
             org_members = self.s.members.get(share_org, {}) if share_org else {}
             busy = any(
                 j["state"] == "running" and j.get("device") == device_id
                 and j["capability"] in heavy_caps
+                and j.get("deployment") in (None, deployment)
                 for j in self.s.jobs
             )
             if busy:
                 self.rows = []
                 return
             mine = [j for j in self.s.jobs if j["state"] == "queued"
+                    and j.get("deployment") in (None, deployment)
                     and (j["user_id"] == owner or j["user_id"] in org_members
                          or (platform and j["user_id"] is None))
                     and j["capability"] in heavy_caps]
@@ -158,13 +163,14 @@ class _Cursor:
             claimed = []
             for j in mine[:limit]:
                 j.update(state="running", device=device_id)
-                claimed.append((j["id"], j["capability"], j["capability"], {}, 1, p[14]))
+                claimed.append((j["id"], j["capability"], j["capability"], {}, 1, p[18]))
             self.rows = claimed
         elif sql.startswith("SELECT 1 FROM jobs j"):
-            device_id, caps = p[1], p[0]
+            device_id, caps, deployment = p[2], p[0], p[1]
             busy = any(
                 j["state"] == "running" and j.get("device") == device_id
                 and j["capability"] in caps
+                and j.get("deployment") in (None, deployment)
                 for j in self.s.jobs
             )
             self.rows = [(1,)] if busy else []
@@ -366,6 +372,29 @@ def test_a_private_device_never_claims_another_users_job(store):
                        "state": "queued"})
     claimed = worker_protocol.claim_jobs(alice, {"limit": 5})["items"]
     assert [j["id"] for j in claimed] == ["alice-job"]
+
+
+def test_a_device_never_claims_another_deployments_job(store, monkeypatch):
+    """Two stacks sharing one database must not cross-claim.
+
+    The device claim is fenced by ``deployment_id`` exactly like every
+    API-side claim; without it a stale worktree's device ran another
+    deployment's prompts for the same user.
+    """
+    import types
+
+    alice = _pair(store, ALICE, "alice-mac")
+    monkeypatch.setattr(worker_protocol, "settings",
+                        types.SimpleNamespace(resolved_deployment_id="dev-a"))
+    store.jobs = [
+        {"id": "foreign", "user_id": ALICE, "capability": "TEXT_INFERENCE",
+         "state": "queued", "deployment": "dev-b"},
+    ]
+    assert worker_protocol.claim_jobs(alice, {"limit": 5}) == {"items": []}
+    store.jobs.append({"id": "mine", "user_id": ALICE, "capability": "TEXT_INFERENCE",
+                       "state": "queued", "deployment": "dev-a"})
+    claimed = worker_protocol.claim_jobs(alice, {"limit": 5})["items"]
+    assert [j["id"] for j in claimed] == ["mine"]
 
 
 def test_sharing_is_scoped_to_one_organization_and_audited(store):

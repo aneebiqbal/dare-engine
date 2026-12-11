@@ -296,16 +296,20 @@ class Journey:
     def s_minimal(self):
         st, ch, sec = self.call("POST", "/me/channels", {
             "display_name": self.args.channel_name, "allow_draft": True,
-            "category": "Science & Technology", "niches": ["technology"],
-            "persona": {"niche": "Technology made entertaining",
-                        "audience": "curious people who are not experts"}})
+            "category": self.args.category,
+            "niches": [n.strip() for n in (self.args.niches or "").split(",") if n.strip()],
+            "persona": {"niche": self.args.persona_niche,
+                        "audience": self.args.audience}})
         if st != 200:
             return "FAIL", {"status": st, "body": str(ch)[:300]}
         self.ctx["channel_id"] = ch["id"]
         st, prof, _ = self.call("GET", f"/me/channels/{ch['id']}/profile")
         qs = (prof or {}).get("questions") or (prof or {}).get("questionnaire", {}).get("questions") or []
         answers = {}
-        for q in qs[:4]:
+        # Answer EVERY question, not just the first four: `time` is required too,
+        # and completing only four left the persona unfinished and no strategy
+        # draft (measured: profile/complete 422, strategy approve 409).
+        for q in qs:
             opts = q.get("options") or []
             if opts:
                 answers[q["id"]] = [opts[0]["id"]] if q.get("multi") else opts[0]["id"]
@@ -673,6 +677,12 @@ def main():
     ap.add_argument("--model", default="qwen2.5-coder:14b")
     ap.add_argument("--topic", default="Video editing")
     ap.add_argument("--channel-name", default="E2E · Breakthrough Pulse (test copy)")
+    # Persona shape: a journey is only persona-specific if the channel's own
+    # category, niches and audience promise differ, not just its name.
+    ap.add_argument("--category", default="Science & Technology")
+    ap.add_argument("--niches", default="technology")
+    ap.add_argument("--persona-niche", default="Technology made entertaining")
+    ap.add_argument("--audience", default="curious people who are not experts")
     ap.add_argument("--run-limit", type=float, default=900)
     ap.add_argument("--script-limit", type=float, default=600)
     ap.add_argument("--strategy-limit", type=float, default=240)

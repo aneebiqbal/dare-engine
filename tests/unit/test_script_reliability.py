@@ -277,6 +277,12 @@ def test_fail_pending_scripts_spares_continuing_ideas(monkeypatch):
      "factual"),
     ("The AI title performed better in this specific test, but your mileage may vary.",
      "invented_outcome"),
+    # Free-prose results with no recognisable arm noun (Mission 012).
+    ("It worked on the first try.", "invented_outcome"),
+    ("The old phone still works as a doorbell camera.", "invented_outcome"),
+    ("The numbers do not lie.", "invented_outcome"),
+    ("The old phone will work as a doorbell.", "framing"),
+    ("The tool works with DaVinci Resolve 21.2.", "factual"),
 ])
 def test_sentence_classification(sentence, kind):
     assert claims.classify_sentence(sentence)[0] == kind

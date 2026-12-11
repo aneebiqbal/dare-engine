@@ -439,3 +439,36 @@ def test_proposed_experiment_future_tense_is_allowed_by_honesty_gate():
     ]
     body = _spoken("Can sixteen pixels identify a website?", lines)
     assert scripts.invented_unrun_narration(body) is None
+
+
+def test_free_prose_results_are_refused_for_an_unrun_experiment():
+    """A result stated in free prose, with no arm noun, is still a result.
+
+    The arm-noun rule missed "it worked on the first try"; a complete script
+    carrying four such lines was reported ready (Mission 012).
+    """
+    lines = [
+        "It worked on the first try.",
+        "The old phone still works as a doorbell camera.",
+        "The detector guessed the site correctly nine times out of ten.",
+        "My rebuild finished in under a minute.",
+        "Watch the pixel grid fill in slowly.",
+        "Then we compare guesses against the real site.",
+        "Keep the camera tight on the screen.",
+        "Note every miss before the final check.",
+    ]
+    body = _spoken("Can sixteen pixels identify a website?", lines)
+    while scripts.word_count(body) < 140:
+        body["narrative"].append({
+            "beat": "pad", "narration": "Hold for the next beat on camera now.",
+            "visual": "desk", "duration_seconds": 10})
+    assert scripts.invented_unrun_narration(body)
+    ok, reason = scripts.completeness(body)
+    assert ok is False and "already done" in (reason or "")
+
+
+def test_free_prose_result_in_payoff_is_refused():
+    body = _spoken("Can sixteen pixels identify a website?",
+                   ["We will test the detector on camera now."] * 8)
+    body["payoff"] = "The old phone still works as a doorbell camera."
+    assert scripts.invented_unrun_narration(body)

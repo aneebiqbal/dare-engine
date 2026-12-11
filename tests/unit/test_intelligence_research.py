@@ -432,8 +432,10 @@ def test_ideation_retries_only_when_the_first_round_qualifies_nothing(monkeypatc
     assert "The Ultimate Guide to Central Banks" in prompts[1]
     assert "generic packaging" in prompts[1]
     assert "Before you answer, check every candidate" in prompts[0]
-    # Script-first keeps one developed winner even when two qualify.
-    assert len(out["candidates"]) == 1
+    # Script-first still funds one script, but the Ideas tab shows every
+    # qualified angle up to the visible target (Mission 012: a partial success
+    # is not discarded, and one winner must not hide the other filmable ideas).
+    assert len(out["candidates"]) == 2
     assert out["stats"]["generated"] == 3 and out["stats"]["rejected_generic"] == 1
     assert out["rejected"][0]["gates"] == ["generic_packaging"]
 
@@ -459,8 +461,8 @@ def test_one_ideation_pass_is_enough_when_three_qualify(monkeypatch):
     out = intelligence.ideate({"id": "u"}, _topic(), [
         _record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")],
         record_rules=False)
-    # Three qualify; script-first keeps one developed winner.
-    assert len(calls) == 1 and len(out["candidates"]) == 1
+    # Three qualify in one pass; one pass is enough, and all three are shown.
+    assert len(calls) == 1 and len(out["candidates"]) == 3
     for candidate in out["candidates"]:
         assert candidate["qualification"]["gates"] == []
         assert candidate["qualification"]["evidence_authority"]["official"] == 1
@@ -520,6 +522,58 @@ def test_soft_gated_concepts_are_rescued_so_research_never_finishes_empty(monkey
     # A filmable soft-gated pool is rescued. It does not spend the stronger
     # "refine / adjacent" steer, which is only for a pool rescue cannot keep.
     assert out["stats"]["recovery_rounds"] == 0
+
+
+def test_a_partial_success_does_not_discard_the_other_filmable_angles(monkeypatch):
+    """One clean concept must not hide the other filmable, soft-gated ones.
+
+    Mission 011 saved exactly one idea from four concepts because rescue ran
+    only when nothing qualified. The other angles were filmable and labelled.
+    """
+    video = _record("youtube", "https://www.youtube.com/watch?v=9",
+                    "Who prints the world's reserve currency anyway?")
+    official = _record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")
+    clean = _candidate(
+        "Why the Dollar Is in 58% of the World's Reserves",
+        "Trace reserve holdings on the IMF table and test the 'dollar is dying' claim",
+        sources=[official["source_url"]],
+        evidence_refs=[{"id": "e2", "title": official["title"], "authority": "official",
+                        "url": official["source_url"], "summary": ""}])
+    soft = _candidate(
+        "The 12 Votes That Set the Price of Your Mortgage",
+        "Follow one Federal Reserve rate decision from the vote to a mortgage offer",
+        sources=[video["source_url"]],
+        evidence_refs=[{"id": "e1", "title": video["title"], "authority": "video",
+                        "url": video["source_url"], "summary": ""}])
+
+    def fake_generate(*a, **k):
+        return [dict(clean), dict(soft)], False
+
+    monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    out = intelligence.ideate(
+        {"id": "u"}, _topic(), [video, official], record_rules=False,
+        signals=[{"id": "d1", "classification": "OBSERVED_DEMAND",
+                      "subject": "votes that set the price of your mortgage"}])
+    assert len(out["candidates"]) == 2
+    rescued = [c for c in out["candidates"] if c.get("rescued")]
+    assert len(rescued) == 1 and out["stats"]["rescued"] == 1
+
+
+def test_tournament_winners_use_distinct_mechanisms():
+    from app import playbook as pb
+
+    def brief(title, mechanism):
+        return {"title": title, "concept": {"mechanism": mechanism}}
+
+    briefs = [brief("A", "personal_experience"), brief("B", "personal_experience"),
+              brief("C", "absurd_constraint")]
+    order = [{"index": 0}, {"index": 1}, {"index": 2}]
+    winners = intelligence._winners_by_mechanism(briefs, order, 2, pb)
+    assert [w["title"] for w in winners] == ["A", "C"]
+    # A single-mechanism reply still returns its best premise, not nothing.
+    only = [brief("A", "personal_experience"), brief("B", "personal_experience")]
+    assert [w["title"] for w in intelligence._winners_by_mechanism(
+        only, [{"index": 0}, {"index": 1}], 2, pb)] == ["A"]
 
 
 def test_rescue_never_ships_integrity_blockers():
@@ -1516,14 +1570,16 @@ def test_a_rich_clock_keeps_extra_concepts_in_a_second_call(monkeypatch):
     records = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")]
     tight = intelligence.ideate(
         {"id": "u"}, _topic(), records, record_rules=False, remaining_seconds=30)
-    assert len(calls) == 1 and len(tight["candidates"]) == 1
+    # The develop ceiling stays one (one script is funded) but the qualified
+    # angles are all shown, up to the visible target.
+    assert len(calls) == 1 and len(tight["candidates"]) == 3
     assert tight["stats"]["developed_limit"] == 1
 
     calls.clear()
     rich = intelligence.ideate(
         {"id": "u"}, _topic(), records, record_rules=False, remaining_seconds=10_000)
     # First reply already fills the ceiling (2); no second develop call.
-    assert len(calls) == 1 and len(rich["candidates"]) == 2
+    assert len(calls) == 1 and len(rich["candidates"]) == 3
     assert rich["stats"]["developed_limit"] == 2
 
 
