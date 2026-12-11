@@ -122,6 +122,7 @@ def test_classification_is_one_of_the_documented_classes():
         "BREAKING_DEVELOPMENT", "EMERGING_TOPIC",
         "UNANSWERED_AUDIENCE_QUESTION", "PRACTICAL_PROBLEM",
         "CONTENT_GAP_HYPOTHESIS", "SEASONAL_OPPORTUNITY", "EVERGREEN_OPPORTUNITY",
+        "SATURATED_IDEA",
     }
 
 

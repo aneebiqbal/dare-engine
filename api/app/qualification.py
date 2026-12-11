@@ -318,7 +318,9 @@ def classify_opportunity(candidate: dict, records: list[dict],
         s for s in signals if s.get("classification") == "OBSERVED_DEMAND"
     ]
     cited_urls = set(candidate.get("sources") or [])
-    cited = [r for r in records if r.get("source_url") in cited_urls] or records
+    # A candidate that cites nothing must not inherit the whole run pack: the
+    # class would then describe the topic, not the candidate.
+    cited = [r for r in records if r.get("source_url") in cited_urls]
     stamps = [r.get("published_at") for r in cited if r.get("published_at")]
     newest = None
     for stamp in stamps:
@@ -346,6 +348,11 @@ def classify_opportunity(candidate: dict, records: list[dict],
         return "EMERGING_TOPIC"
     if age_days is not None and age_days >= _EVERGREEN_DAYS:
         return "EVERGREEN_OPPORTUNITY"
+    # A subject with many competing videos is saturated, however fresh it is.
+    # The old code called any well-covered subject EMERGING_TOPIC.
+    videos = sum(1 for r in cited if (r.get("authority") or "") == "video")
+    if videos >= 6:
+        return "SATURATED_IDEA"
     if len(cited) <= 6:
         return "CONTENT_GAP_HYPOTHESIS"
     return "EMERGING_TOPIC"
@@ -424,17 +431,16 @@ def _demand_evidenced(observed: list, indirect: list, demand_match: bool,
         return True
     if indirect:
         return True
-    if any(l.get("evidence_ids") for l in lenses):
+    # Only an audience-question lens is demand. A news article about a release
+    # is a new capability, not evidence that anyone asked for this video; the
+    # old factual fallback let a candidate with zero demand signals pass.
+    if any(l.get("evidence_ids") for l in lenses
+           if l.get("lens") == "AUDIENCE_QUESTION"):
         return True
     from . import creative
 
     cited = creative._cited(candidate, records)
-    if any(creative.evidence_lens(r) for r in cited):
-        return True
-    return any(
-        (r.get("authority") or "") in ("official", "authoritative", "news", "social")
-        for r in cited
-    )
+    return any("AUDIENCE_QUESTION" in creative.evidence_lens(r) for r in cited)
 
 
 def _differentiation_evidenced(candidate: dict, originality: int,

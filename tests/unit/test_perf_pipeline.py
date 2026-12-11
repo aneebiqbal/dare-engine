@@ -188,6 +188,23 @@ def test_creator_context_is_one_statement_plus_the_channel_context(counting, mon
     assert out["channel_context_brief"] == "brief"
 
 
+def test_creator_context_adds_the_channels_declared_niches(monkeypatch):
+    """A channel that said "technology, ai" must not reject every AI concept.
+
+    The questionnaire stores one interest ("technology"); without the channel's
+    own niches the channel-fit gate saw no subject overlap and refused every
+    AI concept a technology channel would obviously accept.
+    """
+    profile = {"interests": ["technology"]}
+    channel = {"persona": {}, "niches": ["technology", "ai"]}
+    monkeypatch.setattr(intelligence, "_one_trip", lambda *a, **k: (profile, channel))
+    from app import channel_context
+
+    monkeypatch.setattr(channel_context, "enrich_creator_context", lambda m, cid: m)
+    out = intelligence._creator_context({"id": "u"}, "chan")
+    assert out["interests"] == ["technology", "ai"]
+
+
 def test_qualify_reads_history_and_fresh_counts_in_one_statement(counting):
     db = counting(answer=lambda sql, p: (12, 3, [["2026-12-01", "30"], ["2026-12-02", "34"]]))
     out = intelligence.qualify("topic")

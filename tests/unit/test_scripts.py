@@ -46,6 +46,24 @@ def test_supported_claim_needs_real_text_overlap():
     assert out[0]["evidence_overlap"] > 0.5
 
 
+def test_snippet_only_support_is_partially_supported():
+    """A search snippet is a lead, not the source's statement."""
+    snippet = {"id": "e3", "provider": "searxng", "title": "A new model was released",
+               "summary": "A new model was released with improved reasoning.",
+               "source_url": "https://x/3", "method": "web.search"}
+    out = scripts.validate_claims(
+        [{"text": "A new model was released with improved reasoning",
+          "source_ids": ["e3"]}], _records() + [snippet])
+    assert out[0]["status"] == "PARTIALLY_SUPPORTED"
+    assert "snippet" in out[0]["reason"]
+    # The same page, actually read, supports the claim.
+    read = dict(snippet, has_content=True, method="web.fetch")
+    out2 = scripts.validate_claims(
+        [{"text": "A new model was released with improved reasoning",
+          "source_ids": ["e3"]}], _records() + [read])
+    assert out2[0]["status"] == "SUPPORTED"
+
+
 def test_real_citation_that_does_not_support_the_claim_is_invalid():
     out = scripts.validate_claims(
         [{"text": "Inflation fell sharply according to the report",

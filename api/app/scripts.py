@@ -404,8 +404,13 @@ def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
                 f"the cited evidence is older than {FRESHNESS_DAYS} days"
             )
         elif ratio >= 0.5:
-            entry["status"] = "SUPPORTED"
-            entry["reason"] = f"cited evidence covers {ratio:.0%} of the claim terms"
+            if cited_ids and all(_is_snippet(by_id[c]) for c in cited_ids):
+                entry["status"] = "PARTIALLY_SUPPORTED"
+                entry["reason"] = ("only a search snippet supports this; "
+                                   "the page itself was not read")
+            else:
+                entry["status"] = "SUPPORTED"
+                entry["reason"] = f"cited evidence covers {ratio:.0%} of the claim terms"
         elif ratio > 0:
             entry["status"] = "PARTIALLY_SUPPORTED"
             entry["reason"] = "citation only partially covers the claim"
@@ -437,6 +442,20 @@ def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
     return out
 
 
+SNIPPET_PROVIDERS = frozenset({"searxng", "brave", "exa", "tavily"})
+
+
+def _is_snippet(record: dict) -> bool:
+    """A search-result summary whose page body was never read.
+
+    Only a page that was actually fetched (``has_content``/``passage``) can
+    carry a factual claim; a 200-character snippet is a lead, not the source's
+    statement. Unknown providers degrade to snippet (the honest default).
+    """
+    return (record.get("provider") in SNIPPET_PROVIDERS
+            and not (record.get("has_content") or record.get("passage")))
+
+
 def _labelled(records: list[dict]) -> list[dict]:
     """Evidence ids stay stable between ideation and scripting."""
     out = []
@@ -457,6 +476,9 @@ def _labelled(records: list[dict]) -> list[dict]:
             "summary": (record.get("summary") or "")[
                 :160 if authority in ("video", "social") else 500],
             "authority": authority,
+            # Carried so claim validation can tell a read page from a snippet.
+            "method": record.get("method"),
+            "snippet_only": _is_snippet(record),
         })
     return out
 

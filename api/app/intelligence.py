@@ -2154,7 +2154,9 @@ def cluster_records(records: list[dict]) -> list[dict]:
             else 0
         )
         corroboration = len(providers) * 2 + min(len(c["titles"]), 5)
-        score = corroboration * 3 + freshness + authority * 2
+        # Coverage is not novelty: an uncapped corroboration term ranked the
+        # most-covered subject first and the list was then labelled emerging.
+        score = min(corroboration, 8) * 2 + freshness + authority * 2
         ranked.append({
             "key": c["key"],
             "title": (sorted(c["titles"], key=len) or [""])[0],
@@ -4583,7 +4585,7 @@ def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
         "language, region, goals, preferred_formats, production_resources, "
         "avoid_topics FROM creator_profiles WHERE user_id = %(uid)s LIMIT 1) p), "
         "(SELECT jsonb_build_object('persona', c.persona, 'strategy', c.strategy, "
-        "'name', c.display_name) "
+        "'name', c.display_name, 'niches', c.niches) "
         "FROM creator_channels c WHERE c.id = %(cid)s::uuid AND c.profile_id IN "
         "(SELECT id FROM creator_profiles WHERE user_id = %(uid)s))",
         {"uid": user["id"], "cid": channel_id}, fetch="one",
@@ -4614,6 +4616,13 @@ def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
         merged[key] = value
     if channel.get("strategy"):
         merged["strategy"] = channel["strategy"]
+    # The channel's declared niches are creator facts too. Without them a
+    # channel that said "technology, ai" but answered the questionnaire with a
+    # single interest ("technology") rejected every AI concept as off-channel.
+    niches = [n for n in (channel.get("niches") or []) if n]
+    if niches:
+        merged["interests"] = list(dict.fromkeys(
+            [*(merged.get("interests") or []), *niches]))
     try:
         from .channel_profile import attach_creative_dna
 

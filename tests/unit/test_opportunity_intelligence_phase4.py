@@ -85,6 +85,17 @@ def test_no_evidenced_demand_without_signals_or_lens():
     assert "no_evidenced_demand" in block["uncertainty"]
 
 
+def test_a_factual_news_citation_is_not_a_demand_signal():
+    """A release article is a new capability, not evidence anyone asked."""
+    news = {"id": "e2", "authority": "news", "provider": "gdelt",
+            "title": "A new model was released", "url": "https://news.test/1",
+            "summary": "A new model was released."}
+    cand = _cand("A new model was released", refs=(news,))
+    cand["sources"] = [news["url"]]
+    _ed, block = qualification.score(cand, [news], [], None, [])
+    assert "no_evidenced_demand" in block["uncertainty"]
+
+
 def test_observed_demand_and_contribution_clear_integrity_gates():
     good = _cand(
         "Optical flow export crash test on a real DaVinci timeline",
