@@ -4,7 +4,7 @@ Denominator: **79 routes** (`find web/app -name page.tsx`), the same
 denominator as Mission 009. Every route was opened on the running dev stack
 against the isolated `clipdesk_m7` certification database (admin identity),
 captured at 1440×900 and 390×844, and its console/page errors recorded.
-Captures: `docs/mission-010/audit/` (before) and `docs/mission-010/after/`
+Captures: `docs/mission-010/before/` (before) and `docs/mission-010/after/`
 (after the Mission 010 fixes).
 
 ## Shell-wide fixes (apply to every authenticated route)
