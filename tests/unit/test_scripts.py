@@ -340,6 +340,18 @@ def test_repair_unrun_narration_converts_first_hand_past():
     assert scripts.invented_unrun_narration(fixed) is None
 
 
+def test_a_result_block_with_an_outcome_is_repaired():
+    body = _spoken("Can an AI fix old code?", [
+        "I'll feed a legacy script to the AI.",
+        "[RESULT: The AI successfully modernized the code]",
+        "We'll compare the totals.",
+    ])
+    assert scripts.invented_unrun_narration(body) is not None
+    fixed = scripts.repair_unrun_narration(body)
+    assert "[RESULT:" not in fixed["narrative"][1]["narration"]
+    assert scripts.invented_unrun_narration(fixed) is None
+
+
 def test_need_is_not_mistaken_for_a_narrated_past():
     # "I need a baseline" / "We need a scorecard" are present tense. The
     # classifier used to read the trailing "ed" as a past-tense verb, the

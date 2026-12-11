@@ -104,9 +104,18 @@ API_PORT=8050 RELAY_PORT=8051 WEB_PORT=3120 make up
 
 > **One machine, one stack.** The compose project is named `clipdesk` and its
 > database lives in the `clipdesk_pgdata` volume, so two checkouts that run
-> `make up` on the same host share one database. Give each checkout its own
-> project and volume with `COMPOSE_PROJECT_NAME=clipdesk-mine make up`, or run
-> the non-Docker dev stack (`scripts/dev_stack.sh`), which is fully isolated.
+> `make up` on the same host share one database. For a second checkout, a test
+> machine or a clean-room run, use the isolated target — it gets its own
+> project and its own volume, and can never touch another install's data:
+>
+> ```sh
+> make up-isolated      # project clipdesk-<directory>, volume …_pgdata
+> make down-isolated
+> ```
+>
+> `make clean` refuses to remove a database volume unless you set
+> `DELETE_VOLUMES=1`, so a typo cannot delete a real creator's work. Ports are
+> configurable with `API_PORT`, `RELAY_PORT` and `WEB_PORT`.
 
 **No YouTube key?** You do not need one. Create the channel without pasting a
 channel URL and Clipdesk records it as a *planned* channel, or choose the

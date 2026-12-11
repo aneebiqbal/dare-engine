@@ -122,6 +122,15 @@ _CLAIM_NEGATION = re.compile(
     re.I,
 )
 _FIRST_PERSON = re.compile(r"\b(i|me|my|mine|we|our|us)\b", re.I)
+# A bracketed result block ("[RESULT: …]") is an invented outcome by
+# construction: the creator has not run the experiment yet. A placeholder
+# ("[RESULT: what the detector returned]") is not — it names what to fill in.
+_RESULT_BLOCK = re.compile(r"\[RESULT:\s*([^\]]*)\]", re.I)
+_RESULT_OUTCOME = re.compile(
+    r"\b(succes\w*|fail\w*|work(?:ed|es)?|showed?|proven?|proved|demonstrat\w*|"
+    r"result(?:ed)?|complete[dn]?|matched?|identical|passed|beat|moderniz\w*)\b",
+    re.I,
+)
 
 SCRIPT_SCHEMA = {
     "type": "object",
@@ -847,18 +856,43 @@ def repair_unrun_narration(script: dict | None) -> dict:
     status = body.get("experiment_status") or "PROPOSED_EXPERIMENT"
     if status in _OUTCOME_OK_STATUSES:
         return body
+    # A bracketed "[RESULT: …]" block states the experiment's outcome by
+    # construction. It is replaced with the conditional the video will answer,
+    # never deleted (an empty beat would fail the completeness gate).
+    def _deframe_block(text: str) -> str:
+        return _RESULT_BLOCK.sub(
+            lambda m: (
+                f"we will see whether {m.group(1).strip().lower()} — that is what this test is for"
+                if _RESULT_OUTCOME.search(m.group(1)) else m.group(0)
+            ),
+            text or "",
+        )
     hook = str(body.get("hook") or "")
-    new_hook = future_tense_unrun_text(hook)
-    if new_hook == hook:
-        new_hook = deframe_unrun_result(hook)
+    framed_hook = _deframe_block(hook)
+    changed = framed_hook != hook
+    new_hook = future_tense_unrun_text(framed_hook)
+    if new_hook == framed_hook:
+        new_hook = deframe_unrun_result(framed_hook)
     narrative = []
-    changed = new_hook != hook
+    changed = changed or new_hook != hook
+    # The standalone `payoff` field is spoken narration too; a fabricated result
+    # there is not caught by the hook/beat pass.
+    payoff = str(body.get("payoff") or "")
+    framed_payoff = _deframe_block(payoff)
+    new_payoff = future_tense_unrun_text(framed_payoff)
+    if new_payoff == framed_payoff:
+        new_payoff = deframe_unrun_result(framed_payoff)
+    if new_payoff != payoff:
+        changed = True
     for beat in body.get("narrative") or []:
         if not isinstance(beat, dict):
             narrative.append(beat)
             continue
         nxt = dict(beat)
-        narration = str(nxt.get("narration") or "")
+        raw = str(nxt.get("narration") or "")
+        narration = _deframe_block(raw)
+        if narration != raw:
+            changed = True
         fixed = future_tense_unrun_text(narration)
         if fixed == narration:
             fixed = deframe_unrun_result(narration)
@@ -870,6 +904,8 @@ def repair_unrun_narration(script: dict | None) -> dict:
         return body
     body["hook"] = new_hook
     body["narrative"] = narrative
+    if payoff.strip():
+        body["payoff"] = new_payoff
     body["honesty_repaired"] = True
     return body
 
@@ -950,6 +986,9 @@ def invented_unrun_narration(script: dict | None) -> str | None:
     chunks.extend(str((b or {}).get("narration") or "")
                   for b in (body.get("narrative") or []) if isinstance(b, dict))
     for block in chunks:
+        result_block = _RESULT_BLOCK.search(block or "")
+        if result_block and _RESULT_OUTCOME.search(result_block.group(1)):
+            return "a [RESULT: …] block states an outcome nobody has produced"
         for sentence in re.split(r"(?<=[.!?])\s+", block or ""):
             sentence = sentence.strip()
             if len(sentence) < 8:
@@ -1571,6 +1610,32 @@ def scene_direction(beat: dict, index: int, total: int, role: str | None = None)
         "sound": _clean_line(beat.get("sound") or beat.get("humor_cue")) or notes["sound"],
         "transition": _clean_line(beat.get("transition")) or notes["transition"],
     }
+
+
+def fit_beat_durations(script: dict | None, seconds: float) -> dict:
+    """Scale the scene durations so they plan the runtime the narration uses.
+
+    The outline's per-scene durations are the model's guess. When they sum to a
+    fraction of the channel's planned runtime, ``declared_seconds`` read the
+    shorter total and the completeness gate judged a correctly-paced narration
+    as padding (measured: nine scenes planning 63 s under a 360 s plan). The
+    narration is written to ``narration_shape(seconds)``, so the scenes must
+    plan the same total.
+    """
+    beats = [b for b in (script or {}).get("narrative") or [] if isinstance(b, dict)]
+    if not beats or seconds <= 0:
+        return script or {}
+    total = sum(float(b.get("duration_seconds") or 0) for b in beats)
+    if total <= 0 or abs(total - seconds) <= max(5.0, seconds * 0.1):
+        return script or {}
+    scale = seconds / total
+    body = dict(script or {})
+    body["narrative"] = [
+        {**b, "duration_seconds": max(1.0, round(float(b.get("duration_seconds") or 0) * scale))}
+        if isinstance(b, dict) else b
+        for b in (script or {}).get("narrative") or []
+    ]
+    return body
 
 
 def declared_seconds(script: dict | None) -> float:
@@ -2411,6 +2476,8 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
                     return None, ("the model returned no valid script outline "
                                   f"({detail[:160]})")
                 return None, "the model returned no valid script outline"
+    # The scenes must plan the same runtime the narration is written to.
+    outline = fit_beat_durations(outline, seconds)
     progress["outline"] = outline
     _persist()
     shared = context if settings.script_shared_prefix else None

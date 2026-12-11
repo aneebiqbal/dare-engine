@@ -839,8 +839,18 @@ def _match(sentence: str, text: str, topic: set[str]) -> dict:
     found = [n for n in names
              if set(_WORD.findall(n.lower())) <= src_words
              or n.lower().replace(" ", "") in text.lower().replace(" ", "")]
+    # A negation contradicts the claim only when it sits next to the words the
+    # two share. Testing the whole source made any unrelated "not"/"never"
+    # anywhere in a long article mark an exact-match claim as DISPUTED
+    # (measured: a sentence quoted verbatim from the source, flagged opposite).
+    window = text
+    for stem in sorted(shared, key=len, reverse=True):
+        idx = text.lower().find(stem.lower())
+        if idx >= 0:
+            window = text[max(0, idx - 120): idx + 120]
+            break
     negated = bool(scripts._CLAIM_NEGATION.search(clean)) != bool(
-        scripts._NEGATION.search(text))
+        scripts._NEGATION.search(window))
     clauses = [c for c in _CLAUSE.split(normalize_claim(clean)) if c.strip()]
     clause_overlap = max(
         (len((_stems(c) - topic) & src) / (len(_stems(c) - topic) or 1) for c in clauses),

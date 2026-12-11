@@ -14,7 +14,7 @@ TEST_ENV := DEV_AUTH_ENABLED=true NEXT_PUBLIC_DEV_AUTH=1 LLM_PROVIDER=recorded \
 	EXECUTION_MODE_DEFAULT=UNAVAILABLE \
 	RATE_LIMIT_REQUESTS=100000 RATE_LIMIT_AUTH=100000
 
-.PHONY: up down status up-cert down-cert logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify certify-dry native-up native-down native-accept worker-install worker-status worker-run maintenance maintenance-install venv
+.PHONY: up down status up-cert down-cert logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify certify-dry native-up native-down native-accept worker-install worker-status worker-run maintenance maintenance-install venv up-isolated down-isolated
 
 # The Python environment the dev stack and the tests expect. The repository
 # symlinks .venv to the shared checkout on this machine; a fresh clone has its
@@ -33,6 +33,28 @@ up:
 
 down:
 	docker compose down
+
+# Isolated install: a distinct Compose project, so it gets its own database
+# volume and can never read or write another install's data. Use this for a
+# second checkout, a test machine or a clean-room run. `make up` keeps the
+# shared `clipdesk` project for the primary install.
+COMPOSE_PROJECT ?= clipdesk-$(shell basename "$(CURDIR)" | tr '[:upper:]' '[:lower:]')
+
+up-isolated:
+	COMPOSE_PROJECT_NAME=$(COMPOSE_PROJECT) docker compose -p $(COMPOSE_PROJECT) up -d --wait --build
+	@docker compose -p $(COMPOSE_PROJECT) exec -T api python -m app.doctor status
+
+down-isolated:
+	docker compose -p $(COMPOSE_PROJECT) down
+
+# Never deletes a database volume unless you explicitly ask. A shared volume
+# holds a real creator's work; a typo must not remove it.
+clean:
+	@if [ "$(DELETE_VOLUMES)" != "1" ]; then \
+	  echo "Refusing to clean: set DELETE_VOLUMES=1 to remove the database volume."; \
+	  exit 2; \
+	fi
+	docker compose -p $(COMPOSE_PROJECT) down -v
 
 # Resolved runtime contract of the running stack.
 status:

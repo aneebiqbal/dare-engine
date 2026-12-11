@@ -310,6 +310,47 @@ def test_supported_partial_disputed_unsupported_and_irrelevant_sources():
         assert row["status"] == "UNSUPPORTED" and row["correction"].startswith("Say what")
 
 
+def test_scene_durations_plan_the_narrated_runtime():
+    from app.scripts import declared_seconds, fit_beat_durations
+    script = {"estimated_minutes": 6, "experiment_status": "PROPOSED_EXPERIMENT",
+              "narrative": [
+                  {"beat": "one", "narration": "word " * 30, "duration_seconds": 7},
+                  {"beat": "two", "narration": "word " * 30, "duration_seconds": 7},
+                  {"beat": "three", "narration": "word " * 30, "duration_seconds": 7},
+                  {"beat": "four", "narration": "word " * 30, "duration_seconds": 7},
+                  {"beat": "five", "narration": "word " * 30, "duration_seconds": 7},
+                  {"beat": "six", "narration": "word " * 30, "duration_seconds": 7},
+                  {"beat": "seven", "narration": "word " * 30, "duration_seconds": 7},
+                  {"beat": "eight", "narration": "word " * 30, "duration_seconds": 7},
+                  {"beat": "nine", "narration": "word " * 30, "duration_seconds": 7},
+              ]}
+    assert declared_seconds(script) == 63
+    fitted = fit_beat_durations(script, 360)
+    assert declared_seconds(fitted) == 360
+
+
+def test_a_verbatim_claim_is_not_disputed_by_an_unrelated_negation():
+    """A "not" elsewhere in a long source must not flip an exact-match claim.
+
+    Measured on a real run: a sentence quoted verbatim from the source was
+    marked DISPUTED because the same article contained an unrelated "not".
+    """
+    records = [
+        {"id": "e1", "title": "The People Who Keep Old Software Running",
+         "summary": ("At 11:47 on the night of Thursday, September 24, a program "
+                     "called PEN0417 stopped running, and a small green square on "
+                     "the operations console turned amber. " + ("The engineers "
+                     "kept notes. " * 12) + "The fix was not required."),
+         "url": "https://example.test/old-software", "authority": "news",
+         "published_at": "2026-10-14T00:00:00+00:00"},
+    ]
+    row = claims.review_sentence(
+        "At 11:47 on the night of Thursday, September 24, a program called "
+        "PEN0417 stopped running.", records, topic_name="Old software")
+    assert row["status"] == "SUPPORTED", row
+    assert row["source"]["id"] == "e1"
+
+
 def test_one_claim_is_corrected_and_revalidated_alone():
     records = [{"id": "e1", "title": "MotionVFX Officially Ends It With DaVinci Resolve",
                 "summary": "MotionVFX is ending support for all of their DaVinci Resolve "
