@@ -251,7 +251,7 @@ class OpenAICompatibleLLM:
         }
 
     @staticmethod
-    def _parse(data: dict) -> dict:
+    def _parse(data: dict):
         try:
             text = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -262,12 +262,9 @@ class OpenAICompatibleLLM:
             if text.startswith("json"):
                 text = text[4:]
         try:
-            parsed = json.loads(text)
+            return json.loads(text)
         except json.JSONDecodeError as exc:
             raise LLMError(f"LLM returned invalid JSON: {exc}") from exc
-        if not isinstance(parsed, dict):
-            raise LLMError("LLM returned JSON that is not an object")
-        return parsed
 
     def complete_json(self, system: str, user: str, schema: dict | None = None,
                       kind: str | None = None, model: str | None = None,
@@ -314,9 +311,19 @@ class OpenAICompatibleLLM:
                                   kind=kind)
                 parsed = self._parse(data)
                 if schema is not None:
+                    # A chat model occasionally returns a bare array for a
+                    # schema that wraps it in one required property; the remote
+                    # worker normalises this already, so the local client must
+                    # not discard a real outline ("no valid script outline").
+                    if (isinstance(parsed, list)
+                            and schema.get("type") == "object"
+                            and len(schema.get("required") or []) == 1):
+                        parsed = {schema["required"][0]: parsed}
                     checked = time.monotonic()
                     jsonschema.validate(parsed, schema)
                     validation_ms += int((time.monotonic() - checked) * 1000)
+                elif not isinstance(parsed, dict):
+                    raise LLMError("LLM returned JSON that is not an object")
                 usage = data.get("usage") or {}
                 self._report(
                     kind, started, False,

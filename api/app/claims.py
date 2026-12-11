@@ -212,6 +212,11 @@ def detect_fabricated_outcomes(text: str, covered_texts: list[str]) -> list[dict
         sentence = sentence.strip()
         if len(sentence) < 12:
             continue
+        if states_unrun_result(sentence):
+            flags.append({"text": sentence, "source_ids": [],
+                          "reason": "states the result of the video's own test "
+                                    "before it has been run"})
+            continue
         ratio = _RATIO_OUTCOME.search(sentence)
         if ratio and ratio.group(0).lower() not in covered:
             flags.append({"text": sentence, "source_ids": [],
@@ -568,6 +573,53 @@ def _narrated_past_verb(verb: str) -> bool:
     if not w.endswith("ed"):
         return True  # the explicit irregular list (took, made, built, ...)
     return len(w) - 2 >= 2
+# The result of the video's own test stated without a recognisable arm noun:
+# "the old phone still works", "it worked on the first try", "the numbers do
+# not lie". The arm-noun rule misses a test artifact as subject, or a pronoun
+# subject, plus an outcome verb. Future and hedged clauses are the plan.
+_TEST_ARTIFACT = _re.compile(
+    r"\b(?:phone|detector|rebuild|stream|guess(?:es|ed)?|crop|version|tool|"
+    r"workflow|method|approach|render|output|scoreboard?|numbers?|results?|"
+    r"test|experiment|comparison|setup|rig|benchmark|project|edit|grade|"
+    r"title|thumbnail|video|replica|remake|recreation|transition|keyer|comp|"
+    r"sensor)\b", _re.I)
+_OUTCOME_VERB = _re.compile(
+    r"\b(?:worked|works(?!\s+(?:with|in|on|for|like|because|when|if|than))|"
+    r"worked out|succeeds?|succeeded|failed|fails?|won|lost|"
+    r"came out on top|comes out on top|nailed|missed|never missed|"
+    r"guess(?:es|ed)?\b.{0,20}\bcorrectly|speaks? for itself|"
+    r"do(?:es)? not lie|total success|perfect match|clear win|paid off|"
+    r"panned out|held up|fell apart|survived|degraded|regressed|"
+    r"finished in|rendered in|completed in|came in under|improved|crashed|"
+    r"broke|matched|identical|night and day|landed|gave it away|handled|"
+    r"never dropped|without dropping|rings? through|saves?|"
+    r"saved\s+(?:me|us|you|them)|"
+    r"functions?(?!\s+(?:with|in|on|for|like|because|when|if|than))|"
+    r"functioned)\b", _re.I)
+_PRONOUN_SUBJECT = _re.compile(r"^(?:it|this|that)\b", _re.I)
+
+
+def states_unrun_result(sentence: str) -> bool:
+    """True when a sentence states the video's own test result as already found.
+
+    Deterministic and labelled as a heuristic. It covers the free-prose results
+    the arm-noun rule misses: a bare test artifact ("the old phone still
+    works"), a pronoun subject ("it worked on the first try") and outcome
+    phrases with no digit ("the numbers do not lie"). Future and hedged clauses
+    describe the plan and are not results.
+    """
+    body = _LEAD.sub("", _EIDS.sub("", (sentence or "").strip()))
+    for clause in _CLAUSE.split(body):
+        clause = clause.strip()
+        if (not clause or _HEDGE.search(clause)
+                or _re.search(r"\b(?:will|'ll|going to|gonna)\b", clause, _re.I)):
+            continue
+        if ((_TEST_ARTIFACT.search(clause) or _PRONOUN_SUBJECT.match(clause))
+                and _OUTCOME_VERB.search(clause)):
+            return True
+    return False
+
+
 _PROMISED_RESULT = _re.compile(
     r"\bwhich \d+ [\w-]+(?: [\w-]+)? (?:produced|changed|broke|failed|"
     r"differ\w*|shifted|crashed|passed)\b", _re.I)
@@ -713,6 +765,9 @@ def classify_sentence(sentence: str, outcome_supported: bool = False,
             return "invented_outcome", ("states a measurement or result of a "
                                         "test that has not been run")
         if any(_ARM.search(c) and _RESULT.search(c) for c in firm):
+            return "invented_outcome", ("states the result of the video's own "
+                                        "test before it has been run")
+        if any(states_unrun_result(c) for c in firm):
             return "invented_outcome", ("states the result of the video's own "
                                         "test before it has been run")
     if not outcome_supported and not hedged:

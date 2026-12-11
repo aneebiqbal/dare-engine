@@ -2968,6 +2968,8 @@ def _ideation_shown(labelled: list[dict]) -> list[dict]:
 def shape_tournament_premises(raw_candidates: list[dict],
                               labelled: list[dict]) -> list[dict]:
     """Short tournament rows: cited title + premise ready for ``rank_premises``."""
+    from . import playbook as pb
+
     known = {item["id"]: item for item in labelled}
     out: list[dict] = []
     for raw in raw_candidates or []:
@@ -3006,6 +3008,10 @@ def shape_tournament_premises(raw_candidates: list[dict],
             "concept": {
                 "premise": premise,
                 "archetype": archetype,
+                # Recorded so the tournament can prefer a different device for
+                # each developed premise; the model is asked for diversity but
+                # the ranking used to ignore it and develop one mechanism.
+                "mechanism": pb.mechanism_id(premise),
                 "effort": effort,
             },
             "source_ids": cited,
@@ -3013,6 +3019,33 @@ def shape_tournament_premises(raw_candidates: list[dict],
             "evidence_refs": refs,
         })
     return out
+
+
+def _winners_by_mechanism(briefs: list[dict], order: list[dict], wanted: int,
+                          pb) -> list[dict]:
+    """The top-ranked premises, at most one per creative mechanism.
+
+    The ranking is by score; without this the top three can be three wordings
+    of one device, and the develop call then repeats it (measured: one
+    mechanism, three rounds, one idea). A premise with no derivable mechanism
+    never blocks the others, and a single-mechanism reply still returns its top
+    premise rather than nothing.
+    """
+    winners: list[dict] = []
+    used: set[str] = set()
+    for entry in order:
+        if len(winners) >= wanted:
+            break
+        mechanism = pb.mechanism_id(
+            (briefs[entry["index"]].get("concept") or {}).get("mechanism") or "")
+        if mechanism and mechanism in used:
+            continue
+        if mechanism:
+            used.add(mechanism)
+        winners.append(briefs[entry["index"]])
+    if not winners:                       # every premise mapped to one mechanism
+        winners = [briefs[entry["index"]] for entry in order[:wanted]]
+    return winners
 
 
 def run_premise_tournament(user: dict, topic: dict, records: list[dict],
@@ -3098,8 +3131,8 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
             briefs, labelled, prior or [], topic.get("name"), creator=creator)
     except Exception:  # noqa: BLE001 - ranking only reorders
         return briefs[: wanted or PREMISE_DEVELOP_TARGET], False, len(briefs)
-    winners = [briefs[entry["index"]]
-               for entry in order[: wanted or PREMISE_DEVELOP_TARGET]]
+    winners = _winners_by_mechanism(
+        briefs, order, wanted or PREMISE_DEVELOP_TARGET, pb)
     return winners, False, len(briefs)
 
 
@@ -5127,6 +5160,11 @@ REFINE_SCHEMA = {
                 "properties": {
                     "title": {"type": "string"}, "hook": {"type": "string"},
                     "angle": {"type": "string"}, "promise": {"type": "string"},
+                    # A repairable concept is often killed by a wording issue in
+                    # its audience or its recency claim. The rewrite must be able
+                    # to fix those two fields, or the pass promises what it
+                    # cannot deliver (measured: refine could not touch them).
+                    "audience": {"type": "string"}, "why_now": {"type": "string"},
                     "premise": {"type": "string"},
                     "demonstration": {"type": "string"},
                     "visible_result": {"type": "string"},
@@ -5157,6 +5195,10 @@ REFINE_SYSTEM = (
     "'absurd_constraint'.\n"
     "- Keep the promise concrete: what the viewer can do or check at the end, not "
     "'learn' or 'understand'.\n"
+    "- When a listed weakness names the audience or the why-now, rewrite that "
+    "field. Drop an unsupported recency claim ('latest', 'this week', "
+    "'recently') unless a cited source is from the last 7 days; the concept "
+    "itself does not become urgent because the model wants it to be.\n"
     "- Keep the original title and hook unless a listed weakness names them; a "
     "rewrite must be at least as specific as the original. When a listed "
     "weakness names the title or the hook, you MUST rewrite that field so the "
@@ -5169,7 +5211,7 @@ def _refined_candidate(original: dict, raw: dict, plan: list[str]) -> dict:
     """Apply one model rewrite to the original candidate, keeping its evidence."""
     entry = dict(original)
     concept = dict(original.get("concept") or {})
-    for field in ("title", "hook", "angle", "promise"):
+    for field in ("title", "hook", "angle", "promise", "audience", "why_now"):
         value = (raw.get(field) or "").strip()
         if value:
             entry[field] = value
@@ -5222,7 +5264,12 @@ def refine_candidates(user: dict, topic: dict, candidates: list[dict],
     near-duplicate of itself (run ffcc2a64: one premise, three rounds, zero
     ideas), so a repair may fix a premise but it may not resubmit its title.
     """
-    pool = [c for c in candidates if not calibration.hard_blockers(c)["gates"]
+    # Only concepts that actually need the pass. A selectable concept is already
+    # good enough to lead; spending one of the three rewrites on it wasted a slot
+    # the repairable ones needed (measured: the refine pool included winners).
+    pool = [c for c in candidates
+            if not calibration.selectable(c)
+            and not calibration.hard_blockers(c)["gates"]
             and not calibration.hard_blockers(c)["defects"]]
     pool.sort(key=_rank_key, reverse=True)
     chosen = pool[:max(1, int(limit))]
@@ -5551,6 +5598,8 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                     or w.get("premise"),
                     "archetype": (w.get("concept") or {}).get("archetype")
                     or w.get("archetype"),
+                    "mechanism": (w.get("concept") or {}).get("mechanism")
+                               or w.get("mechanism"),
                     "effort": (w.get("concept") or {}).get("effort")
                     or w.get("effort"),
                 }
@@ -5626,13 +5675,22 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             passed, _late = split_qualified(refined["candidates"])
             qualified += passed
             stats["refined"] = int(refined["stats"].get("refined") or 0)
-    if not qualified and assessed_pool:
-        # Evidence was gathered and the model proposed angles; soft-gated ones
-        # still become ideas so the Ideas tab is never empty after research.
-        rescued = rescue_best_candidates(assessed_pool)
+    if assessed_pool and len(qualified) < VISIBLE_CONCEPT_TARGET:
+        # A partial success is not a reason to discard the other filmable
+        # angles. When one concept cleared the gates, the old code rescued
+        # nothing; when none did, it rescued exactly one. Rescue the best
+        # soft-gated ones up to the visible target, keeping their deferred
+        # reasons and the ``rescued`` label so the Ideas tab stays honest.
+        have = {str(c.get("title") or "").strip().lower() for c in qualified}
+        room = max(0, VISIBLE_CONCEPT_TARGET - len(qualified))
+        rescued = rescue_best_candidates(
+            [c for c in assessed_pool
+             if not calibration.selectable(c)
+             and str(c.get("title") or "").strip().lower() not in have],
+            limit=room)
         if rescued:
-            stats["rescued"] = len(rescued)
-            qualified = rescued
+            stats["rescued"] = int(stats.get("rescued") or 0) + len(rescued)
+            qualified += rescued
     # Tournament order, not the editorial composite: the strongest complete
     # premise is what the script stage writes first. Fall back to the
     # composite only when ranking itself fails.
@@ -5644,8 +5702,10 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     else:
         qualified.sort(key=_rank_key, reverse=True)
     return {
-        "candidates": qualified[:limit], "rejected": rejected,
-        "stats": stats, "fallback": fallback,
+        # Keep what rescue added: the visible target, not the pre-rescue
+        # develop limit, is what the creator sees.
+        "candidates": qualified[:max(limit, VISIBLE_CONCEPT_TARGET)],
+        "rejected": rejected, "stats": stats, "fallback": fallback,
     }
 
 

@@ -982,7 +982,9 @@ def invented_unrun_narration(script: dict | None) -> str | None:
         return None
     from . import claims
 
-    chunks = [str(body.get("hook") or "")]
+    # The payoff is spoken narration too; a fabricated result there is not
+    # caught by the hook/beat scan (Mission 011's real script did exactly this).
+    chunks = [str(body.get("hook") or ""), str(body.get("payoff") or "")]
     chunks.extend(str((b or {}).get("narration") or "")
                   for b in (body.get("narrative") or []) if isinstance(b, dict))
     for block in chunks:
@@ -1007,6 +1009,9 @@ INVENTED_REPAIR_SCHEMA = {
     "type": "object",
     "properties": {
         "hook": {"type": "string", "minLength": 1},
+        # The payoff is spoken narration too; a fabricated result there is not
+        # caught by the hook/beat rewrite.
+        "payoff": {"type": "string", "minLength": 1},
         "beats": {
             "type": "array", "minItems": 1,
             "items": {
@@ -1053,15 +1058,20 @@ def repair_invented_narration(user: dict, topic: dict, candidate: dict,
         "stated as already found. Use 'I will', 'we will see whether', 'the test "
         "will show', or a conditional. Do not invent a result. Keep the same beat "
         "names and roughly the same number of spoken lines.\n\n"
-        + json.dumps({"hook": body.get("hook"), "beats": beats}, ensure_ascii=False)
+        + json.dumps({"hook": body.get("hook"), "payoff": body.get("payoff"),
+                      "beats": beats}, ensure_ascii=False)
     )
+    schema = INVENTED_REPAIR_SCHEMA
+    if str(body.get("payoff") or "").strip():
+        schema = {**schema, "required": ["hook", "payoff", "beats"]}
     result, fallback = run_ai(
         user, "research", "video_script_repair", INVENTED_REPAIR_SYSTEM, prompt,
-        INVENTED_REPAIR_SCHEMA, model=settings.script_model or None, durable=True,
+        schema, model=settings.script_model or None, durable=True,
     )
     if fallback or not result:
         return body, False
     new_hook = str(result.get("hook") or "").strip() or str(body.get("hook") or "")
+    new_payoff = str(result.get("payoff") or "").strip()
     written = [b for b in (result.get("beats") or []) if isinstance(b, dict)]
     by_name = {str(b.get("beat") or "").strip(): str(b.get("narration") or "").strip()
                for b in written}
@@ -1080,6 +1090,7 @@ def repair_invented_narration(user: dict, topic: dict, candidate: dict,
             nxt["narration"] = shape_spoken(text)
         narrative.append(nxt)
     fixed = {**body, "hook": new_hook, "narrative": narrative,
+             "payoff": new_payoff or str(body.get("payoff") or ""),
              "honesty_repair_model": True}
     return fixed, True
 
@@ -2394,6 +2405,20 @@ def single_pass_script(user: dict, topic: dict, candidate: dict,
     return result
 
 
+MAX_OUTLINE_REPAIRS = 1
+
+
+def _outline_problem(outline, fallback: bool, seconds: float) -> str | None:
+    """Why an outline cannot be used, or None when it can."""
+    if fallback or not isinstance(outline, dict):
+        return "the reply was not a valid outline"
+    beats = [b for b in (outline.get("beats") or []) if isinstance(b, dict)]
+    minimum = min_beats({"narrative": beats, "estimated_minutes": seconds / 60})
+    if len(beats) < minimum:
+        return f"it had only {len(beats)} beat(s); {minimum} are needed"
+    return None
+
+
 def generate_full_script(user: dict, topic: dict, candidate: dict,
                          records: list[dict], creator: dict | None = None,
                          plan: dict | None = None,
@@ -2462,20 +2487,34 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
                 calls += 1
                 progress["single_pass"] = True
         if outline is None:
-            outline, fallback = run_ai(
-                user, "research", "video_script", SYSTEM,
-                context + outline_instruction(seconds),
-                OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
-            )
-            calls += 1
-            if fallback or not outline:
+            # One corrective retry: a reply that was invalid or too short gets
+            # a second, specific ask before the script fails. This is the
+            # bounded recovery for "the model returned no valid script outline".
+            problem = None
+            for attempt in range(MAX_OUTLINE_REPAIRS + 1):
+                prompt = context + outline_instruction(seconds)
+                if problem:
+                    prompt += (
+                        f"\n\nYOUR LAST OUTLINE WAS NOT USABLE: {problem}. "
+                        "Return the full number of beats asked for, each with "
+                        "`beat`, `point`, `visual` and `duration_seconds`.")
+                outline, fallback = run_ai(
+                    user, "research", "video_script", SYSTEM, prompt,
+                    OUTLINE_SCHEMA, model=settings.script_model or None,
+                    durable=True,
+                )
+                calls += 1
+                problem = _outline_problem(outline, fallback, seconds)
+                if problem is None:
+                    break
+                if attempt < MAX_OUTLINE_REPAIRS:
+                    raise_if_deadline_spent("video_script")
+            if problem is not None:
                 raise_if_deadline_spent("video_script")
                 from . import ai as _ai
-                detail = (_ai.last_error() or "").strip()
-                if detail:
-                    return None, ("the model returned no valid script outline "
-                                  f"({detail[:160]})")
-                return None, "the model returned no valid script outline"
+                detail = (_ai.last_error() or "").strip() or problem
+                return None, ("the model returned no valid script outline "
+                              f"({detail[:160]})")
     # The scenes must plan the same runtime the narration is written to.
     outline = fit_beat_durations(outline, seconds)
     progress["outline"] = outline
