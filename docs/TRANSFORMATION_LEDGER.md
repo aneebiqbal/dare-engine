@@ -517,3 +517,27 @@ PAT (owner action); the 60+ secondary routes inspected and retained, not
 redesigned; Today warm CLS 0.063 (under the 0.1 gate, above the 0.05 internal
 target); the clean-room shared Docker volume now holds a scratch admin and
 planned channel. See `docs/mission-010/REPORT.md` §9-§10.
+
+---
+
+## Mission 011 — real-model reliability and open-source launch readiness
+
+**Owner:** the same integration/deployment owner. Base: Mission 010 `197ed6c`.
+
+| Commit | Change |
+| --- | --- |
+| `1669ccf` | Channel-wizard AI steps no longer stick on "Generating…" after a remount; a rescued concept leads instead of being re-rejected by the critique; the concept prompt requires future tense for proposed experiments. |
+| `32da8ec` | Script claims are derived from the repaired script, so a claim names the sentence the script stores. |
+| `c123b8e` | The standalone script payoff is deframed; scene durations plan the narrated runtime; a claim is disputed only by a negation next to the shared words. |
+| `1277672` | The ideation packet ceiling moves deliberately for the tense rule. |
+| `2f50b79` | Report the verified real-model journey and the gate status. |
+
+**Verified:** a real device paired through the product flow ran research →
+ideation → a 9-beat script → claim review → approval → a 9-shot production
+package on local Ollama (`qwen3.6:35b-mlx`). 2,003 unit tests pass; `tsc` clean.
+
+**Still open (honest):** the original "no valid script outline" failure did not
+reproduce; three fresh personas were not run; scheduled discovery, interruption
+recovery, an application-wide usability review, an independent critic and a
+production-build benchmark were not run; the exposed GitHub PAT is an owner
+action. See `docs/mission-011/REPORT.md` §5-§6.
