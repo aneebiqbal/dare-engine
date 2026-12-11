@@ -501,15 +501,15 @@ run. See `docs/mission-009/REPORT.md` §8.
 | --- | --- |
 | `b69d890` | Responsive hydration defect fixed at the root (sidebar `matchMedia` in the initial state); sidebar channel slot reserves its height; Today header reserves a fixed desktop height/track; Admin Brain operations redesigned (device table, compact resources, root-cause grouping, compact blockers); `/landing/film` invalid HTML fixed; admin overview dead links fixed; compose ports env-overridable; `venv` target; duplicate `certify-dry` removed; `START_HERE` rewritten; README keyless-channel + shared-project notes; 79-route audit + 124 production captures + production perf. |
 
-**Production (verified 2026-12-11):** `commit
-7dee313997274c3c4cf441dd7566f98aef1f3b30` (main tip, docs-only; code tip
-`521a48b`), `source_digest 8c997ee0…4aa33` (equals `scripts/source_digest.py
---rev 7dee313`), `REMOTE_WORKER`, scheduler lease held. The deployed global
-stylesheet and the Brain-operations chunk (`.brf-table`) are byte-identical to
-the local production build, so the new frontend is live. `b69d890` also shipped;
-the intermediate `e223a80` CI failed on an environmental `apt-get install ffmpeg`
-step (not code) and its deploy was skipped — `521a48b` contains all of its
-changes.
+**Production (verified 2026-12-11):** the application build is `521a48b`;
+production was verified at `commit b0282fbc4ff5942202dfc9dc2849847432d6dfd4`
+(a docs-only deploy of the same build), `source_digest 8c997ee0…4aa33` (equals
+`scripts/source_digest.py --rev b0282fb`), `REMOTE_WORKER`, scheduler lease
+held. The deployed global stylesheet and the Brain-operations chunk
+(`.brf-table`) are byte-identical to the local production build, so the new
+frontend is live. `b69d890` also shipped; the intermediate `e223a80` CI failed on
+an environmental `apt-get install ffmpeg` step (not code) and its deploy was
+skipped — `521a48b` contains all of its changes.
 
 **Still open (honest):** fresh real-model generation (worker offline; the
 clean-room stack ran `REMOTE_WORKER` with no paired device); the exposed GitHub
