@@ -36,6 +36,18 @@ def test_overnight_admits_every_class_and_interactive_finishes_videos():
     )
 
 
+def test_the_default_mode_admits_scheduled_channel_research():
+    """Daily recommendations must run by default.
+
+    P4_SCHEDULED was missing from ``balanced``, so a channel with the daily
+    pipeline enabled never produced a scheduled report unless the owner raised
+    the mode by hand.
+    """
+    assert golden_time.P4_SCHEDULED in golden_time.MODE_CLASSES["balanced"]
+    assert golden_time.admitted_classes() and \
+        golden_time.P4_SCHEDULED in golden_time.admitted_classes()
+
+
 def test_background_kinds_map_to_their_priority_class():
     assert golden_time.job_class("research_deepen.v2", {"priority": 2}) == \
         golden_time.P2_DEVELOP

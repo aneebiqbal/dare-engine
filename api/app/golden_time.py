@@ -63,8 +63,11 @@ MODE_CLASSES = {
     # P6 is retrieval-only upkeep (refreshing extracted pages): cheap, and it
     # keeps the knowledge index from going stale on a machine used daily. It is
     # still resource-gated and always below a creator's own request.
+    # P4_SCHEDULED is the creator's own daily recommendation. It was excluded
+    # from the default mode, so "scheduled discovery" never ran unless the owner
+    # manually raised the mode to maximum — the feature was dead by default.
     "balanced": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP, P3_RESEARCH,
-                 P6_MAINTENANCE),
+                 P4_SCHEDULED, P6_MAINTENANCE),
     "maximum": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP, P3_RESEARCH,
                 P4_SCHEDULED, P5_INTELLIGENCE, P6_MAINTENANCE),
     "overnight": tuple(range(8)),
