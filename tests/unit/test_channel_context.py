@@ -597,10 +597,19 @@ def test_start_audit_is_idempotent_per_channel_per_day(monkeypatch):
 
     today = cc._today()
     # An audit already queued is returned, not duplicated.
-    cur = _Cursor({"state": "queued", "job_id": "j0", "date": today}, job_state="queued")
+    cur = _Cursor({"state": "queued", "job_id": "j0", "date": today,
+                   "trigger": "manual"}, job_state="queued")
     monkeypatch.setattr(cc, "db", cur)
     out = cc.start_audit({"id": "u1"}, "c1", "manual")
     assert out["already_running"] and not any("INSERT INTO jobs" in s for s, _ in cur.sql)
+    # A creator's strategy request supersedes the automatic onboarding audit
+    # that is still running; otherwise the questionnaire's answers are never
+    # gathered and the creator sees no strategy draft.
+    cur = _Cursor({"state": "running", "job_id": "j0", "date": today,
+                   "trigger": "onboarding"}, job_state="running")
+    monkeypatch.setattr(cc, "db", cur)
+    out = cc.start_audit({"id": "u1"}, "c1", "strategy")
+    assert not out.get("already_running") and out["state"] == "queued"
     # An automatic trigger reuses today's finished audit.
     cur = _Cursor({"state": "done", "job_id": "j0", "date": today, "version": 3})
     monkeypatch.setattr(cc, "db", cur)

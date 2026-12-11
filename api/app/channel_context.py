@@ -1339,7 +1339,17 @@ def start_audit(user: dict, channel_id: str, trigger: str = "manual") -> dict:
                     cur.execute("SELECT state FROM jobs WHERE id = %s", (current["job_id"],))
                     job = cur.fetchone()
                     if job and job[0] in ("queued", "running"):
-                        return {**public_audit(current), "already_running": True}
+                        # A creator's explicit request (questionnaire complete,
+                        # "generate strategy") must not be swallowed by the
+                        # automatic onboarding audit that is still running:
+                        # the onboarding audit never gathers the questionnaire's
+                        # answers, so the strategy request was lost and the
+                        # creator saw no draft. Supersede it; the old job sees
+                        # its job_id no longer current and stops.
+                        current_on_demand = (current.get("trigger") or "") in (
+                            "manual", "strategy")
+                        if not (on_demand and not current_on_demand):
+                            return {**public_audit(current), "already_running": True}
                 same_day = current.get("date") == today
                 counts = dict(current.get("counts") or {}) if same_day else {}
                 if not on_demand and same_day and current.get("state") == "done":

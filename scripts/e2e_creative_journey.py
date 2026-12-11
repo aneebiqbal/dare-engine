@@ -565,21 +565,19 @@ class Journey:
         target = self.ctx["concepts"][0]["id"]
         st, res, _ = self.call("POST", f"/ideas/{target}/feedback",
                                {"reason": "too_generic", "note": "e2e: make it less technical"})
-        signal_routes = [p for p in self.find("POST", "signal") + self.find("POST", "memory")
-                         if "{idea_id}" in p or "{channel_id}" in p]
-        sig = None
-        for p in signal_routes:
-            pp = p.replace("{idea_id}", target).replace("{channel_id}", self.ctx["channel_id"])
-            if "{" not in pp:
-                sig = self.call("POST", pp, {"signal": "less_technical", "idea_id": target})[0]
-                break
+        # The Brain's creative memory is a separate, explicit store; its signal
+        # route takes the channel in the body, not the path.
+        sig = self.call("POST", "/creative-memory/signal",
+                        {"channel_id": self.ctx["channel_id"], "idea_id": target,
+                         "signal": "less_technical",
+                         "note": "e2e: make it less technical"})[0]
         self.ctx["feedback_given"] = st == 200
         return ("PASS" if st == 200 and sig == 200 else "PARTIAL" if st == 200 else "FAIL"), {
-            "feedback_http": st, "signal_route": signal_routes[:1], "signal_http": sig}
+            "feedback_http": st, "signal_http": sig}
 
     def s_adapt(self):
         cid = self.ctx["channel_id"]
-        st, mem, _ = self.call("GET", f"/me/channels/{cid}/memory")
+        st, mem, _ = self.call("GET", f"/creative-memory?channel_id={cid}")
         blob = json.dumps(mem or {}).lower()
         remembered = "too_generic" in blob or "less_technical" in blob or "less technical" in blob
         evidence = {"memory_http": st, "feedback_in_memory": remembered}
