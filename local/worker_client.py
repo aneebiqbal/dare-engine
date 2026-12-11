@@ -97,7 +97,11 @@ HEAVY_LOCK_PATH = pathlib.Path(
 # Capabilities this client can advertise, with the runtime each one needs.
 CAPABILITY_TESTS = (
     ("TEXT_INFERENCE", "ollama"),
-    ("CREATIVE_INFERENCE", "ollama"),
+    # Creative is a model capability, not "Ollama is installed": a Mac with only
+    # the 4B advertised creative, claimed creative jobs, then failed them after
+    # taking the heavy lock (measured). Advertise it only when a model that
+    # declares the capability is actually present.
+    ("CREATIVE_INFERENCE", "creative"),
     ("VISION_INFERENCE", "vision"),
     ("TRANSCRIPTION", "whisper"),
     ("MEDIA_ANALYSIS", "ffprobe"),
@@ -187,6 +191,7 @@ def detect_capabilities() -> list[str]:
     models = _ollama_models()
     tests = {
         "ollama": bool(models),
+        "creative": any("creative" in model_capabilities(m) for m in models),
         "vision": any("vl" in m or "vision" in m or "llava" in m for m in models)
         or _reachable(f"{MLX_BRIDGE}/health"),
         "whisper": _whisper_available(),
@@ -257,7 +262,12 @@ def model_capabilities(name: str) -> set[str]:
         except Exception:  # noqa: BLE001 - the registry is an optimisation
             caps = {}
         _REGISTRY_CAPABILITIES = caps
-    return _REGISTRY_CAPABILITIES.get(name) or set()
+    caps = _REGISTRY_CAPABILITIES.get(name)
+    if caps is None and ":" in name:
+        # `model:tag` and `model` are the same registry entry; an exact-only
+        # lookup rejected a capable installed model and failed the job.
+        caps = _REGISTRY_CAPABILITIES.get(name.rsplit(":", 1)[0])
+    return caps or set()
 
 
 def resolve_model(requested: str | None, default: str | None,

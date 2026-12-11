@@ -199,6 +199,16 @@ def worker_model(kind: str, requested: str | None = None) -> str:
     name = (requested or "").strip()
     if name and name == cloud_only:
         name = ""
+    if name and _capability(kind) == "CREATIVE_INFERENCE":
+        # A stage override (SCRIPT_MODEL, CREATIVE_MODEL, …) cannot carry a
+        # creative stage on a model that does not declare it: the device would
+        # substitute a light model or fail the job. Let the creative policy win.
+        from . import model_router
+
+        entry = model_router.registry().get("models", {}).get(name) or {}
+        caps = entry.get("capabilities") or []
+        if caps and "creative" not in caps:
+            name = ""
     if not name and _capability(kind) == "CREATIVE_INFERENCE":
         name = (settings.worker_creative_model or "").strip()
     if not name:
@@ -419,9 +429,12 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     whose head was cut off.
     """
     capability = _capability(kind)
+    # The stamped model is part of the question: a registry or config change
+    # that moves a kind to a different model must not replay the old answer.
+    stamped = worker_model(kind, model) or None
     # Keyed on what the device is asked to produce, so an answer decoded
     # under an older, looser contract is never replayed.
-    key = _key(user_id, kind, model, system, prompt, decode_schema(schema))
+    key = _key(user_id, kind, stamped, system, prompt, decode_schema(schema))
     wait = settings.remote_worker_wait_seconds if wait_seconds is None else wait_seconds
     cancelled, run_epoch = _run_state(run_id)
     if cancelled:

@@ -837,7 +837,11 @@ def request_followups(user: dict, channel_id: str) -> dict:
                                         prompt, FOLLOWUP_SCHEMA)
             with db.session() as conn:
                 with conn.cursor() as cur:
-                    job_id = remote_inference._enqueue(cur, user["id"], "TEXT_INFERENCE", key, body)
+                    # The capability column must match the stamped model: a
+                    # hardcoded TEXT_INFERENCE let the device accept the job
+                    # without a creative model and fall back silently.
+                    job_id = remote_inference._enqueue(
+                        cur, user["id"], remote_inference._capability(FOLLOWUP_KIND), key, body)
             f = {"state": "queued", "job_id": job_id, "fingerprint": fingerprint, "day": today,
                  "calls": calls + 1, "asked_at": _now().isoformat(),
                  "deadline_epoch": body["deadline_epoch"]}

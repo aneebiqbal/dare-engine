@@ -83,6 +83,14 @@ def _flag(value) -> bool | None:
     return value if isinstance(value, bool) else None
 
 
+def _object(payload) -> dict:
+    """A JSON object body, or a 422. FastAPI binds a JSON array to a list, and
+    ``payload.get`` on it is a 500 a valid-token device could trigger."""
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "a JSON object body is required")
+    return payload
+
+
 def _count(value, ceiling: int = 1 << 50) -> int | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
@@ -388,6 +396,7 @@ def current_device(request: Request) -> dict:
 
 @router.post("/admin/worker-devices")
 def create_device(request: Request, payload: dict):
+    payload = _object(payload)
     admin = require_admin(request)
     name = (payload.get("name") or "").strip()
     if not name:
@@ -396,7 +405,9 @@ def create_device(request: Request, payload: dict):
     unknown = [c for c in capabilities if c not in CAPABILITIES]
     if unknown:
         raise HTTPException(422, f"unknown capabilities: {', '.join(unknown)}")
-    code = secrets.token_hex(4)
+    # 192 bits, stored only as a hash — the same contract as the self-service
+    # connect code. The old 32-bit plaintext code was a database-dump exposure.
+    code = secrets.token_urlsafe(CONNECT_CODE_BYTES)
     expires = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
         minutes=PAIRING_MINUTES
     )
@@ -406,7 +417,7 @@ def create_device(request: Request, payload: dict):
                 "INSERT INTO worker_devices (user_id, name, capabilities, status, "
                 "pairing_code, pairing_expires_at) VALUES (%s, %s, %s, 'pending', %s, %s) "
                 "RETURNING id",
-                (admin["id"], name, json.dumps(capabilities), code, expires),
+                (admin["id"], name, json.dumps(capabilities), _hash(code), expires),
             )
             device_id = str(cur.fetchone()[0])
     audit(admin["id"], "worker.device.pair", "worker_device", device_id, {"name": name})
@@ -588,6 +599,7 @@ def create_my_device(request: Request, payload: dict | None = None):
     Returns a one-time connect code and the single command that redeems it.
     The code is shown once; only its hash is stored.
     """
+    payload = _object(payload or {})
     user = current_user(request)
     user_limits.enforce_devices(user["id"])
     name = _text((payload or {}).get("name"), 60) or "My computer"
@@ -663,6 +675,7 @@ def share_my_device(device_id: str, request: Request, payload: dict):
     shared device claims only jobs whose owner is a member of that
     organization; it never serves other tenants. Turning it OFF is always
     allowed for the owner. Every change is audit-logged."""
+    payload = _object(payload)
     from . import orgs
 
     user = current_user(request)
@@ -712,6 +725,7 @@ def _uuid_or_404(value: str) -> str:
 def connect(request: Request, payload: dict):
     """Redeem a one-time connect code. The code alone identifies the pending
     device, so every failure looks the same and attempts are limited per IP."""
+    payload = _object(payload)
     ip = client_ip(request)
     if _connect_locked(ip) or not _connect_rate.allow(ip):
         raise HTTPException(429, "too many pairing attempts; try later")
@@ -772,6 +786,7 @@ def connect(request: Request, payload: dict):
 
 @router.post("/worker/pair")
 def pair(payload: dict):
+    payload = _object(payload)
     device_id = payload.get("device_id")
     code = (payload.get("pairing_code") or "").strip()
     fingerprint = (payload.get("fingerprint") or "").strip()
@@ -795,7 +810,7 @@ def pair(payload: dict):
                 raise HTTPException(404, "device not found")
             if row[7] is not None and row[7] > now:
                 raise HTTPException(429, "too many pairing attempts; try later")
-            if row[1] != "pending" or row[2] != code:
+            if row[1] != "pending" or row[2] != _hash(code):
                 _record_pair_failure(cur, device_id, row[6] or 0, now)
                 raise HTTPException(403, "invalid or already-used pairing code")
             if row[3] < now:
@@ -804,7 +819,12 @@ def pair(payload: dict):
             # with the administrator's set is what it may claim. A device without
             # Whisper therefore cannot advertise TRANSCRIPTION.
             allowed = set(row[4] or [])
-            capabilities = [c for c in offered if c in allowed] or list(allowed)
+            capabilities = [c for c in offered if c in allowed]
+            if not capabilities:
+                # Nothing is consumed: the client can install the runtime and
+                # retry. An empty intersection used to grant the full admin set.
+                raise HTTPException(
+                    422, "no requested capability is allowed for this device")
             cur.execute(
                 "UPDATE worker_devices SET status = 'paired', fingerprint = %s, "
                 "paired_at = now(), pairing_code = NULL, pairing_expires_at = NULL, "
@@ -863,6 +883,7 @@ def enqueue_local_job(request: Request, payload: dict):
     Admin-only: it accepts an arbitrary typed payload and, for an admin, a
     target `user_id`. Open to every creator it let anyone run a prompt on a
     victim's own computer and flood their queue."""
+    payload = _object(payload)
     admin = require_admin(request)
     capability = payload.get("capability")
     if capability not in CAPABILITIES:
@@ -969,6 +990,7 @@ def client_version_refusal(device: dict, payload: dict | None) -> str | None:
 
 @router.post("/worker/jobs/claim")
 def claim_jobs(device: dict = Depends(current_device), payload: dict | None = None):
+    payload = _object(payload or {})
     refusal = client_version_refusal(device, payload)
     if refusal:
         raise HTTPException(426, refusal)
@@ -980,6 +1002,7 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
     # The model this device ran last, so a claim prefers that model and keeps it
     # resident instead of reloading between compatible jobs.
     preferred = str((payload or {}).get("preferred_model") or "").strip()
+    deployment = settings.resolved_deployment_id
     from .telemetry import MEM_PRESSURE_DEFER_REASON, device_defers_heavy_admission
 
     # Memory-pressure scheduling (Phase 6): idle devices defer claiming heavy
@@ -1024,6 +1047,11 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
             JOIN worker_devices d ON d.id = j.worker_device_id
            WHERE j.state = 'running'
              AND j.capability = ANY(%s)
+             -- A device only claims its own deployment's jobs: two stacks
+             -- sharing one database must not let a device run another
+             -- deployment's prompts.
+             AND (j.payload->>'deployment_id' = %s
+                  OR j.payload->>'deployment_id' IS NULL)
              AND (j.lease_expires_at IS NULL OR j.lease_expires_at > now())
              AND (
                j.worker_device_id = %s::uuid
@@ -1045,6 +1073,8 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
                          WHERE m.organization_id = %s::uuid))
                   OR (%s AND j.user_id IS NULL))
              AND j.capability = ANY(%s)
+             AND (j.payload->>'deployment_id' = %s
+                  OR j.payload->>'deployment_id' IS NULL)
              AND NOT EXISTS (SELECT 1 FROM busy)
            ORDER BY {_priority_sql('j')},
                     (j.user_id = %s::uuid) DESC,
@@ -1080,9 +1110,9 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
         RETURNING j.id, j.kind, j.capability, j.payload, j.attempts, j.attempt_id
         """,
         (
-            heavy_caps, device["id"], fingerprint, fingerprint,
+            heavy_caps, deployment, device["id"], fingerprint, fingerprint,
             device["user_id"], share_org, share_org, platform,
-            heavy_caps, device["user_id"], preferred, preferred, limit,
+            heavy_caps, deployment, device["user_id"], preferred, preferred, limit,
             device["id"], device["id"], lease, attempt_id,
             CLAIM_GENERATION_CAP, DEFAULT_GENERATION_SECONDS,
         ),
@@ -1094,13 +1124,15 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
             SELECT 1 FROM jobs j
             JOIN worker_devices d ON d.id = j.worker_device_id
             WHERE j.state = 'running' AND j.capability = ANY(%s)
+              AND (j.payload->>'deployment_id' = %s
+                   OR j.payload->>'deployment_id' IS NULL)
               AND (j.lease_expires_at IS NULL OR j.lease_expires_at > now())
               AND (j.worker_device_id = %s::uuid
                    OR (%s::text IS NOT NULL AND d.fingerprint IS NOT NULL
                        AND d.fingerprint = %s::text))
             LIMIT 1
             """,
-            (heavy_caps, device["id"], fingerprint, fingerprint),
+            (heavy_caps, deployment, device["id"], fingerprint, fingerprint),
         )
         if busy:
             return {
@@ -1136,9 +1168,10 @@ def _renew(job_id: str, device_id: str, attempt_id: str, stage: str | None) -> N
 
 @router.post("/worker/jobs/{job_id}/progress")
 def job_progress(job_id: str, payload: dict, device: dict = Depends(current_device)):
+    payload = _object(payload)
     # `jobs` has no free-text detail column; stage carries the human-readable
     # progress and the payload stays the typed contract.
-    stage = (payload.get("stage") or payload.get("detail") or "")[:80]
+    stage = _text(payload.get("stage") or payload.get("detail"), 80) or ""
     attempt_id = (payload.get("attempt_id") or "").strip()
     if not attempt_id:
         raise HTTPException(422, "attempt_id is required")
@@ -1159,6 +1192,7 @@ def job_stream(job_id: str, payload: dict, device: dict = Depends(current_device
     A 409 tells the device its attempt no longer owns the job — the owner
     cancelled the run, or the lease moved — and it must stop generating now.
     """
+    payload = _object(payload)
     attempt_id = (payload.get("attempt_id") or "").strip()
     if not attempt_id:
         raise HTTPException(422, "attempt_id is required")
@@ -1266,6 +1300,7 @@ def job_live(job_id: str, request: Request):
 def job_renew(job_id: str, payload: dict, device: dict = Depends(current_device)):
     """Lease renewal, plus a bounded deadline extension for a call that is
     actively writing. Safe to call from a heartbeat thread mid-inference."""
+    payload = _object(payload)
     attempt_id = (payload.get("attempt_id") or "").strip()
     if not attempt_id:
         raise HTTPException(422, "attempt_id is required")
@@ -1320,6 +1355,7 @@ def _extend_running_deadline(job_id: str, device_id: str, attempt_id: str,
 
 @router.post("/worker/jobs/{job_id}/complete")
 def job_complete(job_id: str, payload: dict, device: dict = Depends(current_device)):
+    payload = _object(payload)
     key = (payload.get("idempotency_key") or "").strip()
     attempt_id = (payload.get("attempt_id") or "").strip()
     result = payload.get("result")
@@ -1370,8 +1406,11 @@ def job_complete(job_id: str, payload: dict, device: dict = Depends(current_devi
             cur.execute(
                 "UPDATE jobs SET state = 'done', result = %s, idempotency_key = %s, "
                 "completed_attempt = %s, lease_expires_at = NULL, locked_by = NULL, "
-                "error = NULL, heartbeat_at = now(), updated_at = now() WHERE id = %s",
-                (json.dumps(result), key, attempt_id, job_id),
+                "error = NULL, heartbeat_at = now(), updated_at = now() "
+                "WHERE id = %s AND state = 'running' AND attempt_id = %s::uuid "
+                "AND (user_id = %s OR worker_device_id = %s)",
+                (json.dumps(result), key, attempt_id, job_id, attempt_id,
+                 device["user_id"], device["id"]),
             )
     return {"id": job_id, "status": "done", "result": result, "duplicate": False}
 
@@ -1384,6 +1423,7 @@ def job_fail(job_id: str, payload: dict, device: dict = Depends(current_device))
     so the failure is visible (model state FAILED) instead of surfacing only as
     a silently expired lease five minutes later.
     """
+    payload = _object(payload)
     attempt_id = (payload.get("attempt_id") or "").strip()
     if not attempt_id:
         raise HTTPException(422, "attempt_id is required")
@@ -1499,6 +1539,7 @@ def heartbeat(device: dict = Depends(current_device), payload: dict | None = Non
     Older clients send an empty body and keep working. `runtime`, when present,
     is validated, bounded and stored as data.
     """
+    payload = _object(payload or {})
     out = {
         "ok": True, "device_id": device["id"],
         "heartbeat_seconds": HEARTBEAT_SECONDS,
