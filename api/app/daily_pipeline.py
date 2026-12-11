@@ -56,7 +56,10 @@ DEFAULTS = {
 }
 LIMITS = {
     "run_hour": (0, 23), "max_interests": (1, 5), "max_ideas": (3, 6),
-    "deadline_minutes": (5, 60), "daily_run_budget": (0, 12),
+    # A topic run needs MIN_RUN_SECONDS (300) to start; a 5-minute deadline is
+    # exactly that, so the pipeline always skipped its only run and reported
+    # "0 opportunities". The minimum is one minute above the reserve.
+    "deadline_minutes": (6, 60), "daily_run_budget": (0, 12),
 }
 MAX_PARALLEL = 2              # topic investigations live at once, at most
 MAX_MANUAL_PER_DAY = 4

@@ -45,9 +45,13 @@ def test_settings_are_validated_never_silently_clamped():
     assert out["enabled"] and out["max_ideas"] == 4 and out["quiet_start"] == 22
     assert out["quiet_end"] is None and out["deadline_minutes"] == 15
     for bad in ({"max_ideas": 9}, {"max_ideas": 2}, {"deadline_minutes": 120},
+                {"deadline_minutes": 5},  # cannot fit one MIN_RUN_SECONDS topic run
                 {"timezone": "Mars/Base"}, {"quiet_start": 30}, {"run_hour": "x"}):
         with pytest.raises(HTTPException):
             dp.clean_settings(bad)
+    # The smallest allowed deadline leaves room for the run it must start.
+    assert dp.LIMITS["deadline_minutes"][0] * 60 > dp.MIN_RUN_SECONDS
+    assert dp.clean_settings({"deadline_minutes": 6})["deadline_minutes"] == 6
 
 
 # --- auditing interests ----------------------------------------------------------------
