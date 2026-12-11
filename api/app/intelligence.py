@@ -5760,6 +5760,11 @@ def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
                 "plan_fallback": plan_fallback,
                 "error": error or "the model produced no valid script",
                 "words": 0, "flagged": 0}
+    # Repair the unrun narration BEFORE the claims are derived, so a claim's
+    # sentence is the sentence the script actually stores. Deriving first left
+    # claims pointing at pre-repair wording that no longer existed, and those
+    # stale claims then blocked approval.
+    script = scripts.repair_unrun_narration(script)
     # One row per factual sentence of the script as written (claims.py,
     # "claim-level review"); questions, opinions, promises and planned tests
     # are not claims, an invented test result is.
