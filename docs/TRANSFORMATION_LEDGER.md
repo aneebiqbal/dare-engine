@@ -541,3 +541,34 @@ reproduce; three fresh personas were not run; scheduled discovery, interruption
 recovery, an application-wide usability review, an independent critic and a
 production-build benchmark were not run; the exposed GitHub PAT is an owner
 action. See `docs/mission-011/REPORT.md` §5-§6.
+
+---
+
+## Mission 012 — autonomous creator brain & product certification
+
+**Owner:** the same integration/deployment owner. Base: Mission 011 `83d6932`.
+
+| Commit | Change |
+| --- | --- |
+| `0273576` | Capability-aware routing: `opportunity_angle`/`channel_profile_followups` mapped, a stage override cannot carry a creative stage on a light model, the idempotency key includes the stamped model, the device advertises creative only when a capable model is installed, and the device claim is fenced by `deployment_id`. |
+| `ff496d1` | A partial success no longer discards the other filmable concepts; the tournament develops a distinct mechanism; free-prose results and the payoff are refused; a bare-array outline is normalised and an invalid outline gets one corrective retry. |
+| `05a8f9c` | A search snippet cannot be SUPPORTED; demand must trace to an audience question; a well-covered subject is SATURATED_IDEA; the creator context includes the channel's declared niches. |
+| `87b23fc` | A strategy request supersedes the running onboarding audit instead of being swallowed. |
+| `dcd9227` | The subject tokenizer keeps "ai" (two-character domain terms). |
+| `d38517c` | Off-channel fit is repairable, not a hard refuse. |
+| `66ff765` | A script whose device never returned fails after three attempts, not forever. |
+| `1d8a0df` | The default `balanced` mode admits scheduled channel research. |
+| `37e15fd` | The minimum daily deadline (6 min) fits one topic run. |
+| `794fe3b` | Report, journey evidence, model benchmark and screens. |
+
+**Verified:** three fresh real-model journeys (Pulse, Hardware Notes, Weeknight
+Table) each produced 3 concepts; Pulse and Hardware Notes produced a `ready`
+9-beat script, 9-shot list and PDF. A scheduled report ran a real topic
+investigation and finished `done` with 3 opportunities. 2,025 unit tests pass;
+`tsc` clean; `next build` 19.5 s.
+
+**Still open (honest):** the Weeknight Table script was blocked by the honesty
+gate (a fabricated result the repair could not clear); the clean-room Docker
+install is externally blocked by a Docker Hub 504; an application-wide usability
+review and a separate independent critic were not run; the exposed GitHub PAT is
+an owner action. See `docs/mission-012/REPORT.md` §8-§9.

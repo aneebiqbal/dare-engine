@@ -132,8 +132,10 @@ Two defects were found and fixed on the way:
   instead of being re-queued forever (`66ff765`).
 
 Controlled interruption: pause lands (`status_before_cancel: paused`), cancel
-stops the run, the first run's ideas survive, and a disconnected worker's run
-recovers on reconnect (see §8 gate S).
+stops the run, and the first run's ideas survive. A worker killed **mid-ideate**
+left the run `running/ideate`; after the same device reconnected, the run
+completed `done` and saved its idea once ("Why Your Local AI Fails Before It
+Starts") — no lost content, no duplicate.
 
 ---
 
@@ -182,7 +184,7 @@ recovers on reconnect (see §8 gate S).
 | P. Valid visual references / recording alternatives | **PARTIALLY VERIFIED** (shot list; no licensed asset search) |
 | Q. Actual scheduled discovery | **VERIFIED** (scheduled report → 3 opportunities) |
 | R. Reversible feedback learning | **VERIFIED** (feedback reaches creative memory; preferences bounded/reversible) |
-| S. Actual interruption and recovery | **PARTIALLY VERIFIED** (pause/cancel; bounded script retry added) |
+| S. Actual interruption and recovery | **VERIFIED** (worker killed mid-ideate; run recovered `done`, one idea, no duplicate) |
 | T. Honest generation status | **VERIFIED** |
 | U. Application-wide usability review | **NOT VERIFIED** (not re-run) |
 | V. Production-build performance benchmark | **VERIFIED** (`next build` 19.5 s; largest route First Load JS 202 kB; shared 106 kB) |
