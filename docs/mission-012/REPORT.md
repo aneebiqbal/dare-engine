@@ -180,7 +180,7 @@ Starts") — no lost content, no duplicate.
 | L. Actual audience research | **VERIFIED** (43–46 cited items per run) |
 | M. Qualified creative recommendations | **VERIFIED** (3 concepts per run) |
 | N. Human-quality scripts | **PARTIALLY VERIFIED** (A and B ready; C honest failure) |
-| O. Specific Director guidance | **VERIFIED** (Mission 011; 9 timed scenes) |
+| O. Specific Director guidance | **VERIFIED** (9 timed scenes; Director screenshotted in `evidence/screens/`) |
 | P. Valid visual references / recording alternatives | **PARTIALLY VERIFIED** (shot list; no licensed asset search) |
 | Q. Actual scheduled discovery | **VERIFIED** (scheduled report → 3 opportunities) |
 | R. Reversible feedback learning | **VERIFIED** (feedback reaches creative memory; preferences bounded/reversible) |
@@ -191,7 +191,7 @@ Starts") — no lost content, no duplicate.
 | W. Independent product criticism | **PARTIALLY VERIFIED** (four read-only audits; no separate critic run) |
 | X. Open-source repository and onboarding docs | **PARTIALLY VERIFIED** |
 | Y. Security reviewed | **PARTIALLY VERIFIED** (audit done; PAT owner action) |
-| Z. Main integration and verified deployment | **VERIFIED** to `be226ae` |
+| Z. Main integration and verified deployment | **VERIFIED** to `37e15fd` (production digest matches; pages 200) |
 
 ---
 
