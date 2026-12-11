@@ -568,7 +568,8 @@ investigation and finished `done` with 3 opportunities. 2,025 unit tests pass;
 `tsc` clean; `next build` 19.5 s.
 
 **Still open (honest):** the Weeknight Table script was blocked by the honesty
-gate (a fabricated result the repair could not clear); the clean-room Docker
-install is externally blocked by a Docker Hub 504; an application-wide usability
-review and a separate independent critic were not run; the exposed GitHub PAT is
-an owner action. See `docs/mission-012/REPORT.md` §8-§9.
+gate (a fabricated result the repair could not clear); an application-wide
+usability review and a separate independent critic were not run; the exposed
+GitHub PAT is an owner action. The isolated clean-room install is verified
+(`make up-isolated`, own Compose project and volumes). See
+`docs/mission-012/REPORT.md` §8-§9.

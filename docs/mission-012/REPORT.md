@@ -166,7 +166,7 @@ Starts") — no lost content, no duplicate.
 
 | Gate | Classification |
 | --- | --- |
-| A. Isolated clean installation | **EXTERNALLY BLOCKED** (Docker Hub 504 in CI; see §9) |
+| A. Isolated clean installation | **VERIFIED** (`make up-isolated`: project `clipdesk-clipdesk-mission008`, own volumes, doctor OK, pages 200) |
 | B. New-account browser onboarding | **VERIFIED** (3 fresh channels) |
 | C. Keyless planned-channel creation | **VERIFIED** |
 | D. Graceful keyless existing-channel creation | **VERIFIED** (Mission 011) |
@@ -198,11 +198,10 @@ Starts") — no lost content, no duplicate.
 ## 9. Remaining blockers and exact owner actions
 
 1. **Revoke the exposed GitHub PAT** in GitHub; the remote URL still embeds it.
-2. **Docker Hub 504** during CI's `accept` job — the clean-room install and the
-   acceptance stack are externally blocked. Re-run `make up-isolated` when the
-   registry is reachable.
-3. Journey C's script needs a stronger honesty repair (or a second bounded
+2. Journey C's script needs a stronger honesty repair (or a second bounded
    rewrite) before a non-technology script can be certified.
-4. The production worker is still `--model qwen3:4b` as a default; the server
+3. The production worker is still `--model qwen3:4b` as a default; the server
    stamps the creative model, so this is cosmetic, but the launchd plist and the
    docs should say so.
+4. The scheduled report's top two ideas were near-duplicates; the daily slate
+   needs the same premise-dedupe the research run applies.
