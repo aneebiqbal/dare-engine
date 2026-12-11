@@ -767,6 +767,12 @@ def restamp_generating(cur, idea_id: str) -> None:
 # A regeneration runs inside one request; well past this, a "generating" marker
 # with no live run behind it is a leftover from a process that died.
 STRANDED_SCRIPT_MINUTES = 20
+# A script whose device never came back must not be re-queued forever: the
+# reconcile sweep re-stamps the marker each time, so the grace above never
+# fires and the creator sees "Generating…" with no job behind it. After this
+# many attempts the marker fails clearly; a deliberate rewrite starts a fresh
+# generation (generation 0) and is unaffected.
+MAX_SCRIPT_REQUEUES = 3
 STRANDED_SCRIPT_ERROR = (
     "the research run stopped before this script was written; "
     "Regenerate writes it now"
@@ -845,6 +851,15 @@ def reconcile_stranded_scripts() -> int:
     queued = 0
     for idea_id, user_id, gens in rows:
         if not user_id:
+            continue
+        if int(gens or 0) >= MAX_SCRIPT_REQUEUES:
+            try:
+                db.write_one(
+                    "UPDATE video_ideas SET script_state = 'failed', "
+                    "script_error = %s, script_updated_at = now() WHERE id = %s",
+                    (STRANDED_SCRIPT_ERROR, idea_id))
+            except Exception:  # noqa: BLE001 - a sweep is best effort
+                pass
             continue
         try:
             with db.session() as conn:

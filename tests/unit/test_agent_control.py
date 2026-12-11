@@ -474,3 +474,69 @@ def test_stranded_script_sweep_never_raises(monkeypatch):
 
     monkeypatch.setattr(ideas, "db", _DB())
     assert ideas.fail_stranded_scripts() == 0
+
+
+def test_reconcile_fails_a_script_whose_device_never_returned(monkeypatch):
+    """No infinite 'Generating…'.
+
+    The reconcile re-stamps the marker each time, so the 20-minute grace never
+    fires and a script whose computer stopped is re-queued forever. After
+    MAX_SCRIPT_REQUEUES attempts it fails clearly instead.
+    """
+    from app import ideas
+
+    written = []
+
+    class _DB:
+        def read(self, sql, params):
+            return [("idea-1", "user-1", ideas.MAX_SCRIPT_REQUEUES)]
+
+        def write_one(self, sql, params):
+            written.append((sql, params))
+
+    monkeypatch.setattr(ideas, "db", _DB())
+    assert ideas.reconcile_stranded_scripts() == 0
+    assert written and "script_state = 'failed'" in written[0][0]
+
+
+def test_reconcile_requeues_a_script_inside_the_attempt_budget(monkeypatch):
+    from app import ideas
+
+    queued = []
+
+    class _Cur:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, sql, params=()):
+            queued.append((sql, params))
+            return None
+
+        def fetchone(self):
+            return None
+
+    class _Conn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def cursor(self):
+            return _Cur()
+
+    class _DB:
+        def read(self, sql, params):
+            return [("idea-1", "user-1", 1)]
+
+        def session(self):
+            return _Conn()
+
+    monkeypatch.setattr(ideas, "db", _DB())
+    monkeypatch.setattr(ideas, "enqueue_script_job",
+                        lambda cur, idea_id, user_id, gen: queued.append(idea_id) or "job")
+    assert ideas.reconcile_stranded_scripts() == 1
+    assert "idea-1" in queued
