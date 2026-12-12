@@ -106,6 +106,29 @@ export type TodayPick = {
   future_sample?: DailyPick[];
   generated_at?: string;
   preferences: Record<string, unknown>;
+  first_video?: FirstVideo;
+};
+
+export type FirstVideo = {
+  idea_id: string;
+  title: string;
+  premise: string;
+  demonstration: string;
+  visible_result: string;
+  mechanism: string | null;
+  prep_minutes: number;
+  record_minutes: number;
+  edit_minutes: number;
+  total_minutes: number;
+  face_camera: string;
+  format: FilmFormat;
+  first_action: FirstAction;
+  narration: string[];
+  segments: { say: string; show: string; do: string; done_when: string }[];
+  editing_sequence: string[];
+  demo: { available: boolean; kind: string | null; preview_path: string | null };
+  awaiting_selection: boolean;
+  approved: boolean;
 };
 
 export type LineAlternative = {
@@ -254,6 +277,10 @@ export const executionApi = {
       { approach, ...extra },
     ),
   shelf: (channelId: string) => request<Shelf>("GET", `/execution/channels/${channelId}/shelf`),
+  firstVideo: (channelId: string) =>
+    request<FirstVideo>("GET", `/execution/channels/${channelId}/first-video`),
+  prepareFirstVideo: (channelId: string, body: Record<string, unknown>) =>
+    request<FirstVideo>("POST", `/execution/channels/${channelId}/first-video`, body),
   invention: (ideaId: string) =>
     request<{ id: string; package: InventionPackage }>("GET", `/execution/ideas/${ideaId}/invention`),
   prepare: (ideaId: string) =>

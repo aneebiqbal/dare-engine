@@ -197,3 +197,88 @@ the owner's to revoke; it was not read, printed or deleted.
 5. The owner's real shelf is 211 ideas; the UI certification used a
    representative ten plus one prepared demonstration concept, because the full
    export is large and the deterministic surfaces are data-independent.
+
+---
+
+## 7. Mission 014.1 — the first-video experience
+
+### 7.1 The concept selected
+
+All three fresh concepts and both prepared demonstrations were opened in a real
+browser and interacted with (see `evidence/demo-review/`). Judged against the
+brief's questions:
+
+| Concept | Understand immediately? | Funny / surprising? | Something in 3s? | No memorising? | No face? | Enjoyable ending? |
+| --- | --- | --- | --- | --- | --- | --- |
+| The Mac's 'Find' Blind Spot | yes | mild | no (Finder navigation first) | yes | yes | mild |
+| **The Keyboard That Types Too Hard** | **yes** | **yes** | **yes — letters fly on the first press** | **yes** | **yes** | **yes — reset after the chaos** |
+| The Infinite Loop: Can AI Generate Itself? | needs setup | maybe | no (prompt typing first) | yes | yes | depends on a third-party model |
+
+**Selected: "The Keyboard That Types Too Hard"** (package 2, mechanism
+`build_ridiculous`, working `keyboard_physics` demonstration).
+
+### 7.2 The demonstration
+
+The prepared demo was made visually attractive (subtle dot-grid, letters thrown
+from the lower half so they do not cover the title, a "letters thrown" counter)
+and is served from the same isolated, CSP-locked sandbox preview as Mission 014.
+Evidence: `evidence/demo-review/concept-2-after.png`,
+`evidence/screens/first-video-demo.png`.
+
+### 7.3 The recommendation in the channel experience
+
+`POST /execution/channels/{id}/first-video` creates the concept as a **candidate
+idea** (never approved, `awaiting_selection: true`), prepares its working demo,
+and stores the recommendation on the channel persona. `GET /execution/today`
+returns it as `first_video`, and Today renders it as **Your first video** with:
+one title, one sentence, the demonstration, prepare/record/edit minutes, the
+working demonstration link, the exact first action and the five recording
+segments. No alternatives. Evidence:
+`evidence/screens/first-video-desktop-light.png`.
+
+The idea is a normal idea: it has an idea page, an assisted-preparation package,
+a recording coach and a shelf entry. It is not approved and nothing is published.
+
+### 7.4 The five recording segments (30–45 s total)
+
+1. **Say** "I made a keyboard that attacks you while you type." **Show** the empty
+   keyboard. **Do** type `hello`. **Done when** the five letters are on screen.
+2. **Say** "Watch what happens when I try to type hello." **Show** the word in the
+   box. **Do** press **Throw the sentence**. **Done when** the letters fly.
+3. **Say** "The physics engine does not care about your spelling." **Show** letters
+   scattered. **Do** type a longer sentence and throw it. **Done when** the page is
+   full of letters.
+4. **Say** "It is not a bug. It is just very enthusiastic." **Show** the counter.
+   **Do** keep typing and throwing. **Done when** the counter passes twenty.
+5. **Say** "And that is why you can never finish a sentence here." **Show** the
+   reset button. **Do** press **Reset**. **Done when** the screen is clear.
+
+No face camera. English lines; the coach also offers Simpler / Talking points /
+Say it your way / No narration, and the language preference (English, Urdu, mixed)
+flows through the same surfaces.
+
+### 7.5 Record first, narrate afterwards
+
+The coach's **No narration** variant lets the owner capture the demonstration
+silently and write the voiceover later from what actually happened. The five
+lines above are the default; they are proposals, never a claimed result.
+
+### 7.6 Recording setup (no purchases)
+
+Open the working demonstration link → hide unrelated windows → start screen
+recording (Cmd+Shift+5 on macOS) → perform the five actions → stop → import the
+footage. No camera, no microphone, no new software.
+
+### 7.7 Editing
+
+The production plan's **Cut list** lists the five clips with the source, the
+section to keep, the spoken line, what appears on screen, where to cut and a
+caption. Plain DaVinci Resolve instructions.
+
+### 7.8 Certification (Mission 014.1)
+
+Local stack (`clipdesk_m014`) with the owner's real ideas and the first-video
+recommendation configured. New captures: `first-video-desktop-light.png`,
+`first-video-record-desktop-light.png`, `first-video-demo.png`; plus
+`demo-review/concept-1-after.png`, `concept-2-after.png`. Zero console errors.
+Unit + security **2,048 passed, 2 skipped**; `tsc` clean; `next build` succeeds.

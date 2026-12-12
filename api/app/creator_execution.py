@@ -1150,6 +1150,9 @@ def execution_today(request: Request, channel_id: str | None = None):
     result = pick_of_the_day(scored, creator)
     result["generated_at"] = db.read("SELECT now()")[0][0].isoformat()
     result["preferences"] = normalize_prefs(creator.get("persona"))
+    first = (creator.get("persona") or {}).get("first_video")
+    if isinstance(first, dict) and first.get("idea_id"):
+        result["first_video"] = first
     return result
 
 

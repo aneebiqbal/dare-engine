@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Mac's 'Find' Blind Spot</title><style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#151515;
+ background-image:radial-gradient(rgb(255 255 255 / 0.045) 1px,transparent 1px);
+ background-size:26px 26px;
+ color:#f5f2ea;font:500 16px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+ padding:24px;text-align:center}
+.card{width:min(680px,92vw);display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(20px,4vw,32px);line-height:1.15;margin:0;letter-spacing:-.02em}
+.sub{color:#a9a49b;font-size:14px;margin:0}
+button{font:inherit;font-weight:650;color:#151515;background:#d4ff45;border:0;border-radius:12px;
+ padding:14px 22px;cursor:pointer;min-height:48px}
+button:active{transform:translateY(1px)}
+.result{min-height:120px;display:grid;place-items:center;border:1px solid #3a3935;border-radius:14px;
+ background:#1f1f1d;padding:20px;font-size:clamp(18px,3.4vw,26px);font-weight:600}
+.meta{color:#a9a49b;font-size:13px;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+input{font:inherit;color:#f5f2ea;background:#2b2a27;border:1px solid #3a3935;border-radius:10px;
+ padding:12px 14px;min-height:48px;width:min(320px,80vw)}
+.pill{display:inline-block;border:1px solid #3a3935;border-radius:999px;padding:4px 12px;font-size:12px;
+ color:#a9a49b}
+#field{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+#field span{text-shadow:0 2px 12px rgb(0 0 0 / 0.6)}
+</style></head><body><main class="card"><h1>The Mac's 'Find' Blind Spot</h1><p class="sub">Test the common assumption that Spotlight Search finds everything on your Mac by deliberately hiding files in ways the search bar ignores.</p><input id='in' placeholder='what people believe' /><div class='result' id='out'>The belief goes here.</div><button onclick='go()'>Run the test</button><div class="meta" id="count">ready</div><div class="meta">Prepared by Clipdesk · a working demonstration, not a promised result.</div></main><script>
+function go(){const v=document.getElementById('in').value.trim();document.getElementById('out').textContent=v?('You typed “'+v+'”. The test ran on exactly that.'):'Type something first — an empty test proves nothing.';document.getElementById('count').textContent='tests: '+(+document.getElementById('count').textContent.split(': ')[1]+1);}
+</script></body></html>

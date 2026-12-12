@@ -254,6 +254,8 @@ _DEMO_CSS = """
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#151515;
+ background-image:radial-gradient(rgb(255 255 255 / 0.045) 1px,transparent 1px);
+ background-size:26px 26px;
  color:#f5f2ea;font:500 16px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
  padding:24px;text-align:center}
 .card{width:min(680px,92vw);display:flex;flex-direction:column;gap:18px}
@@ -283,11 +285,11 @@ let n=0;const labels=["","That was too easy.","Again. Obviously.","It noticed.",
 function go(){n++;document.getElementById('out').textContent=labels[Math.min(n,labels.length-1)];document.getElementById('count').textContent='presses: '+n;}
 """,
     "keyboard_physics": """
-const field=document.getElementById('field');let parts=[];let raf=null;
-function tick(){let alive=false;for(const p of parts){p.vy+=0.6;p.x+=p.vx;p.y+=p.vy;p.rot+=p.spin;p.life-=0.006;p.el.style.transform='translate('+p.x+'px,'+p.y+'px) rotate('+p.rot+'deg)';p.el.style.opacity=Math.max(0,p.life);if(p.life>0)alive=true;}parts=parts.filter(p=>p.life>0);raf=alive?requestAnimationFrame(tick):null;}function burst(ch){const r=field.getBoundingClientRect();const el=document.createElement('span');el.textContent=ch;el.style.cssText='position:absolute;left:'+(r.width*(0.18+Math.random()*0.64))+'px;top:'+(r.height*(0.42+Math.random()*0.24))+'px;font-size:46px;font-weight:700;color:#d4ff45;pointer-events:none';field.appendChild(el);parts.push({el:el,x:0,y:0,vx:(Math.random()-0.5)*30,vy:-(9+Math.random()*15),rot:0,spin:(Math.random()-0.5)*22,life:1});if(parts.length>90){const old=parts.shift();old.el.remove();}if(!raf)raf=requestAnimationFrame(tick);}
+const field=document.getElementById('field');let parts=[];let raf=null;let thrown=0;
+function tick(){let alive=false;for(const p of parts){p.vy+=0.6;p.x+=p.vx;p.y+=p.vy;p.rot+=p.spin;p.life-=0.006;p.el.style.transform='translate('+p.x+'px,'+p.y+'px) rotate('+p.rot+'deg)';p.el.style.opacity=Math.max(0,p.life);if(p.life>0)alive=true;}parts=parts.filter(p=>p.life>0);raf=alive?requestAnimationFrame(tick):null;}function burst(ch){const r=field.getBoundingClientRect();const el=document.createElement('span');el.textContent=ch;el.style.cssText='position:absolute;left:'+(r.width*(0.12+Math.random()*0.76))+'px;top:'+(r.height*(0.5+Math.random()*0.42))+'px;font-size:46px;font-weight:700;color:#d4ff45;pointer-events:none';field.appendChild(el);parts.push({el:el,x:0,y:0,vx:(Math.random()-0.5)*34,vy:-(10+Math.random()*16),rot:0,spin:(Math.random()-0.5)*24,life:1});if(parts.length>90){const old=parts.shift();old.el.remove();}thrown++;document.getElementById('count').textContent='letters thrown: '+thrown;if(!raf)raf=requestAnimationFrame(tick);}
 document.getElementById('in').addEventListener('input',e=>{const v=e.target.value;const ch=v[v.length-1];if(ch&&ch.trim())burst(ch);});
 function go(){const v=document.getElementById('in').value;document.getElementById('in').value='';for(const ch of v)if(ch.trim())burst(ch);}
-function reset(){parts.forEach(p=>p.el.remove());parts=[];document.getElementById('in').value='';}
+function reset(){parts.forEach(p=>p.el.remove());parts=[];thrown=0;document.getElementById('count').textContent='ready';document.getElementById('in').value='';}
 """,
     "annoying_tool": """
 let n=0;const lines=["All done. Finally.","Are you sure?","Really sure?","Okay. I guess.","It saved. Maybe.","Do it again, it's fun.","I'll just wait here."];
@@ -436,6 +438,181 @@ def _owned_idea(request: Request, idea_id: str) -> dict:
 
     user, idea = load_for_viewer(request, idea_id)
     return {"user": user, "idea": idea}
+
+
+def _owned_channel(user: dict, channel_id: str) -> str:
+    return creator_execution._owned_channel(user, channel_id)
+
+
+def first_video_recommendation(channel_id: str, user: dict, payload: dict) -> dict:
+    """Create the channel's prepared first-video recommendation.
+
+    The concept becomes a real **candidate** idea — never approved — so the
+    existing idea page, assisted preparation, recording coach, shelf and demo all
+    work on it. The working demonstration is prepared into the sandbox and the
+    recommendation is stored on the channel persona.
+    """
+    from .ideas import save_idea
+
+    title = str(payload.get("title") or "").strip()
+    premise = str(payload.get("premise") or "").strip()
+    demonstration = str(payload.get("demonstration") or "").strip()
+    if not (title and premise and demonstration):
+        raise HTTPException(422, "title, premise and demonstration are required")
+    visible = str(payload.get("visible_result") or "").strip()
+    mechanism = str(payload.get("mechanism") or "").strip()
+    narration = payload.get("narration") or []
+    if isinstance(narration, str):
+        narration = [narration]
+    editing = payload.get("editing_sequence") or []
+    if isinstance(editing, str):
+        editing = [editing]
+    segments = payload.get("segments") or []
+    if isinstance(segments, dict):
+        segments = [segments]
+    concept = {
+        "premise": premise,
+        "demonstration": demonstration,
+        "visible_result": visible or demonstration,
+        "mechanism": mechanism,
+        "experiment_status": "PROPOSED_EXPERIMENT",
+    }
+    candidate = {
+        "title": title,
+        "angle": demonstration,
+        "audience": "A curious viewer",
+        "why_now": premise,
+        "promise": visible or demonstration,
+        "hook": str(payload.get("hook") or premise),
+        "sources": [],
+        "concept": concept,
+    }
+    if segments:
+        beats = []
+        total = len(segments)
+        for i, seg in enumerate(segments[:6], start=1):
+            say = str(seg.get("say") or "").strip()
+            show = str(seg.get("show") or "").strip()
+            do = str(seg.get("do") or "").strip()
+            done = str(seg.get("done_when") or "").strip()
+            role = "curiosity" if i == 1 else ("payoff" if i == total else "setup")
+            beats.append({
+                "beat": f"Shot {i}", "role": role, "duration_seconds": 8,
+                "narration": say, "visual": show, "show": show,
+                "action": do or say, "purpose": done or say,
+                "on_screen": show, "camera": "Screen recording; no face camera needed.",
+            })
+    else:
+        beats = [{"beat": "The demonstration", "role": "curiosity",
+                  "duration_seconds": 30, "narration": premise,
+                  "visual": demonstration, "show": demonstration,
+                  "action": demonstration, "purpose": "The result is on screen.",
+                  "on_screen": demonstration,
+                  "camera": "Screen recording; no face camera needed."}]
+    script = {
+        "hook": candidate["hook"],
+        "payoff": visible or demonstration,
+        "experiment_status": "PROPOSED_EXPERIMENT",
+        "estimated_minutes": 1,
+        "production_effort": "low",
+        "narrative": beats,
+        "shot_list": list(editing)[:8],
+        "thumbnail_concept": "",
+    }
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            idea_id, _created = save_idea(
+                cur, topic_id=None, run_id=None, candidate=candidate, script=script,
+                claims=[], editorial={"score": 0, "verdict": "FIRST_VIDEO"},
+                rules_applied=["prepared_first_video"], creator={"language": "en"},
+                owner_id=user["id"], channel_id=channel_id, concept=concept,
+            )
+            if not idea_id:
+                raise HTTPException(409, "the first-video idea already exists")
+            # Read through this cursor: the row is uncommitted, so an autocommit
+            # read would not see it.
+            idea = {"id": idea_id, "title": title, "concept": concept,
+                    "script": script, "production_effort": "low"}
+            html = demo_html(idea)
+            token = _write_demo(idea_id, html) if html else None
+            prepare_patch = {"prepare": {
+                "token": token,
+                "preview_path": f"/api/execution/preview/{token}" if token else None,
+                "demo": bool(html),
+                "prepared_at": db.read("SELECT now()")[0][0].isoformat(),
+            }}
+            cur.execute(
+                "UPDATE video_ideas SET action_plan = COALESCE(action_plan, '{}'::jsonb) "
+                "|| %s::jsonb WHERE id = %s",
+                (json.dumps(prepare_patch), idea_id))
+            cur.execute("SELECT persona FROM creator_channels WHERE id = %s",
+                        (channel_id,))
+            row = cur.fetchone()
+            persona = row[0] if row and isinstance(row[0], dict) else {}
+            prefs = creator_execution.normalize_prefs(persona)
+            film = creator_execution.filmability(idea, {"persona": persona})
+            rec = {
+                "idea_id": idea_id,
+                "title": title,
+                "premise": premise,
+                "demonstration": demonstration,
+                "visible_result": visible or demonstration,
+                "mechanism": mechanism or None,
+                "prep_minutes": film["prep_minutes"],
+                "record_minutes": film["record_minutes"],
+                "edit_minutes": film["edit_minutes"],
+                "total_minutes": film["total_minutes"],
+                "face_camera": film["face_camera"],
+                "format": film["format"],
+                "first_action": film["first_action"],
+                "narration": [str(x) for x in narration],
+                "segments": ([{
+                    "say": str(s.get("say") or ""),
+                    "show": str(s.get("show") or ""),
+                    "do": str(s.get("do") or ""),
+                    "done_when": str(s.get("done_when") or ""),
+                } for s in segments[:6]] if segments else []),
+                "editing_sequence": [str(x) for x in editing],
+                "demo": {
+                    "available": bool(html),
+                    "kind": (invention_package(idea, prefs)["demo"]["kind"] if html else None),
+                    "preview_path": (f"/api/execution/preview/{token}" if token else None),
+                },
+                "awaiting_selection": True,
+                "approved": False,
+            }
+            persona["first_video"] = rec
+            cur.execute("UPDATE creator_channels SET persona = %s WHERE id = %s",
+                        (json.dumps(persona), channel_id))
+    audit(user["id"], "execution.first_video", "creator_channel", channel_id,
+          {"idea_id": idea_id, "demo": bool(html)})
+    return rec
+
+
+def _stored_first_video(channel_id: str) -> dict | None:
+    rows = db.read("SELECT persona FROM creator_channels WHERE id = %s", (channel_id,))
+    if not rows or not isinstance(rows[0][0], dict):
+        return None
+    rec = rows[0][0].get("first_video")
+    return rec if isinstance(rec, dict) else None
+
+
+@router.get("/execution/channels/{channel_id}/first-video")
+def channel_first_video(channel_id: str, request: Request):
+    """The channel's prepared first-video recommendation, if one is configured."""
+    user = current_user(request)
+    channel_id = _owned_channel(user, channel_id)
+    rec = _stored_first_video(channel_id)
+    if not rec:
+        raise HTTPException(404, "no first video prepared for this channel")
+    return rec
+
+
+@router.post("/execution/channels/{channel_id}/first-video")
+def channel_first_video_create(channel_id: str, request: Request, payload: dict):
+    user = current_user(request)
+    channel_id = _owned_channel(user, channel_id)
+    return first_video_recommendation(channel_id, user, payload or {})
 
 
 @router.get("/execution/ideas/{idea_id}/invention")

@@ -26,6 +26,7 @@ import { Block, Go, Ledger, LedgerRow } from "@/components/dash/kit";
 import { Lit, LiveWork, actionButton, type WorkRow } from "@/components/dash/brain-now";
 import { BrainPresence } from "@/components/brain/presence";
 import { DailyPick } from "./daily-pick";
+import { FirstVideoCard } from "./first-video";
 import { Columns, Rail, Workbench } from "@/components/layout/page";
 import { BrainCanvas } from "@/components/landing/brain-canvas";
 import { useThemeTone } from "@/components/theme";
@@ -599,10 +600,12 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
         <Columns>
         <div className="flex min-w-0 flex-col gap-12">
           <div className="flex flex-col gap-2 border-t-[1.5px] border-text pt-5">
-            <span className="folio">{completionFirst ? "Finish what you started" : "Make your next video"}</span>
+            <span className="folio">{completionFirst ? "Finish what you started" : today?.first_video ? "Your first video" : "Make your next video"}</span>
             <h2 className="app-h2">
               {completionFirst
                 ? "The video already in progress"
+                : today?.first_video
+                ? "The one worth making first"
                 : today?.pick
                 ? "The one worth making today"
                 : hero && hero.has_script && hero.script_state === "ready"
@@ -613,7 +616,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                       ? "Selected — script coming next"
                       : "No finished video yet"}
             </h2>
-            {today?.pick && !completionFirst ? (
+            {today?.pick && !completionFirst && !today.first_video ? (
               <p className="max-w-[52ch] text-[0.9375rem] leading-[1.55] text-muted">
                 One idea checked against what you can actually film today — format, time and camera
                 included. Two alternatives at most.
@@ -638,6 +641,8 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
             />
           ) : !ideas ? (
             <Skeleton className="h-72" />
+          ) : today && today.first_video && !completionFirst ? (
+            <FirstVideoCard data={today.first_video} />
           ) : today && !completionFirst ? (
             <DailyPick channelId={channelId} initial={today} onData={setToday} />
           ) : hero ? (

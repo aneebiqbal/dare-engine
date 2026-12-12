@@ -652,3 +652,18 @@ revocation; it was not read, printed or deleted.
 **Still open (honest):** the owner has not completed a video; the draft render
 queue was not exercised (no owner footage); Urdu/mixed narration is a preference
 and a prompt, not a translation service. See `docs/mission-014/REPORT.md`.
+
+### Mission 014.1 — the first-video experience (2026-01-13)
+
+| Change | Evidence |
+| --- | --- |
+| The strongest fresh concept selected after opening both demos in a browser: "The Keyboard That Types Too Hard" (working `keyboard_physics` demo) | `docs/mission-014/evidence/demo-review/` |
+| Demo made visually attractive (dot grid, letters thrown from the lower half, "letters thrown" counter) | `docs/mission-014/evidence/screens/first-video-demo.png` |
+| `POST /execution/channels/{id}/first-video` creates the concept as a **candidate** idea (never approved), prepares its demo and stores the recommendation; Today renders "Your first video" | `docs/mission-014/evidence/screens/first-video-desktop-light.png` |
+| Five SAY/SHOW/DO/DONE WHEN recording segments (30–45 s), no face camera, language preference respected | `docs/mission-014/evidence/screens/first-video-record-desktop-light.png` |
+| Record-first: the coach's "No narration" variant captures silently; the cut list is plain DaVinci Resolve | `docs/mission-014/REPORT.md` §7 |
+
+**Certification:** the owner's real ideas plus the configured first-video
+recommendation, captured at desktop light; zero console errors; unit + security
+**2,048 passed, 2 skipped**; `tsc` clean; `next build` succeeds. The owner has
+still not recorded a video; nothing here marks an owner recording complete.
