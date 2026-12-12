@@ -1,0 +1,7 @@
+1
+00:00:02,000 --> 00:00:06,000
+I made this keyboard refuse to let letters stay in place.
+2
+00:00:06,000 --> 00:00:10,000
+Watch what happens when I try to type 'Hello'.
+

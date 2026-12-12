@@ -475,6 +475,7 @@ def recording_plan(idea: dict, prefs: dict | None = None) -> dict:
         "sections": sections,
         "gates": gates,
         "simple_edit": creator_execution.simple_edit(script, idea),
+        "assembly": creator_execution.assembly_plan(idea, script),
         "progress": {
             "done": sum(1 for x in every if x["done"]),
             "total": len(every),
@@ -1009,6 +1010,7 @@ def export_package(idea: dict, *, publishing: dict, dossier: dict,
             "delivery": dossier.get("delivery_requirements") or {},
             # Mission 013 §20: a plain-language clip list a beginner can follow.
             "simple_edit": creator_execution.simple_edit(script, idea),
+            "assembly": creator_execution.assembly_plan(idea, script),
         },
         "requirements": publishing.get("requirements") or {},
         # The recording side, from stored records only: what to bring, what to

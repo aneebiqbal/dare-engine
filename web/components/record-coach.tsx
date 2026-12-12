@@ -129,6 +129,26 @@ export function RecordCoach({ ideaId }: { ideaId: string }) {
     }
   };
 
+  const skipFace = async () => {
+    setBusy("face");
+    try {
+      const next = await executionApi.approach(ideaId, approach ?? "B", { face_camera: "avoid" });
+      setPlan((prev) => (prev ? { ...prev, recording_profile: next.recording_profile } : prev));
+      toast("No face camera. The plan stays the same.", "success");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not save that", "danger");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const continueToNext = () => {
+    if (index < scenes.length - 1) {
+      setIndex((i) => i + 1);
+      setLineIndex(0);
+    }
+  };
+
   if (error && !plan) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center p-6">
@@ -290,6 +310,13 @@ export function RecordCoach({ ideaId }: { ideaId: string }) {
             </div>
           </dl>
 
+          {scene.on_screen ? (
+            <p className="text-[0.8125rem] text-muted">
+              <span className="folio mr-1.5">Reference</span>
+              <span dir="auto">{scene.on_screen}</span>
+            </p>
+          ) : null}
+
           <div className="flex flex-wrap items-center gap-2">
             {practice ? (
               <Button variant="primary" size="lg" onClick={() => setPractice(false)}>
@@ -302,6 +329,12 @@ export function RecordCoach({ ideaId }: { ideaId: string }) {
             )}
             <Button variant="outline" size="lg" onClick={() => setVariant("simpler")}>
               Make this easier
+            </Button>
+            <Button variant="ghost" size="lg" disabled={busy !== null} onClick={() => void skipFace()}>
+              Skip face camera
+            </Button>
+            <Button variant="ghost" size="lg" disabled={busy !== null} onClick={() => void chooseApproach("B")}>
+              Use voiceover
             </Button>
             <Button variant="ghost" size="lg" onClick={() => setShowHow((v) => !v)}>
               {showHow ? "Hide how" : "Show me how"}
@@ -362,8 +395,8 @@ export function RecordCoach({ ideaId }: { ideaId: string }) {
 
         {index < scenes.length - 1 ? (
           <div className="flex justify-end">
-            <Button variant="ghost" size="lg" onClick={() => { setIndex((i) => i + 1); setLineIndex(0); }}>
-              Skip to next shot
+            <Button variant="outline" size="lg" onClick={continueToNext}>
+              Continue
             </Button>
           </div>
         ) : null}

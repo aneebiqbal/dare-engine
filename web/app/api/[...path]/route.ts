@@ -43,6 +43,13 @@ async function proxy(req: NextRequest, method: string) {
   const out = new Headers();
   const ct = res.headers.get("content-type");
   if (ct) out.set("Content-Type", ct);
+  // A few upstream headers are security-relevant (the invention preview's
+  // strict CSP, no-store, nosniff). Forward them when the API sets them.
+  for (const name of ["content-security-policy", "cache-control",
+                      "x-content-type-options"]) {
+    const value = res.headers.get(name);
+    if (value) out.set(name, value);
+  }
   for (const c of res.headers.getSetCookie?.() ?? []) out.append("Set-Cookie", c);
 
   // Server-sent events are streamed through as they arrive; buffering them

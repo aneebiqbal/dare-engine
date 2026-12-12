@@ -710,6 +710,7 @@ def simple_edit(script: dict | None, candidate: dict | None = None) -> list[dict
             "clip": len(clips) + 1,
             "source": label,
             "duration_seconds": dur,
+            "keep": f"Keep the middle {max(1, dur - 2)}s: in on the action, out before the pause.",
             "spoken_line": first_line,
             "visual_action": visual,
             "essential_cut": "Cut on the action; drop any hesitation.",
@@ -721,6 +722,38 @@ def simple_edit(script: dict | None, candidate: dict | None = None) -> list[dict
     clips[-1]["source"] = "Result"
     clips[-1]["essential_cut"] = "End on the result, not on a goodbye."
     return clips
+
+
+def assembly_plan(idea: dict, script: dict | None = None) -> dict:
+    """The beginner's assembly: which clip, which section, what to say, where to cut.
+
+    Practical editing assistance (Mission 014 §8). It reuses the same stored
+    beats as the recording plan, so the cut list and the shot list can never
+    disagree. A draft render is only offered when the idea actually has footage;
+    otherwise the plan says so instead of implying a finished video.
+    """
+    if script is None:
+        script = idea.get("script") if isinstance(idea.get("script"), dict) else {}
+    clips = simple_edit(script, idea)
+    has_footage = bool(idea.get("recording_id"))
+    return {
+        "clips": clips,
+        "assembly_order": [c["clip"] for c in clips],
+        "instructions": [
+            "Import the recordings in clip order; do not colour or mix yet.",
+            "Cut each clip to the kept section only. The caption goes on the same cut.",
+            "Put the spoken line over the visual it describes, not over the pause.",
+            "Watch it once without touching anything. If a cut feels early, it is early.",
+        ],
+        "draft": {
+            "available": has_footage,
+            "reason": ("The idea has an attached recording, so a draft can be assembled."
+                       if has_footage else
+                       "No recording is attached to this idea yet, so there is no footage to assemble. "
+                       "Record first; the cut list above still applies."),
+            "engine": "existing render pipeline" if has_footage else None,
+        },
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -820,6 +853,14 @@ def audit_shelf(ideas: list[dict], creator: dict | None = None) -> dict:
         "face_camera": films[iid]["face_camera"],
         "first_action": films[iid]["first_action"],
     } for iid in immediate[:12]]
+    explored = [iid for iid, idea in by_id.items()
+                if idea.get("script_state") == "ready" or idea.get("approved")]
+    future = [{
+        "id": iid,
+        "title": by_id[iid].get("title"),
+        "reason": ("; ".join(g["label"] for g in films[iid]["hard_gates"])
+                   or "A better fit another day."),
+    } for iid, f in films.items() if f["verdict"] == "future_project"]
     return {
         "total": len(ideas),
         "duplicate_groups": [{"ids": ids, "titles": [by_id[i].get("title") for i in ids]}
@@ -832,6 +873,14 @@ def audit_shelf(ideas: list[dict], creator: dict | None = None) -> dict:
             "id": iid, "title": by_id[iid].get("title"),
             "simplification": simplify_idea(by_id[iid], films[iid]),
         } for iid in simplifiable[:12]],
+        # The shelf answers in plain collections (Mission 014 §9): what to make
+        # now, what is already being explored, and what waits for another day.
+        "already_explored": [{
+            "id": iid, "title": by_id[iid].get("title"),
+            "script_state": by_id[iid].get("script_state"),
+            "approved": bool(by_id[iid].get("approved")),
+        } for iid in explored[:20]],
+        "future_projects": future[:12],
         "preserved": True,
     }
 
@@ -1012,6 +1061,76 @@ def refresh_execution(idea_id: str, user: dict | None = None) -> dict:
     return {"filmability": film, "action_plan": plan}
 
 
+def simplify_to_filmable(idea_id: str, user: dict) -> dict:
+    """Create a smaller, filmable version of an existing idea.
+
+    The original is never edited or archived: the simplification is a new idea
+    row that keeps the premise and proposes one concrete on-screen action, so a
+    future project can become today's video without starting from nothing.
+    """
+    from .ideas import get_idea, save_idea
+
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    channel_id = idea.get("channel_id")
+    creator = _creator_context(user, channel_id)
+    film = filmability(idea, creator)
+    simplification = simplify_idea(idea, film)
+    concept = _concept(idea)
+    title = f"{idea.get('title') or 'Untitled'} (simpler version)"
+    demonstration = simplification["simpler_action"]
+    candidate = {
+        "title": title,
+        "angle": simplification["simpler_action"],
+        "audience": idea.get("audience") or "A curious viewer",
+        "why_now": idea.get("why_now") or demonstration,
+        "promise": concept.get("visible_result") or demonstration,
+        "hook": idea.get("hook") or demonstration,
+        "sources": idea.get("sources") or [],
+        "concept": {
+            "premise": simplification["keep_premise"] or (idea.get("title") or ""),
+            "demonstration": demonstration,
+            "visible_result": concept.get("visible_result") or demonstration,
+            "mechanism": concept.get("mechanism") or "",
+            "experiment_status": "PROPOSED_EXPERIMENT",
+        },
+    }
+    script = {
+        "hook": candidate["hook"],
+        "estimated_minutes": 1,
+        "production_effort": "low",
+        "narrative": [{
+            "beat": "The simpler version",
+            "role": "curiosity",
+            "duration_seconds": 30,
+            "narration": demonstration,
+            "visual": demonstration,
+        }],
+        "thumbnail_concept": idea.get("thumbnail_concept"),
+    }
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            new_id, created = save_idea(
+                cur, topic_id=idea.get("topic_id"), run_id=idea.get("run_id"),
+                candidate=candidate, script=script, claims=[],
+                editorial={"score": 0, "verdict": "SIMPLIFIED"},
+                rules_applied=["simplified_from_existing"],
+                creator=creator, owner_id=user["id"],
+                channel_id=channel_id, concept=candidate["concept"],
+            )
+    if not new_id:
+        raise HTTPException(409, "the simpler version already exists")
+    return {
+        "id": new_id,
+        "created": bool(created),
+        "original_id": idea_id,
+        "title": title,
+        "simplification": simplification,
+        "filmability": filmability(get_idea(new_id) or candidate, creator),
+    }
+
+
 @router.get("/execution/today")
 def execution_today(request: Request, channel_id: str | None = None):
     """ONE best video to make today, two alternatives at most, and why."""
@@ -1053,6 +1172,18 @@ def idea_refresh(idea_id: str, request: Request):
     user, _idea = load_for_viewer(request, idea_id)
     out = refresh_execution(idea_id, user)
     audit(user["id"], "execution.refresh", "video_idea", idea_id, {})
+    return out
+
+
+@router.post("/execution/ideas/{idea_id}/simplify")
+def idea_simplify(idea_id: str, request: Request):
+    """Create a smaller, filmable version of this idea. The original is preserved."""
+    from .ideas import load_for_viewer
+
+    user, _idea = load_for_viewer(request, idea_id)
+    out = simplify_to_filmable(idea_id, user)
+    audit(user["id"], "execution.simplify", "video_idea", idea_id,
+          {"new_idea_id": out.get("id")})
     return out
 
 

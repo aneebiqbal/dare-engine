@@ -1,0 +1,153 @@
+{
+  "model": "qwen3.6:35b-mlx",
+  "attempts": [
+    {
+      "attempt": 1,
+      "generated": 3,
+      "kept": 2,
+      "rejected": [
+        {
+          "title": "The Infinite Tab Trap",
+          "gates": [
+            "broad_subject"
+          ]
+        }
+      ],
+      "reviews": [
+        {
+          "title": "The Mac's 'Find' Blind Spot",
+          "verdict": "keep"
+        },
+        {
+          "title": "Drag vs. Click: The Copy Race",
+          "verdict": "reject"
+        }
+      ]
+    },
+    {
+      "attempt": 2,
+      "generated": 3,
+      "kept": 3,
+      "rejected": [],
+      "reviews": [
+        {
+          "title": "The Keyboard That Types Too Hard",
+          "verdict": "keep"
+        },
+        {
+          "title": "Does Mac Preview Actually Rotate Images?",
+          "verdict": "reject"
+        },
+        {
+          "title": "The Drag-and-Drop Race: Finder vs. Terminal",
+          "verdict": "reject"
+        }
+      ]
+    },
+    {
+      "attempt": 3,
+      "generated": 3,
+      "kept": 3,
+      "rejected": [],
+      "reviews": [
+        {
+          "title": "The Infinite Loop: Can AI Generate Itself?",
+          "verdict": "keep"
+        },
+        {
+          "title": "The Ghost Scroll: Does 'Smooth Scrolling' Actually Save Battery?",
+          "verdict": "reject"
+        },
+        {
+          "title": "The Typing Race: Mechanical Keyboard vs. Laptop Trackpad",
+          "verdict": "keep"
+        }
+      ]
+    }
+  ],
+  "kinds": [
+    "invention",
+    "no_build"
+  ],
+  "invention_count": 2,
+  "demo_count": 2,
+  "packages": [
+    {
+      "title": "The Mac's 'Find' Blind Spot",
+      "mechanism": {
+        "id": "misconception",
+        "label": "Demonstrate a common misconception"
+      },
+      "demo": {
+        "available": true,
+        "kind": "test",
+        "label": "A live misconception test",
+        "why": "A real self-contained demonstration exists for this mechanism."
+      },
+      "verdict": "keep",
+      "critic": {
+        "title": "The Mac's 'Find' Blind Spot",
+        "watch": "yes, because viewers love having their assumptions about technology debunked by hard evidence.",
+        "make": "yes, the creator can film this easily as they already have the demonstration prepared.",
+        "explain": "yes, the logic of hidden files vs. search indexes is simple to articulate.",
+        "visual": "yes, watching a search fail and then succeeding manually provides clear visual feedback.",
+        "preparation": "no, the setup requires only creating a file and moving it to a hidden directory.",
+        "payoff": "yes, it solves a common frustration of lost files with an immediate explanation.",
+        "finish": "yes, no additional research is needed beyond knowing how to hide a folder in macOS.",
+        "verdict": "keep",
+        "note": "A classic debunking format that is low-effort and high-engagement for a tech-savvy audience."
+      }
+    },
+    {
+      "title": "The Keyboard That Types Too Hard",
+      "mechanism": {
+        "id": "build_ridiculous",
+        "label": "Build something ridiculous"
+      },
+      "demo": {
+        "available": true,
+        "kind": "ridiculous_app",
+        "label": "A working ridiculous app",
+        "why": "A real self-contained demonstration exists for this mechanism."
+      },
+      "verdict": "keep",
+      "critic": {
+        "watch": "Yes - viewers enjoy watching chaotic, humorous failures of standard tools.",
+        "make": "Yes - the creator has a pre-built working demo and just needs to record it.",
+        "explain": "Yes - the concept is self-explanatory through visual chaos.",
+        "visual": "Yes - letters physically bouncing or exploding off-screen is visually engaging.",
+        "preparation": "No - the invention is already prepared as a working app.",
+        "payoff": "Yes - the payoff is immediate comedic relief and visual absurdity.",
+        "finish": "Yes - no additional research or coding required; just screen recording.",
+        "verdict": "keep",
+        "note": "This is the strongest concept because it leverages an existing asset to create high-entertainment value with minimal effort."
+      }
+    },
+    {
+      "title": "The Infinite Loop: Can AI Generate Itself?",
+      "mechanism": {
+        "id": "ai_strange_task",
+        "label": "Give AI a strange task"
+      },
+      "demo": {
+        "available": false,
+        "kind": null,
+        "label": null,
+        "why": "This mechanism needs a person, a live model or an external site, so the package ships the build prompt and steps instead of a fake demo."
+      },
+      "verdict": "keep",
+      "critic": {
+        "title": "The Infinite Loop: Can AI Generate Itself?",
+        "watch": "yes - high curiosity about AI limitations and self-reference paradoxes",
+        "make": "yes - the creator enjoys watching the AI fail, which is entertaining content",
+        "explain": "yes - simple prompt-and-response structure requires no complex theory",
+        "visual": "yes - seeing code generate text on screen is clear and direct",
+        "preparation": "no - the demo is pre-prepared and requires only copy-pasting",
+        "payoff": "yes - resolves the question of whether AI can achieve true self-reference",
+        "finish": "yes - no research needed, just executing the prompt",
+        "verdict": "keep",
+        "note": "A quick, engaging test of AI logic that relies on the inherent entertainment value of watching a model struggle with recursion."
+      }
+    }
+  ]
+}

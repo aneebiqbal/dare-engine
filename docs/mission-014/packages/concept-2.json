@@ -1,0 +1,107 @@
+{
+  "title": "The Keyboard That Types Too Hard",
+  "mechanism": {
+    "id": "build_ridiculous",
+    "label": "Build something ridiculous"
+  },
+  "minimum_viable_invention": "Build the smallest possible version of “Build a web-based keyboard that applies excessive physics to every key press, turning simple typing into a chaotic destr” and make one button do the whole joke.",
+  "functionality": [
+    "One screen. If it needs a second view, it is too big for a first video.",
+    "One input the creator controls live (a button, a text field, a slider).",
+    "One visible output that changes when the input changes.",
+    "The demonstration is: 1. Open a blank HTML file in a code editor. 2. Write a small JavaScript snippet using CSS transforms and event listeners to make keys 'bounce' or 'explode' outw",
+    "The viewer must be able to see: The typed sentence is scattered across the browser window, with letters overlapping and flying away, rendering it unreadable but visually dynamic."
+  ],
+  "visual_design": {
+    "layout": "One centred column on a plain background; the control sits above the result.",
+    "elements": [
+      "A title in plain words (the premise).",
+      "One large control the creator can press on camera.",
+      "One large result area that changes state.",
+      "A small counter or status line that proves something happened."
+    ],
+    "palette": "Dark background, one high-contrast accent, no decoration that does not carry meaning.",
+    "motion": "Instant state change on press; one short transition (150–250 ms) so the cause and effect read on screen.",
+    "reference": "The concept's own demonstration description."
+  },
+  "tools": [
+    "A code editor",
+    "A browser",
+    "Screen recording",
+    "One sample file to work on"
+  ],
+  "coding_agent_prompt": "Build a tiny, self-contained demonstration for a short video. Scope: ONE HTML file, no backend, no dependencies, no network calls, under ~200 lines, runnable by double-clicking. Do not invent a result; the page must show whatever actually happens.\nTitle: The Keyboard That Types Too Hard\nPremise: Build a web-based keyboard that applies excessive physics to every key press, turning simple typing into a chaotic destruction of text.\nDemonstrate: 1. Open a blank HTML file in a code editor. 2. Write a small JavaScript snippet using CSS transforms and event listeners to make keys 'bounce' or 'explode' outward when clicked. 3. Record the screen while attempting to type a coherent sentence. 4. Show the text getting pushed off-screen by the force\nThe viewer should see: The typed sentence is scattered across the browser window, with letters overlapping and flying away, rendering it unreadable but visually dynamic.\nMechanism: Build something ridiculous.\nDeliver the file and the exact steps to reproduce the demonstration.",
+  "demonstration_steps": [
+    "Open the prepared demo (or the file the coding agent returned) in a browser.",
+    "Set the window to the recording size before you start; do not resize mid-take.",
+    "Press the control once and let the result settle — do not narrate over the change.",
+    "Repeat once so you have a clean second take.",
+    "If it fails, keep the failure and say what you expected instead."
+  ],
+  "recording_opportunities": [
+    "A 3-second before/after: the screen unchanged, then the result.",
+    "Your hand on the control and the result in the same frame, if you show hands.",
+    "The moment the joke fires — that is the clip.",
+    "A quiet 2-second hold on the result so the edit has somewhere to land."
+  ],
+  "test_procedure": [
+    "Open the file with no internet connection; it must still work.",
+    "Press the control three times in a row. It must respond every time.",
+    "Try one input you know is wrong. It must not crash or hang.",
+    "Read the result out loud in one sentence. If you cannot, simplify before filming."
+  ],
+  "demo": {
+    "available": true,
+    "kind": "keyboard_physics",
+    "label": "A working ridiculous keyboard",
+    "why": "A real self-contained demonstration exists for this mechanism."
+  },
+  "language": "en",
+  "face_camera": "optional",
+  "outcome": "We will see — the demo shows what actually happens, never a promised result.",
+  "kind": "invention",
+  "candidate": {
+    "title": "The Keyboard That Types Too Hard",
+    "mechanism": "build_ridiculous",
+    "kind": "invention",
+    "premise": "Build a web-based keyboard that applies excessive physics to every key press, turning simple typing into a chaotic destruction of text.",
+    "demonstration": "1. Open a blank HTML file in a code editor. 2. Write a small JavaScript snippet using CSS transforms and event listeners to make keys 'bounce' or 'explode' outward when clicked. 3. Record the screen while attempting to type a coherent sentence. 4. Show the text getting pushed off-screen by the force of its own letters.",
+    "visible_result": "The typed sentence is scattered across the browser window, with letters overlapping and flying away, rendering it unreadable but visually dynamic.",
+    "audience_problem": "Viewers enjoy watching controlled chaos and satisfying physics simulations; they want to see software break in a fun way.",
+    "reason_to_watch": "I built a keyboard that attacks you while you try to type.",
+    "twist": "The more aggressively the user types, the more violent the letter physics become, making it impossible to finish a sentence without destroying the previous words.",
+    "viewer_payoff": "A moment of visual satisfaction seeing text behave like physical objects under stress.",
+    "effort": "quick",
+    "resources": [
+      "Mac TextEdit or VS Code",
+      "Web Browser"
+    ],
+    "build": "Create a single HTML page with a div container. Use JavaScript to listen for keydown events on specific keys (e.g., 'A', 'S', 'D'). On each press, apply a CSS transform that scales the character up rapidly and adds a random translation vector, simulating an explosion or bounce. Add a reset button that clears the DOM.",
+    "narration": [
+      "I made this keyboard refuse to let letters stay in place.",
+      "Watch what happens when I try to type 'Hello'.",
+      "The physics engine doesn't care about your spelling.",
+      "It’s not a bug, it’s just very enthusiastic.",
+      "And that is why you can never finish a sentence here."
+    ],
+    "editing_sequence": [
+      "Show the blank code editor with the script loaded.",
+      "Close-up of fingers hitting keys and letters exploding outward.",
+      "Wide shot of the browser window full of scattered, bouncing text.",
+      "Clicking the reset button to clear the chaos."
+    ],
+    "face_camera": "not_needed"
+  },
+  "critic": {
+    "watch": "Yes - viewers enjoy watching chaotic, humorous failures of standard tools.",
+    "make": "Yes - the creator has a pre-built working demo and just needs to record it.",
+    "explain": "Yes - the concept is self-explanatory through visual chaos.",
+    "visual": "Yes - letters physically bouncing or exploding off-screen is visually engaging.",
+    "preparation": "No - the invention is already prepared as a working app.",
+    "payoff": "Yes - the payoff is immediate comedic relief and visual absurdity.",
+    "finish": "Yes - no additional research or coding required; just screen recording.",
+    "verdict": "keep",
+    "note": "This is the strongest concept because it leverages an existing asset to create high-entertainment value with minimal effort."
+  },
+  "verdict": "keep"
+}

@@ -27,6 +27,7 @@ import { Button, Card, Notice, Skeleton, Status, useToast, type StatusKind } fro
 import { Block, Go, Split, Unavailable } from "./dash/kit";
 import { ScriptSession, type ScriptSessionStatus } from "./script-session";
 import { AgentDots } from "./agent-dots";
+import { InventionPanel } from "./creator/invention-panel";
 
 /**
  * The idea's main actions, at the top of the page: "Complete script" (no
@@ -348,6 +349,7 @@ function Brief({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => void }) 
               </ul>
             </Block>
           ) : null}
+          <InventionPanel ideaId={idea.id} />
         </>
       }
       side={

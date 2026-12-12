@@ -58,4 +58,13 @@ plain-language `simple_edit` clip list. The guided recording coach
 (`/record/[ideaId]`) reads the same plan, so it can never disagree with the
 teleprompter or the PDF.
 
+### Beginner assembly (Mission 014)
+
+`recording_plan` and the export package also carry `assembly`
+(`creator_execution.assembly_plan`): the same beats as an ordered clip list with
+the source, the section to keep, the spoken line, what appears on screen, where to
+cut and an optional caption. It states honestly whether a draft can be assembled
+from real footage, and says so when no recording is attached. The production plan
+page renders it as the "Cut list".
+
 Code target: `app.production:build_board`.

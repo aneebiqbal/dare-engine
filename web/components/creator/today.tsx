@@ -206,6 +206,8 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
   useEffect(() => setHour(new Date().getHours()), []);
   // The daily execution pick: one filmable video, its format and first action.
   const [today, setToday] = useState<TodayPick | null>(null);
+  // An unfinished recording leads. The creator can still ask for another idea.
+  const [showAnother, setShowAnother] = useState(false);
 
   const channels = useMemo(() => data?.channels ?? [], [data]);
   const fallback = useMemo(
@@ -352,6 +354,9 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
   const unfinished = (board ?? []).find(
     (c) => c.lane === "ready" || c.lane === "editing",
   );
+  // Completion dominates: while a recording is unfinished, the recommendation
+  // is hidden unless the creator explicitly asks for another idea.
+  const completionFirst = Boolean(unfinished && !unfinished.project_only) && !showAnother;
 
   const recoverConcepts = async () => {
     if (!channelId) return;
@@ -440,9 +445,18 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
             sentence: <>Finish the video you <Lit>started</Lit></>,
             sub: unfinished.title,
             action: (
-              <Link href={`/record/${unfinished.id}`} className={actionButton}>
-                Continue recording
-              </Link>
+              <>
+                <Link href={`/record/${unfinished.id}`} className={actionButton}>
+                  Continue recording
+                </Link>
+                <button
+                  type="button"
+                  className="text-[0.9375rem] font-medium text-muted underline underline-offset-4 hover:text-text"
+                  onClick={() => setShowAnother(true)}
+                >
+                  Not this one? Show another idea
+                </button>
+              </>
             ),
           }
       : today?.pick
@@ -585,9 +599,11 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
         <Columns>
         <div className="flex min-w-0 flex-col gap-12">
           <div className="flex flex-col gap-2 border-t-[1.5px] border-text pt-5">
-            <span className="folio">Make your next video</span>
+            <span className="folio">{completionFirst ? "Finish what you started" : "Make your next video"}</span>
             <h2 className="app-h2">
-              {today?.pick
+              {completionFirst
+                ? "The video already in progress"
+                : today?.pick
                 ? "The one worth making today"
                 : hero && hero.has_script && hero.script_state === "ready"
                   ? "The video the Brain chose for you"
@@ -597,7 +613,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                       ? "Selected — script coming next"
                       : "No finished video yet"}
             </h2>
-            {today?.pick ? (
+            {today?.pick && !completionFirst ? (
               <p className="max-w-[52ch] text-[0.9375rem] leading-[1.55] text-muted">
                 One idea checked against what you can actually film today — format, time and camera
                 included. Two alternatives at most.
@@ -622,7 +638,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
             />
           ) : !ideas ? (
             <Skeleton className="h-72" />
-          ) : today ? (
+          ) : today && !completionFirst ? (
             <DailyPick channelId={channelId} initial={today} onData={setToday} />
           ) : hero ? (
             <Hero

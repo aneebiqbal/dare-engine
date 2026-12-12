@@ -50,3 +50,14 @@ pool size, rejected broad/duplicate/critic, selected count
 tests/unit/test_invention.py
 
 Code target: `app.invention:execute_lab_run`.
+
+### Assisted preparation handoff (Mission 014)
+
+A selected lab concept is a subject, not a build. The lab hands it to
+`invention-preparation` (`api/app/invention_package.py`), which produces the
+minimum viable invention, its exact functionality, a simple visual design, the
+tools, a ready-to-paste coding-agent prompt, demonstration steps, recording
+opportunities and a test procedure — and, for mechanisms with a real widget, a
+working self-contained demo. The workflow is demonstration-first:
+invent → prepare → try → capture → observe → narrate → edit → finish. A script
+is never a prerequisite for starting.

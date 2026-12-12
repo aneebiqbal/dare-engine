@@ -117,11 +117,31 @@ export type RecordingPlan = {
     clip: number;
     source: string;
     duration_seconds: number;
+    keep: string;
     spoken_line: string;
     visual_action: string;
     essential_cut: string;
     caption: string;
   }[];
+  assembly?: AssemblyPlan;
+};
+
+export type AssemblyClip = {
+  clip: number;
+  source: string;
+  duration_seconds: number;
+  keep: string;
+  spoken_line: string;
+  visual_action: string;
+  essential_cut: string;
+  caption: string;
+};
+
+export type AssemblyPlan = {
+  clips: AssemblyClip[];
+  assembly_order: number[];
+  instructions: string[];
+  draft: { available: boolean; reason: string; engine: string | null };
 };
 
 export type MoveVerdict = {

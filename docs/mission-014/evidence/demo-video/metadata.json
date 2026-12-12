@@ -1,0 +1,16 @@
+{
+  "title": "The Keyboard That Types Too Hard",
+  "source": "prepared invention demonstration (repo-owned, synthetic)",
+  "owner_footage": false,
+  "engineered": true,
+  "concept": "concept-2.json",
+  "resolution": "1080x1920",
+  "duration_seconds": 11.37,
+  "narration": [
+    "I made this keyboard refuse to let letters stay in place.",
+    "Watch what happens when I try to type 'Hello'.",
+    "The physics engine doesn't care about your spelling.",
+    "It’s not a bug, it’s just very enthusiastic.",
+    "And that is why you can never finish a sentence here."
+  ]
+}

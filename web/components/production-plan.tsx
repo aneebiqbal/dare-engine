@@ -15,6 +15,7 @@ import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/research-api";
 import { Badge, Card, Notice, Progress, Skeleton } from "./ui";
 import { fmtTime, productionApi, type PlanItem, type RecordingPlan } from "./production-api";
+import { InventionPanel } from "./creator/invention-panel";
 
 function Tick({
   item,
@@ -203,6 +204,71 @@ export function ProductionPlan({ ideaId }: { ideaId: string }) {
           </ol>
         )}
       </Card>
+
+      {plan.assembly && plan.assembly.clips.length > 0 ? (
+        <Card>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold">Cut list · beginner assembly</h2>
+              <p className="mt-1 text-xs text-muted">
+                Follow these in order in DaVinci Resolve. Each row is one clip: which section to keep,
+                what to say over it, and what appears on screen.
+              </p>
+            </div>
+            <Badge tone={plan.assembly.draft.available ? "success" : "needs"}>
+              {plan.assembly.draft.available ? "Draft can be assembled" : "No footage yet"}
+            </Badge>
+          </div>
+          {!plan.assembly.draft.available ? (
+            <p className="mt-2 text-xs text-muted">{plan.assembly.draft.reason}</p>
+          ) : null}
+          <ol className="mt-3 flex flex-col divide-y divide-border">
+            {plan.assembly.clips.map((c) => (
+              <li key={c.clip} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">
+                    {c.clip}. {c.source}{" "}
+                    <span className="font-mono text-xs font-normal text-muted">
+                      {c.duration_seconds ? `${c.duration_seconds}s` : ""}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">{c.keep}</p>
+                  <p className="mt-1 text-xs">
+                    <span className="folio mr-1.5">Cut</span>
+                    {c.essential_cut}
+                  </p>
+                </div>
+                <div className="min-w-0 text-xs">
+                  <p dir="auto">
+                    <span className="folio mr-1.5">Say</span>
+                    {c.spoken_line || <span className="text-muted">no narration</span>}
+                  </p>
+                  <p dir="auto" className="mt-1">
+                    <span className="folio mr-1.5">Screen</span>
+                    {c.visual_action || <span className="text-muted">the demo</span>}
+                  </p>
+                  {c.caption ? (
+                    <p className="mt-1 text-muted">
+                      <span className="folio mr-1.5">Caption</span>
+                      {c.caption}
+                    </p>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <ul className="mt-3 flex flex-col gap-1 border-t border-border pt-3 text-xs text-muted">
+            {plan.assembly.instructions.map((line, i) => (
+              <li key={i} className="flex gap-2">
+                <span className="folio">{i + 1}.</span>
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      <InventionPanel ideaId={ideaId} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {sections.map((sec) => (

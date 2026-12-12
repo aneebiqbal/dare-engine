@@ -162,8 +162,8 @@
     {
       "id": "creative-invention",
       "name": "Creative invention",
-      "version": "1.0.0",
-      "summary": "Generates a cited concept pool with the lab mechanisms, rejects broad and duplicate ideas, critiques and selects 4-5.",
+      "version": "1.1.0",
+      "summary": "Generates a cited concept pool with the lab mechanisms, rejects broad and duplicate ideas, critiques and selects 4-5, then hands each selected concept to assisted preparation (invention package + working demo).",
       "model": "creative_model|script_model",
       "code": "app.invention:execute_lab_run",
       "inputs": "run_id, topic_id, user, optional job_id, mode",
@@ -173,7 +173,7 @@
       "validation": "reject_broad, dedupe_pool, apply_critic, score_concept, select_concepts",
       "failure": "a fallback or empty pool fails the run with the real reason; never padded",
       "fixtures": "tests/unit/test_invention.py",
-      "metrics": "pool size, rejected broad/duplicate/critic, selected count",
+      "metrics": "pool size, rejected broad/duplicate/critic, selected count, prepared demos",
       "job_kinds": [
         "lab_invent.v1"
       ]
@@ -601,6 +601,23 @@
       "failure": "one provider failing is an explicit partial result with a classified error_kind; nothing is skipped silently",
       "fixtures": "tests/unit/test_research_gateway.py, tests/unit/test_searxng.py",
       "metrics": "items per provider, provider outcomes, elapsed_ms, cache hits",
+      "job_kinds": []
+    },
+    {
+      "id": "invention-preparation",
+      "name": "Invention preparation",
+      "version": "1.0.0",
+      "summary": "Turns a selected concept into a buildable one-screen invention: exact functionality, simple visual design, tools, a ready-to-paste coding-agent prompt, demonstration steps, recording opportunities, a test procedure and, where the mechanism allows, a working self-contained demo.",
+      "model": "none",
+      "code": "app.invention_package:invention_package",
+      "inputs": "idea (title, concept premise/demonstration/visible_result/mechanism), recording preferences",
+      "outputs": "invention package; POST /execution/ideas/{id}/prepare writes a static demo into an isolated sandbox and returns a capability preview URL",
+      "evidence": "the stored concept and script; the demo is a template parameterised by the concept's own words",
+      "budget": "pure deterministic",
+      "validation": "a demo is offered only for mechanisms with a real widget; generated code never runs on the server and the preview carries a strict CSP",
+      "failure": "a mechanism without a widget reports demo.available=false and ships the build prompt, never a stub",
+      "fixtures": "tests/unit/test_invention_package.py",
+      "metrics": "concepts with a prepared demo, time from selection to a working screen",
       "job_kinds": []
     }
   ]

@@ -152,7 +152,58 @@ export type Shelf = {
       preserves_original: boolean;
     };
   }[];
+  already_explored: {
+    id: string;
+    title: string | null;
+    script_state: string | null;
+    approved: boolean;
+  }[];
+  future_projects: { id: string; title: string | null; reason: string }[];
   preserved: boolean;
+};
+
+export type InventionPackage = {
+  title: string | null;
+  mechanism: { id: string; label: string } | null;
+  minimum_viable_invention: string;
+  functionality: string[];
+  visual_design: {
+    layout: string;
+    elements: string[];
+    palette: string;
+    motion: string;
+    reference: string;
+  };
+  tools: string[];
+  coding_agent_prompt: string;
+  demonstration_steps: string[];
+  recording_opportunities: string[];
+  test_procedure: string[];
+  demo: {
+    available: boolean;
+    kind: string | null;
+    label: string | null;
+    why: string;
+    preview_path?: string | null;
+    prepared?: boolean;
+  };
+  language: string;
+  face_camera: string;
+  outcome: string;
+};
+
+export type SimplifyResult = {
+  id: string;
+  created: boolean;
+  original_id: string;
+  title: string;
+  simplification: {
+    original_title: string | null;
+    keep_premise: string;
+    simpler_action: string;
+    format: string;
+    preserves_original: boolean;
+  };
 };
 
 export type RecordingProfile = {
@@ -203,6 +254,12 @@ export const executionApi = {
       { approach, ...extra },
     ),
   shelf: (channelId: string) => request<Shelf>("GET", `/execution/channels/${channelId}/shelf`),
+  invention: (ideaId: string) =>
+    request<{ id: string; package: InventionPackage }>("GET", `/execution/ideas/${ideaId}/invention`),
+  prepare: (ideaId: string) =>
+    request<{ id: string; package: InventionPackage }>("POST", `/execution/ideas/${ideaId}/prepare`),
+  simplify: (ideaId: string) =>
+    request<SimplifyResult>("POST", `/execution/ideas/${ideaId}/simplify`),
   feedback: (decision: string, channelId: string, ideaId?: string, note?: string) =>
     request<Record<string, unknown>>("POST", "/execution/feedback", {
       decision,

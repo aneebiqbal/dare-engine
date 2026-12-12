@@ -613,3 +613,42 @@ rotation remain mandatory.
 **Still open (honest):** the owner has not completed a video; no fresh real-model
 generation ran on the certification stack (no paired device); the idea-shelf audit
 is an endpoint, not yet a page. See `docs/mission-013/REPORT.md`.
+
+
+---
+
+## Mission 014 — Creative invention, assisted production and first video completion (2026-01-13)
+
+**Owner:** the integration/deployment owner (worktree `../clipdesk-m014`). Base
+`71f47ec` (Mission 013 tip). The objective was to close the gap between a
+recommendation and a finished video. The owner still has **not** recorded a video;
+what changed is that every step around the recording is now real.
+
+| Change | Evidence |
+| --- | --- |
+| `api/app/invention_package.py` (new): deterministic assisted preparation — minimum viable invention, exact functionality, simple visual design, tools, ready-to-paste build prompt, demonstration steps, recording opportunities, test procedure; `POST /prepare` writes a real self-contained HTML demo into an isolated sandbox served with a strict CSP (generated code never runs on the server) | `tests/unit/test_invention_package.py`; browser preview HTTP 200 |
+| Real demo widgets: ridiculous app, keyboard physics, annoying tool, comparison, timed challenge, misconception test, measured task, satisfying transformation, limit test, website test; mechanisms needing a person/live model report `demo.available=false` | `docs/mission-014/evidence/screens/demo-widget.png`, `preview-demo.png` |
+| `creator_execution.assembly_plan`: ordered cut list (source, keep, line, screen, cut, caption) + honest draft-availability; rendered as "Cut list · beginner assembly" | `docs/mission-014/evidence/screens/idea-desktop-light.png` |
+| `/record/[ideaId]` one-screen coach: Skip face camera, Use voiceover, Make this easier, Record again, Mark recorded, Continue, visual reference | `docs/mission-014/evidence/screens/record-desktop-light.png`, `record-phone-light.png` |
+| Idea shelf wired into the channel workspace as a **Shelf** tab: Make today / Needs simplification / Future projects / Similar ideas / Already explored; `POST /simplify` creates a filmable version and preserves the original | `docs/mission-014/evidence/screens/shelf-desktop-light.png`; simplify verified (new idea, verdict `film_today`) |
+| Completion first: Today suppresses the recommendation while a recording is unfinished; "Not this one? Show another idea" reveals it | `docs/mission-014/evidence/screens/today-desktop-light.png` |
+| Three fresh real-model concepts (`qwen3.6:35b-mlx`) with an independent critic pass; two have working prepared demos | `docs/mission-014/summary.json`, `packages/concept-1..3.json`, `evidence/attempt-*.json` |
+| New `invention-preparation` skill; `creative-invention` v1.1.0 hands off to it; `production-planning` documents the cut list | registry test green |
+| Engineering demonstration video assembled from a real browser capture of the prepared demo (1080×1920 h264+aac, 11.4 s), labelled not owner footage | `docs/mission-014/evidence/demo-video/short.mp4` |
+
+**Certification (local isolated stack, database `clipdesk_m014`):** the owner's
+real ideas and recording preferences were seeded read-only; Today, record coach,
+idea page (assisted preparation), channel Shelf and the prepared demo preview
+captured at desktop and phone widths in light and dark, zero console errors.
+Interactions exercised: Skip face camera, Use voiceover, Make this easier,
+Prepare the demo → preview, Simplify. Unit + security **2,047 passed, 2 skipped**;
+`tsc` clean; `next build` includes the new routes.
+
+**Security (honest):** no new secret. The preview is a capability URL derived from
+the session secret; the sandbox holds one static file per idea; the proxy
+forwards the strict CSP. The exposed GitHub credential still needs owner
+revocation; it was not read, printed or deleted.
+
+**Still open (honest):** the owner has not completed a video; the draft render
+queue was not exercised (no owner footage); Urdu/mixed narration is a preference
+and a prompt, not a translation service. See `docs/mission-014/REPORT.md`.

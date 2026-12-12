@@ -1,0 +1,110 @@
+{
+  "title": "The Mac's 'Find' Blind Spot",
+  "mechanism": {
+    "id": "misconception",
+    "label": "Demonstrate a common misconception"
+  },
+  "minimum_viable_invention": "Build the smallest thing that shows “Test the common assumption that Spotlight Search finds everything on your Mac by deliberately hiding files in ways the s” on screen, then capture it happening.",
+  "functionality": [
+    "One screen. If it needs a second view, it is too big for a first video.",
+    "One input the creator controls live (a button, a text field, a slider).",
+    "One visible output that changes when the input changes.",
+    "The demonstration is: 1. Open a Finder window with many folders. 2. Use Spotlight (Cmd+Space) to search for a file named 'secret.txt'. 3. Show that it fails to find the file because ",
+    "The viewer must be able to see: The Spotlight menu showing 'No Results Found' for a file that visibly exists in a folder on the screen."
+  ],
+  "visual_design": {
+    "layout": "One centred column on a plain background; the control sits above the result.",
+    "elements": [
+      "A title in plain words (the premise).",
+      "One large control the creator can press on camera.",
+      "One large result area that changes state.",
+      "A small counter or status line that proves something happened."
+    ],
+    "palette": "Dark background, one high-contrast accent, no decoration that does not carry meaning.",
+    "motion": "Instant state change on press; one short transition (150–250 ms) so the cause and effect read on screen.",
+    "reference": "The concept's own demonstration description."
+  },
+  "tools": [
+    "A code editor",
+    "A browser",
+    "Screen recording",
+    "One sample file to work on"
+  ],
+  "coding_agent_prompt": "Build a tiny, self-contained demonstration for a short video. Scope: ONE HTML file, no backend, no dependencies, no network calls, under ~200 lines, runnable by double-clicking. Do not invent a result; the page must show whatever actually happens.\nTitle: The Mac's 'Find' Blind Spot\nPremise: Test the common assumption that Spotlight Search finds everything on your Mac by deliberately hiding files in ways the search bar ignores.\nDemonstrate: 1. Open a Finder window with many folders. 2. Use Spotlight (Cmd+Space) to search for a file named 'secret.txt'. 3. Show that it fails to find the file because it is in a hidden folder or has a weird extension. 4. Manually navigate to the folder to reveal the file was there all along.\nThe viewer should see: The Spotlight menu showing 'No Results Found' for a file that visibly exists in a folder on the screen.\nMechanism: Demonstrate a common misconception.\nDeliver the file and the exact steps to reproduce the demonstration.",
+  "demonstration_steps": [
+    "Open the prepared demo (or the file the coding agent returned) in a browser.",
+    "Set the window to the recording size before you start; do not resize mid-take.",
+    "Press the control once and let the result settle — do not narrate over the change.",
+    "Repeat once so you have a clean second take.",
+    "If it fails, keep the failure and say what you expected instead."
+  ],
+  "recording_opportunities": [
+    "A 3-second before/after: the screen unchanged, then the result.",
+    "Your hand on the control and the result in the same frame, if you show hands.",
+    "A split screen: both attempts visible at once.",
+    "A quiet 2-second hold on the result so the edit has somewhere to land."
+  ],
+  "test_procedure": [
+    "Open the file with no internet connection; it must still work.",
+    "Press the control three times in a row. It must respond every time.",
+    "Try one input you know is wrong. It must not crash or hang.",
+    "Read the result out loud in one sentence. If you cannot, simplify before filming."
+  ],
+  "demo": {
+    "available": true,
+    "kind": "test",
+    "label": "A live misconception test",
+    "why": "A real self-contained demonstration exists for this mechanism."
+  },
+  "language": "en",
+  "face_camera": "optional",
+  "outcome": "We will see — the demo shows what actually happens, never a promised result.",
+  "kind": "no_build",
+  "candidate": {
+    "title": "The Mac's 'Find' Blind Spot",
+    "mechanism": "misconception",
+    "kind": "no_build",
+    "premise": "Test the common assumption that Spotlight Search finds everything on your Mac by deliberately hiding files in ways the search bar ignores.",
+    "demonstration": "1. Open a Finder window with many folders. 2. Use Spotlight (Cmd+Space) to search for a file named 'secret.txt'. 3. Show that it fails to find the file because it is in a hidden folder or has a weird extension. 4. Manually navigate to the folder to reveal the file was there all along.",
+    "visible_result": "The Spotlight menu showing 'No Results Found' for a file that visibly exists in a folder on the screen.",
+    "audience_problem": "Frustration when search tools fail, and curiosity about how digital indexes actually work.",
+    "reason_to_watch": "I hid a file right in front of my Mac's eyes, and its search bar completely missed it.",
+    "twist": "The file isn't deleted; it's just named with a leading dot or placed in a system-ignored directory, proving the tool has blind spots.",
+    "viewer_payoff": "Understanding why search fails and how to bypass it manually.",
+    "effort": "quick",
+    "resources": [
+      "Mac",
+      "Finder",
+      "TextEdit"
+    ],
+    "build": null,
+    "narration": [
+      "We trust our Mac's search to find everything.",
+      "But does it really see what's in front of it?",
+      "I created a file and hid it using a simple trick.",
+      "Watch the search bar struggle to find it.",
+      "The file was here all along, just invisible to the index."
+    ],
+    "editing_sequence": [
+      "Create text file and rename it to '.hidden'",
+      "Move it to Desktop",
+      "Type 'hidden' into Spotlight",
+      "Show 'No Results' message",
+      "Manually click the folder to reveal the file"
+    ],
+    "face_camera": "not_needed"
+  },
+  "critic": {
+    "title": "The Mac's 'Find' Blind Spot",
+    "watch": "yes, because viewers love having their assumptions about technology debunked by hard evidence.",
+    "make": "yes, the creator can film this easily as they already have the demonstration prepared.",
+    "explain": "yes, the logic of hidden files vs. search indexes is simple to articulate.",
+    "visual": "yes, watching a search fail and then succeeding manually provides clear visual feedback.",
+    "preparation": "no, the setup requires only creating a file and moving it to a hidden directory.",
+    "payoff": "yes, it solves a common frustration of lost files with an immediate explanation.",
+    "finish": "yes, no additional research is needed beyond knowing how to hide a folder in macOS.",
+    "verdict": "keep",
+    "note": "A classic debunking format that is low-effort and high-engagement for a tech-savvy audience."
+  },
+  "verdict": "keep"
+}

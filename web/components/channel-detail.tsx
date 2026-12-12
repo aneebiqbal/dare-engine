@@ -55,6 +55,7 @@ import { ChannelResearchTab } from "./channel-research-tab";
 import { ChannelDiscoverTab } from "./channel-discover-tab";
 import { ChannelDirections } from "./channel-directions";
 import { ChannelIdeasTab, ChannelScriptsTab } from "./channel-ideas-tab";
+import { ShelfAudit } from "./creator/shelf-audit";
 import { ChannelOperationsTab } from "./channel-operations";
 import { ChannelHealthSlot, ChannelStrategySlot, TopicSuggestionsSlot } from "./integration-slots";
 import { useRailContext } from "./right-rail";
@@ -1550,6 +1551,7 @@ const TABS = [
   { id: "research", label: "Research" },
   { id: "discover", label: "Discover" },
   { id: "ideas", label: "Ideas" },
+  { id: "shelf", label: "Shelf" },
   { id: "scripts", label: "Scripts" },
   { id: "production", label: "Production" },
   { id: "operations", label: "Operations" },
@@ -1562,7 +1564,7 @@ const TAB_GROUPS: { label: string; tabs: TabId[] }[] = [
   { label: "Today", tabs: ["overview"] },
   { label: "Brain", tabs: ["strategy", "topics", "health"] },
   { label: "Research", tabs: ["research", "discover"] },
-  { label: "Create", tabs: ["ideas", "scripts", "production"] },
+  { label: "Create", tabs: ["ideas", "shelf", "scripts", "production"] },
   { label: "Operations", tabs: ["operations"] },
 ];
 
@@ -1893,6 +1895,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
           ) : null}
 
           {tab === "ideas" ? <ChannelIdeasTab channelId={channelId} data={data} reload={ws.reload} /> : null}
+          {tab === "shelf" ? <ShelfAudit channelId={channelId} /> : null}
           {tab === "scripts" ? <ChannelScriptsTab channelId={channelId} data={data} reload={ws.reload} /> : null}
 
           {tab === "production" ? (

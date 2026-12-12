@@ -147,6 +147,9 @@ class Settings(BaseSettings):
 
     # --- Uploads ---------------------------------------------------------
     upload_tmp_dir: str = "/tmp/clipdesk-uploads"
+    # Static, isolated previews of prepared invention demos (Mission 014). The
+    # files are served with a strict CSP and generated code never runs here.
+    invention_sandbox_dir: str = "/tmp/clipdesk-inventions"
     # Days to keep a raw recording after its clips were made.
     recording_retention_days: int = 7
 
