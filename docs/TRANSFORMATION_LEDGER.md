@@ -641,7 +641,7 @@ real ideas and recording preferences were seeded read-only; Today, record coach,
 idea page (assisted preparation), channel Shelf and the prepared demo preview
 captured at desktop and phone widths in light and dark, zero console errors.
 Interactions exercised: Skip face camera, Use voiceover, Make this easier,
-Prepare the demo → preview, Simplify. Unit + security **2,047 passed, 2 skipped**;
+Prepare the demo → preview, Simplify. Unit + security **2,048 passed, 2 skipped**;
 `tsc` clean; `next build` includes the new routes.
 
 **Security (honest):** no new secret. The preview is a capability URL derived from

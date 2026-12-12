@@ -162,7 +162,7 @@ Local isolated stack (`scripts/dev_stack.sh`, database `clipdesk_m014`,
 - Interactions exercised: Skip face camera, Use voiceover, Make this easier,
   Prepare the demo → preview (HTTP 200, strict CSP), and Simplify (new idea
   created, original preserved).
-- **Unit + security: 2,047 passed, 2 skipped** (`tests/unit`, isolated DB);
+- **Unit + security: 2,048 passed, 2 skipped** (`tests/unit`, isolated DB);
   new tests in `tests/unit/test_invention_package.py`.
 - **TypeScript clean**; production build includes the new routes.
 
