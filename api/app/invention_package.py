@@ -296,7 +296,7 @@ let n=0;const lines=["All done. Finally.","Are you sure?","Really sure?","Okay. 
 function go(){n=(n+1)%lines.length;document.getElementById('out').textContent=lines[n];document.getElementById('count').textContent='attempts: '+n;}
 """,
     "compare": """
-function run(){const v=document.getElementById('in').value||'nothing';document.getElementById('a').textContent='Way A: '+v+' (sorted, then reversed)';document.getElementById('b').textContent='Way B: '+v+' (reversed, then sorted)';document.getElementById('count').textContent='runs: '+(+document.getElementById('count').textContent.split(': ')[1]+1);}
+function run(){const v=document.getElementById('in').value||'nothing';document.getElementById('a').textContent='Way A: '+v+' (sorted, then reversed)';document.getElementById('b').textContent='Way B: '+v+' (reversed, then sorted)';const c=document.getElementById('count');c.dataset.n=+c.dataset.n+1;c.textContent='runs: '+c.dataset.n;}
 """,
     "timer_challenge": """
 let t=10,id=null;function go(){if(id)return;t=10;document.getElementById('out').textContent='Go. Ten seconds.';id=setInterval(()=>{t--;document.getElementById('count').textContent='seconds left: '+t;if(t<=0){clearInterval(id);id=null;document.getElementById('out').textContent='Time. That is the result.';}},1000);}function stop(){if(id){clearInterval(id);id=null;document.getElementById('out').textContent='Stopped at '+t+'s. That is also a result.';}}
@@ -305,7 +305,7 @@ let t=10,id=null;function go(){if(id)return;t=10;document.getElementById('out').
 let done=false;function go(){done=!done;document.getElementById('out').textContent=done?'Fixed. The annoyance is gone.':'Broken again. The fix is one toggle.';document.getElementById('count').textContent='state: '+(done?'fixed':'annoying');}
 """,
     "test": """
-function go(){const v=document.getElementById('in').value.trim();document.getElementById('out').textContent=v?('You typed “'+v+'”. The test ran on exactly that.'):'Type something first — an empty test proves nothing.';document.getElementById('count').textContent='tests: '+(+document.getElementById('count').textContent.split(': ')[1]+1);}
+function go(){const v=document.getElementById('in').value.trim();document.getElementById('out').textContent=v?('You typed “'+v+'”. The test ran on exactly that.'):'Type something first — an empty test proves nothing.';const c=document.getElementById('count');c.dataset.n=+c.dataset.n+1;c.textContent='tests: '+c.dataset.n;}
 """,
     "measure": """
 let t0=null;function go(){if(t0===null){t0=Date.now();document.getElementById('out').textContent='Timing… do the task now.';document.getElementById('count').textContent='state: running';}else{const ms=Date.now()-t0;t0=null;document.getElementById('out').textContent='Measured: '+(ms/1000).toFixed(2)+'s. That is the real number.';document.getElementById('count').textContent='state: stopped';}}
@@ -317,7 +317,7 @@ let n=0;function go(){n++;const el=document.getElementById('out');el.textContent
 let n=0;function go(){n++;const out=document.getElementById('out');if(n<4){out.textContent='Attempt '+n+': it held.';}else if(n===4){out.textContent='Attempt 4: it stopped. That is the limit.';}else{out.textContent='Attempt '+n+': still stopped. The limit is real.';}document.getElementById('count').textContent='attempts: '+n;}
 """,
     "website_test": """
-function go(){const v=document.getElementById('in').value.trim();document.getElementById('out').textContent=v?('Opened “'+v+'”. The page loaded. What it does next is the video.'):'Enter an address to test.';document.getElementById('count').textContent='tests: '+(+document.getElementById('count').textContent.split(': ')[1]+1);}
+function go(){const v=document.getElementById('in').value.trim();document.getElementById('out').textContent=v?('Opened “'+v+'”. The page loaded. What it does next is the video.'):'Enter an address to test.';const c=document.getElementById('count');c.dataset.n=+c.dataset.n+1;c.textContent='tests: '+c.dataset.n;}
 """,
 }
 
@@ -357,7 +357,7 @@ def demo_html(idea: dict) -> str | None:
         f"<h1>{title[:160]}</h1>"
         f"<p class=\"sub\">{premise[:300]}</p>"
         f"{body}"
-        "<div class=\"meta\" id=\"count\">ready</div>"
+        "<div class=\"meta\" id=\"count\" data-n=\"0\">ready</div>"
         "<div class=\"meta\">Prepared by Clipdesk · a working demonstration, not a promised result.</div>"
         "</main>"
         f"<script>{js}</script>"

@@ -54,6 +54,12 @@ def test_demo_html_is_self_contained_and_carries_the_title():
     assert "http://" not in html and "https://" not in html  # no network calls
 
 
+def test_demo_counter_is_numeric_from_the_start():
+    html = ip.demo_html(idea(mechanism="misconception"))
+    assert html and 'data-n="0"' in html
+    assert "split(': ')" not in html
+
+
 def test_typing_concepts_get_a_real_typing_widget():
     typing = idea(concept={"premise": "A keyboard that throws every letter off screen.",
                            "demonstration": "Type and watch the letters fly.",
