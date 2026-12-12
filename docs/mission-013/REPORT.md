@@ -125,8 +125,20 @@ synthetic stand-in fixture:
 
 ---
 
-## 4. Security
+## 4. Production verification
 
+The CI-gated `Deploy to VPS` shipped `ae32b41` after both CI jobs passed on
+`main`:
+
+- `GET /api/healthz/runtime` → `commit ae32b41791f4bfbc31d6d9a53787a8ef15cf086d`,
+  `source_digest 0228ab42…3fbdc3`, `execution_mode REMOTE_WORKER`.
+- `GET /api/health` → web release `ae32b41`, api release the same full SHA,
+  `in_sync: true`. Frontend and backend identities match.
+- Deploy log: production was `73713ef`; `current-web` now points at
+  `releases/20261212T023109Z-ae32b41`.
+- Public pages `/signin`, `/landing`, `/pricing`, `/privacy` all return 200.
+
+## 5. Security
 Investigated the "PAT in the remote URL" report. In this checkout the remote URL
 is `https://aneebiqbal@github.com/aneebiqbal/dare-engine.git` — username only, no
 token. The credential that git actually uses is the macOS keychain item for

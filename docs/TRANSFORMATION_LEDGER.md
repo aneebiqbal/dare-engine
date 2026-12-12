@@ -573,3 +573,43 @@ usability review and a separate independent critic were not run; the exposed
 GitHub PAT is an owner action. The isolated clean-room install is verified
 (`make up-isolated`, own Compose project and volumes). See
 `docs/mission-012/REPORT.md` §8-§9.
+
+---
+
+## Mission 013 — Zero to first video (2026-12-12)
+
+**Owner:** the integration/deployment owner (worktree `../clipdesk-m013`). Base
+`73713ef` (Mission 012 tip). Product commit `ae32b41` on branch
+`mission/013-first-video`; merged to `main` by fast-forward. The objective was
+one finished video and a repeatable process, not more ideas. The owner has not
+yet recorded a video; that remains a human action.
+
+| Change | Evidence |
+| --- | --- |
+| `api/app/creator_execution.py` (new): deterministic filmability gate (hard gates for gear, heavy explanation, generic packaging, no demonstration), recording-first formats, create-first/narrate-later action plan with conditional branches, speaking alternatives, camera-optional approaches A–D, plain-language simple edit list, read-only idea-shelf audit | `tests/unit/test_creator_execution.py` 16 tests; browser shelf read |
+| Recording preferences in the persona (`recording` block) + channel strategy editor; beginner mode clamps speaking window and preparation budget | persona row after save; `/execution/today` preferences |
+| Script writing follows `preferred_video_length`; beginner mode asks for short lines; honesty gate unchanged | `api/app/scripts.py`; unit suite |
+| Today leads with "Make your next video": ONE filmable pick, format, prepare/record/edit minutes, camera need, first action, decisions; unfinished recording takes precedence; future projects are labelled, not offered as today | `docs/mission-013/evidence/screens/today-*` |
+| `/record/[ideaId]` guided recording coach: focus mode, one shot, one line, variants, show/do/complete, practice, approaches, resume; marks persist through the existing checklist | 16 browser captures; interactions exercised; zero console errors |
+| Director guided simple steps beside the advanced seven stages | `docs/mission-013/evidence/screens/director-*` |
+| Migration `0105_creator_execution.sql`: `filmability`, `action_plan`, `recording_profile` (advisory, recomputed) | applied on the certification database |
+| Skills updated: feasibility-check, production-planning, scriptwriting, scene-direction | registry test green |
+| Engineering demonstration video assembled locally from the repo-owned synthetic stand-in | `docs/mission-013/evidence/demo-video/short.mp4` (1080×1920 h264+aac, 11.2 s) |
+
+**Certification (local isolated stack, database `clipdesk_m013cert`):** Today,
+record coach, Director guided and channel preferences captured at 1440×900 and
+390×844 in light and dark (16 images), zero console errors. Exercised in the
+browser: a daily-pick decision reached `creative_signals`; approach B persisted;
+a scene marked recorded resumed on shot 2; preferences saved; guided Director
+rendered. Unit + security **2,041 passed, 2 skipped**; `tsc` clean; `next build`
+includes `/record/[ideaId]`.
+
+**Security finding (honest):** the remote URL carries no token. Git uses the
+macOS keychain item for `github.com` (account `aneebiqbal`) because the repository
+sets `credential.helper=osxkeychain`; `.git-credentials` is empty and no secret
+is tracked. The credential was not printed or deleted; owner revocation and
+rotation remain mandatory.
+
+**Still open (honest):** the owner has not completed a video; no fresh real-model
+generation ran on the certification stack (no paired device); the idea-shelf audit
+is an endpoint, not yet a page. See `docs/mission-013/REPORT.md`.
