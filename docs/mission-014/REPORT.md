@@ -282,3 +282,21 @@ recommendation configured. New captures: `first-video-desktop-light.png`,
 `first-video-record-desktop-light.png`, `first-video-demo.png`; plus
 `demo-review/concept-1-after.png`, `concept-2-after.png`. Zero console errors.
 Unit + security **2,048 passed, 2 skipped**; `tsc` clean; `next build` succeeds.
+
+### 7.9 Production configuration and verification
+
+The recommendation was configured on the owner's real Breakthrough Pulse channel
+through the product's own endpoint, using the owner's authorized session:
+
+- `POST /api/execution/channels/6ca779bb-…/first-video` → `200`, idea
+  `1bd35b44-60cf-4cd6-80e0-4dbbeb32f3b1`, `awaiting_selection: true`,
+  `approved: false`, demo `keyboard_physics` prepared.
+- `GET /api/execution/today?channel_id=…` → `first_video` present.
+- Production release `5b4f9d3`
+  (`5b4f9d3bdd5723f045219f676947fec9e606bb34`), `/api/health` → web `5b4f9d3`,
+  api `5b4f9d3…`, `in_sync: true`.
+- Production captures: `evidence/production/today-first-video-light.jpeg`,
+  `idea-preparation.jpeg`, `record-coach-light.jpeg`, `demo-preview.jpeg`.
+
+Deliverable: `docs/mission-014/FIRST_VIDEO.md` (title, links, narration,
+recording sequence, editing sequence, effort, release SHA).

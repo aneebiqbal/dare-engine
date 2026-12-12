@@ -667,3 +667,11 @@ and a prompt, not a translation service. See `docs/mission-014/REPORT.md`.
 recommendation, captured at desktop light; zero console errors; unit + security
 **2,048 passed, 2 skipped**; `tsc` clean; `next build` succeeds. The owner has
 still not recorded a video; nothing here marks an owner recording complete.
+
+**Production configuration (2026-01-13):** the first video was configured on the
+owner's real Breakthrough Pulse channel through `POST
+/execution/channels/6ca779bb-…/first-video`; idea
+`1bd35b44-60cf-4cd6-80e0-4dbbeb32f3b1`, `awaiting_selection: true`,
+`approved: false`, demo prepared. Release `5b4f9d3`, `/api/health` `in_sync:
+true`. Deliverable: `docs/mission-014/FIRST_VIDEO.md`; production captures in
+`docs/mission-014/evidence/production/`. The owner has still not recorded.
