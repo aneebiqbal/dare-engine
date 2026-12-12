@@ -430,6 +430,47 @@ def count_for_run(run_id: str) -> int:
             return int(cur.fetchone()[0])
 
 
+def _refresh_execution(cur, idea_id: str, creator: dict | None = None) -> None:
+    """Store the deterministic filmability verdict + create-first plan.
+
+    Reads through the caller's cursor so it sees the script/concept this
+    transaction has just written; advisory product state only, so every error is
+    swallowed by design and can never lose the idea or its script.
+    """
+    try:
+        from . import creator_execution
+
+        cur.execute(
+            "SELECT title, angle, promise, production_effort, concept, script, "
+            "channel_id, status FROM video_ideas WHERE id = %s", (idea_id,))
+        row = cur.fetchone()
+        if row is None:
+            return
+        title, angle, promise, effort, concept, script, channel_id, status = row
+        persona = {}
+        cur.execute("SELECT persona FROM creator_channels WHERE id = %s", (channel_id,))
+        prow = cur.fetchone()
+        if prow and prow[0]:
+            persona = prow[0]
+        ctx = dict(creator or {})
+        ctx["persona"] = persona
+        idea = {
+            "id": idea_id, "title": title, "angle": angle, "promise": promise,
+            "production_effort": effort, "concept": concept or {},
+            "script": script if isinstance(script, dict) else {},
+            "channel_id": channel_id, "status": status,
+        }
+        film = creator_execution.filmability(idea, ctx)
+        plan = film.pop("plan")
+        cur.execute(
+            "UPDATE video_ideas SET filmability = %s, action_plan = %s "
+            "WHERE id = %s",
+            (json.dumps(film), json.dumps(plan), idea_id),
+        )
+    except Exception:  # noqa: BLE001 - advisory state never blocks a real write
+        pass
+
+
 def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
               claims: list, editorial: dict, rules_applied: list,
               creator: dict | None = None, owner_id: str | None = None,
@@ -500,6 +541,7 @@ def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
         "VALUES (%s, 1, %s, %s, %s)",
         (idea_id, json.dumps(script), json.dumps(claims), "generated"),
     )
+    _refresh_execution(cur, idea_id, creator)
     return idea_id, True
 
 
@@ -590,6 +632,7 @@ def save_concept(cur, *, topic_id, run_id, candidate: dict, editorial: dict,
         return idea_id, False
     idea_id = str(row[0])
     _set_script_state(cur, idea_id, script_state)
+    _refresh_execution(cur, idea_id, creator)
     return idea_id, True
 
 
@@ -673,6 +716,7 @@ def attach_script(cur, idea_id: str, script: dict, claims: list,
     )
     _set_script_state(cur, idea_id, "ready")
     save_script_progress(cur, idea_id, None)
+    _refresh_execution(cur, idea_id, creator)
     return True
 
 

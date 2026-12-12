@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, type Today as TodayResponse } from "@/lib/api";
+import { executionApi, type TodayPick } from "@/lib/execution-api";
 import {
   dashboardApi,
   dashboardRequest,
@@ -24,6 +25,7 @@ import { Icon } from "@/components/icons";
 import { Block, Go, Ledger, LedgerRow } from "@/components/dash/kit";
 import { Lit, LiveWork, actionButton, type WorkRow } from "@/components/dash/brain-now";
 import { BrainPresence } from "@/components/brain/presence";
+import { DailyPick } from "./daily-pick";
 import { Columns, Rail, Workbench } from "@/components/layout/page";
 import { BrainCanvas } from "@/components/landing/brain-canvas";
 import { useThemeTone } from "@/components/theme";
@@ -202,6 +204,8 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
   // Rendered on the client only, so the server and the browser agree.
   const [hour, setHour] = useState<number | null>(null);
   useEffect(() => setHour(new Date().getHours()), []);
+  // The daily execution pick: one filmable video, its format and first action.
+  const [today, setToday] = useState<TodayPick | null>(null);
 
   const channels = useMemo(() => data?.channels ?? [], [data]);
   const fallback = useMemo(
@@ -241,7 +245,12 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
   useEffect(() => {
     setIdeas(null);
     setConcepts(null);
+    setToday(null);
     if (!channelId) return;
+    executionApi
+      .today(channelId)
+      .then(setToday)
+      .catch(() => setToday(null));
     void loadIdeas(channelId);
     api
       .storedCandidates(channelId, "concept")
@@ -338,6 +347,11 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
     .slice(0, 3);
   const stoppedRuns = (data?.recent ?? []).some((r) => r.resume);
   const needsYou = (data?.actions.length ?? 0) > 0 || stoppedRuns;
+  // An unfinished recording beats generating another idea: finishing is the
+  // point of the product now.
+  const unfinished = (board ?? []).find(
+    (c) => c.lane === "ready" || c.lane === "editing",
+  );
 
   const recoverConcepts = async () => {
     if (!channelId) return;
@@ -421,6 +435,23 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
     ? { sentence: "Checking on the Brain" }
     : firstRun
       ? { sentence: <>Give the Brain a <Lit>channel</Lit></>, sub: "It researches, invents ideas and writes scripts for one channel at a time." }
+      : unfinished && !unfinished.project_only
+        ? {
+            sentence: <>Finish the video you <Lit>started</Lit></>,
+            sub: unfinished.title,
+            action: (
+              <Link href={`/record/${unfinished.id}`} className={actionButton}>
+                Continue recording
+              </Link>
+            ),
+          }
+      : today?.pick
+        ? {
+            // The recommendation card below owns the one primary action; the
+            // header states the objective instead of competing with it.
+            sentence: <>Make your <Lit>next video</Lit></>,
+            sub: today.pick.title,
+          }
       : hero && hero.has_script && hero.script_state === "ready"
         ? hero.display_status === "needs_fact_check"
           ? {
@@ -553,6 +584,76 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
       {data && !firstRun ? (
         <Columns>
         <div className="flex min-w-0 flex-col gap-12">
+          <div className="flex flex-col gap-2 border-t-[1.5px] border-text pt-5">
+            <span className="folio">Make your next video</span>
+            <h2 className="app-h2">
+              {today?.pick
+                ? "The one worth making today"
+                : hero && hero.has_script && hero.script_state === "ready"
+                  ? "The video the Brain chose for you"
+                  : hero && hero.script_state === "generating"
+                    ? "Writing your video"
+                    : hero
+                      ? "Selected — script coming next"
+                      : "No finished video yet"}
+            </h2>
+            {today?.pick ? (
+              <p className="max-w-[52ch] text-[0.9375rem] leading-[1.55] text-muted">
+                One idea checked against what you can actually film today — format, time and camera
+                included. Two alternatives at most.
+              </p>
+            ) : null}
+          </div>
+
+          {channels.length === 0 ? (
+            <EmptyDesk
+              tone={tone}
+              line="You have ideas here, but no channel of your own yet. Add one and the Brain researches for it."
+              action={
+                <Go href="/channels/new" variant="primary" size="lg">
+                  Add a channel
+                </Go>
+              }
+            />
+          ) : ideasError && !ideas ? (
+            <InlineError
+              message={`Ideas did not load: ${ideasError}`}
+              onRetry={() => channelId && void loadIdeas(channelId)}
+            />
+          ) : !ideas ? (
+            <Skeleton className="h-72" />
+          ) : today ? (
+            <DailyPick channelId={channelId} initial={today} onData={setToday} />
+          ) : hero ? (
+            <Hero
+              key={hero.id}
+              idea={hero}
+              actions={actions}
+              onReject={() => setRejecting(hero)}
+              onOpen={() => void researchApi.markSeen(hero.id).catch(() => {})}
+            />
+          ) : (
+            <EmptyDesk
+              tone={tone}
+              line={
+                channelRunning
+                  ? `Research is running for ${channel?.name ?? "this channel"}. The first idea lands here when it is ready.`
+                  : `No open ideas for ${channel?.name ?? "this channel"} yet. Run research and the best one lands here.`
+              }
+              action={
+                channelRunning ? (
+                  <Go href="/research" variant="ghost" size="lg">
+                    Open research
+                  </Go>
+                ) : (
+                  <Button size="lg" onClick={() => void startResearch()} disabled={starting}>
+                    {starting ? "Starting…" : "Run research"}
+                  </Button>
+                )
+              }
+            />
+          )}
+
           <Block id="now" index="Right now" title={rows.length ? "What the Brain is doing" : "Nothing is running"} rule={false}>
             <LiveWork
               rows={rows}
@@ -601,72 +702,7 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
             </Block>
           ) : null}
 
-          <div className="flex flex-col gap-2 border-t-[1.5px] border-text pt-5">
-            <span className="folio">What to create next</span>
-            <h2 className="app-h2">
-              {hero && hero.has_script && hero.script_state === "ready"
-                ? "The video the Brain chose for you"
-                : hero && hero.script_state === "generating"
-                  ? "Writing your video"
-                  : hero
-                    ? "Selected — script coming next"
-                    : "No finished video yet"}
-            </h2>
-            {hero && hero.has_script && hero.script_state === "ready" ? (
-              <p className="max-w-[52ch] text-[0.9375rem] leading-[1.55] text-muted">
-                Not a feed of ideas — one fully written script you can open, read, and film.
-              </p>
-            ) : null}
-          </div>
-
-          {channels.length === 0 ? (
-            <EmptyDesk
-              tone={tone}
-              line="You have ideas here, but no channel of your own yet. Add one and the Brain researches for it."
-              action={
-                <Go href="/channels/new" variant="primary" size="lg">
-                  Add a channel
-                </Go>
-              }
-            />
-          ) : ideasError && !ideas ? (
-            <InlineError
-              message={`Ideas did not load: ${ideasError}`}
-              onRetry={() => channelId && void loadIdeas(channelId)}
-            />
-          ) : !ideas ? (
-            <Skeleton className="h-72" />
-          ) : hero ? (
-            <Hero
-              key={hero.id}
-              idea={hero}
-              actions={actions}
-              onReject={() => setRejecting(hero)}
-              onOpen={() => void researchApi.markSeen(hero.id).catch(() => {})}
-            />
-          ) : (
-            <EmptyDesk
-              tone={tone}
-              line={
-                channelRunning
-                  ? `Research is running for ${channel?.name ?? "this channel"}. The first idea lands here when it is ready.`
-                  : `No open ideas for ${channel?.name ?? "this channel"} yet. Run research and the best one lands here.`
-              }
-              action={
-                channelRunning ? (
-                  <Go href="/research" variant="ghost" size="lg">
-                    Open research
-                  </Go>
-                ) : (
-                  <Button size="lg" onClick={() => void startResearch()} disabled={starting}>
-                    {starting ? "Starting…" : "Run research"}
-                  </Button>
-                )
-              }
-            />
-          )}
-
-          {others.length > 0 ? (
+          {!today?.pick && others.length > 0 ? (
             <Block
               index="Also exceptional"
               title="Up to two more finished videos"
@@ -695,7 +731,9 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
             </Block>
           ) : null}
 
-          {!working ? <IdleDesk ideas={ranked} board={board ?? []} excludeId={hero?.id ?? null} next={chrome.next} /> : null}
+          {!working && !today?.pick ? (
+            <IdleDesk ideas={ranked} board={board ?? []} excludeId={hero?.id ?? null} next={chrome.next} />
+          ) : null}
 
         </div>
         <Rail className="lg:sticky lg:top-8 lg:self-start">

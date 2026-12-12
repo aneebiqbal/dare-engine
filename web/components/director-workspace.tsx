@@ -66,11 +66,114 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
+function Guided({
+  plan,
+  ideaId,
+  onGo,
+}: {
+  plan: RecordingPlan;
+  ideaId: string;
+  onGo: (stage: Stage) => void;
+}) {
+  const recorded = plan.scenes.filter((s) => s.recorded).length;
+  const totalScenes = plan.scenes.length;
+  const prepLeft = plan.sections
+    .filter((s) => s.id !== "scenes")
+    .flatMap((s) => s.items)
+    .filter((i) => !i.done).length;
+  const shotsLeft = plan.shots.filter((s) => !s.done).length;
+  const gatesOpen = plan.gates.filter((g) => !g.ok).length;
+
+  const tasks = [
+    {
+      id: "understand" as Stage,
+      label: "Understand the idea",
+      detail: "Read the hook, the premise and what the viewer gets.",
+      status: "Start here",
+      kind: "start" as const,
+    },
+    {
+      id: "prepare" as Stage,
+      label: "Prepare the essentials",
+      detail: prepLeft ? `${prepLeft} thing${prepLeft === 1 ? "" : "s"} still to prepare.` : "Everything is ready.",
+      status: prepLeft ? `${prepLeft} left` : "Done",
+      kind: prepLeft ? ("do" as const) : ("done" as const),
+    },
+    {
+      id: "record" as Stage,
+      label: "Capture the first shot",
+      detail: totalScenes
+        ? `${recorded}/${totalScenes} scenes recorded. One shot at a time, no face needed if you do not want it.`
+        : "No scenes are stored yet.",
+      status: totalScenes ? `${recorded}/${totalScenes}` : "No script",
+      kind: totalScenes && recorded < totalScenes ? ("record" as const) : ("done" as const),
+    },
+    {
+      id: "review" as Stage,
+      label: "Check what is missing",
+      detail: gatesOpen ? `${gatesOpen} gate${gatesOpen === 1 ? "" : "s"} still open.` : "All gates are clear.",
+      status: gatesOpen ? `${gatesOpen} open` : "Clear",
+      kind: gatesOpen ? ("do" as const) : ("done" as const),
+    },
+    {
+      id: "edit" as Stage,
+      label: "Assemble the cut",
+      detail:
+        shotsLeft > 0
+          ? `${shotsLeft} shot${shotsLeft === 1 ? "" : "s"} still to cover before you cut.`
+          : "Follow the clip list; cut on the action, end on the result.",
+      status: shotsLeft ? `${shotsLeft} shots left` : "Ready",
+      kind: "do" as const,
+    },
+    {
+      id: "publish" as Stage,
+      label: "Finish and publish",
+      detail: "Titles, thumbnail, description and the checklist.",
+      status: "Last step",
+      kind: "do" as const,
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      {tasks.map((task, i) => (
+        <section
+          key={task.id}
+          className="flex flex-col gap-3 rounded-[20px] border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+        >
+          <div className="flex min-w-0 items-start gap-4">
+            <span className="folio mt-0.5">{String(i + 1).padStart(2, "0")}</span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 className="app-h3">{task.label}</h2>
+              <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">{task.detail}</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Status kind={task.kind === "done" ? "done" : task.kind === "record" ? "live" : "preview"}>
+              {task.status}
+            </Status>
+            {task.kind === "record" ? (
+              <Go href={`/record/${ideaId}`} variant="primary">
+                Open the coach
+              </Go>
+            ) : (
+              <Button size="sm" variant={task.kind === "start" || task.kind === "do" ? "outline" : "ghost"} onClick={() => onGo(task.id)}>
+                {task.kind === "done" ? "Review" : "Do this"}
+              </Button>
+            )}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function DirectorWorkspace({ ideaId }: { ideaId: string }) {
   const toast = useToast();
   const [idea, setIdea] = useState<VideoIdea | null>(null);
   const [plan, setPlan] = useState<RecordingPlan | null>(null);
   const [stage, setStage] = useState<Stage>("understand");
+  const [mode, setMode] = useState<"guided" | "stages">("guided");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -155,6 +258,40 @@ export function DirectorWorkspace({ ideaId }: { ideaId: string }) {
   const pct = plan.progress.total ? Math.round((plan.progress.done / plan.progress.total) * 100) : 0;
   const concept = idea.concept;
 
+  if (mode === "guided") {
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-xs text-muted">
+              <Link href="/production" className="inline-flex min-h-[2.75rem] items-center hover:text-accent">
+                Production
+              </Link>
+              {" / "}
+              <span>{idea.title}</span>
+            </p>
+            <h1 className="app-h1 break-words">{idea.title}</h1>
+            <p className="text-sm text-muted">
+              {fmtTime(plan.planned_seconds)} planned · script v{plan.script_version} ·{" "}
+              {plan.progress.scenes_recorded}/{plan.progress.scenes_total} scenes recorded
+            </p>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => setMode("stages")}>
+            Advanced stages
+          </Button>
+        </div>
+        <Guided
+          plan={plan}
+          ideaId={ideaId}
+          onGo={(next) => {
+            setStage(next);
+            setMode("stages");
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -173,6 +310,9 @@ export function DirectorWorkspace({ ideaId }: { ideaId: string }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="ghost" onClick={() => setMode("guided")}>
+            Simple steps
+          </Button>
           <Link
             href={`/production/teleprompter/${ideaId}`}
             className="inline-flex min-h-[2.75rem] items-center rounded-full border-[1.5px] border-text px-4 text-sm font-[560] transition hover:shadow-[0_0_0_4px_var(--hi)]"

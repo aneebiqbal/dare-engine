@@ -49,6 +49,16 @@ words, flagged claims, plan fallback rate
 
 ## Fixtures
 
-tests/unit/test_scripts.py, tests/unit/test_claim_resolution.py
+tests/unit/test_scripts.py, tests/unit/test_claim_resolution.py,
+tests/unit/test_creator_execution.py
+
+### Recording-first writing (Mission 013)
+
+When the persona states recording preferences, `target_seconds` follows
+`preferred_video_length`; beginner mode caps the speaking window and asks for one
+short line per thought with the visuals carrying the rest. Every spoken line has
+deterministic alternatives (`creator_execution.alternatives`): exact, simpler,
+talking points, say-it-your-way and no-narration. A proposed experiment is always
+written in future tense; the honesty gate is unchanged.
 
 Code target: `app.intelligence:write_script`.

@@ -1,0 +1,213 @@
+/**
+ * Client for the creator-execution endpoints (api/app/creator_execution.py):
+ * the filmability verdict, the daily pick, speaking alternatives, the idea
+ * shelf and the camera-optional approach. Same-origin through /api.
+ */
+import { ApiError } from "@/lib/api";
+
+function csrfToken(): string {
+  if (typeof document === "undefined") return "";
+  const match = document.cookie.match(/(?:^|;\s*)clipdesk_csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const csrf = csrfToken();
+  if (csrf) headers["X-CSRF-Token"] = csrf;
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const data = await res.json();
+      const raw = data?.error?.message ?? data?.detail ?? data;
+      detail = typeof raw === "string" ? raw : JSON.stringify(raw);
+    } catch {
+      /* keep statusText */
+    }
+    throw new ApiError(res.status, detail);
+  }
+  return (await res.json()) as T;
+}
+
+export type FilmFormat = { id: "show_and_tell" | "challenge_reaction" | "make_reveal"; label: string };
+
+export type FirstAction = { label: string; href: string | null; kind: string };
+
+export type Filmability = {
+  score: number;
+  verdict: "film_today" | "film_this_week" | "future_project";
+  film_today: boolean;
+  beginner_friendly: boolean;
+  hard_gates: { code: string; label: string }[];
+  uncertainty: string[];
+  format: FilmFormat;
+  mechanism: { id: string; label: string } | null;
+  prep_minutes: number;
+  record_minutes: number;
+  edit_minutes: number;
+  total_minutes: number;
+  face_camera: "required" | "optional" | "not_needed";
+  first_action: FirstAction;
+  approaches: { id: string; label: string; works: boolean; tradeoff: string }[];
+  reasons: string[];
+  plan: ActionPlan;
+  preferences: Record<string, unknown>;
+};
+
+export type ActionPlan = {
+  objective: string;
+  format: string;
+  tools: string[];
+  build_or_try: string;
+  capture: string[];
+  moments: { label: string; duration_seconds: number }[];
+  lines: string[];
+  outcome: string;
+  branches: { if: string; say: string }[];
+  implementation_prompt: string | null;
+  first_action: FirstAction;
+};
+
+export type DailyPick = {
+  id: string | null;
+  title: string | null;
+  channel_id?: string | null;
+  score: number;
+  verdict: string;
+  film_today: boolean;
+  beginner_friendly: boolean;
+  format: FilmFormat;
+  mechanism: { id: string; label: string } | null;
+  prep_minutes: number;
+  record_minutes: number;
+  edit_minutes: number;
+  total_minutes: number;
+  face_camera: "required" | "optional" | "not_needed";
+  first_action: FirstAction;
+  hard_gates: { code: string; label: string }[];
+  plan: ActionPlan;
+  has_script: boolean;
+  script_state: string | null;
+};
+
+export type TodayPick = {
+  pick: DailyPick | null;
+  alternatives: DailyPick[];
+  why: string;
+  future_projects: number;
+  /** Exciting but impractical ideas, explicitly not offered as today's video. */
+  future_sample?: DailyPick[];
+  generated_at?: string;
+  preferences: Record<string, unknown>;
+};
+
+export type LineAlternative = {
+  exact: string;
+  simpler: string;
+  points: string;
+  improv: string;
+  none: string;
+  default: string;
+  language: string;
+  translated: string | null;
+};
+
+export type SceneAlternatives = {
+  key: string;
+  index: number;
+  beat: string;
+  alternatives: { lines: LineAlternative[]; default_language: string };
+};
+
+export type Shelf = {
+  total: number;
+  duplicate_groups: { ids: string[]; titles: (string | null)[] }[];
+  duplicates: number;
+  immediate_ids: string[];
+  shortlist: {
+    id: string;
+    title: string | null;
+    score: number;
+    format: FilmFormat;
+    total_minutes: number;
+    face_camera: string;
+    first_action: FirstAction;
+  }[];
+  difficult_ids: string[];
+  simplifiable: {
+    id: string;
+    title: string | null;
+    simplification: {
+      original_title: string | null;
+      keep_premise: string;
+      simpler_action: string;
+      format: string;
+      preserves_original: boolean;
+    };
+  }[];
+  preserved: boolean;
+};
+
+export type RecordingProfile = {
+  approach?: string;
+  face_camera?: "required" | "optional" | "avoid";
+  practice?: boolean;
+};
+
+export type Preferences = {
+  mode: "beginner" | "standard" | "advanced";
+  comfortable_speaking_seconds: number;
+  camera_confidence: "low" | "medium" | "high";
+  face_camera: "required" | "optional" | "avoid";
+  voiceover_comfort: "low" | "medium" | "high";
+  screen_record_comfort: "low" | "medium" | "high";
+  improvisation_comfort: "low" | "medium" | "high";
+  available_recording_minutes: number;
+  equipment: string[];
+  editing_experience: "none" | "some" | "experienced";
+  language: "en" | "ur" | "mixed";
+  speaking_style: string;
+  preferred_video_length: string;
+  max_preparation_minutes: number;
+};
+
+export const executionApi = {
+  today: (channelId?: string) =>
+    request<TodayPick>("GET", `/execution/today${channelId ? `?channel_id=${channelId}` : ""}`),
+  filmability: (ideaId: string) =>
+    request<{ id: string; filmability: Filmability; action_plan: ActionPlan; preferences: Preferences }>(
+      "GET",
+      `/execution/ideas/${ideaId}/filmability`,
+    ),
+  refresh: (ideaId: string) =>
+    request<{ filmability: Filmability; action_plan: ActionPlan }>(
+      "POST",
+      `/execution/ideas/${ideaId}/refresh`,
+    ),
+  alternatives: (ideaId: string) =>
+    request<{ id: string; language: string; scenes: SceneAlternatives[] }>(
+      "GET",
+      `/execution/ideas/${ideaId}/alternatives`,
+    ),
+  approach: (ideaId: string, approach: string, extra?: Partial<RecordingProfile>) =>
+    request<{ id: string; recording_profile: RecordingProfile }>(
+      "POST",
+      `/execution/ideas/${ideaId}/approach`,
+      { approach, ...extra },
+    ),
+  shelf: (channelId: string) => request<Shelf>("GET", `/execution/channels/${channelId}/shelf`),
+  feedback: (decision: string, channelId: string, ideaId?: string, note?: string) =>
+    request<Record<string, unknown>>("POST", "/execution/feedback", {
+      decision,
+      channel_id: channelId,
+      idea_id: ideaId,
+      note,
+    }),
+};

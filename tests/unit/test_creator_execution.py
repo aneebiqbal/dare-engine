@@ -1,0 +1,189 @@
+"""Mission 013 creator-execution intelligence: deterministic, no model, no DB."""
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+API = str(ROOT / "api")
+if API not in sys.path:
+    sys.path.insert(0, API)
+
+from app import creator_execution as ce  # noqa: E402
+
+
+def idea(**kw):
+    base = {
+        "id": "i-1", "title": "The $7 plug that lies about its power",
+        "angle": "Plug a cheap smart plug into a power meter and read the number.",
+        "promise": "You can see the real draw before you buy.",
+        "concept": {
+            "premise": "A $7 smart plug claims a maximum load it cannot handle.",
+            "demonstration": "Open the plug's app, set the limit, then measure it.",
+            "visible_result": "The meter reading against the claimed limit.",
+            "experiment_status": "PROPOSED_EXPERIMENT",
+        },
+        "production_effort": "low",
+        "script": {},
+    }
+    base.update(kw)
+    return base
+
+
+def test_prefs_defaults_and_beginner_clamps():
+    prefs = ce.normalize_prefs(None)
+    assert prefs["mode"] == "standard"
+    assert prefs["face_camera"] == "optional"
+    beginner = ce.normalize_prefs({"recording": {"mode": "beginner",
+                                                  "comfortable_speaking_seconds": 40,
+                                                  "max_preparation_minutes": 60}})
+    assert beginner["mode"] == "beginner"
+    assert beginner["comfortable_speaking_seconds"] == 15
+    assert beginner["max_preparation_minutes"] == 15
+
+
+def test_prefs_unwraps_persona_value_shape():
+    prefs = ce.normalize_prefs({"persona": {"recording": {"language": {"value": "ur"}}}})
+    assert prefs["language"] == "ur"
+
+
+def test_prefs_ignore_null_values_instead_of_the_string_none():
+    prefs = ce.normalize_prefs({"recording": {"speaking_style": None,
+                                               "preferred_video_length": None}})
+    assert prefs["speaking_style"] == "conversational"
+    assert prefs["preferred_video_length"] == "30-60s"
+
+
+def test_filmability_films_a_simple_desk_demo():
+    film = ce.filmability(idea(), {"persona": {"recording": {"mode": "beginner",
+                                                         "face_camera": "avoid"}}})
+    assert film["film_today"] or film["verdict"] == "film_this_week"
+    assert film["format"]["id"] in ("show_and_tell", "challenge_reaction", "make_reveal")
+    assert film["face_camera"] == "not_needed"
+    assert film["prep_minutes"] > 0 and film["record_minutes"] > 0 and film["edit_minutes"] > 0
+    assert film["first_action"]["kind"] in ("link", "record")
+    assert len(film["approaches"]) == 4
+
+
+def test_equipment_is_a_hard_gate_not_an_average():
+    blocked = idea(concept={"premise": "Fly a drone over the lab to compare setups.",
+                            "demonstration": "Drone footage of two benches.",
+                            "visible_result": "An aerial shot."})
+    film = ce.filmability(blocked, None)
+    assert film["verdict"] == "future_project"
+    assert any(g["code"] == "needs_equipment" for g in film["hard_gates"])
+    assert film["score"] < 50
+
+
+def test_generic_packaging_is_a_hard_gate():
+    film = ce.filmability(idea(title="10 tips every beginner should know"), None)
+    assert any(g["code"] == "generic_premise" for g in film["hard_gates"])
+
+
+def test_format_follows_the_concept():
+    assert ce.choose_format(idea(concept={"premise": "Build a tiny annoying timer",
+                                          "demonstration": "Write it and run it."})) == "make_reveal"
+    assert ce.choose_format(idea(concept={"premise": "Try the 5 minute challenge",
+                                          "demonstration": "Set a timer and attempt it."})) == "challenge_reaction"
+
+
+def test_action_plan_never_states_a_result():
+    plan = ce.action_plan(idea())
+    assert plan["objective"]
+    assert "will see" in " ".join(b["say"] for b in plan["branches"]) or plan["branches"]
+    text = json_text(plan)
+    assert "it works" in text and "it fails" in text
+    assert plan["tools"]
+
+
+def json_text(value):
+    import json
+
+    return json.dumps(value, ensure_ascii=False).lower()
+
+
+def test_implementation_prompt_only_for_software():
+    assert ce.implementation_prompt(idea(concept={"premise": "Build a tiny plugin",
+                                                  "demonstration": "Code it and run it."}),
+                                    ["Code editor"]) is not None
+    assert ce.implementation_prompt(idea(concept={"premise": "Compare two cables",
+                                                  "demonstration": "Measure both."}),
+                                    []) is None
+
+
+def test_alternatives_keep_meaning_and_offer_none():
+    line = "We will utilize the demonstration to approximately measure the result."
+    alt = ce.alternatives(line, {"improvisation_comfort": "low", "language": "en"})
+    assert alt["exact"] == line
+    assert "use" in alt["simpler"] and "about" in alt["simpler"]
+    assert alt["points"]
+    assert alt["improv"]
+    assert alt["none"] == ""
+    assert alt["default"] == "exact"
+
+
+def test_scene_alternatives_from_narration_lines():
+    scene = ce.scene_alternatives({"narration": "First line here.\nSecond line here."}, None)
+    assert len(scene["lines"]) == 2
+    assert scene["lines"][0]["exact"] == "First line here."
+
+
+def test_simple_edit_orders_clips_and_labels_ends():
+    script = {"narrative": [
+        {"beat": "Hook", "role": "curiosity", "duration_seconds": 5,
+         "narration": "Open this.", "visual": "The plug on screen"},
+        {"beat": "Result", "role": "payoff", "duration_seconds": 8,
+         "narration": "That is the lie.", "visual": "The meter reading"},
+    ]}
+    clips = ce.simple_edit(script, idea())
+    assert [c["clip"] for c in clips] == [1, 2]
+    assert clips[0]["source"] == "Opening line"
+    assert clips[-1]["source"] == "Result"
+    assert clips[0]["caption"]
+
+
+def test_shelf_groups_duplicates_and_shortlists_filmable():
+    a = idea(id="a", title="The cheap smart plug lie", angle="Measure it.")
+    b = idea(id="b", title="Cheap smart plug lie", angle="Measure the draw.")
+    c = idea(id="c", title="A drone tour of the lab",
+             concept={"premise": "Fly a drone.", "demonstration": "Drone footage.",
+                      "visible_result": "Aerial."})
+    shelf = ce.audit_shelf([a, b, c], {"persona": {"recording": {"mode": "beginner"}}})
+    assert shelf["duplicates"] >= 1
+    assert shelf["preserved"] is True
+    ids = {row["id"] for row in shelf["shortlist"]}
+    assert "c" not in ids
+    assert "a" in ids or "b" in ids
+
+
+def test_pick_all_future_is_not_offered_as_today():
+    future = idea(id="x", title="A drone tour of the lab", production_effort="high",
+                  concept={"premise": "Fly a drone.", "demonstration": "Drone footage.",
+                           "visible_result": "Aerial."})
+    out = ce.pick_of_the_day([future], None)
+    assert out["pick"] is None
+    assert out["alternatives"] == []
+    assert out["future_projects"] == 1
+    assert out["future_sample"][0]["id"] == "x"
+    assert "not offered as today" in out["why"]
+
+
+def test_filmability_reads_concept_and_script_from_stored_row():
+    row = idea(script={"narrative": [
+        {"beat": "Hook", "narration": "Open this.", "visual": "The screen",
+         "duration_seconds": 20},
+    ], "estimated_minutes": 1, "production_effort": "low"})
+    film = ce.filmability(row, None)
+    assert not any(g["code"] == "no_demonstration" for g in film["hard_gates"])
+    assert film["format"]["id"]
+
+
+def test_pick_of_the_day_one_plus_two_and_never_impractical_when_filmable():
+    filmable = idea(id="f", title="Measure the plug", production_effort="low")
+    future = idea(id="x", title="A drone tour of the lab", production_effort="high",
+                  concept={"premise": "Fly a drone.", "demonstration": "Drone footage.",
+                           "visible_result": "Aerial."})
+    out = ce.pick_of_the_day([filmable, future, idea(id="g")],
+                             {"persona": {"recording": {"mode": "beginner"}}})
+    assert out["pick"]["id"] == "f"
+    assert len(out["alternatives"]) <= 2
+    assert all(row["id"] != "x" for row in out["alternatives"])
+    assert out["future_projects"] >= 1

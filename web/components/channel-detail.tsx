@@ -45,6 +45,7 @@ import { Section, StatusBadge, type WorkStatus } from "./work";
 import { Avatar, Chip } from "./channel-chip";
 import { ChannelPersonaEditor, ReferenceChannels } from "./channels";
 import { CreativeIdentity } from "./creative-identity";
+import { RecordingPreferences } from "./recording-preferences";
 import { DailyPanel } from "./channel-daily";
 import { BatchList, ChannelMemoryPanel } from "./channel-workspace";
 import { RunControls } from "./run-controls";
@@ -1849,6 +1850,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
           {tab === "strategy" ? (
             <div className="flex flex-col gap-6">
               <CreativeIdentity channelId={channelId} />
+              <RecordingPreferences channelId={channelId} />
               <ChannelStrategySlot
                 channelId={channelId}
                 onSaved={() => void load()}

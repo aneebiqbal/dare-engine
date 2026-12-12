@@ -12,6 +12,7 @@ from .assistant import router as assistant_router
 from .audience_problems import router as audience_problems_router
 from .competitor_intel import router as competitor_intel_router
 from .creative_memory import router as creative_memory_router
+from .creator_execution import router as creator_execution_router
 from .reconcile import router as reconcile_router
 from .research_gateway import router as research_gateway_router
 from .directions import router as directions_router
@@ -205,6 +206,7 @@ for router in (
     competitor_intel_router,
     audience_problems_router,
     creative_memory_router,
+    creator_execution_router,
     reconcile_router,
     # Registered before the ideas router so /ideas/feed and /ideas/seen are
     # not captured by /ideas/{idea_id}.

@@ -47,6 +47,15 @@ cycle time per card, blocked moves
 
 ## Fixtures
 
-tests/unit/test_production_board.py, tests/unit/test_production_flow.py
+tests/unit/test_production_board.py, tests/unit/test_production_flow.py,
+tests/unit/test_creator_execution.py
+
+### Recording-first extensions (Mission 013)
+
+`recording_plan` now also carries `preferences`, camera-optional `approaches`,
+per-scene speaking `alternatives`, the creator's saved `recording_profile` and a
+plain-language `simple_edit` clip list. The guided recording coach
+(`/record/[ideaId]`) reads the same plan, so it can never disagree with the
+teleprompter or the PDF.
 
 Code target: `app.production:build_board`.

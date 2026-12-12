@@ -1,0 +1,14 @@
+{
+  "id": "m013_engineering_demo",
+  "question": "What does a 45-second screen test actually look like?",
+  "hook_text": "45 SECONDS. ONE SCREEN.",
+  "setup": "A synthetic stand-in recording runs through Clipdesk's local render path.",
+  "win_condition": "A real MP4 is assembled from local media with no network footage.",
+  "result_type": "time_seconds",
+  "est_minutes": 1,
+  "title_options": ["Clipdesk engineering demo — the 45-second screen test"],
+  "mode": "screen_test",
+  "status": "engineering_demo",
+  "evidence": {"askers": 0, "source_video_ids": []},
+  "policy": {"spoiler": false, "online_exploit": false}
+}

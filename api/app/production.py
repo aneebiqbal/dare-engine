@@ -20,6 +20,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, Request
 
+from . import creator_execution
 from . import db
 from .users import audit, current_user
 
@@ -346,11 +347,13 @@ def integrity(idea: dict) -> dict:
     }
 
 
-def recording_plan(idea: dict) -> dict:
+def recording_plan(idea: dict, prefs: dict | None = None) -> dict:
     """The scene-by-scene recording plan and checklist for one idea (pure)."""
     from . import ideas as idea_store
 
     script = idea.get("script") or {}
+    prefs = prefs if prefs is not None else creator_execution.normalize_prefs(
+        (idea.get("persona") or {}))
     beats = [b for b in (script.get("narrative") or []) if isinstance(b, dict)]
     ticks = idea.get("checklist") if isinstance(idea.get("checklist"), dict) else {}
 
@@ -400,6 +403,8 @@ def recording_plan(idea: dict) -> dict:
             "editing": card["editing"],
             "sound": card["sound"],
             "transition": card["transition"],
+            "alternatives": creator_execution.scene_alternatives(
+                {"narration": narration}, prefs),
         })
         start += dur
 
@@ -449,6 +454,10 @@ def recording_plan(idea: dict) -> dict:
         "production_status": idea.get("production_status") or "idea",
         "script_version": idea.get("current_version"),
         "integrity": integrity(idea),
+        "preferences": prefs,
+        "approaches": creator_execution.approaches(
+            idea, prefs, prefs.get("face_camera") == "required"),
+        "recording_profile": idea.get("recording_profile") or {},
         "hook": (script.get("hook") or "").strip(),
         "payoff": (script.get("payoff") or "").strip(),
         "experiment_status": (
@@ -465,6 +474,7 @@ def recording_plan(idea: dict) -> dict:
         "setup": setup,
         "sections": sections,
         "gates": gates,
+        "simple_edit": creator_execution.simple_edit(script, idea),
         "progress": {
             "done": sum(1 for x in every if x["done"]),
             "total": len(every),
@@ -796,7 +806,13 @@ def production_plan(idea_id: str, request: Request):
     from . import ideas as idea_store
 
     user, idea = idea_store.load_for_viewer(request, idea_id)
-    plan = recording_plan(idea)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT persona FROM creator_channels WHERE id = %s",
+                        (idea.get("channel_id"),))
+            prow = cur.fetchone()
+    prefs = creator_execution.normalize_prefs(prow[0] if prow and prow[0] else {})
+    plan = recording_plan(idea, prefs)
     plan["channel_name"] = idea.get("channel_name")
     # The canonical state, so the teleprompter and the PDF say the same thing
     # as every other page instead of inferring it from the presence of a body.
@@ -991,6 +1007,8 @@ def export_package(idea: dict, *, publishing: dict, dossier: dict,
             "visual_rhythm": editing.get("visual_rhythm"),
             "captions": editing.get("captions"),
             "delivery": dossier.get("delivery_requirements") or {},
+            # Mission 013 §20: a plain-language clip list a beginner can follow.
+            "simple_edit": creator_execution.simple_edit(script, idea),
         },
         "requirements": publishing.get("requirements") or {},
         # The recording side, from stored records only: what to bring, what to

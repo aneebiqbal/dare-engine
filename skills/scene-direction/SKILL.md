@@ -51,6 +51,14 @@ planned seconds, open gates
 
 ## Fixtures
 
-tests/unit/test_production_board.py, tests/unit/test_production_flow.py
+tests/unit/test_production_board.py, tests/unit/test_production_flow.py,
+tests/unit/test_creator_execution.py
+
+### Scene execution (Mission 013)
+
+The coach shows one shot at a time: the current line (with alternatives), what
+should appear on screen, what to do, estimated duration and what counts as
+complete. Practice mode has no record button; marking a shot persists through the
+same checklist the teleprompter writes, so a refresh resumes on the same shot.
 
 Code target: `app.production:recording_plan`.

@@ -1,0 +1,49 @@
+{
+  "mission_id": "m013_engineering_demo",
+  "question": "What does a 45-second screen test actually look like?",
+  "title": "Clipdesk engineering demo \u2014 the 45-second screen test",
+  "description": "What does a 45-second screen test actually look like?",
+  "tags": [
+    "clipdesk",
+    "missions",
+    "screen_test"
+  ],
+  "layout": "blur_fit",
+  "template": "cold_open",
+  "caption_style": "word",
+  "beats": [
+    {
+      "kind": "cold_open",
+      "src_start": 23.8,
+      "length": 1.0
+    },
+    {
+      "kind": "context",
+      "src_start": 3.0,
+      "length": 3.0
+    },
+    {
+      "kind": "payoff",
+      "src_start": 24.8,
+      "length": 7.2
+    }
+  ],
+  "duration_seconds": 11.244,
+  "result": "0:32",
+  "encoder": "libx264",
+  "title_flags": {
+    "trademark": false,
+    "too_long": false,
+    "all_caps": false
+  },
+  "spoiler_flags": {
+    "letterbox": false,
+    "black_fraction": 0.0,
+    "crop": {
+      "w": 1920,
+      "h": 1080,
+      "x": 0,
+      "y": 0
+    }
+  }
+}

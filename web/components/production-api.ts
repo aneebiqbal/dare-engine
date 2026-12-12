@@ -41,6 +41,17 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export type PlanItem = { key: string; text: string; done: boolean; kind?: string; scene?: number | null };
 
+export type LineAlternative = {
+  exact: string;
+  simpler: string;
+  points: string;
+  improv: string;
+  none: string;
+  default: string;
+  language: string;
+  translated: string | null;
+};
+
 export type PlanScene = {
   key: string;
   index: number;
@@ -63,6 +74,7 @@ export type PlanScene = {
   editing: string;
   sound: string;
   transition: string;
+  alternatives?: { lines: LineAlternative[]; default_language: string };
 };
 
 export type RecordingPlan = {
@@ -98,6 +110,18 @@ export type RecordingPlan = {
   sections: { id: string; label: string; items: PlanItem[] }[];
   gates: { id: string; label: string; ok: boolean; detail: string | null }[];
   progress: { done: number; total: number; scenes_recorded: number; scenes_total: number };
+  preferences?: Record<string, unknown>;
+  approaches?: { id: string; label: string; works: boolean; tradeoff: string }[];
+  recording_profile?: { approach?: string; face_camera?: string; practice?: boolean };
+  simple_edit?: {
+    clip: number;
+    source: string;
+    duration_seconds: number;
+    spoken_line: string;
+    visual_action: string;
+    essential_cut: string;
+    caption: string;
+  }[];
 };
 
 export type MoveVerdict = {

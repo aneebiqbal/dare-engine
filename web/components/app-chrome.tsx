@@ -48,7 +48,7 @@ function isPublicPath(pathname: string | null): boolean {
  * The teleprompter is a reading instrument: the sidebar, topbar and activity
  * rail are distractions, and the app topbar painted over its header.
  */
-const BARE_PREFIXES = ["/production/teleprompter/"];
+const BARE_PREFIXES = ["/production/teleprompter/", "/record/"];
 
 function isBarePath(pathname: string | null): boolean {
   return !!pathname && BARE_PREFIXES.some((prefix) => pathname.startsWith(prefix));

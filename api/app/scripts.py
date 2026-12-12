@@ -634,6 +634,21 @@ def verbatim_plan_is_enough(plan: dict) -> bool:
     return bool(supported) and not plan.get("unquoted_sources")
 
 
+def _recording_block(creator: dict | None) -> str:
+    """The creator's practical recording constraints, when they have stated any."""
+    if not creator:
+        return ""
+    try:
+        from . import creator_execution
+
+        if not creator_execution._recording_block(creator):
+            return ""
+        return "\n" + creator_execution.prefs_prompt_block(
+            creator_execution.normalize_prefs(creator)) + "\n"
+    except Exception:  # noqa: BLE001 - preferences never break a script call
+        return ""
+
+
 def build_prompt(topic: dict, candidate: dict, records: list[dict],
                  creator: dict | None = None, plan: dict | None = None,
                  instructions: list[str] | None = None) -> str:
@@ -677,6 +692,7 @@ def build_prompt(topic: dict, candidate: dict, records: list[dict],
                if pref_lines else "")
             + (f"Rejected creative mechanisms: {_join('rejected_mechanisms')}\n"
                if creator.get("rejected_mechanisms") else "")
+            + _recording_block(creator)
         )
     language = creator.get("language") if creator and creator.get("language") else (topic.get("language") or "en")
     facts = plan.get("facts") if plan else None
@@ -1148,6 +1164,9 @@ def compact_prompt(topic: dict, candidate: dict, creator: dict | None = None,
         if resources:
             lines.append("Production resources: "
                          + json.dumps(resources, ensure_ascii=False, separators=(",", ":"))[:240])
+        recording = _recording_block(creator).strip()
+        if recording:
+            lines.append(recording)
     language = (creator or {}).get("language") or topic.get("language") or "en"
     lines += [f"Topic: {topic['name']}", f"Language: {language}",
               f"Platform: {candidate.get('platform') or 'youtube_long'}"]
@@ -1330,8 +1349,10 @@ def target_seconds(creator: dict | None = None,
     """The runtime the channel's declared format asks for, in seconds.
 
     The persona's ``preferred_duration`` is the creator's own statement of
-    intent ('6 to 10 minutes'); a short platform overrides it. Nothing is
-    invented: an unstated duration falls back to a six-minute long-form plan."""
+    intent ('6 to 10 minutes'); a short platform overrides it. The recording
+    preference ``preferred_video_length`` (Mission 013) is the creator's
+    practical statement and wins when present. Nothing is invented: an unstated
+    duration falls back to a six-minute long-form plan."""
     platform = str((candidate or {}).get("platform") or "").lower()
     if platform in SHORT_PLATFORMS:
         return 45.0
@@ -1339,6 +1360,18 @@ def target_seconds(creator: dict | None = None,
         seconds = _parse_duration((creator or {}).get(key))
         if seconds > 0:
             return seconds
+    try:
+        from . import creator_execution
+
+        # Only an explicitly stated recording preference changes the runtime;
+        # an absent block keeps the long-form plan every existing caller expects.
+        if creator_execution._recording_block(creator):
+            seconds = creator_execution.target_runtime(
+                creator_execution.normalize_prefs(creator))
+            if seconds > 0:
+                return seconds
+    except Exception:  # noqa: BLE001 - the old path still works without prefs
+        pass
     return 6 * 60.0
 
 
@@ -2182,6 +2215,19 @@ def narration_request(topic: dict, candidate: dict, outline: dict,
     if chunk[0] > 0:
         previous = (beats[chunk[0] - 1].get("narration") or "")[-400:]
     language = (creator or {}).get("language") or topic.get("language") or "en"
+    try:
+        from . import creator_execution
+
+        prefs = creator_execution.normalize_prefs(creator)
+        beginner = bool(creator_execution._recording_block(creator)
+                        and prefs.get("mode") == "beginner")
+    except Exception:  # noqa: BLE001 - preferences never break a script call
+        beginner = False
+    line_rule = (
+        "Each line is one short thought of 7 to 14 words; let the visuals carry "
+        "the rest. No jargon, no long explanations." if beginner else
+        f"Each sentence is one spoken line of {words[0]} to {words[1]} words."
+    )
     tail = (
         f"Opening line (already written): {outline.get('hook')}\n"
         f"Payoff the video ends on: {outline.get('payoff')}\n\n"
@@ -2193,8 +2239,7 @@ def narration_request(topic: dict, candidate: dict, outline: dict,
         + "WRITE NOW beats "
         + ", ".join(str(i + 1) for i in chunk)
         + f". Give each of them exactly {per_beat} sentences, in this order, "
-        "with the same `beat` names. Each sentence is one spoken line of "
-        f"{words[0]} to {words[1]} words. No camera or edit notes in the lines."
+        "with the same `beat` names. " + line_rule + " No camera or edit notes in the lines."
     )
     if context is not None:
         # Same system prompt and leading block as the outline call: the
@@ -2224,6 +2269,10 @@ def narration_request(topic: dict, candidate: dict, outline: dict,
                "No validated facts for these beats: state no specific facts.\n\n")
             + plan_block
         )
+    if beginner:
+        system = (system or NARRATION_SYSTEM) + (
+            "\nBEGINNER RECORDING MODE: one short line per thought, plain words, "
+            "no lectures. If a fact is hard to say, show it on screen instead.")
     return system, prompt
 
 
