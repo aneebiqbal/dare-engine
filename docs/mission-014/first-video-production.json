@@ -1,0 +1,28 @@
+{
+  "title": "The Keyboard That Types Too Hard",
+  "premise": "I built a keyboard that throws every letter off the screen, so you can watch a simple sentence destroy itself.",
+  "demonstration": "Type a sentence into the on-screen keyboard and press 'Throw the sentence'; every letter flies off with its own physics and the sentence can never be finished.",
+  "visible_result": "The sentence scattered across the screen, unreadable but very satisfying.",
+  "mechanism": "build_ridiculous",
+  "hook": "I made a keyboard that attacks you while you type.",
+  "narration": [
+    "I made a keyboard that attacks you while you type.",
+    "Watch what happens when I try to type hello.",
+    "The physics engine does not care about your spelling.",
+    "It is not a bug. It is just very enthusiastic.",
+    "And that is why you can never finish a sentence here."
+  ],
+  "editing_sequence": [
+    "Show the keyboard and type 'Hello'.",
+    "Throw the sentence and watch the letters fly.",
+    "Try again with a longer sentence.",
+    "Reset and show the counter."
+  ],
+  "segments": [
+    {"say": "I made a keyboard that attacks you while you type.", "show": "The keyboard page, empty.", "do": "Type the word hello into the box.", "done_when": "The five letters are on screen."},
+    {"say": "Watch what happens when I try to type hello.", "show": "The word sitting in the box.", "do": "Press 'Throw the sentence'.", "done_when": "The letters fly off the word."},
+    {"say": "The physics engine does not care about your spelling.", "show": "Letters scattered across the page.", "do": "Type a longer sentence and throw it again.", "done_when": "The page is full of flying letters."},
+    {"say": "It is not a bug. It is just very enthusiastic.", "show": "The counter climbing.", "do": "Keep typing and throwing.", "done_when": "The counter passes twenty."},
+    {"say": "And that is why you can never finish a sentence here.", "show": "The reset button.", "do": "Press Reset.", "done_when": "The screen is clear again."}
+  ]
+}
