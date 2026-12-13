@@ -35,6 +35,25 @@ writing or changing anything, and follow its latest version exactly.
 - If the skill does not cover something, copy the nearest existing pattern and
   say so in the report instead of improvising a new style.
 
+## Upstream licence and provenance (enforceable)
+
+- **Clipdesk is MIT.** Never import AGPL, GPL, SSPL, EPL, CDDL or CC-BY-NC
+  source, assets or binaries. Recordly and clip-agent are AGPL-3.0: behavioural
+  reference only, never copy or adapt. OpenScreen Studio is AGPL-3.0.
+- Reuse only allowlisted permissive upstream (see `LICENSE_ALLOWLIST`), and
+  only after verifying the exact revision and licence of every file or
+  dependency — a repository's top-level licence does not automatically cover
+  every file.
+- Record every reused or adapted component in
+  `docs/mission-018/provenance/upstream-sources.json`, keep the licence texts in
+  `docs/mission-018/provenance/LICENSES/`, and the notices in
+  `docs/mission-018/provenance/NOTICE.md`. Do not copy vendor wallpapers, fonts,
+  icons, cursors or models with unknown rights.
+- Run `python scripts/check_licenses.py` before committing upstream-derived
+  code. CI runs it on every push and pull request.
+- Clean-room adaptations must say so and cite the behavioural reference; do not
+  claim independence without evidence.
+
 ## Product rules
 
 - Clipdesk is a creator's second brain and creative director, not a dashboard.

@@ -1,0 +1,67 @@
+{
+  "schema": "clipdesk.upstream-sources/v1",
+  "updated": "2026-12-13",
+  "policy": "Clipdesk is MIT. Only permissive, independently verified upstream may be reused, with attribution. AGPL/GPL source is never imported. Record licence texts under provenance/LICENSES and note every adaptation here.",
+  "sources": [
+    {
+      "repository": "https://github.com/madesh-ops/glide-recorder",
+      "revision": "225b6d88c7940f1cf78a32cf366c487dc660442c",
+      "licence": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 Glide contributors",
+      "upstream_paths": ["crates/studio-core/src/camera.rs", "crates/studio-core/src/cursor.rs", "crates/studio-core/src/easing.rs", "crates/studio-core/src/geometry.rs", "crates/studio-core/src/layout.rs", "crates/studio-core/src/preview.rs"],
+      "destination": "api/app/studio_core.py",
+      "use": "adapted",
+      "modifications": "Python adaptation of the camera/cursor/easing model; no verbatim code. Coordinates normalised to the recorded frame.",
+      "notices": ["LICENSES/GLIDE-LICENSE-MIT", "LICENSES/GLIDE-LICENSE-APACHE", "NOTICE.md"],
+      "dependencies": ["serde", "serde_json", "thiserror", "log", "rayon", "png", "uuid", "dirs"]
+    },
+    {
+      "repository": "https://github.com/getopenscreen/openscreen",
+      "revision": "211cfab73c777d37fb39f1400e1170b10bd1cb71",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2025 Siddharth Vaddem; Copyright (c) 2025-2026 OpenScreen contributors",
+      "upstream_paths": ["electron/native/screencapturekit/Sources/OpenScreenScreenCaptureKitHelper", "electron/native/screencapturekit/Sources/OpenScreenCaptureCore", "electron/native/screencapturekit/Sources/OpenScreenMacOSCursorHelper"],
+      "destination": "desktop capture + cursor sidecar (planned)",
+      "use": "reference",
+      "modifications": "Not yet imported. Architecture reference for the Tauri capture helper; no code copied.",
+      "notices": ["LICENSES/OPENSCREEN-LICENSE-MIT"],
+      "dependencies": []
+    },
+    {
+      "repository": "https://github.com/MinhOmega/Capturia",
+      "revision": "8204e3e3cbe302eb8ece972ed1a01027aa99dc6f",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2025-2026 MinhOmega and Capturia contributors; upstream OpenScreen notice",
+      "upstream_paths": [],
+      "destination": "",
+      "use": "reference",
+      "modifications": "Not imported. Compared against OpenScreen; not selected.",
+      "notices": ["LICENSES/CAPTURIA-LICENSE-MIT"],
+      "dependencies": []
+    },
+    {
+      "repository": "https://github.com/webadderallorg/Recordly",
+      "revision": "1b8339c22c6cbff2d4f6f8081fe374706a12bf75",
+      "licence": "AGPL-3.0",
+      "copyright": "Copyright (C) 2026 webadderall",
+      "upstream_paths": [],
+      "destination": "",
+      "use": "blocked-reference",
+      "modifications": "AGPL-3.0. Behavioural reference only; no source copied, adapted or linked.",
+      "notices": [],
+      "dependencies": []
+    },
+    {
+      "repository": "https://github.com/DharambirAgrawal/clip-agent",
+      "revision": "703ec66fa8740537aefcd20ff04e1e8b68c9f35f",
+      "licence": "AGPL-3.0",
+      "copyright": "Copyright (C) 2026 webadderall",
+      "upstream_paths": [],
+      "destination": "",
+      "use": "blocked-reference",
+      "modifications": "AGPL-3.0 Recordly fork. Architectural reference only; no source copied.",
+      "notices": [],
+      "dependencies": []
+    }
+  ]
+}

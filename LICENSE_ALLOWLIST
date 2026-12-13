@@ -1,0 +1,16 @@
+# Clipdesk upstream licence allowlist (SPDX IDs, one per line).
+# Anything not listed here may not be imported. AGPL/GPL source is forbidden.
+MIT
+Apache-2.0
+BSD-2-Clause
+BSD-3-Clause
+ISC
+Zlib
+0BSD
+Unlicense
+CC0-1.0
+Unicode-3.0
+OFL-1.1
+MPL-2.0
+LGPL-2.1-or-later
+MS-Visual-C++-Redistributable

@@ -31,3 +31,17 @@ and follow it exactly.
 
 This applies to every UI prompt in this repository, whether or not the prompt
 mentions the skill. `AGENTS.md` carries the same rules for other harnesses.
+
+## Upstream licence and provenance (enforceable)
+
+- **Clipdesk is MIT.** Never import AGPL, GPL, SSPL, EPL, CDDL or CC-BY-NC
+  source, assets or binaries. Recordly and clip-agent are AGPL-3.0: behavioural
+  reference only, never copy or adapt. OpenScreen Studio is AGPL-3.0.
+- Reuse only allowlisted permissive upstream (`LICENSE_ALLOWLIST`), after
+  verifying the exact revision and licence of every file and dependency.
+- Record every reused or adapted component in
+  `docs/mission-018/provenance/upstream-sources.json`, keep licence texts in
+  `docs/mission-018/provenance/LICENSES/`, and notices in
+  `docs/mission-018/provenance/NOTICE.md`.
+- Run `python scripts/check_licenses.py` before committing upstream-derived
+  code; CI enforces it.

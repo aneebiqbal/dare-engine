@@ -1,0 +1,47 @@
+name: Licence gate
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  allowlist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Upstream provenance and allowlist
+        run: python scripts/check_licenses.py
+
+      # Diff-aware guard: a new file that carries a forbidden licence header is
+      # rejected even if it is not yet in the provenance manifest.
+      - name: No copyleft headers in changed files
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref || 'main' }}" || true
+          base="${{ github.base_ref || 'origin/main' }}"
+          if git rev-parse --verify "$base" >/dev/null 2>&1; then
+            files=$(git diff --name-only "$base"...HEAD)
+          else
+            files=$(git ls-files)
+          fi
+          echo "$files" | while read -r f; do
+            [ -f "$f" ] || continue
+            if grep -qiE "SPDX-License-Identifier:.*(AGPL|GPL-2|GPL-3|LGPL-3|SSPL|EPL|CDDL|CC-BY-NC)" "$f"; then
+              echo "forbidden licence header in $f"
+              exit 1
+            fi
+            if grep -qiE "licensed under the GNU Affero|GNU GENERAL PUBLIC LICENSE" "$f"; then
+              echo "copyleft licence text in $f"
+              exit 1
+            fi
+          done
