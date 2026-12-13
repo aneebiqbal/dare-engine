@@ -32,17 +32,13 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from . import db, storage
+from . import camera, db, storage, studio_core, styling
 from .config import settings
 from .users import audit
 
 router = APIRouter(tags=["draft"])
 
 WIDTH, HEIGHT, FPS = 1080, 1920, 30
-NORMALIZE = (
-    f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
-    f"crop={WIDTH}:{HEIGHT},setsar=1,fps={FPS}"
-)
 # A draft is a first assembly, not a broadcast master: one pass, fast preset.
 _VIDEO = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"]
 _AUDIO = ["-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2"]
@@ -189,12 +185,22 @@ def plan_from_payload(payload: dict) -> dict:
     total = sum(i["source_end"] - i["source_start"] for i in items)
     if total > MAX_SECONDS:
         raise HTTPException(422, f"the draft is longer than {int(MAX_SECONDS)}s")
+    # Optional intelligent-camera regions (Mission 018), clamped to the plan.
+    camera_regions: list[dict] = []
+    raw_camera = payload.get("camera")
+    if isinstance(raw_camera, dict) and isinstance(raw_camera.get("regions"), list):
+        camera_regions = camera.clamp_regions(raw_camera["regions"], MAX_SECONDS)
+    style = payload.get("style") if isinstance(payload.get("style"), dict) else None
+    if style:
+        styling.canvas_size(str(style.get("aspect") or "9:16"))  # fail fast
     return {
         "idea_id": payload.get("idea_id"),
         "title": payload.get("title"),
         "language": payload.get("language") or "en",
         "source": payload.get("source"),
         "items": items,
+        "camera": {"regions": camera_regions},
+        "style": style,
         "missing": payload.get("missing") if isinstance(payload.get("missing"), list) else [],
         "planned_duration_seconds": round(total, 3),
         "captions": any(i["caption"] for i in items),
@@ -205,6 +211,21 @@ def plan_from_payload(payload: dict) -> dict:
 # ---------------------------------------------------------------------------
 # Render
 # ---------------------------------------------------------------------------
+
+def preview_tracks(plan: dict, cursor_track: studio_core.CursorTrack,
+                   rate: float = 60.0) -> dict:
+    """Flat per-frame camera/cursor tracks for the preview player.
+
+    The preview and the export read the same regions through the same
+    evaluation code, so a frame cannot silently differ. ``cursor_track`` comes
+    from the recorder's cursor sidecar (:func:`studio_core.track_from_dict`).
+    """
+    duration = float(plan.get("planned_duration_seconds") or 0)
+    regions = (plan.get("camera") or {}).get("regions") or []
+    segments = studio_core.regions_to_segments(regions)
+    settings = studio_core.ZoomSettings()
+    return studio_core.preview_tracks(segments, cursor_track, settings, duration, rate)
+
 
 def _run(cmd: list[str]) -> str:
     proc = subprocess.run(cmd, capture_output=True, text=True)
@@ -223,6 +244,13 @@ def _has_audio(path: str) -> bool:
     out = _run(["ffprobe", "-v", "error", "-select_streams", "a:0",
                 "-show_entries", "stream=index", "-of", "csv=p=0", path]).strip()
     return bool(out)
+
+
+def _size(path: str) -> tuple[int, int]:
+    out = _run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                "-show_entries", "stream=width,height", "-of", "csv=p=0", path]).strip()
+    w, h = out.split(",")[:2]
+    return int(w), int(h)
 
 
 def _srt_time(seconds: float) -> str:
@@ -327,6 +355,23 @@ def assemble(plan: dict, source_path, out_dir: str,
             cache[path] = (_duration(path), _has_audio(path))
         return cache[path]
 
+    # Visual style (Mission 018): the recorded frame is composed onto a canvas
+    # with an aspect ratio, background, padding and rounded corners. Without a
+    # style the draft stays full-bleed 9:16, exactly as before.
+    style = plan.get("style") if isinstance(plan.get("style"), dict) else None
+    if style:
+        aspect = str(style.get("aspect") or "9:16")
+        padding = float(style.get("padding", 0.08))
+        if aspect == "auto":
+            sw, sh = _size(_resolve(items[0]))
+            content_w, content_h = styling.content_size("auto", padding, sw, sh)
+        else:
+            content_w, content_h = styling.content_size(aspect, padding)
+    else:
+        aspect, content_w, content_h = "9:16", WIDTH, HEIGHT
+    normalize = (f"scale={content_w}:{content_h}:force_original_aspect_ratio=increase,"
+                 f"crop={content_w}:{content_h},setsar=1,fps={FPS}")
+
     out_dir = pathlib.Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -348,7 +393,7 @@ def assemble(plan: dict, source_path, out_dir: str,
                 # A silent track keeps the concat and the player behaviour uniform.
                 cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
                 maps += ["-map", "1:a:0"]
-            cmd += ["-t", f"{length:.3f}", "-vf", NORMALIZE, "-pix_fmt", "yuv420p",
+            cmd += ["-t", f"{length:.3f}", "-vf", normalize, "-pix_fmt", "yuv420p",
                     *_VIDEO, *_AUDIO, *maps, str(part)]
             _run(cmd)
             parts.append(part)
@@ -360,10 +405,33 @@ def assemble(plan: dict, source_path, out_dir: str,
               "-i", str(concat), *_VIDEO, *_AUDIO, "-pix_fmt", "yuv420p",
               str(timeline)])
 
+        # Intelligent camera (Mission 018): one composition model, shared with
+        # the preview. No region means the timeline is left untouched.
+        timeline_seconds = sum(float(i["source_end"]) - float(i["source_start"])
+                               for i in items)
+        regions = camera.clamp_regions(
+            (plan.get("camera") or {}).get("regions") or [], timeline_seconds)
+        if regions:
+            vf = camera.zoom_filtergraph(regions, content_w, content_h, FPS)
+            if vf:
+                zoomed = tmp / "zoomed.mp4"
+                _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
+                      "-vf", vf, "-map", "0:v:0", "-map", "0:a:0?",
+                      "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                      "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO, str(zoomed)])
+                timeline = zoomed
+
         if voiceovers:
             voiced = tmp / "voiced.mp4"
             _mix_voiceovers(str(timeline), voiceovers, str(voiced))
             timeline = voiced
+
+        styled_size = [content_w, content_h]
+        if style:
+            styled = tmp / "styled.mp4"
+            info = styling.apply_style(str(timeline), str(styled), style, str(tmp), FPS)
+            styled_size = [info["width"], info["height"]]
+            timeline = styled
 
         captions = _srt(items)
         srt_path = out_dir / "captions.srt"
@@ -383,9 +451,11 @@ def assemble(plan: dict, source_path, out_dir: str,
             "idea_id": plan.get("idea_id"),
             "title": plan.get("title"),
             "duration_seconds": round(duration, 3),
-            "resolution": f"{WIDTH}x{HEIGHT}",
+            "resolution": f"{styled_size[0]}x{styled_size[1]}",
             "fps": FPS,
             "clips": len(items),
+            "camera_regions": len(regions),
+            "aspect": aspect,
             "captions": bool(captions),
             "caption_count": captions.count("-->"),
             "source": plan.get("source"),

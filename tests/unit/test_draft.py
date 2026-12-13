@@ -11,7 +11,7 @@ API = str(ROOT / "api")
 if API not in sys.path:
     sys.path.insert(0, API)
 
-from app import draft  # noqa: E402
+from app import draft, studio_core  # noqa: E402
 
 
 def _idea(beats, **kw):
@@ -116,6 +116,20 @@ def test_assemble_without_audio_still_makes_a_track(tmp_path):
                        "timeline_start": 0.0, "timeline_end": 1.5, "caption": "x"}]}
     meta = draft.assemble(plan, str(src), str(tmp_path / "out"))
     assert meta["duration_seconds"] > 1.0
+
+
+def test_preview_tracks_from_plan_match_the_export_model():
+    plan = {"planned_duration_seconds": 6.0,
+            "camera": {"regions": [{"start": 1.0, "end": 4.0, "focus_x": 0.5,
+                                    "focus_y": 0.5, "zoom": 2.0}]}}
+    track = studio_core.track_from_dict({
+        "source_width": 1, "source_height": 1,
+        "samples": [{"t": 0.0, "x": 0.5, "y": 0.5, "v": True}],
+        "clicks": []})
+    model = draft.preview_tracks(plan, track, rate=30.0)
+    assert model["rate"] == 30.0
+    assert max(f[2] for f in model["camera"]) == pytest.approx(2.0, abs=0.05)
+    assert model["camera"][0][2] == 1.0
 
 
 def test_assemble_missing_source_raises(tmp_path):
