@@ -130,7 +130,8 @@ def _op_remove_zoom(plan: dict, cmd: dict, ctx: dict) -> None:
 
 
 def _op_clear_zooms(plan: dict, cmd: dict, ctx: dict) -> None:
-    plan["camera"] = {"regions": [], "enabled": False}
+    """Remove every generated or manual region, keeping the camera settings."""
+    _regions(plan).clear()
 
 
 def _op_trim_clip(plan: dict, cmd: dict, ctx: dict) -> None:
@@ -200,29 +201,59 @@ def _op_set_style(plan: dict, cmd: dict, ctx: dict) -> None:
     plan["style"] = style
 
 
+def _style(plan: dict) -> dict:
+    style = plan.get("style")
+    if not isinstance(style, dict):
+        style = {}
+        plan["style"] = style
+    return style
+
+
 def _op_set_aspect(plan: dict, cmd: dict, ctx: dict) -> None:
     aspect = str(cmd.get("aspect") or "")
     styling.canvas_size(aspect)
-    plan.setdefault("style", {})["aspect"] = aspect
+    _style(plan)["aspect"] = aspect
 
 
 def _op_set_background(plan: dict, cmd: dict, ctx: dict) -> None:
     background = copy.deepcopy(cmd.get("background") or {})
     _require(isinstance(background, dict) and background.get("kind") in ("solid", "gradient", "image"),
              "background must be solid, gradient or image")
-    plan.setdefault("style", {})["background"] = background
+    _style(plan)["background"] = background
 
 
 def _op_set_padding(plan: dict, cmd: dict, ctx: dict) -> None:
     padding = float(cmd.get("padding"))
     _require(0.0 <= padding <= 0.35, "padding must be between 0 and 0.35")
-    plan.setdefault("style", {})["padding"] = padding
+    _style(plan)["padding"] = padding
 
 
 def _op_set_corner_radius(plan: dict, cmd: dict, ctx: dict) -> None:
     radius = float(cmd.get("cornerRadius", cmd.get("corner_radius", 0)))
     _require(0.0 <= radius <= 200.0, "corner radius must be between 0 and 200")
-    plan.setdefault("style", {})["cornerRadius"] = radius
+    _style(plan)["cornerRadius"] = radius
+
+
+def _op_set_camera_settings(plan: dict, cmd: dict, ctx: dict) -> None:
+    settings = copy.deepcopy(plan.get("camera") or {})
+    if not isinstance(settings, dict):
+        settings = {}
+    if "transition" in cmd:
+        transition = float(cmd["transition"])
+        _require(0.05 <= transition <= 3.0, "transition must be between 0.05 and 3.0")
+        settings["transition"] = transition
+    if "easing" in cmd:
+        easing = str(cmd["easing"])
+        _require(easing in (
+            "linear", "ease-in-out-cubic", "ease-in-out-quint",
+            "ease-out-cubic", "smoother"), "unknown easing")
+        settings["easing"] = easing
+    if "enabled" in cmd:
+        settings["enabled"] = bool(cmd["enabled"])
+    regions = settings.get("regions")
+    if not isinstance(regions, list):
+        settings["regions"] = []
+    plan["camera"] = settings
 
 
 def _op_set_cursor_effects(plan: dict, cmd: dict, ctx: dict) -> None:
@@ -272,6 +303,7 @@ OPS = {
     "set_background": _op_set_background,
     "set_padding": _op_set_padding,
     "set_corner_radius": _op_set_corner_radius,
+    "set_camera_settings": _op_set_camera_settings,
     "set_cursor_effects": _op_set_cursor_effects,
     "add_mark": _op_add_mark,
     "create_draft": _op_create_draft,
