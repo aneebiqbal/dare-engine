@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:02,000
+I built a slot machine that always wins.
+
+2
+00:00:02,000 --> 00:00:04,000
+Watch it land three 7s.
+
+3
+00:00:04,000 --> 00:00:06,000
+It refuses to pay. Legally.
+
+4
+00:00:06,000 --> 00:00:08,000
+The terms and conditions are the boss.
+
+5
+00:00:08,000 --> 00:00:10,000
+One tick, and the machine pays.

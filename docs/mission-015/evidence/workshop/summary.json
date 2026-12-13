@@ -1,0 +1,26 @@
+[
+  {
+    "key": "slot",
+    "title": "The Slot Machine That Refuses to Pay Out (Legally)",
+    "mechanism": "build_ridiculous",
+    "bytes": 3510,
+    "gates": [],
+    "ok": true
+  },
+  {
+    "key": "chaos",
+    "title": "The 5-Minute Mouse Chaos Challenge",
+    "mechanism": "five_minute_challenge",
+    "bytes": 7140,
+    "gates": [],
+    "ok": true
+  },
+  {
+    "key": "sorting",
+    "title": "The Messy Desktop That Sorts Itself",
+    "mechanism": "visually_satisfying",
+    "bytes": 3499,
+    "gates": [],
+    "ok": true
+  }
+]

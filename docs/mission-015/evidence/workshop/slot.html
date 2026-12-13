@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Slot Machine That Refuses to Pay Out</title>
+<style>
+body{background:#151515;color:#D4ff45;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}
+#machine{border:4px solid #D4ff45;padding:20px;border-radius:10px;width:90%;max-width:350px;box-shadow:0 0 20px rgba(212,255,69,0.2)}
+.reels{display:flex;justify-content:space-between;background:#000;padding:10px;border-radius:5px;margin-bottom:20px;font-size:4rem;font-weight:bold}
+.symbol{width:33%;transition:transform 0.1s linear}
+#msg{min-height:80px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;line-height:1.4}
+button{background:#D4ff45;color:#151515;border:none;padding:15px 30px;font-size:1.5rem;font-weight:bold;cursor:pointer;width:100%;margin-top:10px;border-radius:5px}
+button:disabled{background:#555;color:#888}
+.tac{font-size:0.8rem;margin-top:15px;display:flex;align-items:center;gap:10px;text-align:left;color:#aaa}
+#ref-count{position:absolute;top:20px;right:20px;font-size:1.5rem;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="ref-count">Refusals: <span id="count">0</span></div>
+<div id="machine">
+  <div class="reels">
+    <div class="symbol" id="r1">7</div>
+    <div class="symbol" id="r2">7</div>
+    <div class="symbol" id="r3">7</div>
+  </div>
+  <div id="msg">PRESS SPIN TO WIN</div>
+  <button id="spinBtn" onclick="spin()">SPIN</button>
+  <div class="tac"><input type="checkbox" id="tacCheck" onchange="checkTerms()"><label for="tacCheck">I accept the Terms & Conditions (Section 8.4: No Payouts)</label></div>
+</div>
+
+<script>
+let spinning = false; let refused = 0; let termsAccepted = false;
+const r1=document.getElementById('r1'), r2=document.getElementById('r2'), r3=document.getElementById('r3');
+const msg=document.getElementById('msg'), btn=document.getElementById('spinBtn'), countEl=document.getElementById('count');
+
+function spin(){
+  if(spinning) return;
+  spinning=true;
+  btn.disabled=true;
+  let cycles = 0;
+  const interval = setInterval(()=>{
+    r1.innerText = Math.floor(Math.random()*9)+1;
+    r2.innerText = Math.floor(Math.random()*9)+1;
+    r3.innerText = Math.floor(Math.random()*9)+1;
+    r1.style.transform='translateY(-5px)'; r2.style.transform='translateY(5px)'; r3.style.transform='translateY(-5px)';
+    cycles++;
+    if(cycles > 10){
+      clearInterval(interval);
+      stopMachine();
+    }
+  }, 80);
+}
+
+function stopMachine(){
+  [r1,r2,r3].forEach(el => {el.style.transform='translateY(0)'; el.innerText='7';});
+  setTimeout(()=>{
+    if(!termsAccepted){
+      refused++;
+      countEl.innerText=refused;
+      msg.innerHTML = `<span style="color:#ff4545">DENIED</span><br>JACKPOT DETECTED<br>But Terms Not Accepted.`;
+      btn.disabled=false;
+      spinning=false;
+    } else {
+       // This branch is theoretically impossible given the logic, but kept for completeness
+       msg.innerHTML = "WINNER! (Just Kidding)";
+       btn.disabled=false;
+       spinning=false;
+    }
+  }, 200);
+}
+
+function checkTerms(){
+  termsAccepted = document.getElementById('tacCheck').checked;
+  if(termsAccepted){
+    msg.innerHTML = "TERMS ACCEPTED.<br>PROCEEDING WITH...<br><span style='color:#ff4545'>STILL NO MONEY</span>";
+    refused++; 
+    countEl.innerText=refused;
+  } else {
+    msg.innerHTML = "PRESS SPIN TO WIN";
+  }
+}
+</script>
+</body>
+</html>

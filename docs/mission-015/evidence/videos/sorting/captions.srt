@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:02,000
+This is my desktop after a long week.
+
+2
+00:00:02,000 --> 00:00:04,000
+Everything is out of order.
+
+3
+00:00:04,000 --> 00:00:06,000
+I will let an algorithm fix it.
+
+4
+00:00:06,000 --> 00:00:08,000
+Watch each step.
+
+5
+00:00:08,000 --> 00:00:10,000
+Order from chaos.

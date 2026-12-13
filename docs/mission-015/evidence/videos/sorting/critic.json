@@ -1,0 +1,28 @@
+{
+  "title": "The Messy Desktop That Sorts Itself",
+  "frames": [
+    0.63,
+    1.88,
+    3.14,
+    4.39,
+    5.65,
+    6.9,
+    8.16,
+    9.42
+  ],
+  "feedback": {
+    "opening": "The first three seconds introduce the concept of a messy desktop and the idea of sorting it, which might grab the viewer's attention with its relatable scenario.",
+    "progression": "The progression shows the desktop in a disorganized state, then the algorithm begins sorting the items step by step. This builds interest as the viewer watches the transformation from chaos to order.",
+    "ending": "The ending is satisfying as it shows the desktop sorted, with the caption 'Order from chaos' reinforcing the message. It provides a clear payoff for the viewer's patience.",
+    "captions": "The captions are legible and correctly placed, enhancing the viewer's understanding of the process and the message.",
+    "watch": "yes",
+    "improve": "The video could benefit from adding more visual elements or animations to make the sorting process more engaging and easier to follow.",
+    "timestamps": [
+      "0.0s: 'This is my desktop after a long week.'",
+      "1.9s: 'Everything is out of order.'",
+      "3.1s: 'I will let an algorithm fix it.'",
+      "4.4s: 'Watch each step.'",
+      "5.7s: 'Order from chaos.'"
+    ]
+  }
+}

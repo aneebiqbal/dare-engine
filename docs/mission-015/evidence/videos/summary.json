@@ -1,54 +1,26 @@
 {
-  "engineered": true,
-  "owner_footage": false,
-  "videos": [
-    {
-      "key": "keyboard",
-      "title": "The Keyboard That Types Too Hard",
-      "mechanism": "build_ridiculous",
-      "format": "A invention",
-      "source_duration_seconds": 7.4,
-      "draft_duration_seconds": 7.433,
-      "clips": 4,
-      "captions": 4,
-      "resolution": "1080x1920",
-      "video_codec": "h264",
-      "audio_codec": "aac",
-      "owner_footage": false,
-      "engineered": true,
-      "plan_basis": "planned scene timings"
-    },
-    {
-      "key": "compare",
-      "title": "The Same List, Two Different Orders",
-      "mechanism": "compare_two",
-      "format": "E comparison",
-      "source_duration_seconds": 3.4,
-      "draft_duration_seconds": 3.045,
-      "clips": 3,
-      "captions": 3,
-      "resolution": "1080x1920",
-      "video_codec": "h264",
-      "audio_codec": "aac",
-      "owner_footage": false,
-      "engineered": true,
-      "plan_basis": "planned scene timings"
-    },
-    {
-      "key": "limit",
-      "title": "The Button That Holds Until It Does Not",
-      "mechanism": "capture_failure",
-      "format": "G mini-story",
-      "source_duration_seconds": 7.23,
-      "draft_duration_seconds": 7.267,
-      "clips": 4,
-      "captions": 4,
-      "resolution": "1080x1920",
-      "video_codec": "h264",
-      "audio_codec": "aac",
-      "owner_footage": false,
-      "engineered": true,
-      "plan_basis": "planned scene timings"
-    }
-  ]
+  "slot": {
+    "idea_id": "8352d1d5-a3b2-43ad-bfd2-d6c8dd4b7091",
+    "folder": "docs/mission-015/evidence/videos/slot",
+    "duration": 10.043,
+    "clips": 5,
+    "captions": 5,
+    "title": "The Slot Machine That Refuses to Pay Out (Legally)"
+  },
+  "chaos": {
+    "idea_id": "5ccd6d0e-b4f7-40ed-819c-3e0d93ae418c",
+    "folder": "docs/mission-015/evidence/videos/chaos",
+    "duration": 10.043,
+    "clips": 5,
+    "captions": 5,
+    "title": "The 5-Minute Mouse Chaos Challenge"
+  },
+  "sorting": {
+    "idea_id": "1a88fb56-d0a9-4fd7-bfb5-4029cc72c546",
+    "folder": "docs/mission-015/evidence/videos/sorting",
+    "duration": 10.043,
+    "clips": 5,
+    "captions": 5,
+    "title": "The Messy Desktop That Sorts Itself"
+  }
 }

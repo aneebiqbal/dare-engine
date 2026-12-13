@@ -1,0 +1,17 @@
+{
+  "idea_id": "1a88fb56-d0a9-4fd7-bfb5-4029cc72c546",
+  "title": "The Messy Desktop That Sorts Itself",
+  "duration_seconds": 10.043,
+  "resolution": "1080x1920",
+  "fps": 30,
+  "clips": 5,
+  "captions": true,
+  "caption_count": 5,
+  "source": {
+    "recording_id": "0e263e30-95a9-4b1a-a710-cb75c96ba362",
+    "filename": "source-sorting.mp4",
+    "duration_seconds": 12.666341
+  },
+  "basis": "planned scene timings",
+  "engine": "ffmpeg cut+concat (deterministic)"
+}

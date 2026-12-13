@@ -250,7 +250,7 @@
       "id": "feasibility-check",
       "name": "Feasibility check",
       "version": "1.1.0",
-      "summary": "Estimates production difficulty and recording effort for THIS creator, chooses the A–H filmmaking format, and classifies how two ideas relate.",
+      "summary": "Estimates production difficulty and recording effort for THIS creator, chooses the A\u2013H filmmaking format, and classifies how two ideas relate.",
       "model": "none",
       "code": "app.playbook:estimate_effort",
       "inputs": "candidate, creator, topic",
@@ -635,6 +635,23 @@
       "failure": "no recording, no usable footage, or a render error returns a plain reason and never a placeholder video",
       "fixtures": "tests/unit/test_draft.py",
       "metrics": "time to first draft, clips rendered, missing-shot count, render failure rate",
+      "job_kinds": []
+    },
+    {
+      "id": "creative-workshop",
+      "name": "Creative workshop",
+      "version": "1.0.0",
+      "summary": "Prepares genuinely differentiated, self-contained demonstrations with the authorized local model, validates them, and captures real footage \u2014 an actual experience, not an implementation prompt.",
+      "model": "creative_model",
+      "code": "app.workshop:validate_demo",
+      "inputs": "title, premise, demonstration, visible_result (a concept from the creative engines or the owner's own ideas)",
+      "outputs": "scripts/mission015_workshop.py writes evidence/workshop/<key>.html plus a summary of the validation gates; the captured footage feeds the automatic draft",
+      "evidence": "the stored concept; the output is validated, not trusted",
+      "budget": "one bounded model call per concept through the local Ollama endpoint",
+      "validation": "no external src/href, no <link>, at least one <button> or <input>, a <script>, a visible result/status element, under 200 KB",
+      "failure": "a candidate that fails a gate is rejected; the run refuses to ship a set with a failing demo",
+      "fixtures": "docs/mission-015/evidence/workshop/",
+      "metrics": "demos that pass every gate and survive a real browser drive",
       "job_kinds": []
     }
   ]

@@ -1,0 +1,28 @@
+{
+  "title": "The 5-Minute Mouse Chaos Challenge",
+  "frames": [
+    0.63,
+    1.88,
+    3.14,
+    4.39,
+    5.65,
+    6.9,
+    8.16,
+    9.42
+  ],
+  "feedback": {
+    "opening": "The first three seconds introduce the concept of a script controlling a mouse, which might pique interest but doesn't immediately show the action or challenge. The text 'The 5-Minute Mouse Chaos Challenge' and 'One small task. A cursor that fights back.' are clear and set the stage for what's to come.",
+    "progression": "The progression builds interest with the text 'Watch the cursor fight back.' and culminates in the 'WINNER!' message, indicating a successful completion of the challenge. The difficulty is highlighted with 'It is harder than it looks.', adding a sense of accomplishment.",
+    "ending": "The ending is straightforward with 'That is the whole video.' suggesting a concise and impactful conclusion. The 'WINNER!' message and the option to 'Click to restart' or 'Play Again' provide a satisfying conclusion.",
+    "captions": "The captions are legible and correctly placed, enhancing the narrative and providing context.",
+    "watch": "yes",
+    "improve": "The video could benefit from a brief visual demonstration of the script in action, perhaps showing the mouse cursor moving in a chaotic manner, to better illustrate the 'fight back' aspect and make the challenge more tangible.",
+    "timestamps": [
+      "0.0s: 'I wrote a script that controls my mouse.'",
+      "1.9s: 'The challenge is one small task.'",
+      "3.1s: 'Watch the cursor fight back.'",
+      "4.4s: 'It is harder than it looks.'",
+      "5.7s: 'That is the whole video.'"
+    ]
+  }
+}

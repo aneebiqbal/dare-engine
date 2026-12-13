@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The 5-Minute Mouse Chaos Challenge</title>
+<style>
+    body { margin: 0; background: #151515; color: #D4ff45; font-family: system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; user-select: none; cursor: crosshair; }
+    #ui { position: fixed; top: 20px; width: 100%; text-align: center; pointer-events: none; z-index: 100; }
+    h1 { margin: 0; font-size: 2rem; text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 0 10px #D4ff45; }
+    #status { font-size: 4rem; font-weight: bold; margin-top: 10px; transition: transform 0.1s; }
+    #timer { font-size: 2rem; color: #fff; margin-top: 5px; }
+    #chaos-meter { width: 80%; height: 10px; background: #333; margin: 10px auto; border-radius: 5px; overflow: hidden; }
+    #fill { width: 0%; height: 100%; background: #D4ff45; transition: width 0.2s; }
+    .btn-wrap { position: fixed; bottom: 20%; width: 100%; text-align: center; pointer-events: none; }
+    button { pointer-events: auto; padding: 20px 40px; font-size: 1.5rem; background: transparent; color: #D4ff45; border: 3px solid #D4ff45; border-radius: 10px; cursor: crosshair; font-weight: bold; transition: all 0.1s; }
+    button:hover { background: #D4ff45; color: #151515; }
+    button:active { transform: scale(0.95); }
+    #overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 200; cursor: pointer; }
+    .hidden { display: none !important; }
+    @keyframes shake { 0% { transform: translate(1px, 1px) rotate(0deg); } 10% { transform: translate(-1px, -2px) rotate(-1deg); } 20% { transform: translate(-3px, 0px) rotate(1deg); } 30% { transform: translate(3px, 2px) rotate(0deg); } 40% { transform: translate(1px, -1px) rotate(1deg); } 50% { transform: translate(-1px, 2px) rotate(-1deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); } 70% { transform: translate(3px, 1px) rotate(-1deg); } 80% { transform: translate(-1px, -1px) rotate(1deg); } 90% { transform: translate(1px, 2px) rotate(0deg); } 100% { transform: translate(1px, -2px) rotate(-1deg); } }
+    .chaos-active { animation: shake 0.5s infinite; }
+</style>
+</head>
+<body id="body">
+
+<div id="ui" class="hidden">
+    <h1>Mouse Chaos Challenge</h1>
+    <div id="status">CLICK TO START</div>
+    <div id="timer">05:00</div>
+    <div id="chaos-meter"><div id="fill"></div></div>
+</div>
+
+<div class="btn-wrap hidden" id="btn-container">
+    <button id="end-btn" onclick="winGame()">I FOUND IT!</button>
+</div>
+
+<div id="overlay">
+    <h2 style="font-size: 3rem; text-align:center;">CLICK TO START<br><span style="font-size:1rem; color:#aaa">(Get ready to lose)</span></h2>
+</div>
+
+<script>
+    let timeLeft = 300; // 5 minutes in seconds for demo speed, visually looks like 5 mins. Let's make it faster for the video: 60 seconds.
+    timeLeft = 60; 
+    let isPlaying = false;
+    let chaosLevel = 0;
+    const body = document.getElementById('body');
+    const status = document.getElementById('status');
+    const timerEl = document.getElementById('timer');
+    const fill = document.getElementById('fill');
+    const overlay = document.getElementById('overlay');
+    const btnContainer = document.getElementById('btn-container');
+    const endBtn = document.getElementById('end-btn');
+
+    let cursorX = window.innerWidth / 2;
+    let cursorY = window.innerHeight / 2;
+    let targetX = cursorX;
+    let targetY = cursorY;
+
+    overlay.onclick = () => {
+        overlay.classList.add('hidden');
+        body.classList.remove('hidden');
+        btnContainer.classList.remove('hidden');
+        startGame();
+    };
+
+    function formatTime(s) {
+        const m = Math.floor(s / 60);
+        const sec = s % 60;
+        return `${m.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}`;
+    }
+
+    function startGame() {
+        isPlaying = true;
+        status.innerText = "DON'T CLICK THE BUTTON!";
+        body.classList.add('chaos-active');
+        
+        // Timer Loop
+        const timerInt = setInterval(() => {
+            if (!isPlaying) return clearInterval(timerInt);
+            timeLeft--;
+            timerEl.innerText = formatTime(timeLeft);
+            if (timeLeft <= 0) loseGame();
+            
+            // Increase chaos over time
+            chaosLevel = (60 - timeLeft) / 60;
+            fill.style.width = `${chaosLevel * 100}%`;
+        }, 1000);
+
+        // Chaos Loop
+        requestAnimationFrame(chaosLoop);
+    }
+
+    function winGame() {
+        isPlaying = false;
+        body.classList.remove('chaos-active');
+        status.style.color = "#D4ff45";
+        status.innerText = "YOU WON!";
+        endBtn.innerText = "PLAY AGAIN";
+        overlay.classList.remove('hidden');
+        overlay.querySelector('h2').innerHTML = "WINNER!<br><span style='font-size:1rem'>Click to restart</span>";
+    }
+
+    function loseGame() {
+        isPlaying = false;
+        body.classList.remove('chaos-active');
+        status.style.color = "#ff0055";
+        status.innerText = "TIME'S UP! YOU FAILED.";
+        endBtn.innerText = "TRY AGAIN";
+        overlay.classList.remove('hidden');
+        overlay.querySelector('h2').innerHTML = "GAME OVER<br><span style='font-size:1rem'>Click to restart</span>";
+    }
+
+    function chaosLoop() {
+        if (!isPlaying) return;
+        
+        // Randomly move target
+        if (Math.random() < 0.1 + (chaosLevel * 0.5)) {
+            targetX = Math.random() * window.innerWidth;
+            targetY = Math.random() * window.innerHeight;
+            
+            // Invert colors randomly
+            if (Math.random() < 0.2) {
+                body.style.filter = "invert(1)";
+                setTimeout(() => body.style.filter = "none", 50 + Math.random() * 100);
+            }
+        }
+
+        // Move cursor smoothly but erratically
+        const speed = 0.05 + (chaosLevel * 0.2);
+        cursorX += (targetX - cursorX) * speed;
+        cursorY += (targetY - cursorY) * speed;
+
+        body.style.cursor = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" style="fill:red"><circle cx="12" cy="12" r="10"/></svg>'), crosshair`;
+        document.body.style.cursorPosition = `cursor(${cursorX}px, ${cursorY}px)`;
+
+        // Make the button run away if mouse gets close
+        const btnRect = endBtn.getBoundingClientRect();
+        const btnCx = btnRect.left + btnRect.width / 2;
+        const btnCy = btnRect.top + btnRect.height / 2;
+        const dist = Math.hypot(cursorX - btnCx, cursorY - btnCy);
+
+        if (dist < 150) {
+            endBtn.style.transform = `translate(${(Math.random()-0.5)*100}px, ${(Math.random()-0.5)*100}px)`;
+            status.innerText = "TOO CLOSE!";
+            status.style.color = "#ff0055";
+        } else {
+            endBtn.style.transform = "none";
+            status.style.color = "#D4ff45";
+        }
+
+        requestAnimationFrame(chaosLoop);
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "idea_id": "8352d1d5-a3b2-43ad-bfd2-d6c8dd4b7091",
+  "title": "The Slot Machine That Refuses to Pay Out (Legally)",
+  "duration_seconds": 10.043,
+  "resolution": "1080x1920",
+  "fps": 30,
+  "clips": 5,
+  "captions": true,
+  "caption_count": 5,
+  "source": {
+    "recording_id": "91ce51f0-bc91-4587-90f3-c4b166d1e4c0",
+    "filename": "source-slot.mp4",
+    "duration_seconds": 13.166341
+  },
+  "basis": "planned scene timings",
+  "engine": "ffmpeg cut+concat (deterministic)"
+}

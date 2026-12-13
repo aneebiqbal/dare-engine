@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Messy Desktop That Sorts Itself</title>
+<style>
+  body { margin: 0; background: #151515; color: #D4ff45; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+  h1 { font-size: 1.2rem; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; opacity: 0.8; }
+  #status { font-size: 1.5rem; margin-bottom: 20px; height: 30px; font-weight: bold; }
+  #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 90vw; max-width: 400px; margin-bottom: 20px; position: relative; }
+  .tile { background: #333; border: 2px solid #D4ff45; color: #D4ff45; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 2rem; border-radius: 8px; transition: transform 0.3s, background 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.5); }
+  .tile.comparing { background: #D4ff45; color: #151515; transform: scale(1.1); z-index: 2; }
+  .tile.sorted { border-color: #fff; opacity: 0.8; }
+  button { padding: 20px 40px; font-size: 1.5rem; background: transparent; color: #D4ff45; border: 3px solid #D4ff45; border-radius: 50px; cursor: pointer; text-transform: uppercase; font-weight: bold; transition: all 0.2s; margin-top: 10px; }
+  button:hover { background: #D4ff45; color: #151515; box-shadow: 0 0 20px rgba(212, 255, 69, 0.4); }
+  button:disabled { opacity: 0.3; pointer-events: none; }
+</style>
+</head>
+<body>
+  <h1>The Messy Desktop That Sorts Itself</h1>
+  <div id="status">Ready to Sort</div>
+  <div id="grid"></div>
+  <button onclick="startSort()">Shuffle & Sort</button>
+<script>
+let tiles = [];
+const gridEl = document.getElementById('grid');
+const statusEl = document.getElementById('status');
+let comparisons = 0;
+
+function init() {
+  gridEl.innerHTML = '';
+  tiles = Array.from({length: 8}, (_, i) => i + 1);
+  renderTiles(false);
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function sleep(ms) { return new Promise(res => setTimeout(res, ms)); }
+
+async function startSort() {
+  statusEl.innerText = "Chaos!";
+  shuffle(tiles);
+  renderTiles(false);
+  
+  let swapped;
+  do {
+    swapped = false;
+    for (let i = 0; i < tiles.length - 1; i++) {
+      statusEl.innerText = `Comparing ${tiles[i]} and ${tiles[i+1]}...`;
+      renderTiles(true, [i, i+1]);
+      await sleep(600);
+      
+      comparisons++;
+      statusEl.innerText = `Comparisons: ${comparisons}`;
+      
+      if (tiles[i] > tiles[i+1]) {
+        statusEl.innerText = `Swapping ${tiles[i]} and ${tiles[i+1]}!`;
+        [tiles[i], tiles[i+1]] = [tiles[i+1], tiles[i]];
+        swapped = true;
+        await sleep(400);
+      } else {
+        statusEl.innerText = `${tiles[i]} is smaller. Keeping it.`;
+        await sleep(200);
+      }
+      renderTiles(true, []);
+    }
+  } while (swapped);
+  
+  statusEl.innerText = "Order Restored!";
+}
+
+function renderTiles(comparingMode, indices) {
+  gridEl.innerHTML = '';
+  tiles.forEach((val, idx) => {
+    const div = document.createElement('div');
+    div.className = 'tile';
+    div.innerText = val;
+    if (comparingMode && indices.includes(idx)) div.classList.add('comparing');
+    gridEl.appendChild(div);
+  });
+}
+
+init();
+</script>
+</body>
+</html>

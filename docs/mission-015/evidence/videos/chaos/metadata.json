@@ -1,0 +1,17 @@
+{
+  "idea_id": "5ccd6d0e-b4f7-40ed-819c-3e0d93ae418c",
+  "title": "The 5-Minute Mouse Chaos Challenge",
+  "duration_seconds": 10.043,
+  "resolution": "1080x1920",
+  "fps": 30,
+  "clips": 5,
+  "captions": true,
+  "caption_count": 5,
+  "source": {
+    "recording_id": "bbf3b3d9-0aef-4982-b8c6-4ea47fbe1204",
+    "filename": "source-chaos.mp4",
+    "duration_seconds": 12.766341
+  },
+  "basis": "planned scene timings",
+  "engine": "ffmpeg cut+concat (deterministic)"
+}
