@@ -39,6 +39,20 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
   const [muted, setMuted] = useState(false);
   const [compare, setCompare] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [isNarrow, setIsNarrow] = useState(false);
+
+  // Below the shell's `lg` breakpoint the inspector is a sheet, never a
+  // permanent column that starves the canvas (skill Part 7 AG).
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const apply = () => {
+      setIsNarrow(mq.matches);
+      if (mq.matches) setInspectorOpen(false);
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
   const [pxPerSec, setPxPerSec] = useState(80);
   const [rendering, setRendering] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -154,7 +168,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
   if (!plan) return null;
 
   return (
-    <div className="flex h-[calc(100dvh-8rem)] min-h-[34rem] flex-col gap-2">
+    <div className="flex h-[calc(100dvh-9rem)] min-h-[32rem] flex-col gap-2">
       {/* Toolbar */}
       <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-[10px] border border-border bg-surface px-3 py-2">
         <Link
@@ -168,7 +182,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
           <h1 className="truncate text-sm font-semibold">
             {plan.title ?? "Creative Studio"}
           </h1>
-          <p className="truncate text-xs text-muted">{nextAction}</p>
+          <p className="hidden truncate text-xs text-muted sm:block">{nextAction}</p>
         </div>
 
         <div className="flex items-center rounded-full bg-surface-2 p-1 ring-1 ring-border" role="group" aria-label="Editing mode">
@@ -292,7 +306,10 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               onPlayingChange={setPlaying}
               compareUrl={compare && draftReady ? draftApi.url(ideaId) : null}
             />
-            <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1 font-mono text-[0.72rem] text-white">
+            <div
+              data-testid="preview-clock"
+              className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1 font-mono text-[0.72rem] text-white"
+            >
               <span>{time.toFixed(2)}s</span>
               <span className="text-white/50">/</span>
               <span>{duration.toFixed(2)}s</span>
@@ -300,7 +317,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
             </div>
           </div>
 
-          <div className="h-40 shrink-0 overflow-hidden rounded-[10px] border border-border md:h-44">
+          <div className="h-36 shrink-0 overflow-hidden rounded-[10px] border border-border md:h-40">
             <Timeline
               plan={plan}
               player={playerRef}
@@ -319,8 +336,16 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
         </div>
 
         {/* Inspector */}
+        {inspectorOpen && isNarrow ? (
+          <button
+            type="button"
+            aria-label="Close inspector"
+            onClick={() => setInspectorOpen(false)}
+            className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+          />
+        ) : null}
         {inspectorOpen ? (
-          <aside className="flex w-[19rem] shrink-0 flex-col overflow-hidden rounded-[10px] border border-border bg-surface xl:w-[21rem]">
+          <aside className="fixed inset-x-0 bottom-0 z-40 flex max-h-[72dvh] flex-col overflow-hidden rounded-t-sheet border border-border bg-surface shadow-float lg:static lg:z-auto lg:max-h-none lg:w-[19rem] lg:shrink-0 lg:rounded-[10px] xl:w-[21rem]">
             <div className="flex shrink-0 flex-wrap gap-1 border-b border-border p-2" role="tablist" aria-label="Inspector">
               {TABS.map((t) => (
                 <button

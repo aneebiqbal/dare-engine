@@ -24,6 +24,13 @@ async function proxy(req: NextRequest, method: string) {
   if (workerToken) headers["X-Clipdesk-Worker-Token"] = workerToken;
   const userAgent = req.headers.get("user-agent");
   if (userAgent) headers["User-Agent"] = userAgent;
+  // Media seeking depends on byte ranges: without forwarding the request's
+  // Range and the upstream's Accept-Ranges/Content-Range, Chromium marks the
+  // video unseekable and the editor's timeline cannot map source time.
+  const range = req.headers.get("range");
+  if (range) headers["Range"] = range;
+  const ifNoneMatch = req.headers.get("if-none-match");
+  if (ifNoneMatch) headers["If-None-Match"] = ifNoneMatch;
   // Per-user rate limits and the failed-login counter need the real client
   // address; without it every browser user shared one bucket (the web
   // server's). Only the entry appended by the nearest proxy (the rightmost) is
@@ -46,7 +53,8 @@ async function proxy(req: NextRequest, method: string) {
   // A few upstream headers are security-relevant (the invention preview's
   // strict CSP, no-store, nosniff). Forward them when the API sets them.
   for (const name of ["content-security-policy", "cache-control",
-                      "x-content-type-options"]) {
+                      "x-content-type-options", "accept-ranges", "content-range",
+                      "content-length", "etag", "last-modified"]) {
     const value = res.headers.get(name);
     if (value) out.set(name, value);
   }

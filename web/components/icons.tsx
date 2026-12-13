@@ -133,6 +133,12 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M5 15V6a2 2 0 0 1 2-2h9" />
     </>
   ),
+  volume: (
+    <>
+      <path d="M11 5 6.5 8.5H3v7h3.5L11 19V5Z" />
+      <path d="M15 9.5a4 4 0 0 1 0 5M17.5 7a7.5 7.5 0 0 1 0 10" />
+    </>
+  ),
   play: <path d="M8 5v14l11-7-11-7Z" />,
   pause: <path d="M9 5v14M15 5v14" />,
   stop: <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />,

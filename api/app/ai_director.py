@@ -1,0 +1,232 @@
+"""The Director: natural-language intent and one-click composition.
+
+Mission 018. Two things, both honest:
+
+* ``auto_compose`` turns a recording's real cursor telemetry into a reversible
+  first composition (aspect, background, padding, rounded frame and camera
+  regions). It invents nothing: no region without clicks, no caption without a
+  transcript.
+* ``parse_intent`` maps a supported natural-language request to validated
+  editing commands. A request it cannot safely perform is returned as
+  ``needs_review`` with a plain reason — never as a fake edit.
+
+Commands are applied through :mod:`app.editing`, so ownership, revision and
+range checks are the same as every other edit.
+"""
+from __future__ import annotations
+
+import re
+
+from . import camera, editing
+
+# A calm graphite gradient (the Clipdesk palette), not a copied asset.
+DEFAULT_STYLE = {
+    "aspect": "9:16",
+    "padding": 0.08,
+    "cornerRadius": 14,
+    "background": {
+        "kind": "gradient",
+        "angle": 135.0,
+        "stops": [{"color": "#151515", "at": 0.0}, {"color": "#2B2A27", "at": 1.0}],
+    },
+}
+
+
+def auto_compose(telemetry: dict, duration: float, prefs: dict | None = None) -> list[dict]:
+    """A reversible first composition from real telemetry.
+
+    Returns a command transaction; the caller applies it with
+    :func:`app.editing.apply_transaction`. An empty telemetry produces only the
+    style command — no invented zooms.
+    """
+    prefs = prefs or {}
+    style = {**DEFAULT_STYLE, **{k: v for k, v in prefs.items()
+                                 if k in ("aspect", "padding", "cornerRadius")}}
+    if prefs.get("background"):
+        style["background"] = prefs["background"]
+    commands: list[dict] = [{"op": "set_style", "style": style}, {"op": "clear_zooms"}]
+    for region in camera.suggest_regions(telemetry, duration):
+        commands.append({
+            "op": "add_zoom",
+            "id": region["id"],
+            "start": region["start"],
+            "end": region["end"],
+            "focus_x": region["focus_x"],
+            "focus_y": region["focus_y"],
+            "zoom": region["zoom"],
+            "reason": region.get("reason") or "AI zoom",
+        })
+    return commands
+
+
+def apply_composition(plan: dict, telemetry: dict, duration: float, ctx: dict,
+                      prefs: dict | None = None) -> dict:
+    """Apply :func:`auto_compose` to ``plan`` in one validated transaction."""
+    return editing.apply_transaction(plan, auto_compose(telemetry, duration, prefs), ctx)
+
+
+def _active_item(plan: dict | None, t: float) -> dict | None:
+    for item in (plan or {}).get("items") or []:
+        try:
+            if float(item["timeline_start"]) <= t < float(item["timeline_end"]):
+                return item
+        except (KeyError, TypeError, ValueError):
+            continue
+    return None
+
+
+def _shade(color: str, delta: float) -> str:
+    """Move a hex colour toward black (delta < 0) or white (delta > 0)."""
+    raw = str(color or "").lstrip("#")
+    if len(raw) != 6:
+        return "#151515" if delta < 0 else "#F5F2EA"
+    out = []
+    for i in (0, 2, 4):
+        value = int(raw[i:i + 2], 16)
+        if delta < 0:
+            value = int(round(value * (1 + delta)))
+        else:
+            value = int(round(value + (255 - value) * delta))
+        out.append(f"{max(0, min(255, value)):02x}")
+    return "#" + "".join(out)
+
+
+def _background_command(style: dict | None, delta: float) -> dict:
+    background = style.get("background") if isinstance(style, dict) else None
+    if not isinstance(background, dict) or background.get("kind") not in ("solid", "gradient"):
+        return {"op": "set_background",
+                "background": {"kind": "solid",
+                               "color": "#0B0B0B" if delta < 0 else "#FBF9F4"}}
+    if background["kind"] == "solid":
+        return {"op": "set_background",
+                "background": {"kind": "solid",
+                               "color": _shade(background.get("color", "#151515"), delta)}}
+    stops = [{"color": _shade(s.get("color", "#000000"), delta),
+              "at": float(s.get("at", 0.0))}
+             for s in background.get("stops") or []]
+    if len(stops) < 2:
+        stops = [{"color": "#0B0B0B" if delta < 0 else "#F5F2EA", "at": 0.0},
+                 {"color": "#242A12" if delta < 0 else "#FBF9F4", "at": 1.0}]
+    return {"op": "set_background",
+            "background": {"kind": "gradient", "angle": float(background.get("angle", 135)),
+                           "stops": stops}}
+
+
+def expand_intent(result: dict, telemetry: dict, duration: float,
+                  prefs: dict | None = None, plan: dict | None = None,
+                  playhead: float = 0.0) -> tuple[list[dict], list[str]]:
+    """Resolve markers into validated commands.
+
+    Returns ``(commands, unresolved)``. A non-empty ``unresolved`` means the
+    request could not be bounded safely (for example "speed up" with no clip
+    under the playhead); the caller then reports ``needs_review`` and changes
+    nothing.
+    """
+    commands: list[dict] = []
+    unresolved: list[str] = []
+    for command in result.get("commands") or []:
+        op = command.get("op")
+        if op == "auto_compose":
+            commands.extend(auto_compose(telemetry, duration, prefs))
+        elif op == "_background":
+            style = (plan or {}).get("style")
+            commands.append(_background_command(style if isinstance(style, dict) else None,
+                                                float(command.get("delta", -0.25))))
+        elif op in ("_active_speed", "_trim_active_end", "_remove_active"):
+            item = _active_item(plan, playhead)
+            if item is None:
+                unresolved.append("no clip is under the playhead")
+                continue
+            index = int(item["index"])
+            if op == "_active_speed":
+                speed = float(item.get("speed") or 1.0) * float(command.get("factor", 1.5))
+                commands.append({"op": "set_speed", "index": index,
+                                 "speed": round(min(4.0, max(0.25, speed)), 3)})
+            elif op == "_trim_active_end":
+                end = float(item["source_end"]) - float(command.get("seconds", 0.5))
+                if end - float(item["source_start"]) < 0.4:
+                    unresolved.append("that clip is already as short as it can be")
+                    continue
+                commands.append({"op": "trim_clip", "index": index, "source_end": round(end, 3)})
+            else:
+                commands.append({"op": "remove_clip", "index": index})
+        else:
+            commands.append(command)
+    return commands, unresolved
+
+
+_ASPECT_PATTERNS = (
+    (re.compile(r"\b(vertical|9:16|short|shorts|tiktok)\b"), "9:16"),
+    (re.compile(r"\b(horizontal|16:9|wide|landscape|youtube)\b"), "16:9"),
+    (re.compile(r"\b(square|1:1|instagram)\b"), "1:1"),
+    (re.compile(r"\b4:5\b"), "4:5"),
+)
+
+
+def parse_intent(text: str, playhead: float = 0.0) -> dict:
+    """Map a supported request to commands, or say it needs review.
+
+    Supported: aspect changes, zoom in/out at the playhead, smoother camera,
+    one-click composition, frame padding, playback speed of the clip under the
+    playhead, trimming/removing that clip, and a darker/lighter background.
+    Requests that would need another clip, another time range or an unbound
+    natural-language action stay ``needs_review`` — they are never guessed.
+    """
+    text = str(text or "").strip().lower()
+    if not text:
+        return {"commands": [], "needs_review": True, "reason": "empty request"}
+    for pattern, aspect in _ASPECT_PATTERNS:
+        if pattern.search(text):
+            return {"commands": [{"op": "set_aspect", "aspect": aspect}],
+                    "needs_review": False, "reason": f"set aspect {aspect}"}
+    if re.search(r"\b(professional|premium|polish|look better|looks? (?:more )?professional|styled)\b", text):
+        # Expanded server-side by the caller, which has the telemetry.
+        return {"commands": [{"op": "auto_compose"}], "needs_review": False,
+                "reason": "one-click composition"}
+    if re.search(r"\b(smoother|smooth(?:er)? (?:camera|movement|transitions?)|ease)\b", text):
+        return {"commands": [{"op": "set_camera_settings", "transition": 1.2,
+                              "easing": "ease-in-out-cubic"}],
+                "needs_review": False, "reason": "longer, smoother transitions"}
+    if re.search(r"\b(no zoom|remove (?:the )?zoom|zoom out|disable (?:auto[- ]?)?zoom)\b", text):
+        return {"commands": [{"op": "set_camera_settings", "enabled": False}],
+                "needs_review": False, "reason": "camera movement disabled"}
+    if re.search(r"\bzoom\s+in(?:to)?\b|\bmagnif", text):
+        return {"commands": [{"op": "add_zoom", "start": max(0.0, playhead - 0.4),
+                              "end": playhead + 2.0, "focus_x": 0.5, "focus_y": 0.5,
+                              "zoom": 2.0}],
+                "needs_review": False, "reason": "zoom at the playhead"}
+    if re.search(r"\b(darker|dim|darken)\b", text):
+        return {"commands": [{"op": "_background", "delta": -0.25}],
+                "needs_review": False, "reason": "darken the background"}
+    if re.search(r"\b(lighter|brighten|brighter)\b", text):
+        return {"commands": [{"op": "_background", "delta": 0.25}],
+                "needs_review": False, "reason": "brighten the background"}
+    if re.search(r"\b(speed up|faster|increase (?:the )?(?:playback )?speed|quicker)\b", text):
+        return {"commands": [{"op": "_active_speed", "factor": 1.5}],
+                "needs_review": False, "reason": "speed up the clip at the playhead"}
+    if re.search(r"\b(slow down|slower|reduce (?:the )?(?:playback )?speed)\b", text):
+        return {"commands": [{"op": "_active_speed", "factor": 0.7}],
+                "needs_review": False, "reason": "slow down the clip at the playhead"}
+    if re.search(r"\b(trim|shorten|tighter cut)\b", text):
+        return {"commands": [{"op": "_trim_active_end", "seconds": 0.5}],
+                "needs_review": False, "reason": "trim the clip at the playhead"}
+    if re.search(r"\bremove (?:this|that) (?:section|part|bit|clip)\b", text):
+        return {"commands": [{"op": "_remove_active"}],
+                "needs_review": False, "reason": "remove the clip at the playhead"}
+    if re.search(r"\b(smaller|tighter|less|reduce)\b.*\b(frame|crop|padding|margin)\b", text):
+        return {"commands": [{"op": "set_padding", "padding": 0.03}],
+                "needs_review": False, "reason": "tighter frame"}
+    if re.search(r"\b(bigger|larger|more)\b.*\b(frame|crop|padding|margin)\b", text):
+        return {"commands": [{"op": "set_padding", "padding": 0.16}],
+                "needs_review": False, "reason": "larger frame margin"}
+    unsupported = (
+        (r"\bwebcam\b", "webcam moves are not implemented yet"),
+        (r"\bcaption", "caption restyling is not implemented yet"),
+        (r"\b(opening|intro|result first|waiting|silence|boring)\b",
+         "structural story edits are not implemented yet"),
+    )
+    for pattern, reason in unsupported:
+        if re.search(pattern, text):
+            return {"commands": [], "needs_review": True, "reason": reason}
+    return {"commands": [], "needs_review": True,
+            "reason": "no supported edit matched; ask for an aspect, a zoom, frame padding, speed, a background change, smoother camera or a professional look"}

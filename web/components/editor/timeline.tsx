@@ -200,7 +200,7 @@ export function Timeline({
             +
           </button>
         </div>
-        <p className="truncate font-mono text-[0.72rem] text-muted">
+        <p data-testid="timeline-summary" className="truncate font-mono text-[0.72rem] text-muted">
           {duration.toFixed(2)}s · {plan.items.length} clips · {regions.length} zooms
         </p>
       </div>

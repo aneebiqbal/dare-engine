@@ -458,8 +458,9 @@ def assemble(plan: dict, source_path, out_dir: str,
         if regions:
             camera_block = plan.get("camera") if isinstance(plan.get("camera"), dict) else {}
             transition = float(camera_block.get("transition") or 0.8)
+            easing = str(camera_block.get("easing") or studio_core.Easing.EASE_IN_OUT_CUBIC)
             vf = camera.zoom_filtergraph(regions, content_w, content_h, FPS,
-                                         transition=transition)
+                                         transition=transition, easing=easing)
             if vf:
                 zoomed = tmp / "zoomed.mp4"
                 _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
@@ -911,7 +912,7 @@ def director_edit(idea_id: str, request: Request, payload: dict | None = None):
     from the recording's real telemetry. Anything unsupported is returned as
     ``needs_review`` with a plain reason, never as a fake edit.
     """
-    from . import director
+    from . import ai_director as director
     from .ideas import load_for_viewer
 
     user, idea = load_for_viewer(request, idea_id)
@@ -928,13 +929,19 @@ def director_edit(idea_id: str, request: Request, payload: dict | None = None):
     base["idea_id"] = idea_id
     duration = float(payload.get("duration") or source_duration or 0)
     telemetry = payload.get("telemetry") or {}
-    result = director.parse_intent(str(payload.get("text") or ""),
-                                   float(payload.get("playhead") or 0.0))
-    commands = director.expand_intent(result, telemetry, duration,
-                                      payload.get("prefs"))
+    try:
+        playhead = float(payload.get("playhead") or 0.0)
+    except (TypeError, ValueError):
+        playhead = 0.0
+    result = director.parse_intent(str(payload.get("text") or ""), playhead)
+    commands, unresolved = director.expand_intent(
+        result, telemetry, duration, payload.get("prefs"), plan=base, playhead=playhead)
     ctx = {"ownership_ok": True, "idea_id": idea_id,
            "revision": payload.get("expected_revision", base.get("revision") or 0),
            "source_duration": source_duration}
+    if unresolved:
+        return {"reason": "; ".join(unresolved), "needs_review": True,
+                "plan": base, "applied": 0, "commands": []}
     response = {"reason": result.get("reason"), "needs_review": result.get("needs_review")}
     if commands and not result.get("needs_review"):
         try:

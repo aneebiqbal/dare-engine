@@ -176,6 +176,16 @@ def test_zoom_filtergraph_accepts_many_regions(tmp_path):
     assert out.is_file()
 
 
+def test_every_exposed_easing_reaches_the_export_filter():
+    region = [{"start": 0.0, "end": 2.0, "focus_x": 0.5, "focus_y": 0.5, "zoom": 2.0}]
+    cubic = camera.zoom_filtergraph(region, 320, 240, 30, easing="ease-in-out-cubic")
+    linear = camera.zoom_filtergraph(region, 320, 240, 30, easing="linear")
+    quint = camera.zoom_filtergraph(region, 320, 240, 30, easing="ease-in-out-quint")
+    smoother = camera.zoom_filtergraph(region, 320, 240, 30, easing="smoother")
+    assert cubic != linear != quint != smoother
+    assert "pow" in quint and "lerp(1,2.0," in linear
+
+
 def test_payload_accepts_and_clamps_camera_regions():
     plan = draft.plan_from_payload({
         "items": [{"source_start": 0, "source_end": 5}],

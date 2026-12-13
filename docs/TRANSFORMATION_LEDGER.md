@@ -784,3 +784,14 @@ opened. See `docs/mission-018/mission-018.3.md` for the full gate table.
 fork (`fizza04/dare-engine`) at `b9c98d7`. The integration owner's
 `origin/aneebiqbal/dare-engine` reports `push: false`, so opening the PR and
 merging remain with that owner. No credentials are printed or committed.
+
+### Mission 018.4 — runtime certification in a real browser (2026-12-13)
+
+| Change | Evidence |
+| --- | --- |
+| Isolated populated certification stack (own DB, ports, storage, dev auth) + one-command seed from real media + Playwright certification + parity measurement | `scripts/dev_stack.sh`, `scripts/mission018_seed_cert.py`, `mission018_certify.py`, `mission018_parity.py` |
+| Editor opened and exercised in Chromium: playback, clip select, style, Director review/apply, export, undo, reload; **0 console/page errors** | `docs/mission-018/evidence/018.4*/` |
+| Restored the production Director router overwritten by Mission 018 (`ai_director.py`) | `api/app/director.py`, `api/app/ai_director.py`; app boots |
+| Media seeking fixed by forwarding byte ranges through the Next API proxy; fragmented imports normalized at the boundary | `web/app/api/[...path]/route.ts`, `api/app/recordings.py`; `seekable=[0,291.79]` |
+| Timeline kept on screen; mobile inspector is a sheet; Director bounded intents; every camera easing honoured by FFmpeg | editor components, `ai_director.py`, `camera.py` |
+| Real export: 1920×1080 h264+aac 144.042s; preview/export MAE 7.8/255 (tolerance 18) at 0.3s, 1.0s, 5.0s | `evidence/018.4/export.mp4`, `parity.json` |

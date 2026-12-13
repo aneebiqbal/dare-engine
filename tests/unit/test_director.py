@@ -9,7 +9,7 @@ API = str(ROOT / "api")
 if API not in sys.path:
     sys.path.insert(0, API)
 
-from app import director, editing  # noqa: E402
+from app import ai_director as director, editing  # noqa: E402
 
 
 def _plan():
@@ -93,12 +93,47 @@ def test_intent_unsupported_is_honest():
 
 def test_expand_intent_resolves_auto_compose_from_real_telemetry():
     result = director.parse_intent("make this look professional")
-    commands = director.expand_intent(result, _telemetry(), 6.0)
+    commands, unresolved = director.expand_intent(result, _telemetry(), 6.0)
     ops = [c["op"] for c in commands]
     assert "set_style" in ops and "add_zoom" in ops
+    assert unresolved == []
     # An unsupported request has nothing to expand.
-    empty = director.expand_intent(director.parse_intent("move my webcam"), _telemetry(), 6.0)
-    assert empty == []
+    empty, missing = director.expand_intent(
+        director.parse_intent("move my webcam"), _telemetry(), 6.0)
+    assert empty == [] and missing == []
+
+
+def test_zoom_into_matches_and_zoom_at_playhead():
+    result = director.parse_intent("Zoom into this part", playhead=3.0)
+    assert result["commands"][0]["op"] == "add_zoom"
+    assert result["commands"][0]["start"] == pytest.approx(2.6)
+
+
+def test_background_speed_trim_and_remove_are_bounded():
+    plan = _plan()
+    dark = director.parse_intent("make the background darker")
+    commands, unresolved = director.expand_intent(dark, {}, 6.0, plan=plan, playhead=1.0)
+    assert commands[0]["op"] == "set_background"
+    assert commands[0]["background"]["color"].lower() == "#0b0b0b"
+
+    fast = director.parse_intent("increase playback speed")
+    commands, _ = director.expand_intent(fast, {}, 6.0, plan=plan, playhead=1.0)
+    assert commands[0] == {"op": "set_speed", "index": 1, "speed": 1.5}
+
+    trim = director.parse_intent("trim this section")
+    commands, _ = director.expand_intent(trim, {}, 6.0, plan=plan, playhead=1.0)
+    assert commands[0] == {"op": "trim_clip", "index": 1,
+                           "source_end": pytest.approx(5.5)}
+
+    remove = director.parse_intent("remove this section")
+    commands, _ = director.expand_intent(remove, {}, 6.0, plan=plan, playhead=1.0)
+    assert commands[0] == {"op": "remove_clip", "index": 1}
+
+
+def test_active_clip_request_without_a_clip_is_unresolved():
+    result = director.parse_intent("speed up")
+    commands, unresolved = director.expand_intent(result, {}, 6.0, plan=_plan(), playhead=99.0)
+    assert commands == [] and unresolved
 
 
 def test_propose_is_not_persisted():

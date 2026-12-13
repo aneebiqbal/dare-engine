@@ -69,8 +69,29 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
 
   if (loading) return <Skeleton className="h-96" />;
 
+  const editing = step === "Edit" || step === "Finish";
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className={editing ? "flex flex-col gap-2" : "flex flex-col gap-6"}>
+      {editing ? (
+        /* The editor has its own toolbar; a second page header would push the
+           timeline below the fold. One compact step row is enough. */
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STEPS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStep(s)}
+              aria-current={step === s}
+              className={`min-h-[2.25rem] rounded-full px-3 text-xs font-medium transition-colors ${
+                step === s ? "bg-text text-bg" : "text-muted hover:text-text"
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      ) : (
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -95,6 +116,7 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
           ))}
         </ol>
       </Card>
+      )}
 
       {(step === "Invent" || step === "Prepare") ? (
         <CreativeWorkshop ideaId={ideaId} title={title} />

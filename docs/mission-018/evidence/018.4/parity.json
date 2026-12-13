@@ -1,0 +1,17 @@
+{
+  "time_seconds": 60.0,
+  "clock_text": "3.29s / 144.00s",
+  "preview_shot": "docs/mission-018/evidence/018.4/parity-preview-60.0s.png",
+  "export_frame": "docs/mission-018/evidence/018.4/parity-export-60.0s.png",
+  "preview_content_size": [
+    578,
+    300
+  ],
+  "export_content_size": [
+    1610,
+    836
+  ],
+  "mean_absolute_difference_0_255": 68.166,
+  "tolerance": 18.0,
+  "within_tolerance": false
+}

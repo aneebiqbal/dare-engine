@@ -332,7 +332,7 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
   }
 
   return (
-    <div ref={outerRef} className="relative h-full w-full overflow-hidden bg-black">
+    <div ref={outerRef} data-testid="preview-canvas" className="relative h-full w-full overflow-hidden bg-black">
       {/* Background treatment (solid / gradient). Image backgrounds need an
           API-served key; the inspector says so instead of guessing. */}
       <div
@@ -378,7 +378,7 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
           role="img"
           aria-label="Composed video preview"
         >
-          <div ref={frameRef} className="absolute left-0 top-0 will-change-transform">
+          <div ref={frameRef} data-testid="camera-frame" className="absolute left-0 top-0 will-change-transform">
             {items.map((item, i) => {
               const url = sourceUrl(item);
               if (!url) return null;
@@ -390,7 +390,7 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
                   style={{ display: i === activeIndex ? "block" : "none" }}
                   src={url}
                   playsInline
-                  preload="metadata"
+                  preload="auto"
                   onLoadedMetadata={(e) => {
                     const v = e.currentTarget;
                     natural.current.set(i, { w: v.videoWidth || 16, h: v.videoHeight || 9 });
@@ -497,9 +497,11 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
           type="button"
           onClick={props.onToggleMute}
           aria-label={muted ? "Unmute preview" : "Mute preview"}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+          className={`flex h-8 w-8 items-center justify-center rounded-full bg-black/60 hover:bg-black/80 ${
+            muted ? "text-white/50" : "text-white"
+          }`}
         >
-          {muted ? <Icon name="close" size={14} /> : <Icon name="film" size={14} />}
+          <Icon name="volume" size={15} />
         </button>
       </div>
     </div>

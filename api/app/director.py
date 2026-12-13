@@ -1,131 +1,270 @@
-"""The Director: natural-language intent and one-click composition.
+"""Director Today: one decision-oriented read of everything that needs a human.
 
-Mission 018. Two things, both honest:
-
-* ``auto_compose`` turns a recording's real cursor telemetry into a reversible
-  first composition (aspect, background, padding, rounded frame and camera
-  regions). It invents nothing: no region without clicks, no caption without a
-  transcript.
-* ``parse_intent`` maps a supported natural-language request to validated
-  editing commands. A request it cannot safely perform is returned as
-  ``needs_review`` with a plain reason — never as a fake edit.
-
-Commands are applied through :mod:`app.editing`, so ownership, revision and
-range checks are the same as every other edit.
+This is not a metric wall. Every section is a queue of actual decisions, and
+each row links to the surface that acts on it. Counts come from the same
+persisted rows the actions use, so a number can never disagree with the list.
 """
 from __future__ import annotations
 
-import re
+import datetime
 
-from . import camera, editing
+from fastapi import APIRouter, Depends, Request
 
-# A calm graphite gradient (the Clipdesk palette), not a copied asset.
-DEFAULT_STYLE = {
-    "aspect": "9:16",
-    "padding": 0.08,
-    "cornerRadius": 14,
-    "background": {
-        "kind": "gradient",
-        "angle": 135.0,
-        "stops": [{"color": "#151515", "at": 0.0}, {"color": "#2B2A27", "at": 1.0}],
-    },
-}
+from . import db
+from .users import current_user, require_role
 
+router = APIRouter()
 
-def auto_compose(telemetry: dict, duration: float, prefs: dict | None = None) -> list[dict]:
-    """A reversible first composition from real telemetry.
-
-    Returns a command transaction; the caller applies it with
-    :func:`app.editing.apply_transaction`. An empty telemetry produces only the
-    style command — no invented zooms.
-    """
-    prefs = prefs or {}
-    style = {**DEFAULT_STYLE, **{k: v for k, v in prefs.items()
-                                 if k in ("aspect", "padding", "cornerRadius")}}
-    if prefs.get("background"):
-        style["background"] = prefs["background"]
-    commands: list[dict] = [{"op": "set_style", "style": style}, {"op": "clear_zooms"}]
-    for region in camera.suggest_regions(telemetry, duration):
-        commands.append({
-            "op": "add_zoom",
-            "id": region["id"],
-            "start": region["start"],
-            "end": region["end"],
-            "focus_x": region["focus_x"],
-            "focus_y": region["focus_y"],
-            "zoom": region["zoom"],
-            "reason": region.get("reason") or "AI zoom",
-        })
-    return commands
-
-
-def apply_composition(plan: dict, telemetry: dict, duration: float, ctx: dict,
-                      prefs: dict | None = None) -> dict:
-    """Apply :func:`auto_compose` to ``plan`` in one validated transaction."""
-    return editing.apply_transaction(plan, auto_compose(telemetry, duration, prefs), ctx)
-
-
-def expand_intent(result: dict, telemetry: dict, duration: float,
-                  prefs: dict | None = None) -> list[dict]:
-    """Resolve the ``auto_compose`` marker into real commands.
-
-    The marker exists so an intent can be shown to the creator before the
-    telemetry is touched; the server expands it at apply time.
-    """
-    commands: list[dict] = []
-    for command in result.get("commands") or []:
-        if command.get("op") == "auto_compose":
-            commands.extend(auto_compose(telemetry, duration, prefs))
-        else:
-            commands.append(command)
-    return commands
-
-
-_ASPECT_PATTERNS = (
-    (re.compile(r"\b(vertical|9:16|short|shorts|tiktok)\b"), "9:16"),
-    (re.compile(r"\b(horizontal|16:9|wide|landscape|youtube)\b"), "16:9"),
-    (re.compile(r"\b(square|1:1|instagram)\b"), "1:1"),
-    (re.compile(r"\b4:5\b"), "4:5"),
+# Production states that mean a person still has work to do.
+_ACTIVE_ASSIGNMENT_STATES = (
+    "assigned", "preparing", "ready_to_record", "recording", "recorded",
+    "editing", "review_required", "changes_requested",
 )
+_UNASSIGNED_STATES = ("approved", "ready_to_record")
 
 
-def parse_intent(text: str, playhead: float = 0.0) -> dict:
-    """Map a supported request to commands, or say it needs review.
+def _now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
-    Supported: aspect changes, zoom in/out at the playhead, smoother camera,
-    and "make this look professional" (one-click composition).
-    """
-    text = str(text or "").strip().lower()
-    if not text:
-        return {"commands": [], "needs_review": True, "reason": "empty request"}
-    for pattern, aspect in _ASPECT_PATTERNS:
-        if pattern.search(text):
-            return {"commands": [{"op": "set_aspect", "aspect": aspect}],
-                    "needs_review": False, "reason": f"set aspect {aspect}"}
-    if re.search(r"\b(professional|premium|polish|look better|looks? (?:more )?professional|styled|style)\b", text):
-        # Expanded server-side by the caller, which has the telemetry.
-        return {"commands": [{"op": "auto_compose"}], "needs_review": False,
-                "reason": "one-click composition"}
-    if re.search(r"\b(smoother|smooth(?:er)? (?:camera|movement|transitions?)|ease)\b", text):
-        return {"commands": [{"op": "set_camera_settings", "transition": 1.2,
-                              "easing": "ease-in-out-cubic"}],
-                "needs_review": False, "reason": "longer, smoother transitions"}
-    if re.search(r"\b(no zoom|remove (?:the )?zoom|zoom out|disable (?:auto[- ]?)?zoom)\b", text):
-        return {"commands": [{"op": "set_camera_settings", "enabled": False}],
-                "needs_review": False, "reason": "camera movement disabled"}
-    if re.search(r"\bzoom in\b|\bmagnif", text):
-        return {"commands": [{"op": "add_zoom", "start": max(0.0, playhead - 0.4),
-                              "end": playhead + 2.0, "focus_x": 0.5, "focus_y": 0.5,
-                              "zoom": 2.0}],
-                "needs_review": False, "reason": "zoom at the playhead"}
-    unsupported = (
-        (r"\bwebcam\b", "webcam moves are not implemented yet"),
-        (r"\bcaption", "caption restyling is not implemented yet"),
-        (r"\b(opening|intro|result first|waiting|silence|boring)\b",
-         "structural story edits are not implemented yet"),
+
+# Tenant scope: ``peers`` is the list of user ids that share an organization
+# with the viewer, or None for the platform admin (global). Every query below
+# is filtered by it, so a director or editor never sees another tenant's work.
+_PEER_CHANNELS = ("SELECT c2.id FROM creator_channels c2 JOIN creator_profiles p2 "
+                  "ON p2.id = c2.profile_id WHERE p2.user_id = ANY(%s::uuid[])")
+_IDEA_SCOPE = ("(%s::uuid[] IS NULL OR owner_id = ANY(%s::uuid[]) OR channel_id IN ("
+               + _PEER_CHANNELS + "))")
+
+
+def _channel_row(cur, limit: int = 50, peers: list[str] | None = None) -> list[dict]:
+    cur.execute(
+        "SELECT c.id, c.platform, c.display_name, c.persona, c.strategy, "
+        "c.persona_version, c.strategy_version, p.display_name, u.email "
+        "FROM creator_channels c "
+        "JOIN creator_profiles p ON p.id = c.profile_id "
+        "LEFT JOIN users u ON u.id = p.user_id "
+        "WHERE (%s::uuid[] IS NULL OR p.user_id = ANY(%s::uuid[])) "
+        "ORDER BY c.created_at DESC LIMIT %s",
+        (peers, peers, limit),
     )
-    for pattern, reason in unsupported:
-        if re.search(pattern, text):
-            return {"commands": [], "needs_review": True, "reason": reason}
-    return {"commands": [], "needs_review": True,
-            "reason": "no supported edit matched; ask for an aspect, a zoom, smoother camera or a professional look"}
+    return [
+        {
+            "id": str(r[0]), "platform": r[1], "display_name": r[2],
+            "persona": r[3] or {}, "strategy": r[4] or {},
+            "persona_version": r[5] or 0, "strategy_version": r[6] or 0,
+            "profile_name": r[7], "owner_email": r[8],
+        }
+        for r in cur.fetchall()
+    ]
+
+
+def _last_runs(cur, channel_ids: list[str]) -> dict[str, dict]:
+    if not channel_ids:
+        return {}
+    cur.execute(
+        "SELECT DISTINCT ON (channel_id) channel_id, id, status, stage, detail, "
+        "created_at, counters FROM research_runs "
+        "WHERE channel_id = ANY(%s::uuid[]) "
+        "ORDER BY channel_id, created_at DESC",
+        (channel_ids,),
+    )
+    return {
+        str(r[0]): {
+            "id": str(r[1]), "status": r[2], "stage": r[3], "detail": r[4],
+            "created_at": r[5].isoformat() if r[5] else None,
+            "evidence": (r[6] or {}).get("evidence"),
+        }
+        for r in cur.fetchall()
+    }
+
+
+def _ideas(cur, where: str, params, limit: int = 50,
+           peers: list[str] | None = None) -> list[dict]:
+    cur.execute(
+        "SELECT id, channel_id, title, angle, promise, editorial, qualification, "
+        "status, production_status, assignee_id, due_date, priority, "
+        "opportunity_type, concept FROM video_ideas "
+        + where + " AND " + _IDEA_SCOPE
+        + " ORDER BY (editorial->>'score')::numeric DESC NULLS LAST, "
+        "created_at DESC LIMIT %s",
+        (*params, peers, peers, peers, limit),
+    )
+    out = []
+    for r in cur.fetchall():
+        editorial = r[5] or {}
+        qual = r[6] or {}
+        out.append({
+            "id": str(r[0]), "channel_id": str(r[1]) if r[1] else None,
+            "title": r[2], "angle": r[3], "promise": r[4],
+            "editorial_score": editorial.get("score"),
+            "gates": qual.get("gates") or [],
+            "creative_defects": (qual.get("creative") or {}).get("defects") or [],
+            "outcome_pending": bool(qual.get("outcome_pending")),
+            "status": r[7], "production_status": r[8],
+            "assignee_id": str(r[9]) if r[9] else None,
+            "due_date": r[10].isoformat() if r[10] else None,
+            "priority": r[11], "opportunity_type": r[12],
+            "experiment_status": (r[13] or {}).get("experiment_status"),
+        })
+    return out
+
+
+def today(user: dict | None = None) -> dict:
+    from . import orgs
+
+    # No user = an internal caller with the old global view; every route
+    # passes the viewer.
+    peers = orgs.peer_user_ids(user) if user is not None else None
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            channels = _channel_row(cur, peers=peers)
+            channel_ids = [c["id"] for c in channels]
+            last_runs = _last_runs(cur, channel_ids)
+            for c in channels:
+                c["last_run"] = last_runs.get(c["id"])
+                c["needs_attention"] = (
+                    c["last_run"] is None
+                    or c["last_run"].get("status") in ("failed", "interrupted")
+                    or not (c["persona"] or {}).get("niche")
+                )
+
+            candidates = _ideas(
+                cur, "WHERE status = 'candidate'", (), peers=peers
+            )
+            by_channel: dict[str, list[dict]] = {}
+            for item in candidates:
+                by_channel.setdefault(item["channel_id"], []).append(item)
+            leading = []
+            for c in channels:
+                items = by_channel.get(c["id"]) or []
+                pick = next(
+                    (i for i in items if not i["gates"] and not i["creative_defects"]),
+                    None,
+                )
+                leading.append({
+                    "channel_id": c["id"], "channel": c["display_name"],
+                    "opportunity": pick,
+                    "state": "VIABLE" if pick else (
+                        "NEEDS_MORE_RESEARCH" if items else "NO_QUALIFIED_OPPORTUNITY"
+                    ),
+                })
+
+            needs_review = [i for i in candidates if i["gates"] or i["creative_defects"]]
+            unassigned = _ideas(
+                cur,
+                "WHERE status = 'approved' AND assignee_id IS NULL "
+                "AND production_status IN ('approved', 'ready_to_record')",
+                (), peers=peers,
+            )
+            active = _ideas(
+                cur,
+                "WHERE assignee_id IS NOT NULL AND production_status IN ("
+                + ",".join(["%s"] * len(_ACTIVE_ASSIGNMENT_STATES)) + ")",
+                tuple(_ACTIVE_ASSIGNMENT_STATES), peers=peers,
+            )
+            overdue = [i for i in active if i["due_date"] and i["due_date"] < _now()]
+            publish_ready = _ideas(
+                cur, "WHERE production_status = 'ready_to_publish'", (), peers=peers
+            )
+            review_queue = _ideas(
+                cur,
+                "WHERE production_status IN ('review_required','changes_requested')",
+                (), peers=peers,
+            )
+            cur.execute(
+                "SELECT id, channel_id, topic_id, status, stage, detail, created_at "
+                "FROM research_runs WHERE status IN ('running','queued') "
+                "AND (%s::uuid[] IS NULL OR channel_id IN (" + _PEER_CHANNELS + ")) "
+                "ORDER BY created_at DESC LIMIT 10",
+                (peers, peers),
+            )
+            running_runs = [
+                {
+                    "id": str(r[0]), "channel_id": str(r[1]) if r[1] else None,
+                    "topic_id": str(r[2]) if r[2] else None, "status": r[3],
+                    "stage": r[4], "detail": r[5],
+                    "created_at": r[6].isoformat() if r[6] else None,
+                }
+                for r in cur.fetchall()
+            ]
+
+            cur.execute(
+                "SELECT r.id, r.user_id, r.filename, r.duration_seconds, "
+                "r.width, r.height, r.created_at, "
+                "(SELECT count(*) FROM studio_candidates c WHERE c.recording_id = r.id) "
+                "FROM studio_recordings r "
+                "WHERE (%s::uuid[] IS NULL OR r.user_id = ANY(%s::uuid[])) "
+                "ORDER BY r.created_at DESC LIMIT 20",
+                (peers, peers),
+            )
+            recordings = [
+                {
+                    "id": str(r[0]), "user_id": str(r[1]), "filename": r[2],
+                    "duration_seconds": r[3], "width": r[4], "height": r[5],
+                    "created_at": r[6].isoformat() if r[6] else None,
+                    "candidates": int(r[7]),
+                    "awaiting_processing": int(r[7]) == 0,
+                }
+                for r in cur.fetchall()
+            ]
+            cur.execute(
+                "SELECT id, title, state, created_at FROM clips "
+                "WHERE state IN ('ready','rendering') "
+                "AND (%s::uuid[] IS NULL OR assignment_id IN "
+                "(SELECT a.id FROM assignments a WHERE a.user_id = ANY(%s::uuid[]))) "
+                "ORDER BY created_at DESC LIMIT 20",
+                (peers, peers),
+            )
+            clips = [
+                {
+                    "id": str(r[0]), "title": r[1], "state": r[2],
+                    "created_at": r[3].isoformat() if r[3] else None,
+                }
+                for r in cur.fetchall()
+            ]
+
+    return {
+        "generated_at": _now(),
+        "channels_requiring_attention": [c for c in channels if c["needs_attention"]],
+        "channels": channels,
+        "leading_by_channel": leading,
+        "leading_overall": next(
+            (l["opportunity"] for l in leading if l["opportunity"]), None
+        ) or next(
+            (i for i in candidates if not i["gates"] and not i["creative_defects"]),
+            None,
+        ),
+        "review_queue": candidates,
+        "needs_review": needs_review,
+        "running_research": running_runs,
+        "unassigned_approved": unassigned,
+        "active_assignments": active,
+        "overdue": overdue,
+        "publish_ready": publish_ready,
+        "review_queue": review_queue,
+        "recordings_awaiting_processing": [r for r in recordings if r["awaiting_processing"]],
+        "clips_awaiting_review": clips,
+        "worker": {"state": "OFFLINE", "detail": "no local worker paired"},
+    }
+
+
+@router.get("/director/today", dependencies=[require_role("director", "editor")])
+def director_today(request: Request):
+    return today(current_user(request))
+
+
+@router.post("/director/compare", dependencies=[require_role("director", "editor")])
+def compare_opportunities(request: Request, payload: dict):
+    """Bounded head-to-head ranking for a shortlist. Comparative, not absolute."""
+    from . import ideas as idea_store
+    from . import pairwise
+
+    user = current_user(request)
+    ids = payload.get("idea_ids") or []
+    items = []
+    for idea_id in ids[: pairwise.MAX_SHORTLIST]:
+        idea = idea_store.get_idea(idea_id)
+        if idea is None or not idea_store._can_view(user, idea):
+            continue
+        items.append(idea)
+    return pairwise.compare(user, items)

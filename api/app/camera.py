@@ -204,22 +204,32 @@ def clamp_regions(regions: list[dict], duration: float) -> list[dict]:
 # Composition (shared by preview and export)
 # ---------------------------------------------------------------------------
 
-def _ease_expr(var: str) -> str:
-    """Glide's default ease-in-out-cubic of an already-clamped expression.
+def _ease_expr(var: str, easing: str = studio_core.Easing.EASE_IN_OUT_CUBIC) -> str:
+    """An FFmpeg expression for the same curve ``Easing.apply`` evaluates.
 
-    This is the same curve :func:`app.studio_core.Easing.apply` uses, so the
-    preview tracks and the FFmpeg export agree on the envelope.
+    Every easing the preview offers is implemented here, so an exported frame
+    cannot silently ignore the creator's choice. ``var`` must already be
+    clamped to 0..1.
     """
+    if easing == studio_core.Easing.LINEAR:
+        return var
+    if easing == studio_core.Easing.EASE_IN_OUT_QUINT:
+        return f"if(lt({var},0.5),16*pow({var},5),1-pow(-2*{var}+2,5)/2)"
+    if easing == studio_core.Easing.EASE_OUT_CUBIC:
+        return f"1-pow(1-{var},3)"
+    if easing == studio_core.Easing.SMOOTHER:
+        return f"{var}*{var}*{var}*({var}*(6*{var}-15)+10)"
     return f"if(lt({var},0.5),4*{var}*{var}*{var},1-pow(-2*{var}+2,3)/2)"
 
 
 def zoom_filtergraph(regions: list[dict], out_w: int, out_h: int, fps: int,
-                     transition: float = 0.8) -> str:
+                     transition: float = 0.8,
+                     easing: str = studio_core.Easing.EASE_IN_OUT_CUBIC) -> str:
     """Build one FFmpeg ``zoompan`` filter from validated regions.
 
-    This is the single composition model: the same region list and the same
-    cubic easing drive the preview and the export, so a frame cannot silently
-    differ between them. ``transition`` must match ``ZoomSettings.transition``.
+    This is the single composition model: the same region list, the same
+    ``transition`` and the same easing expression drive the preview and the
+    export, so a frame cannot silently differ between them.
     """
     regions = clamp_regions(regions or [], 1e9)
     if not regions:
@@ -242,9 +252,9 @@ def zoom_filtergraph(regions: list[dict], out_w: int, out_h: int, fps: int,
         u_in = f"min(1,max(0,(in-{s})/{fade_in}))"
         u_out = f"min(1,max(0,(in-{e - fade_out})/{fade_out}))"
         inner = (
-            f"if(lt(in,{s + fade_in}),lerp(1,{z},{_ease_expr(u_in)}),"
+            f"if(lt(in,{s + fade_in}),lerp(1,{z},{_ease_expr(u_in, easing)}),"
             f"if(lt(in,{e - fade_out}),{z},"
-            f"lerp({z},1,{_ease_expr(u_out)})))"
+            f"lerp({z},1,{_ease_expr(u_out, easing)})))"
         )
         z_expr = f"max({z_expr},if(between(in,{s},{e}),{inner},1))"
         weight = f"min(1,max(0,(zoom-1)/{denom}))"

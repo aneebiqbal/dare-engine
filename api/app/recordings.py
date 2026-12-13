@@ -70,6 +70,47 @@ def probe(path: str) -> dict:
             "height": height, "has_audio": has_audio}
 
 
+def _looks_fragmented(path: str) -> bool:
+    """True when an MP4 carries movie fragments (moof) in its header region.
+
+    Screen recorders and browsers commonly produce fragmented MP4/WebM. Chromium
+    then reports a wrong duration and refuses to seek past the first fragment,
+    which breaks the editor's timeline mapping. Normalized at the boundary.
+    """
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(262144)
+    except OSError:
+        return False
+    return b"moof" in head
+
+
+def ensure_progressive(path: str) -> bool:
+    """Rewrite a fragmented container as a seekable progressive MP4.
+
+    Lossless stream copy first; a re-encode only if the muxer cannot copy. The
+    caller re-probes afterwards because the duration can shift by a frame.
+    """
+    import shutil
+    if not _looks_fragmented(path):
+        return False
+    tmp = f"{path}.progressive.mp4"
+    copy = subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-c", "copy",
+         "-movflags", "+faststart", tmp],
+        capture_output=True, text=True)
+    if copy.returncode != 0 or not pathlib.Path(tmp).is_file():
+        reencode = subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", path,
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+             "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", tmp],
+            capture_output=True, text=True)
+        if reencode.returncode != 0 or not pathlib.Path(tmp).is_file():
+            return False
+    shutil.move(tmp, path)
+    return True
+
+
 def _insert_recording(user: dict, filename: str, key: str, specs: dict) -> str:
     recording_id = str(uuid.uuid4())
     with db.session() as conn:
@@ -273,6 +314,9 @@ async def idea_recordings_upload(idea_id: str, request: Request,
         specs = probe(str(local))
         if specs["duration_seconds"] <= 0:
             raise HTTPException(422, "the file has no readable media stream")
+        if ensure_progressive(str(local)):
+            suffix = ".mp4"
+            specs = probe(str(local))
         key = f"recordings/{user['id']}/idea-{idea_id}-{uuid.uuid4().hex}{suffix}"
         storage.put_file(key, str(local))
     recording_id = _insert_recording(user, file.filename or "recording", key, specs)

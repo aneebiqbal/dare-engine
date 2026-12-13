@@ -1,0 +1,77 @@
+{
+  "url": "http://127.0.0.1:3121/studio/987a6903-891c-422c-9c58-f508ab3414fb",
+  "viewport": [
+    1440,
+    900
+  ],
+  "theme": "dark",
+  "steps": [
+    {
+      "name": "01-editor-loaded",
+      "note": "Clipdesk \u2014 creative intelligence for your channel",
+      "shot": "docs/mission-018/evidence/018.4-dark/01-editor-loaded.png"
+    },
+    {
+      "name": "02-playing",
+      "note": "clock 0.00s -> 0.00s",
+      "shot": "docs/mission-018/evidence/018.4-dark/02-playing.png"
+    },
+    {
+      "name": "03-clip-selected",
+      "note": "selected the first clip",
+      "shot": "docs/mission-018/evidence/018.4-dark/03-clip-selected.png"
+    },
+    {
+      "name": "04-style-inspector",
+      "note": "applied the Dark technology preset",
+      "shot": "docs/mission-018/evidence/018.4-dark/04-style-inspector.png"
+    },
+    {
+      "name": "05-director-review",
+      "note": "reviewed a zoom request",
+      "shot": "docs/mission-018/evidence/018.4-dark/05-director-review.png"
+    },
+    {
+      "name": "06-director-applied",
+      "note": "timeline: 144.00s \u00b7 3 clips \u00b7 2 zooms",
+      "shot": "docs/mission-018/evidence/018.4-dark/06-director-applied.png"
+    },
+    {
+      "name": "07-edit-inspector",
+      "note": "contextual inspector",
+      "shot": "docs/mission-018/evidence/018.4-dark/07-edit-inspector.png"
+    },
+    {
+      "name": "09-after-undo",
+      "note": "restored the previous plan",
+      "shot": "docs/mission-018/evidence/018.4-dark/09-after-undo.png"
+    },
+    {
+      "name": "10-reloaded",
+      "note": "144.00s \u00b7 3 clips \u00b7 1 zooms",
+      "shot": "docs/mission-018/evidence/018.4-dark/10-reloaded.png"
+    }
+  ],
+  "console": [
+    {
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    }
+  ],
+  "page_errors": [],
+  "video_elements": 3,
+  "timeline_visible": true,
+  "playback": {
+    "before": 0.0,
+    "after": 0.0,
+    "advanced": false
+  },
+  "director_result": "144.00s \u00b7 3 clips \u00b7 2 zooms",
+  "director_zoom_added": false,
+  "after_reload": "144.00s \u00b7 3 clips \u00b7 1 zooms",
+  "console_errors": []
+}
