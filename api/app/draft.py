@@ -32,7 +32,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from . import camera, db, storage, studio_core, styling
+from . import camera, db, editing, storage, studio_core, styling
 from .config import settings
 from .users import audit
 
@@ -166,22 +166,32 @@ def plan_from_payload(payload: dict) -> dict:
             raise HTTPException(422, f"item {i} has an invalid source window")
         if end - start < 0.4:
             raise HTTPException(422, f"item {i} is shorter than 0.4s")
+        try:
+            speed = float(raw.get("speed") or 1.0)
+        except (TypeError, ValueError):
+            raise HTTPException(422, f"item {i} has an invalid speed")
+        if not 0.25 <= speed <= 4.0:
+            raise HTTPException(422, f"item {i} speed must be between 0.25 and 4.0")
         items.append({
             "index": i,
             "scene": str(raw.get("scene") or f"Clip {i}")[:120],
             "source_start": round(start, 3),
             "source_end": round(end, 3),
-            "timeline_start": round(sum(float(x["source_end"]) - float(x["source_start"])
-                                        for x in items), 3),
+            "timeline_start": round(sum(
+                (float(x["source_end"]) - float(x["source_start"]))
+                / (float(x.get("speed") or 1.0) or 1.0) for x in items), 3),
             "caption": str(raw.get("caption") or "")[:160],
             "narration": str(raw.get("narration") or "")[:400],
             "source_id": (str(raw.get("source_id")) if raw.get("source_id") else None),
             "voiceover_id": (str(raw.get("voiceover_id")) if raw.get("voiceover_id") else None),
+            "speed": round(speed, 3),
             "clamped": bool(raw.get("clamped")),
         })
     for item in items:
         item["timeline_end"] = round(
-            item["timeline_start"] + (item["source_end"] - item["source_start"]), 3)
+            item["timeline_start"]
+            + (item["source_end"] - item["source_start"])
+            / (float(item.get("speed") or 1.0) or 1.0), 3)
     total = sum(i["source_end"] - i["source_start"] for i in items)
     if total > MAX_SECONDS:
         raise HTTPException(422, f"the draft is longer than {int(MAX_SECONDS)}s")
@@ -251,6 +261,20 @@ def _size(path: str) -> tuple[int, int]:
                 "-show_entries", "stream=width,height", "-of", "csv=p=0", path]).strip()
     w, h = out.split(",")[:2]
     return int(w), int(h)
+
+
+def _atempo(speed: float) -> str:
+    """Chain atempo filters (each stage is limited to 0.5..2.0)."""
+    stages: list[float] = []
+    remaining = float(speed)
+    while remaining > 2.0:
+        stages.append(2.0)
+        remaining /= 2.0
+    while remaining < 0.5:
+        stages.append(0.5)
+        remaining /= 0.5
+    stages.append(remaining)
+    return ",".join(f"atempo={s:.4f}" for s in stages)
 
 
 def _srt_time(seconds: float) -> str:
@@ -383,7 +407,10 @@ def assemble(plan: dict, source_path, out_dir: str,
             source_duration, source_audio = _facts(src)
             start = max(0.0, min(float(item["source_start"]), source_duration - 0.2))
             end = max(start + 0.4, min(float(item["source_end"]), source_duration))
-            length = end - start
+            speed = float(item.get("speed") or 1.0) or 1.0
+            length = (end - start) / speed
+            vf = normalize if abs(speed - 1.0) < 1e-6 else f"{normalize},setpts=PTS/{speed:.4f}"
+            af = None if abs(speed - 1.0) < 1e-6 else _atempo(speed)
             part = tmp / f"part{len(parts):03d}.mp4"
             cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.3f}", "-i", src]
             maps = ["-map", "0:v:0"]
@@ -393,8 +420,10 @@ def assemble(plan: dict, source_path, out_dir: str,
                 # A silent track keeps the concat and the player behaviour uniform.
                 cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
                 maps += ["-map", "1:a:0"]
-            cmd += ["-t", f"{length:.3f}", "-vf", normalize, "-pix_fmt", "yuv420p",
-                    *_VIDEO, *_AUDIO, *maps, str(part)]
+            cmd += ["-t", f"{length:.3f}", "-vf", vf, "-pix_fmt", "yuv420p"]
+            if af:
+                cmd += ["-af", af]
+            cmd += [*_VIDEO, *_AUDIO, *maps, str(part)]
             _run(cmd)
             parts.append(part)
 
@@ -775,3 +804,89 @@ def draft_download(idea_id: str, request: Request):
     storage.get_file(row["video_key"], str(tmp))
     return FileResponse(tmp, media_type="video/mp4", filename=f"{idea_id}-draft.mp4",
                         background=BackgroundTask(shutil.rmtree, tmp.parent))
+
+
+# ---------------------------------------------------------------------------
+# Camera + validated editing commands (Mission 018)
+# ---------------------------------------------------------------------------
+
+@router.post("/execution/ideas/{idea_id}/camera/suggest")
+def camera_suggest(idea_id: str, request: Request, payload: dict | None = None):
+    """Structured camera decisions from a cursor-telemetry sidecar."""
+    from .ideas import load_for_viewer
+
+    _user, _idea = load_for_viewer(request, idea_id)
+    payload = payload or {}
+    try:
+        duration = float(payload.get("duration") or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(422, "duration must be a number")
+    config = payload.get("config") if isinstance(payload.get("config"), dict) else None
+    regions = camera.suggest_regions(payload.get("telemetry") or {}, duration, config)
+    return {"regions": regions}
+
+
+@router.post("/execution/ideas/{idea_id}/camera/preview")
+def camera_preview(idea_id: str, request: Request, payload: dict | None = None):
+    """Flat per-frame camera/cursor tracks for the preview player."""
+    from .ideas import load_for_viewer
+
+    _user, _idea = load_for_viewer(request, idea_id)
+    payload = payload or {}
+    try:
+        duration = float(payload.get("duration") or 0)
+        rate = float(payload.get("rate") or 60.0)
+    except (TypeError, ValueError):
+        raise HTTPException(422, "duration and rate must be numbers")
+    regions = camera.clamp_regions(payload.get("regions") or [], duration)
+    track = studio_core.track_from_dict(payload.get("cursor"))
+    model = studio_core.preview_tracks(
+        studio_core.regions_to_segments(regions), track,
+        studio_core.ZoomSettings(), duration, rate)
+    return model
+
+
+@router.post("/execution/ideas/{idea_id}/edit")
+def draft_edit(idea_id: str, request: Request, payload: dict | None = None):
+    """Apply a validated, reversible editing transaction to the plan.
+
+    The plan is the source of truth: editing never mutates a rendered video. The
+    client re-renders the returned plan through ``POST …/draft``.
+    """
+    from .ideas import load_for_viewer
+
+    user, idea = load_for_viewer(request, idea_id)
+    payload = payload or {}
+    commands = payload.get("commands")
+    if not isinstance(commands, list) or not commands:
+        raise HTTPException(422, "a transaction needs at least one command")
+
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            rec = _recording_for_idea(cur, idea)
+            source_duration = float(rec[4] or 0) if rec else 0.0
+            row = _draft_row(cur, idea_id)
+    base = row.get("plan") if row else None
+    if not isinstance(base, dict) or not base:
+        base = _preview(idea)["plan"]
+    base = dict(base)
+    base["idea_id"] = idea_id
+    ctx = {
+        "ownership_ok": True,
+        "idea_id": idea_id,
+        "revision": payload.get("expected_revision", base.get("revision") or 0),
+        "source_duration": source_duration,
+    }
+    try:
+        plan = editing.apply_transaction(base, commands, ctx)
+    except editing.EditingError as exc:
+        raise HTTPException(422, str(exc))
+    plan["idea_id"] = idea_id
+    plan["title"] = idea.get("title")
+    if payload.get("record", True):
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                _record_plan_version(cur, idea_id, user["id"], plan, None, "ai edit")
+    audit(user["id"], "draft.edit", "video_idea", idea_id,
+          {"commands": len(commands), "revision": plan.get("revision")})
+    return {"plan": plan, "applied": len(commands)}

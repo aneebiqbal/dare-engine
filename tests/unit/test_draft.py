@@ -136,3 +136,13 @@ def test_assemble_missing_source_raises(tmp_path):
     with pytest.raises(draft.DraftError):
         draft.assemble({"items": [{"source_start": 0, "source_end": 1}]},
                        str(tmp_path / "nope.mp4"), str(tmp_path / "out"))
+
+
+def test_assemble_applies_speed(tmp_path):
+    src = tmp_path / "take.mp4"
+    _make_video(src, 4.0)
+    plan = {"items": [{"index": 1, "scene": "A", "source_start": 0.0,
+                       "source_end": 4.0, "timeline_start": 0.0,
+                       "timeline_end": 2.0, "caption": "", "speed": 2.0}]}
+    meta = draft.assemble(plan, str(src), str(tmp_path / "out"))
+    assert 1.8 <= meta["duration_seconds"] <= 2.2
