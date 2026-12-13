@@ -23,6 +23,7 @@ export type EditorLoad =
       draftState: string | null;
       draftError: string | null;
       historyCount: number;
+      lastReason: string | null;
     };
 
 function asPlan(raw: DraftPlan & Record<string, unknown>): EditorPlan {
@@ -69,10 +70,14 @@ export function useEditor(ideaId: string) {
         detail = await executionApi.recordingDetail(currentId).catch(() => null);
       }
       let historyCount = 0;
+      let lastReason: string | null = null;
       try {
-        historyCount = (await draftApi.history(ideaId)).history.length;
+        const history = await draftApi.history(ideaId);
+        historyCount = history.history.length;
+        lastReason = history.history[0]?.reason ?? null;
       } catch {
         historyCount = 0;
+        lastReason = null;
       }
       const nextPlan = asPlan(st.plan);
       setPlan(nextPlan);
@@ -87,6 +92,7 @@ export function useEditor(ideaId: string) {
         draftState: st.draft?.state ?? null,
         draftError: st.draft?.error ?? null,
         historyCount,
+        lastReason,
       });
     } catch (e) {
       setLoad({ phase: "error", message: errorMessage(e, "The studio could not be loaded.") });
@@ -158,6 +164,20 @@ export function useEditor(ideaId: string) {
     }
   }, [ideaId, loadAll]);
 
+  /** Reapply the plan an undo put aside (the server gates this). */
+  const redo = useCallback(async () => {
+    setBusy(true);
+    try {
+      await draftApi.redo(ideaId);
+      await loadAll();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, [ideaId, loadAll]);
+
   const render = useCallback(async () => {
     if (!plan) return false;
     setBusy(true);
@@ -182,9 +202,9 @@ export function useEditor(ideaId: string) {
   return useMemo(
     () => ({
       load, plan, busy, ready, duration, commit, beginTransient, preview, adopt,
-      endTransient, undo, render, reload,
+      endTransient, undo, redo, render, reload,
     }),
     [load, plan, busy, ready, duration, commit, beginTransient, preview, adopt,
-     endTransient, undo, render, reload],
+     endTransient, undo, redo, render, reload],
   );
 }

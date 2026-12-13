@@ -849,6 +849,44 @@ def draft_undo(idea_id: str, request: Request):
     return _render(user, idea, idea_id, plan, {}, rec, draft_id, voiceovers)
 
 
+@router.post("/execution/ideas/{idea_id}/draft/redo")
+def draft_redo(idea_id: str, request: Request):
+    """Reapply the plan that the most recent undo put aside.
+
+    Redo is only offered when the newest stored version is an undo and there is
+    a plan ahead of it, so the creator can never redo into an unrelated edit.
+    """
+    from .ideas import load_for_viewer
+
+    user, idea = load_for_viewer(request, idea_id)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            history = _plan_history(cur, idea_id)
+            if not history or history[0].get("reason") != "undo":
+                raise HTTPException(409, "there is nothing to redo")
+            if len(history) < 2:
+                raise HTTPException(409, "there is nothing to redo")
+            target = history[1]
+            rec = _recording_for_idea(cur, idea)
+            if not rec:
+                raise HTTPException(409, "no recording is attached to this idea yet")
+            if str(rec[1]) != str(user["id"]):
+                raise HTTPException(404, "recording not found")
+            plan = target["plan"]
+            plan["idea_id"] = idea_id
+            plan["title"] = idea.get("title")
+            draft_id = str(uuid.uuid4())
+            cur.execute(
+                "INSERT INTO drafts (id, idea_id, user_id, plan, state) "
+                "VALUES (%s, %s, %s, %s, 'pending')",
+                (draft_id, idea_id, user["id"], json.dumps(plan)),
+            )
+            _record_plan_version(cur, idea_id, user["id"], plan, draft_id, "redo")
+    audit(user["id"], "draft.redo", "video_idea", idea_id, {"restored": target["id"]})
+    voiceovers = _plan_voiceovers(user, idea_id, plan)
+    return _render(user, idea, idea_id, plan, {}, rec, draft_id, voiceovers)
+
+
 @router.get("/execution/ideas/{idea_id}/draft/download")
 def draft_download(idea_id: str, request: Request):
     """The rendered draft, or a clear 409 — never a placeholder."""

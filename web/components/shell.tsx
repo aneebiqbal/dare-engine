@@ -18,6 +18,9 @@ import { sectionLabel } from "./chrome/sections";
 export function AppShell({ user, children }: { user: Me; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  // Dedicated creative focus mode: the editor owns the viewport, so the global
+  // sidebar, activity rail and assistant dock step aside (skill Part 10 C).
+  const focusEditor = /^\/studio\/[^/]+\/edit\/?$/.test(pathname ?? "");
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -168,6 +171,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
         </a>
 
         {/* Desktop sidebar */}
+        {!focusEditor ? (
         <aside
           aria-label="Sidebar"
           className={`hidden shrink-0 border-r border-border bg-surface md:block ${
@@ -176,9 +180,10 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
         >
           {sidebar}
         </aside>
+        ) : null}
 
         {/* Mobile sidebar */}
-        {mobileOpen && (
+        {!focusEditor && mobileOpen && (
           <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
             <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
             <aside aria-label="Sidebar menu" className="absolute left-0 top-0 h-full w-64 border-r border-border bg-surface">
@@ -188,17 +193,26 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar section={sectionLabel(pathname)} onOpenMenu={() => setMobileOpen(true)}>
-            <span className="lg:hidden">
-              <ActivityButton />
-            </span>
-            {account}
-          </Topbar>
+          {!focusEditor ? (
+            <Topbar section={sectionLabel(pathname)} onOpenMenu={() => setMobileOpen(true)}>
+              <span className="lg:hidden">
+                <ActivityButton />
+              </span>
+              {account}
+            </Topbar>
+          ) : null}
 
           {/* The inspector is a sibling flex item and already takes its own
               width, so the page must not reserve it again: doing so squeezed
               the content to ~430px whenever the inspector was open. */}
-          <main id="main-content" className="min-w-0 flex-1 px-[clamp(1.25rem,4vw,3rem)] py-8 pb-20 md:pb-8">
+          <main
+            id="main-content"
+            className={
+              focusEditor
+                ? "min-w-0 flex-1 overflow-hidden"
+                : "min-w-0 flex-1 px-[clamp(1.25rem,4vw,3rem)] py-8 pb-20 md:pb-8"
+            }
+          >
             <div key={pathname} className="animate-entry">
               {children}
             </div>
@@ -206,10 +220,10 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
         </div>
 
         {/* What the AI is doing, on every page. */}
-        <ContextRail />
+        {!focusEditor ? <ContextRail /> : null}
 
         {/* Chat with the assistant from anywhere. */}
-        <AssistantDock />
+        {!focusEditor ? <AssistantDock /> : null}
 
         {tourOpen && <Tour tourId={user.role === "admin" ? "admin" : "creator"} onClose={() => setTourOpen(false)} />}
       </div>

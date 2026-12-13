@@ -288,18 +288,24 @@ def zoom_filtergraph(regions: list[dict], out_w: int, out_h: int, fps: int,
         z = float(r["zoom"])
         fx = float(r["focus_x"])
         fy = float(r["focus_y"])
-        denom = max(1e-6, z - 1.0)
         u_in = f"min(1,max(0,(in-{s})/{fade_in}))"
         u_out = f"min(1,max(0,(in-{e - fade_out})/{fade_out}))"
+        # The pan must follow the *same eased progress* as the zoom. Deriving it
+        # from the ``zoom`` variable looked equivalent but is not evaluated the
+        # same way inside x/y, which made an off-centre frame drift during the
+        # transition and only settle at the hold.
+        progress = (
+            f"if(lt(in,{s + fade_in}),{_ease_expr(u_in, easing)},"
+            f"if(lt(in,{e - fade_out}),1,{_ease_expr(u_out, easing)}))"
+        )
         inner = (
             f"if(lt(in,{s + fade_in}),lerp(1,{z},{_ease_expr(u_in, easing)}),"
             f"if(lt(in,{e - fade_out}),{z},"
             f"lerp({z},1,{_ease_expr(u_out, easing)})))"
         )
         z_expr = f"max({z_expr},if(between(in,{s},{e}),{inner},1))"
-        weight = f"min(1,max(0,(zoom-1)/{denom}))"
-        rx = f"iw*(lerp({center[0]},{fx},{weight})-1/(2*zoom))"
-        ry = f"ih*(lerp({center[1]},{fy},{weight})-1/(2*zoom))"
+        rx = f"iw*(lerp({center[0]},{fx},{progress})-1/(2*zoom))"
+        ry = f"ih*(lerp({center[1]},{fy},{progress})-1/(2*zoom))"
         x_expr = f"if(between(in,{s},{e}),{rx},{x_expr})"
         y_expr = f"if(between(in,{s},{e}),{ry},{y_expr})"
 

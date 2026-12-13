@@ -50,7 +50,7 @@ def probe(path: pathlib.Path) -> dict:
     }
 
 
-BEATS = [
+CONTROLLER_BEATS = [
     ("Opening hook", "This controller should not be able to do that.",
      "Show the controller, then the first impossible input."),
     ("Build", "I mapped the buttons to the wrong game on purpose.",
@@ -65,6 +65,21 @@ BEATS = [
      "Freeze on the final board."),
 ]
 
+KEYBOARD_BEATS = [
+    ("Opening hook", "I made a keyboard that attacks you while you type.",
+     "Show the keyboard, then type a word."),
+    ("Build", "Every letter is loaded with a little too much spring.",
+     "Type hello and watch the first letters jump."),
+    ("First throw", "Press throw and the sentence destroys itself.",
+     "Trigger the throw and hold on the scatter."),
+    ("Turn", "The physics does not care about your spelling.",
+     "Letters bounce off each other across the screen."),
+    ("Payoff", "One more try, and the whole sentence is gone.",
+     "Throw the longest sentence and watch it break."),
+    ("Close", "That is why you can never finish a sentence here.",
+     "Freeze on the last letter mid-air."),
+]
+
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -76,7 +91,8 @@ def main() -> int:
     if not fixture.is_file():
         raise SystemExit(f"missing fixture: {fixture}")
     facts = probe(fixture)
-    segment = int(facts["duration"] // len(BEATS))
+    beats = KEYBOARD_BEATS if "keyboard" in fixture.name.lower() else CONTROLLER_BEATS
+    segment = int(facts["duration"] // len(beats))
 
     # Fragmented MP4s (common from recorders) break browser seeking; store a
     # progressive copy, exactly as the import boundary now normalizes them.
@@ -139,10 +155,10 @@ def main() -> int:
             narrative = [
                 {"beat": beat, "role": "setup", "duration_seconds": segment,
                  "narration": line, "visual": visual}
-                for beat, line, visual in BEATS
+                for beat, line, visual in beats
             ]
-            script = {"narrative": narrative, "hook": BEATS[0][1],
-                      "payoff": BEATS[-1][1], "experiment_status": "PROPOSED_EXPERIMENT"}
+            script = {"narrative": narrative, "hook": beats[0][1],
+                      "payoff": beats[-1][1], "experiment_status": "PROPOSED_EXPERIMENT"}
             idea_id = str(uuid.uuid4())
             fingerprint = f"m018-cert-{uuid.uuid4().hex[:12]}"
             cur.execute(
@@ -151,7 +167,7 @@ def main() -> int:
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'approved','recorded',%s,%s)",
                 (idea_id, fingerprint, args.title, "engineering_demonstration",
                  "builders", "the editor needs real media to certify",
-                 BEATS[0][1], BEATS[-1][1], json.dumps(script), channel_id, user_id),
+                 beats[0][1], beats[-1][1], json.dumps(script), channel_id, user_id),
             )
 
             recording_id = str(uuid.uuid4())
@@ -176,7 +192,7 @@ def main() -> int:
         "channel_id": channel_id,
         "recording_id": recording_id,
         "source": facts,
-        "beats": len(BEATS),
+        "beats": len(beats),
         "beat_seconds": segment,
         "storage_key": key,
         "studio_path": f"/studio/{idea_id}",

@@ -4,19 +4,73 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import type { PlayerHandle } from "./video-canvas";
 import { timelineWindows } from "./camera-math";
-import type { EditingCommand, EditorPlan, Selection } from "./types";
+import type { EditingCommand, EditorItem, EditorPlan, Selection } from "./types";
 
 type Props = {
   plan: EditorPlan;
   player: React.RefObject<PlayerHandle | null>;
   selection: Selection;
   advanced: boolean;
+  sourceUrl: (item: EditorItem) => string | null;
   onSelect: (sel: Selection) => void;
   onCommit: (commands: EditingCommand[]) => Promise<boolean>;
   onPreviewPlan: (plan: EditorPlan) => void;
   pxPerSec: number;
   onZoomScale: (delta: number) => void;
+  onFit: () => void;
 };
+
+/** One real frame decoded from the source at a media time, drawn once. */
+function Thumb({ url, at }: { url: string; at: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const video = document.createElement("video");
+    video.src = url;
+    video.muted = true;
+    video.preload = "auto";
+    const draw = () => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const scale = Math.max(canvas.width / (video.videoWidth || 1),
+                             canvas.height / (video.videoHeight || 1));
+      const w = (video.videoWidth || 1) * scale;
+      const h = (video.videoHeight || 1) * scale;
+      ctx.drawImage(video, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    };
+    video.addEventListener("seeked", draw, { once: true });
+    video.currentTime = Math.max(0, at);
+    return () => {
+      video.removeEventListener("seeked", draw);
+      video.src = "";
+    };
+  }, [url, at]);
+  return (
+    <canvas
+      ref={canvasRef}
+      width={72}
+      height={40}
+      className="h-6 w-12 shrink-0 rounded-sm bg-black ring-1 ring-border"
+      aria-hidden
+    />
+  );
+}
+
+function ClipThumbnails({ url, item }: { url: string | null; item: EditorItem }) {
+  if (!url) {
+    return <div className="flex h-6 flex-1 items-center text-[0.62rem] text-muted">No thumbnail</div>;
+  }
+  const span = item.source_end - item.source_start;
+  const speed = item.speed || 1;
+  return (
+    <div className="flex flex-1 items-center gap-1 overflow-hidden">
+      {[0.2, 0.5, 0.8].map((f) => (
+        <Thumb key={f} url={url} at={item.source_start + (span * f) / speed} />
+      ))}
+    </div>
+  );
+}
 
 const LANE = 92;
 const RULER = 24;
@@ -32,11 +86,13 @@ export function Timeline({
   player,
   selection,
   advanced,
+  sourceUrl,
   onSelect,
   onCommit,
   onPreviewPlan,
   pxPerSec,
   onZoomScale,
+  onFit,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
@@ -185,6 +241,13 @@ export function Timeline({
           <span className="folio mr-1">Timeline</span>
           <button
             type="button"
+            onClick={onFit}
+            className="min-h-[2rem] rounded-md px-2 text-xs text-muted ring-1 ring-border hover:text-text"
+          >
+            Fit project
+          </button>
+          <button
+            type="button"
             onClick={() => onZoomScale(-1)}
             aria-label="Zoom timeline out"
             className="flex h-8 w-8 items-center justify-center rounded-md text-muted ring-1 ring-border hover:text-text"
@@ -285,6 +348,7 @@ export function Timeline({
                     }`}
                     style={style}
                   >
+                    <ClipThumbnails url={sourceUrl(item)} item={item} />
                     <span className="truncate font-medium">
                       {String(item.index).padStart(2, "0")} · {item.scene}
                     </span>

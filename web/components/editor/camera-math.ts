@@ -67,7 +67,14 @@ export function cameraAt(
   let x = 0.5;
   let y = 0.5;
   if (dom) {
-    const target = { x: dom.focus_x, y: dom.focus_y };
+    // Clamp the *focus* to what the magnification can actually frame, exactly
+    // as the exporter does. Clamping the eased centre instead would make the
+    // preview and export follow different paths during a transition.
+    const margin = 1 / (2 * Math.max(1, dom.zoom));
+    const target = {
+      x: Math.min(1 - margin, Math.max(margin, dom.focus_x)),
+      y: Math.min(1 - margin, Math.max(margin, dom.focus_y)),
+    };
     const tr = Math.max(1e-3, Math.min(transition, (dom.end - dom.start) / 2));
     let k: number;
     if (t < dom.start + tr) k = ease(easing, (t - dom.start) / tr);

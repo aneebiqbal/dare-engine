@@ -78,6 +78,7 @@ def main() -> int:
     ap.add_argument("--idea", required=True)
     ap.add_argument("--user", default="cert m018")
     ap.add_argument("--out", default="docs/mission-018/evidence/018.4")
+    ap.add_argument("--route", default="/studio", help="editor route prefix")
     ap.add_argument("--width", type=int, default=1440)
     ap.add_argument("--height", type=int, default=900)
     ap.add_argument("--theme", default="light", choices=["light", "dark"])
@@ -86,7 +87,8 @@ def main() -> int:
 
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    url = f"{args.web}/studio/{args.idea}"
+    route = args.route.format(ideaId=args.idea)
+    url = f"{args.web}{route}"
     evidence = {"url": url, "viewport": [args.width, args.height], "theme": args.theme,
                 "steps": [], "console": CONSOLE, "page_errors": ERRORS}
 
@@ -105,11 +107,13 @@ def main() -> int:
 
         page.goto(url, wait_until="domcontentloaded", timeout=120_000)
         page.wait_for_timeout(4000)
-        # The Studio workspace opens on its Invent step; the editor is Edit.
-        edit_step = page.get_by_role("button", name="Edit", exact=True)
-        if edit_step.count():
-            edit_step.first.click()
-            page.wait_for_timeout(2500)
+        # The Studio workspace opens on its Invent step; in focus mode the
+        # editor is already the page.
+        if not args.route.endswith("/edit"):
+            edit_step = page.get_by_role("button", name="Edit", exact=True)
+            if edit_step.count():
+                edit_step.first.click()
+                page.wait_for_timeout(2500)
         step("01-editor-loaded", page.title())
 
         # Timeline and canvas presence.
@@ -186,7 +190,7 @@ def main() -> int:
 
         # Export.
         if not args.no_export:
-            export = page.get_by_role("button", name=re.compile("Export MP4|Render again"))
+            export = page.get_by_role("button", name=re.compile("Export|Render again"))
             if export.count():
                 export.first.click()
                 deadline = time.time() + 420
@@ -218,10 +222,11 @@ def main() -> int:
         # Persistence: reload the studio and read the same plan back.
         page.reload(wait_until="domcontentloaded")
         page.wait_for_timeout(4000)
-        edit_step = page.get_by_role("button", name="Edit", exact=True)
-        if edit_step.count():
-            edit_step.first.click()
-            page.wait_for_timeout(2500)
+        if not args.route.endswith("/edit"):
+            edit_step = page.get_by_role("button", name="Edit", exact=True)
+            if edit_step.count():
+                edit_step.first.click()
+                page.wait_for_timeout(2500)
         evidence["after_reload"] = timeline_summary(page)
         step("10-reloaded", evidence["after_reload"])
 

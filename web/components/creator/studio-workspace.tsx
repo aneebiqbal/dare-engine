@@ -16,7 +16,7 @@ import { Button, Card, Skeleton, Status } from "@/components/ui";
 import { CreativeWorkshop } from "./creative-workshop";
 import { RecordingCapture } from "./recording-capture";
 import { VoiceoverStudio } from "./voiceover-studio";
-import { EditorWorkspace } from "../editor/editor-workspace";
+
 
 const STEPS = ["Invent", "Prepare", "Record", "Understand", "Narrate", "Edit", "Finish"] as const;
 
@@ -135,7 +135,20 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
       ) : null}
 
       {step === "Edit" || step === "Finish" ? (
-        <EditorWorkspace ideaId={ideaId} />
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-sm font-semibold">The editor is its own workspace</h2>
+              <p className="mt-1 text-xs text-muted">
+                Editing opens a dedicated focus mode: the canvas owns the viewport and the timeline
+                stays on screen. Nothing here is lost when you leave.
+              </p>
+            </div>
+            <Link href={`/studio/${ideaId}/edit`}>
+              <Button variant="primary" size="sm">Open the editor</Button>
+            </Link>
+          </div>
+        </Card>
       ) : null}
 
       {step === "Understand" ? (

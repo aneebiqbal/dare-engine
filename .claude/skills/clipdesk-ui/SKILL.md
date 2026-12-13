@@ -1328,6 +1328,68 @@ Parts 1–8 and adds these rules.
   empty project. An unpopulated empty shell is not certification.
 - Report the exact denominator and the states you could not open and why.
 
+# Part 10 — Professional creative-tool design (skill v8, 2026-12-14)
+
+A recording/editing surface is not a dashboard. It is an instrument. The rules
+below apply whenever the task is an editor, timeline, canvas or inspector.
+
+## AT. Focus mode owns the viewport
+
+- Entering the editor collapses global navigation and secondary rails. One
+  compact toolbar remains; the creator can always return without losing edits.
+- Never render a marketing header, step card or metric row above the canvas.
+- The canvas, timeline and inspector are the page. Everything else is a
+  disclosure.
+
+## AU. Workspace anatomy
+
+- Compact top toolbar: back, title, saved state, undo/redo, import, export.
+- Left tool strip: Select, Style, Audio, Director, Permissions (44px targets).
+- Central canvas dominant; transport directly beneath it.
+- Right contextual inspector, resizable and collapsible, contextual to the
+  current selection (clip, zoom, cursor, audio, style, none).
+- Persistent bottom timeline, resizable, never below the fold at 1440×900:
+  ruler, playhead, video track with real thumbnails, zoom/camera track,
+  captions, audio. Fit-project is one click.
+- Cinema/focus playback hides panels on demand and restores them losslessly.
+
+## AV. Media truth
+
+- Real media only: real frames, real durations, real waveforms. No fabricated
+  thumbnails, decorative waveforms, placeholder progress or invented links.
+- A black first frame stays black and is labelled as the actual opening; a
+  poster may supplement it but never replace the source.
+- Loading, unavailable and failed states are each visually distinct and honest.
+- Camera regions, cursor data and webcam sources come from persisted contracts;
+  when evidence does not exist the surface says so instead of inventing it.
+
+## AW. Density and feedback
+
+- Editor density is high but calm: 32–40px lanes, mono time readouts, 1px lines,
+  one accent per viewport.
+- Every control has a visible selected state; the same selection is reflected in
+  canvas, timeline and inspector simultaneously.
+- Drag interactions update the preview live and persist once on release; a drag
+  never fires a request per frame.
+- Keyboard: space play/pause, arrows seek (shift = 5s), Home/End, S split,
+  Cmd/Ctrl+Z undo, Cmd/Ctrl+Shift+Z redo, F fit timeline. Focused controls own
+  their keys; the global handler must not double-handle.
+
+## AX. Preview/export fidelity
+
+- One authoritative camera model drives preview and export. Do not expose an
+  easing, focus or crop the exporter cannot reproduce.
+- Compare preview and export frames at matching media times, with stated
+  tolerances, and disclose residuals. A compare slider is a control, not proof.
+- Report the measurement denominator (times, easings, foci, aspects, speeds).
+
+## AY. Evidence
+
+- Capture light and dark at 1920×1080, 1440×900, 1280×800, 1024×768 and a phone
+  width; inspect every image. Unopened files are not certification.
+- Use original footage for certification; third-party watermarks are not
+  redistribution rights.
+
 ## AN. Skill evolution
 
 - v6.0.0 (2026-12-10): added Part 6 (Design DNA extracted from the launch
@@ -1340,6 +1402,10 @@ Parts 1–8 and adds these rules.
   (workspace composition, preview is the product, one canonical editing model,
   editor motion/feedback, editor evidence denominator). Parts 1–8 remain in
   force. Triggered by Mission 018.3.
-- Current version: **7.0.0**.
+- v8.0.0 (2026-12-14): added Part 10 — professional creative-tool design
+  (focus mode, workspace anatomy, media truth, density/feedback, preview/export
+  fidelity, creative evidence). Parts 1–9 remain in force. Triggered by
+  Mission 018.5.
+- Current version: **8.0.0**.
 
 

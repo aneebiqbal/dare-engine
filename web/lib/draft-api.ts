@@ -124,6 +124,10 @@ export const draftApi = {
     request<{ draft: Draft; metadata?: Record<string, unknown> }>(
       "POST", `/execution/ideas/${ideaId}/draft/undo`, {},
     ),
+  redo: (ideaId: string) =>
+    request<{ draft: Draft; metadata?: Record<string, unknown> }>(
+      "POST", `/execution/ideas/${ideaId}/draft/redo`, {},
+    ),
   url: (ideaId: string) => `/api/execution/ideas/${ideaId}/draft/download`,
 };
 
