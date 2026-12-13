@@ -262,6 +262,14 @@ def _op_set_cursor_effects(plan: dict, cmd: dict, ctx: dict) -> None:
     plan["cursor"] = effects
 
 
+def _op_set_webcam(plan: dict, cmd: dict, ctx: dict) -> None:
+    from . import webcam
+
+    block = webcam.webcam_block(cmd.get("webcam") or cmd.get("block") or {})
+    _require(block is not None, "set_webcam needs a webcam block")
+    plan["webcam"] = block
+
+
 def _op_add_mark(plan: dict, cmd: dict, ctx: dict) -> None:
     t = float(cmd.get("t"))
     _require(t >= 0, "a mark needs a non-negative time")
@@ -305,6 +313,7 @@ OPS = {
     "set_corner_radius": _op_set_corner_radius,
     "set_camera_settings": _op_set_camera_settings,
     "set_cursor_effects": _op_set_cursor_effects,
+    "set_webcam": _op_set_webcam,
     "add_mark": _op_add_mark,
     "create_draft": _op_create_draft,
     "export": _op_export,

@@ -97,7 +97,7 @@ def _finite(value, default=0.0) -> float:
     except (TypeError, ValueError) as exc:
         raise CursorError("cursor coordinates must be numbers") from exc
     if not math.isfinite(out):
-        raise CursorError("cursor coordinates must be finite") from exc
+        raise CursorError("cursor coordinates must be finite")
     return out
 
 

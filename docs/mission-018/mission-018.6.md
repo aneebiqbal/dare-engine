@@ -13,6 +13,8 @@ and the video set are not done yet. This file is updated as gates close.
 | Camera preview/export frames | `docs/mission-018/evidence/018.6/cal-{preview,export}-*.png` |
 | Cursor export (real rendered pointer through the camera) | `docs/mission-018/evidence/018.6/cursor-demo.mp4` |
 | Cursor export frame | `docs/mission-018/evidence/018.6/cursor-export-frame.png` |
+| Webcam export (synchronised circular overlay) | `docs/mission-018/evidence/018.6/webcam-demo.mp4` |
+| Webcam export frame | `docs/mission-018/evidence/018.6/webcam-export-crop.png` |
 | Native app screenshot | none — Tauri not launched |
 | App bundle / DMG | none |
 | Three polished videos | none |
@@ -84,9 +86,32 @@ Verified: the preview cursor appears at the modelled content position and hides
 off-crop with **0 console errors**; the exported MP4 contains the rendered
 pointer at the same position (`cursor-demo.mp4`).
 
+## Gate 3 — webcam: VERIFIED (preview + export)
+
+- **Canonical contract** (`plan.webcam`, version 1): an authorized
+  `recording_id`, a source window, the timeline start, a sync offset, position,
+  size, shape (`circle` | `rounded`), crop, mirror, margin and visibility.
+  Older plans without the block are unaffected.
+- **Preview**: a real `<video>` overlay inside the content box, synchronised to
+  the canonical timeline clock (`source_start + offset + (t − timeline_start)`),
+  with the correct shape, mirror, crop and bounds. It is hidden outside its
+  range — never frozen or stretched — and can be dragged directly on the canvas.
+  Inspector controls: enable, size, shape, mirror, crop, five corner presets and
+  drag-to-reposition, all through `set_webcam` transactions.
+- **Export**: `webcam.py` crops, mirrors and scales the real webcam recording,
+  applies an original PIL shape mask through `alphamerge`, and composites it at
+  the block position with an `enable` window matching the timeline range. It is
+  composited after the cursor and before the styled canvas.
+- Fixture: `scripts/mission018_webcam_fixture.py` generates an original,
+  clearly-labelled synthetic webcam clip (no third-party footage).
+
+Verified: the preview overlay sits at the modelled position (115.8 × 65.2 in a
+482.7 px content box for size 0.24) and tracks the main clock; the exported MP4
+contains the circular overlay at the same position
+(`webcam-demo.mp4`). 0 console errors.
+
 ## Remaining gates
 
-- Webcam canonical contract, preview/export composition and synchronisation.
 - Native Tauri capture helper, telemetry collector, permissions, toolbar.
 - Tauri launch, macOS packaging, imported-media desktop journey.
 - Voiceover take flow, Director operations on the new capabilities.

@@ -14,7 +14,7 @@ import { Inspector } from "./inspector";
 import { DirectorPanel } from "./director-panel";
 import { AudioPanel } from "./audio-panel";
 import { PermissionsPanel } from "./permissions-panel";
-import type { EditorItem, EditingCommand, Selection } from "./types";
+import type { EditorItem, EditorPlan, EditingCommand, Selection } from "./types";
 
 type Tab = "edit" | "style" | "audio" | "director" | "permissions";
 
@@ -25,6 +25,27 @@ const TOOLS: { id: Tab; label: string; icon: string }[] = [
   { id: "director", label: "Director", icon: "target" },
   { id: "permissions", label: "Permissions", icon: "gear" },
 ];
+
+/** The default webcam overlay; an existing block wins field by field. */
+function webcamDefaults(plan: EditorPlan): NonNullable<EditorPlan["webcam"]> {
+  return {
+    version: 1,
+    recording_id: plan.webcam?.recording_id ?? null,
+    source_start: 0,
+    source_end: plan.planned_duration_seconds || 0,
+    timeline_start: 0,
+    offset: 0,
+    x: 0.82,
+    y: 0.82,
+    size: 0.22,
+    shape: "circle",
+    crop: 1,
+    mirror: true,
+    margin: 0.04,
+    visible: true,
+    ...(plan.webcam ?? {}),
+  };
+}
 
 function formatTime(seconds: number): string {
   const s = Math.max(0, seconds);
@@ -345,6 +366,15 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               ref={playerRef}
               plan={plan}
               cursorTelemetry={editor.cursorTelemetry}
+              onWebcamMove={(x, y) =>
+                editor.preview({
+                  ...plan,
+                  webcam: { ...webcamDefaults(plan), x, y },
+                })
+              }
+              onWebcamCommit={(x, y) =>
+                void commit([{ op: "set_webcam", webcam: { ...webcamDefaults(plan), x, y } }])
+              }
               sourceUrl={sourceUrl}
               selection={selection}
               onSelect={setSelection}

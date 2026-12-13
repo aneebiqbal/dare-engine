@@ -32,7 +32,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from . import camera, cursor, db, editing, storage, studio_core, styling
+from . import camera, cursor, db, editing, storage, studio_core, styling, webcam
 from .config import settings
 from .users import audit
 
@@ -219,6 +219,10 @@ def plan_from_payload(payload: dict) -> dict:
         cursor_block = cursor.cursor_block(payload.get("cursor"))
     except cursor.CursorError as exc:
         raise HTTPException(422, str(exc)) from exc
+    try:
+        webcam_block = webcam.webcam_block(payload.get("webcam"))
+    except webcam.WebcamError as exc:
+        raise HTTPException(422, str(exc)) from exc
     return {
         "idea_id": payload.get("idea_id"),
         "title": payload.get("title"),
@@ -228,6 +232,7 @@ def plan_from_payload(payload: dict) -> dict:
         "camera": camera_block,
         "style": style,
         "cursor": cursor_block,
+        "webcam": webcam_block,
         "marks": marks if isinstance(marks, list) else [],
         "missing": payload.get("missing") if isinstance(payload.get("missing"), list) else [],
         "planned_duration_seconds": round(total, 3),
@@ -371,7 +376,8 @@ def _mix_voiceovers(video_path: str, cues: list[tuple[float, str]],
 
 def assemble(plan: dict, source_path, out_dir: str,
              voiceovers: list[tuple[float, str]] | None = None,
-             cursor_telemetry: dict | None = None) -> dict:
+             cursor_telemetry: dict | None = None,
+             webcam_path: str | None = None) -> dict:
     """Render the plan into one playable 9:16 draft. Returns real metadata.
 
     ``source_path`` is either one path (every clip comes from it) or a mapping of
@@ -511,6 +517,18 @@ def assemble(plan: dict, source_path, out_dir: str,
             except Exception as exc:  # noqa: BLE001 - a cursor must not kill the export
                 cursor_error = str(exc)[:300]
 
+        # Webcam overlay (Mission 018.6): one synchronised overlay, composited
+        # after the cursor and before the styled canvas.
+        webcam_block = plan.get("webcam") if isinstance(plan.get("webcam"), dict) else None
+        webcam_error = None
+        if webcam_block and webcam_path and webcam_block.get("visible"):
+            try:
+                timeline = webcam.compose(str(timeline), str(webcam_path), webcam_block,
+                                          content_w, content_h,
+                                          _duration(str(timeline)), tmp)
+            except Exception as exc:  # noqa: BLE001 - an overlay must not kill the export
+                webcam_error = str(exc)[:300]
+
         if voiceovers:
             voiced = tmp / "voiced.mp4"
             _mix_voiceovers(str(timeline), voiceovers, str(voiced))
@@ -546,8 +564,11 @@ def assemble(plan: dict, source_path, out_dir: str,
             "clips": len(items),
             "camera_regions": len(regions),
             "cursor": bool(cursor_block and cursor_block.get("visible")
-                           and not cursor_block.get("baked_in") and not cursor_error),
+                           and not cursor_block.get("baked_in") and cursor_error is None),
             "cursor_error": cursor_error,
+            "webcam": bool(webcam_block and webcam_block.get("visible")
+                           and webcam_error is None),
+            "webcam_error": webcam_error,
             "aspect": aspect,
             "captions": bool(captions),
             "caption_count": captions.count("-->"),
@@ -753,8 +774,18 @@ def _render(user: dict, idea: dict, idea_id: str, plan: dict,
                 cursor_telemetry = cursor.fetch(user, str(cursor_block["recording_id"]))
             except HTTPException:
                 cursor_telemetry = None
+        webcam_path = None
+        webcam_block = plan.get("webcam") if isinstance(plan.get("webcam"), dict) else None
+        if webcam_block and webcam_block.get("recording_id"):
+            rows = db.read(
+                "SELECT user_id, storage_key FROM studio_recordings WHERE id = %s",
+                (str(webcam_block["recording_id"]),))
+            if rows and str(rows[0][0]) == str(user["id"]):
+                webcam_path = tmp / "webcam.mp4"
+                storage.get_file(rows[0][1], str(webcam_path))
         meta = assemble(plan, source_path, str(out_dir), voiceovers=_voice_wavs(
-            user, voiceovers or [], tmp), cursor_telemetry=cursor_telemetry)
+            user, voiceovers or [], tmp), cursor_telemetry=cursor_telemetry,
+            webcam_path=webcam_path)
         video_key = f"drafts/{idea_id}/{draft_id}.mp4"
         captions_key = f"drafts/{idea_id}/{draft_id}.srt"
         storage.put_file(video_key, str(out_dir / "draft.mp4"))

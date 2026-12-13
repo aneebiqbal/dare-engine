@@ -51,6 +51,24 @@ export type CursorEffects = {
   baked_in?: boolean;
 } | null;
 
+/** Versioned webcam overlay contract (``webcam.version === 1``). */
+export type WebcamBlock = {
+  version?: number;
+  recording_id?: string | null;
+  source_start?: number;
+  source_end?: number;
+  timeline_start?: number;
+  offset?: number;
+  x?: number;
+  y?: number;
+  size?: number;
+  shape?: "circle" | "rounded";
+  crop?: number;
+  mirror?: boolean;
+  margin?: number;
+  visible?: boolean;
+} | null;
+
 export type EditorItem = {
   index: number;
   scene: string;
@@ -73,6 +91,7 @@ export type EditorPlan = {
   camera: CameraBlock;
   style: StyleBlock;
   cursor?: CursorEffects;
+  webcam?: WebcamBlock;
   marks?: { t: number; label: string }[];
   captions?: boolean;
 };

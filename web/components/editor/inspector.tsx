@@ -429,6 +429,101 @@ function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, on
       </div>
 
       <div className="flex flex-col gap-4 border-t border-border pt-4">
+        <SectionTitle>Webcam</SectionTitle>
+        {(() => {
+          const wc = plan.webcam ?? {
+            version: 1, visible: true, x: 0.82, y: 0.82, size: 0.22,
+            shape: "circle", crop: 1, mirror: true, margin: 0.04,
+            source_start: 0, source_end: plan.planned_duration_seconds || 0,
+            timeline_start: 0, offset: 0, recording_id: cursorRecordingId ?? null,
+          };
+          const apply = (patch: Record<string, unknown>, commit: boolean) => {
+            const next = { ...wc, ...patch, version: 1 };
+            onPreviewPlan({ ...plan, webcam: next });
+            if (commit) void onCommit([{ op: "set_webcam", webcam: next }]);
+            return next;
+          };
+          const corners: { label: string; x: number; y: number }[] = [
+            { label: "Top left", x: 0.16, y: 0.16 },
+            { label: "Top right", x: 0.84, y: 0.16 },
+            { label: "Bottom left", x: 0.16, y: 0.84 },
+            { label: "Bottom right", x: 0.84, y: 0.84 },
+            { label: "Centre", x: 0.5, y: 0.5 },
+          ];
+          return (
+            <>
+              <Row label={wc.visible ? "Overlay on" : "Overlay off"}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={wc.visible}
+                  onClick={() => apply({ visible: !wc.visible }, true)}
+                  className="min-h-[2.25rem] rounded-full bg-surface-2 px-3 text-xs font-medium text-text ring-1 ring-border transition-colors hover:bg-surface-3 disabled:opacity-50"
+                >
+                  {wc.visible ? "Shown" : "Hidden"}
+                </button>
+              </Row>
+              <Row label={`Size · ${Math.round((wc.size ?? 0.22) * 100)}%`}>
+                <input
+                  type="range" min={0.05} max={0.6} step={0.01} value={wc.size ?? 0.22}
+                  disabled={busy}
+                  onChange={(e) => apply({ size: Number(e.target.value) }, false)}
+                  onPointerUp={() => apply({}, true)}
+                  aria-label="Webcam size"
+                />
+              </Row>
+              <Row label="Shape">
+                <Select
+                  value={wc.shape ?? "circle"}
+                  disabled={busy}
+                  onChange={(e) => apply({ shape: e.target.value }, true)}
+                >
+                  <option value="circle">circle</option>
+                  <option value="rounded">rounded</option>
+                </Select>
+              </Row>
+              <Row label={`Mirror · ${wc.mirror === false ? "off" : "on"}`}>
+                <input
+                  type="checkbox"
+                  checked={wc.mirror !== false}
+                  disabled={busy}
+                  onChange={(e) => apply({ mirror: e.target.checked }, true)}
+                />
+              </Row>
+              <Row label={`Crop · ${(wc.crop ?? 1).toFixed(2)}×`}>
+                <input
+                  type="range" min={1} max={3} step={0.05} value={wc.crop ?? 1}
+                  disabled={busy}
+                  onChange={(e) => apply({ crop: Number(e.target.value) }, false)}
+                  onPointerUp={() => apply({}, true)}
+                  aria-label="Webcam crop"
+                />
+              </Row>
+              <Row label="Position">
+                <div className="grid grid-cols-5 gap-1">
+                  {corners.map((c) => (
+                    <button
+                      key={c.label}
+                      type="button"
+                      disabled={busy}
+                      aria-label={c.label}
+                      onClick={() => apply({ x: c.x, y: c.y }, true)}
+                      className="h-7 rounded-md text-[0.65rem] text-muted ring-1 ring-border transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-50"
+                    >
+                      {c.label.split(" ")[1]?.[0] ?? c.label[0]}
+                    </button>
+                  ))}
+                </div>
+              </Row>
+              <p className="text-[0.72rem] text-muted">
+                Drag the overlay on the canvas to reposition it.
+              </p>
+            </>
+          );
+        })()}
+      </div>
+
+      <div className="flex flex-col gap-4 border-t border-border pt-4">
         <SectionTitle>Canvas</SectionTitle>
         <Row label="Aspect ratio">
           <Select value={style.aspect ?? "9:16"} onChange={(e) => void onCommit([{ op: "set_aspect", aspect: e.target.value }])}>

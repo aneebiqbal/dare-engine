@@ -47,6 +47,9 @@ type Props = {
   compareUrl?: string | null;
   /** Recording-scoped pointer telemetry for the cursor overlay. */
   cursorTelemetry?: CursorTelemetry | null;
+  /** Live webcam reposition while dragging; committed on release. */
+  onWebcamMove?: (x: number, y: number) => void;
+  onWebcamCommit?: (x: number, y: number) => void;
 };
 
 type Size = { w: number; h: number };
@@ -96,6 +99,9 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
   const cursorRef = useRef<HTMLDivElement>(null);
   const cursorRingRef = useRef<HTMLDivElement>(null);
   const smoothRef = useRef({ x: 0, y: 0, t: -1 });
+  const webcamRef = useRef<HTMLVideoElement>(null);
+  const [webcamAspect, setWebcamAspect] = useState(1);
+  const dragWebcam = useRef(false);
 
   const items = plan.items;
   const windows = useMemo(() => timelineWindows(items), [items]);
@@ -109,6 +115,7 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
   const cameraEnabled = plan.camera?.enabled !== false;
   const style = plan.style ?? null;
   const cursorBlock = plan.cursor ?? null;
+  const webcamBlock = plan.webcam ?? null;
   const padding = style?.padding ?? 0.08;
   const fallbackAspect = props.fallbackAspect ?? 16 / 9;
   const aspect = canvasAspect(style, fallbackAspect);
@@ -147,6 +154,16 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
   const contentW = Math.max(2, canvas.cw - 2 * padPx);
   const contentH = Math.max(2, canvas.ch - 2 * padPx);
   const radius = (style?.cornerRadius ?? 14) * (Math.min(contentW, contentH) / 1080 || 1);
+  const webcamW = contentW * (webcamBlock?.size ?? 0.22);
+  const webcamH = webcamW / (webcamAspect || 1);
+  const webcamCx = Math.min(
+    Math.max((webcamBlock?.x ?? 0.82) * contentW, webcamW / 2),
+    Math.max(webcamW / 2, contentW - webcamW / 2),
+  );
+  const webcamCy = Math.min(
+    Math.max((webcamBlock?.y ?? 0.82) * contentH, webcamH / 2),
+    Math.max(webcamH / 2, contentH - webcamH / 2),
+  );
 
   useEffect(() => {
     if (activeRef.current > items.length - 1) activeRef.current = Math.max(0, items.length - 1);
@@ -329,6 +346,30 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
       }
     }
 
+    // Webcam overlay: real playback synchronised to the canonical timeline
+    // clock. Unavailable ranges are hidden, never frozen or stretched.
+    const webcamEl = webcamRef.current;
+    const webcamBlock = plan.webcam ?? null;
+    if (webcamEl && webcamBlock?.visible && webcamBlock.recording_id) {
+      const ws = Number(webcamBlock.source_start ?? 0);
+      const we = Number(webcamBlock.source_end ?? 0);
+      const ts = Number(webcamBlock.timeline_start ?? 0);
+      const off = Number(webcamBlock.offset ?? 0);
+      const active = t >= ts && t <= ts + Math.max(0, we - ws);
+      if (active) {
+        const wt = ws + off + (t - ts);
+        if (Math.abs(webcamEl.currentTime - wt) > 0.12) webcamEl.currentTime = wt;
+        if (playingRef.current && webcamEl.paused) void webcamEl.play().catch(() => {});
+        else if (!playingRef.current && !webcamEl.paused) webcamEl.pause();
+        webcamEl.style.display = "block";
+      } else {
+        webcamEl.style.display = "none";
+        if (!webcamEl.paused) webcamEl.pause();
+      }
+    } else if (webcamEl) {
+      webcamEl.style.display = "none";
+    }
+
     // Blurred-source background follows the same clock.
     const blur = blurRef.current;
     if (blur && Math.abs(blur.currentTime - v.currentTime) > 0.4) {
@@ -346,7 +387,7 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
     });
   }, [items, windows, duration, cameraEnabled, regions, transition, easing, contentW, contentH,
       onTick, applyMediaProps, muted, props.onPlayingChange, props.cursorTelemetry,
-      cursorBlock, videoAt, allVideos]);
+      cursorBlock, plan.webcam, videoAt, allVideos]);
 
   useEffect(() => {
     rafRef.current = requestAnimationFrame(frame);
@@ -557,6 +598,60 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
             style={{ display: "none" }}
             aria-hidden
           />
+
+          {webcamBlock?.visible && webcamBlock.recording_id ? (
+            <video
+              ref={webcamRef}
+              data-testid="webcam-overlay"
+              src={`/api/execution/recordings/${webcamBlock.recording_id}/file`}
+              muted
+              playsInline
+              preload="auto"
+              onLoadedMetadata={(e) => {
+                const v = e.currentTarget;
+                if (v.videoWidth && v.videoHeight) {
+                  setWebcamAspect(v.videoWidth / v.videoHeight);
+                }
+              }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                (e.target as HTMLElement).setPointerCapture(e.pointerId);
+                dragWebcam.current = true;
+              }}
+              onPointerMove={(e) => {
+                if (!dragWebcam.current || !contentRef.current) return;
+                const r = contentRef.current.getBoundingClientRect();
+                props.onWebcamMove?.(
+                  Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+                  Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+                );
+              }}
+              onPointerUp={(e) => {
+                if (!dragWebcam.current) return;
+                dragWebcam.current = false;
+                const r = contentRef.current?.getBoundingClientRect();
+                if (r) {
+                  props.onWebcamCommit?.(
+                    Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+                    Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+                  );
+                }
+              }}
+              className="absolute touch-none"
+              style={{
+                display: "none",
+                left: `${webcamCx - webcamW / 2}px`,
+                top: `${webcamCy - webcamH / 2}px`,
+                width: `${webcamW}px`,
+                height: `${webcamH}px`,
+                objectFit: "cover",
+                borderRadius: webcamBlock.shape === "circle" ? "50%" : "12%",
+                overflow: "hidden",
+                transform: `scaleX(${webcamBlock.mirror === false ? 1 : -1}) scale(${webcamBlock.crop ?? 1})`,
+                boxShadow: "0 10px 34px rgba(0,0,0,0.5)",
+              }}
+            />
+          ) : null}
 
           {selection?.kind === "clip" ? (
             <div
