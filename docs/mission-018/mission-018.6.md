@@ -176,15 +176,48 @@ engineering/synthetic footage, each with a camera move, captions and audio:
   off-centre zoom, high-contrast cursor and rounded webcam.
 
 All three are labelled engineering/synthetic renders; no third-party watermarked
-footage and no owner impersonation. An independent audiovisual review has **not**
-been performed yet.
+footage and no owner impersonation.
+
+### Independent review (sampled-frame + audio metadata)
+
+An independent reviewer inspected the exported files with ffprobe, `volumedetect`
+and sampled frames. Its findings and what changed:
+
+- **Silent audio on B and C** (P1) — the calibration/webcam fixtures have no audio
+  track. Fixed: each now carries locally spoken narration (`say`, original),
+  verified at mean ≈ −19 dB / max ≈ −5 dB. A already had real narration.
+- **Mirrored webcam label** (P1) — the synthetic fixture's burned-in label reads
+  backwards under the default mirror. The mirror is a real feature; the videos
+  now set `mirror: false` so the label is legible.
+- **Caption/visual mismatch on C** (P1) — "The cursor stays sharp through the
+  zoom" ran while the pointer was honestly hidden off-crop. The caption now
+  describes the zoom.
+- Caption bars overlapping the fixture's burned-in status/footer (P1/P2) — a
+  property of the synthetic fixture's fixed overlays, not a product defect.
+
+No P0 blockers. The reviewer's verdict: A shippable after the footer overlap,
+B closest to shippable, C needed the caption fix. This is a **sampled-frame
+review, not a full audiovisual review**.
+
+## Gate T — in-editor voice-over: COMPLETED
+
+- Takes gain `preferred`, `offset_seconds` and `volume` (migration 0112).
+- Recording a preferred take clears the previous preference for that clip; the
+  render mixes the preferred takes (or all of them when none is marked) at each
+  item's timeline offset plus the take offset, at the take's level, still
+  ducking the source audio (`sidechaincompress`).
+- `PATCH /execution/voiceovers/{id}` adjusts a take; `POST .../voiceovers`
+  accepts `preferred`, `offset_seconds` and `volume`.
+- The Audio panel adds **Import audio**, a **preferred** toggle, and per-take
+  **offset** and **level** sliders. Real audio only; no stream metadata stands in
+  for a take.
 
 ## Remaining gates
 
-- macOS packaging to a DMG (needs the bundled runtime tarballs; the development
-  `.app` above is not the self-contained package).
-- Imported-media desktop journey, voiceover take flow, independent audiovisual
-  review, full 25-step creator journey.
+- macOS packaging to a DMG (in progress; the development `.app` above is not the
+  self-contained package).
+- Imported-media desktop journey, independent audiovisual review, full 25-step
+  creator journey.
 
 ## Verification
 

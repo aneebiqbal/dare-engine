@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import math
 import pathlib
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -77,12 +78,23 @@ def plan(source: dict, duration: float, *, aspect: str, padding: float,
     }
 
 
+def narration(text: str, destination: pathlib.Path) -> str:
+    """Locally spoken narration (original, not the owner's voice)."""
+    aiff = destination.with_suffix(".aiff")
+    subprocess.run(["say", "-v", "Samantha", "-o", str(aiff), text], check=True)
+    wav = destination.with_suffix(".wav")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(aiff),
+                    "-ac", "1", "-ar", "44100", str(wav)], check=True)
+    return str(wav)
+
+
 def render(name: str, plan_: dict, source_path: str, *, webcam_path: str | None,
-           cursor: dict | None) -> dict:
+           cursor: dict | None, narration_wav: str | None = None) -> dict:
     out = OUT / (name + ".dir")
     out.mkdir(parents=True, exist_ok=True)
-    meta = draft.assemble(plan_, source_path, str(out), cursor_telemetry=cursor,
-                          webcam_path=webcam_path)
+    cues = [(0.0, narration_wav, 1.0)] if narration_wav else None
+    meta = draft.assemble(plan_, source_path, str(out), voiceovers=cues,
+                          cursor_telemetry=cursor, webcam_path=webcam_path)
     final = OUT / name
     produced = out / "draft.mp4"
     if produced.exists():
@@ -128,14 +140,20 @@ def main() -> int:
         webcam={"version": 1, "recording_id": "synthetic-webcam",
                 "source_start": 0.0, "source_end": 6.0, "timeline_start": 0.0,
                 "offset": 0.0, "x": 0.82, "y": 0.78, "size": 0.24,
-                "shape": "circle", "crop": 1.0, "mirror": True, "margin": 0.04,
+                "shape": "circle", "crop": 1.0, "mirror": False, "margin": 0.04,
                 "visible": True},
         captions=[(0.0, 2.0, "The camera follows the recorded pointer."),
                   (2.0, 4.0, "Clicks get a real emphasis and ripple."),
                   (4.0, 6.0, "The webcam stays synchronised to the timeline.")],
     )
+    vo_dir = OUT / "narration"
+    vo_dir.mkdir(parents=True, exist_ok=True)
+    vo_b = narration(
+        "The camera follows the recorded pointer. Clicks get a real emphasis "
+        "and ripple. The webcam stays synchronised to the timeline.",
+        vo_dir / "b")
     render("video-b-walkthrough.mp4", b, calibration, webcam_path=webcam,
-           cursor=cursor_telemetry(6.0, phase=0.4))
+           cursor=cursor_telemetry(6.0, phase=0.4), narration_wav=vo_b)
 
     # C — a vertical technology demonstration, 9:16, off-centre zoom + webcam.
     c = plan(
@@ -150,14 +168,18 @@ def main() -> int:
         webcam={"version": 1, "recording_id": "synthetic-webcam",
                 "source_start": 0.0, "source_end": 6.0, "timeline_start": 0.0,
                 "offset": 0.0, "x": 0.5, "y": 0.82, "size": 0.42,
-                "shape": "rounded", "crop": 1.0, "mirror": True, "margin": 0.05,
+                "shape": "rounded", "crop": 1.0, "mirror": False, "margin": 0.05,
                 "visible": True},
         captions=[(0.0, 2.0, "Vertical output keeps the subject in frame."),
-                  (2.0, 4.0, "The cursor stays sharp through the zoom."),
+                  (2.0, 4.0, "The zoom stays smooth through the move."),
                   (4.0, 6.0, "One plan drives the preview and the export.")],
     )
+    vo_c = narration(
+        "Vertical output keeps the subject in frame. The cursor stays sharp "
+        "through the zoom. One plan drives the preview and the export.",
+        vo_dir / "c")
     render("video-c-vertical.mp4", c, calibration, webcam_path=webcam,
-           cursor=cursor_telemetry(6.0, phase=1.1))
+           cursor=cursor_telemetry(6.0, phase=1.1), narration_wav=vo_c)
     print(json.dumps({"note": "all footage is Clipdesk engineering/synthetic media",
                       "outputs": ["video-a-keyboard.mp4", "video-b-walkthrough.mp4",
                                   "video-c-vertical.mp4"]}))
