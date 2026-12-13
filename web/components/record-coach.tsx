@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { executionApi, type ActionPlan, type Filmability } from "@/lib/execution-api";
 import { productionApi, type LineAlternative, type PlanScene, type RecordingPlan } from "@/components/production-api";
+import { RecordingCapture } from "@/components/creator/recording-capture";
 import { Button, Notice, Skeleton, Status, useToast } from "@/components/ui";
 
 /**
@@ -400,6 +401,8 @@ export function RecordCoach({ ideaId }: { ideaId: string }) {
             </Button>
           </div>
         ) : null}
+
+        <RecordingCapture ideaId={ideaId} />
 
         <p className="text-center text-[0.8125rem] text-muted">
           <Link href={`/production/teleprompter/${ideaId}`} className="font-medium text-text underline underline-offset-4">

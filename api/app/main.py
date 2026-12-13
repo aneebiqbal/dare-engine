@@ -15,6 +15,7 @@ from .creative_memory import router as creative_memory_router
 from .creator_execution import router as creator_execution_router
 from .draft import router as draft_router
 from .invention_package import router as invention_package_router
+from .recordings import router as recordings_router
 from .reconcile import router as reconcile_router
 from .research_gateway import router as research_gateway_router
 from .directions import router as directions_router
@@ -210,6 +211,7 @@ for router in (
     creative_memory_router,
     creator_execution_router,
     invention_package_router,
+    recordings_router,
     draft_router,
     reconcile_router,
     # Registered before the ideas router so /ideas/feed and /ideas/seen are

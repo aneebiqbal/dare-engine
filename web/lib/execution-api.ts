@@ -36,6 +36,28 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (await res.json()) as T;
 }
 
+/** Multipart upload; the CSRF header is the only thing the API needs. */
+async function upload<T>(path: string, blob: Blob, filename: string): Promise<T> {
+  const form = new FormData();
+  form.append("file", blob, filename);
+  const csrf = csrfToken();
+  const headers: Record<string, string> = {};
+  if (csrf) headers["X-CSRF-Token"] = csrf;
+  const res = await fetch(`/api${path}`, { method: "POST", headers, body: form, cache: "no-store" });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const data = await res.json();
+      const raw = data?.error?.message ?? data?.detail ?? data;
+      detail = typeof raw === "string" ? raw : JSON.stringify(raw);
+    } catch {
+      /* keep statusText */
+    }
+    throw new ApiError(res.status, detail);
+  }
+  return (await res.json()) as T;
+}
+
 export type FilmFormatId =
   | "make_reveal"
   | "try_react"
@@ -262,6 +284,28 @@ export type Preferences = {
   max_preparation_minutes: number;
 };
 
+export type IdeaRecording = {
+  id: string;
+  filename: string | null;
+  duration_seconds: number;
+  width: number;
+  height: number;
+  analyzed: boolean;
+  kind: string;
+  created_at: string | null;
+};
+
+export type RecordingDetail = {
+  id: string;
+  filename: string | null;
+  duration_seconds: number;
+  width: number;
+  height: number;
+  transcript: { start: number; end: number; text: string }[] | null;
+  moments: { start: number; end: number; score: number; reasons: string[] }[] | null;
+  grounded_lines: string[];
+};
+
 export const executionApi = {
   today: (channelId?: string) =>
     request<TodayPick>("GET", `/execution/today${channelId ? `?channel_id=${channelId}` : ""}`),
@@ -291,6 +335,15 @@ export const executionApi = {
     request<FirstVideo>("GET", `/execution/channels/${channelId}/first-video`),
   prepareFirstVideo: (channelId: string, body: Record<string, unknown>) =>
     request<FirstVideo>("POST", `/execution/channels/${channelId}/first-video`, body),
+  recordings: (ideaId: string) =>
+    request<{ idea_id: string; current_id: string | null; recordings: IdeaRecording[] }>(
+      "GET", `/execution/ideas/${ideaId}/recordings`),
+  uploadRecording: (ideaId: string, blob: Blob, filename: string, kind: string) =>
+    upload<IdeaRecording>(`/execution/ideas/${ideaId}/recordings?kind=${kind}`, blob, filename),
+  recordingDetail: (recordingId: string) =>
+    request<RecordingDetail>("GET", `/execution/recordings/${recordingId}`),
+  understand: (recordingId: string) =>
+    request<RecordingDetail>("POST", `/execution/recordings/${recordingId}/understand`),
   invention: (ideaId: string) =>
     request<{ id: string; package: InventionPackage }>("GET", `/execution/ideas/${ideaId}/invention`),
   prepare: (ideaId: string) =>
