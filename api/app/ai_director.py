@@ -163,6 +163,19 @@ _ASPECT_PATTERNS = (
 )
 
 
+def _webcam_corner(text: str):
+    """Map a spoken corner to a content-normalised webcam centre."""
+    vertical = "top" if re.search(r"\btop\b", text) else "bottom" if re.search(r"\bbottom\b", text) else None
+    horizontal = "left" if re.search(r"\bleft\b", text) else "right" if re.search(r"\bright\b", text) else None
+    if vertical and horizontal:
+        return (0.16 if horizontal == "left" else 0.84,
+                0.16 if vertical == "top" else 0.84,
+                f"{vertical} {horizontal}")
+    if re.search(r"\bcentre|center\b", text):
+        return (0.5, 0.5, "centre")
+    return None
+
+
 def parse_intent(text: str, playhead: float = 0.0) -> dict:
     """Map a supported request to commands, or say it needs review.
 
@@ -219,8 +232,41 @@ def parse_intent(text: str, playhead: float = 0.0) -> dict:
     if re.search(r"\b(bigger|larger|more)\b.*\b(frame|crop|padding|margin)\b", text):
         return {"commands": [{"op": "set_padding", "padding": 0.16}],
                 "needs_review": False, "reason": "larger frame margin"}
+    if re.search(r"\bcursor\b|\bpointer\b|\bclick\b", text):
+        if re.search(r"\b(hide|remove|disable|turn off|off)\b", text):
+            return {"commands": [{"op": "set_cursor_effects", "cursor": {"visible": False}}],
+                    "needs_review": False, "reason": "cursor overlay hidden"}
+        if re.search(r"\b(bigger|larger|easier to follow|emphasise|emphasize)\b", text):
+            return {"commands": [{"op": "set_cursor_effects",
+                                  "cursor": {"visible": True, "size": 1.6}}],
+                    "needs_review": False, "reason": "larger cursor"}
+        if re.search(r"\b(smaller|subtler|less)\b", text):
+            return {"commands": [{"op": "set_cursor_effects",
+                                  "cursor": {"visible": True, "size": 0.7}}],
+                    "needs_review": False, "reason": "smaller cursor"}
+        if re.search(r"\b(highlight|emphasis|click)\b", text):
+            return {"commands": [{"op": "set_cursor_effects",
+                                  "cursor": {"click_emphasis": True, "click_ripple": True}}],
+                    "needs_review": False, "reason": "click emphasis on"}
+        return {"commands": [], "needs_review": True,
+                "reason": "supported cursor edits: hide, bigger, smaller, highlight clicks"}
+    if re.search(r"\bwebcam\b", text):
+        corner = _webcam_corner(text)
+        if corner is not None:
+            return {"commands": [{"op": "set_webcam", "webcam": {"x": corner[0], "y": corner[1]}}],
+                    "needs_review": False, "reason": f"webcam to the {corner[2]}"}
+        if re.search(r"\b(hide|remove|disable|turn off|off)\b", text):
+            return {"commands": [{"op": "set_webcam", "webcam": {"visible": False}}],
+                    "needs_review": False, "reason": "webcam overlay hidden"}
+        if re.search(r"\b(bigger|larger)\b", text):
+            return {"commands": [{"op": "set_webcam", "webcam": {"size": 0.34}}],
+                    "needs_review": False, "reason": "larger webcam"}
+        if re.search(r"\b(smaller|subtler)\b", text):
+            return {"commands": [{"op": "set_webcam", "webcam": {"size": 0.16}}],
+                    "needs_review": False, "reason": "smaller webcam"}
+        return {"commands": [], "needs_review": True,
+                "reason": "supported webcam edits: move to a corner, bigger, smaller, hide"}
     unsupported = (
-        (r"\bwebcam\b", "webcam moves are not implemented yet"),
         (r"\bcaption", "caption restyling is not implemented yet"),
         (r"\b(opening|intro|result first|waiting|silence|boring)\b",
          "structural story edits are not implemented yet"),

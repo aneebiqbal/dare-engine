@@ -140,3 +140,18 @@ def test_propose_is_not_persisted():
     result = director.parse_intent("make this a vertical Short")
     plan = editing.apply_transaction(_plan(), result["commands"], _ctx())
     assert plan["style"]["aspect"] == "9:16"
+
+
+def test_intent_cursor_and_webcam_edits_are_supported():
+    big = director.parse_intent("make the cursor easier to follow")
+    assert big["commands"][0]["op"] == "set_cursor_effects"
+    assert big["commands"][0]["cursor"]["size"] == 1.6
+    click = director.parse_intent("highlight this click")
+    assert click["commands"][0]["cursor"]["click_emphasis"] is True
+    hide_cursor = director.parse_intent("hide the cursor")
+    assert hide_cursor["commands"][0]["cursor"]["visible"] is False
+    corner = director.parse_intent("move the webcam to the top right")
+    assert corner["commands"][0]["op"] == "set_webcam"
+    assert corner["commands"][0]["webcam"] == {"x": 0.84, "y": 0.16}
+    hide = director.parse_intent("hide the webcam")
+    assert hide["commands"][0]["webcam"]["visible"] is False
