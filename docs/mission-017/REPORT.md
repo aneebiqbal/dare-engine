@@ -137,3 +137,9 @@ transcription-contract tests). `tsc` clean; `next build` succeeds. Browser:
 Studio Record (understand → transcript) and Narrate (voice-over rows) opened at
 1440×900 light with zero console errors; screenshots in
 `docs/mission-017/evidence/screens/`.
+
+Production `e73dde6` (web + api in sync): the Studio at
+`clipdesk.bpulse.dev/studio/1bd35b44-60cf-4cd6-80e0-4dbbeb32f3b1` renders the
+Narrate step with the real idea's five narration lines and Record/Import per
+clip. The only console entry is the pre-existing Cloudflare beacon CSP notice,
+not application code.
