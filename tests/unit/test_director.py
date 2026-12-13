@@ -91,6 +91,16 @@ def test_intent_unsupported_is_honest():
         assert result["needs_review"] and result["commands"] == []
 
 
+def test_expand_intent_resolves_auto_compose_from_real_telemetry():
+    result = director.parse_intent("make this look professional")
+    commands = director.expand_intent(result, _telemetry(), 6.0)
+    ops = [c["op"] for c in commands]
+    assert "set_style" in ops and "add_zoom" in ops
+    # An unsupported request has nothing to expand.
+    empty = director.expand_intent(director.parse_intent("move my webcam"), _telemetry(), 6.0)
+    assert empty == []
+
+
 def test_propose_is_not_persisted():
     result = director.parse_intent("make this a vertical Short")
     plan = editing.apply_transaction(_plan(), result["commands"], _ctx())

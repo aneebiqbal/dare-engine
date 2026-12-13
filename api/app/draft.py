@@ -846,6 +846,58 @@ def camera_preview(idea_id: str, request: Request, payload: dict | None = None):
     return model
 
 
+@router.post("/execution/ideas/{idea_id}/director")
+def director_edit(idea_id: str, request: Request, payload: dict | None = None):
+    """Turn a natural-language request into a validated, reversible edit.
+
+    The request is parsed into commands; an ``auto_compose`` intent is expanded
+    from the recording's real telemetry. Anything unsupported is returned as
+    ``needs_review`` with a plain reason, never as a fake edit.
+    """
+    from . import director
+    from .ideas import load_for_viewer
+
+    user, idea = load_for_viewer(request, idea_id)
+    payload = payload or {}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            rec = _recording_for_idea(cur, idea)
+            source_duration = float(rec[4] or 0) if rec else 0.0
+            row = _draft_row(cur, idea_id)
+    base = row.get("plan") if row else None
+    if not isinstance(base, dict) or not base:
+        base = _preview(idea)["plan"]
+    base = dict(base)
+    base["idea_id"] = idea_id
+    duration = float(payload.get("duration") or source_duration or 0)
+    telemetry = payload.get("telemetry") or {}
+    result = director.parse_intent(str(payload.get("text") or ""),
+                                   float(payload.get("playhead") or 0.0))
+    commands = director.expand_intent(result, telemetry, duration,
+                                      payload.get("prefs"))
+    ctx = {"ownership_ok": True, "idea_id": idea_id,
+           "revision": payload.get("expected_revision", base.get("revision") or 0),
+           "source_duration": source_duration}
+    response = {"reason": result.get("reason"), "needs_review": result.get("needs_review")}
+    if commands and not result.get("needs_review"):
+        try:
+            plan = editing.apply_transaction(base, commands, ctx)
+        except editing.EditingError as exc:
+            raise HTTPException(422, str(exc))
+        plan["idea_id"] = idea_id
+        plan["title"] = idea.get("title")
+        if payload.get("record", True):
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    _record_plan_version(cur, idea_id, user["id"], plan, None, "director")
+        audit(user["id"], "draft.director", "video_idea", idea_id,
+              {"commands": len(commands), "revision": plan.get("revision")})
+        response.update({"plan": plan, "applied": len(commands)})
+    else:
+        response.update({"plan": base, "applied": 0})
+    return response
+
+
 @router.post("/execution/ideas/{idea_id}/edit")
 def draft_edit(idea_id: str, request: Request, payload: dict | None = None):
     """Apply a validated, reversible editing transaction to the plan.

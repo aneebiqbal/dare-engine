@@ -65,6 +65,22 @@ def apply_composition(plan: dict, telemetry: dict, duration: float, ctx: dict,
     return editing.apply_transaction(plan, auto_compose(telemetry, duration, prefs), ctx)
 
 
+def expand_intent(result: dict, telemetry: dict, duration: float,
+                  prefs: dict | None = None) -> list[dict]:
+    """Resolve the ``auto_compose`` marker into real commands.
+
+    The marker exists so an intent can be shown to the creator before the
+    telemetry is touched; the server expands it at apply time.
+    """
+    commands: list[dict] = []
+    for command in result.get("commands") or []:
+        if command.get("op") == "auto_compose":
+            commands.extend(auto_compose(telemetry, duration, prefs))
+        else:
+            commands.append(command)
+    return commands
+
+
 _ASPECT_PATTERNS = (
     (re.compile(r"\b(vertical|9:16|short|shorts|tiktok)\b"), "9:16"),
     (re.compile(r"\b(horizontal|16:9|wide|landscape|youtube)\b"), "16:9"),
