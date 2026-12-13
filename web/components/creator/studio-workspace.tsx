@@ -1,0 +1,130 @@
+"use client";
+
+/**
+ * The unified Creative Studio (Mission 016 §11–§12).
+ *
+ * One workspace for one idea: Invent → Prepare → Record → Understand → Narrate →
+ * Edit → Finish. It reuses the canonical components (Creative Workshop,
+ * Recording, Draft) and the Director line is derived from the real project
+ * state, not from generic advice.
+ */
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { executionApi, type RecordingDetail, type WorkshopStatus } from "@/lib/execution-api";
+import { draftApi, type DraftStatus } from "@/lib/draft-api";
+import { Button, Card, Skeleton, Status } from "@/components/ui";
+import { CreativeWorkshop } from "./creative-workshop";
+import { RecordingCapture } from "./recording-capture";
+import { DraftPanel } from "../draft-panel";
+
+const STEPS = ["Invent", "Prepare", "Record", "Understand", "Narrate", "Edit", "Finish"] as const;
+
+export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: string | null }) {
+  const [step, setStep] = useState<(typeof STEPS)[number]>("Invent");
+  const [workshop, setWorkshop] = useState<WorkshopStatus | null>(null);
+  const [recordingId, setRecordingId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<RecordingDetail | null>(null);
+  const [draft, setDraft] = useState<DraftStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [ws, rec, dr] = await Promise.all([
+        executionApi.workshopStatus(ideaId).catch(() => null),
+        executionApi.recordings(ideaId).catch(() => null),
+        draftApi.status(ideaId).catch(() => null),
+      ]);
+      setWorkshop(ws);
+      setRecordingId(rec?.current_id ?? null);
+      setDraft(dr);
+      if (rec?.current_id) {
+        setDetail(await executionApi.recordingDetail(rec.current_id).catch(() => null));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [ideaId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // The next action, from real state only.
+  const next = !workshop?.current
+    ? { step: "Prepare" as const, line: "Prepare your demonstration." }
+    : !recordingId
+      ? { step: "Record" as const, line: "Record the demonstration." }
+      : !detail?.transcript
+        ? { step: "Understand" as const, line: "Understand the footage — transcribe what actually happened." }
+        : !draft?.draft || draft.draft.state === "failed"
+          ? { step: "Edit" as const, line: "Create your first draft." }
+          : { step: "Finish" as const, line: "Your draft is ready to review." };
+
+  if (loading) return <Skeleton className="h-96" />;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-sm font-semibold">Creative Studio</h1>
+            <p className="mt-1 text-xs text-muted">{title ?? "One idea, start to finish."}</p>
+          </div>
+          <Status kind="live">Next: {next.line}</Status>
+        </div>
+        <ol className="mt-4 flex flex-wrap gap-1.5">
+          {STEPS.map((s) => (
+            <li key={s}>
+              <button
+                type="button"
+                onClick={() => setStep(s)}
+                className={`min-h-[2.5rem] rounded-full px-3.5 text-xs font-medium transition-colors ${
+                  step === s ? "bg-text text-bg" : "ring-1 ring-border hover:bg-surface-2"
+                }`}
+              >
+                {s}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      {(step === "Invent" || step === "Prepare") ? (
+        <CreativeWorkshop ideaId={ideaId} title={title} />
+      ) : null}
+
+      {step === "Record" || step === "Narrate" ? (
+        <RecordingCapture ideaId={ideaId} />
+      ) : null}
+
+      {step === "Edit" || step === "Finish" ? (
+        <DraftPanel ideaId={ideaId} />
+      ) : null}
+
+      {step === "Understand" ? (
+        <Card>
+          <h2 className="text-sm font-semibold">Understand the footage</h2>
+          {detail?.grounded_lines?.length ? (
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
+              {detail.grounded_lines.map((line, i) => (
+                <li key={i}>• {line}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-xs text-muted">
+              {recordingId
+                ? "This recording has not been transcribed yet. Open the recording view and choose “Understand this recording”."
+                : "Record the demonstration first."}
+            </p>
+          )}
+          <div className="mt-3">
+            <Link href={`/record/${ideaId}`}>
+              <Button variant="ghost" size="sm">Open the recording view</Button>
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+    </div>
+  );
+}

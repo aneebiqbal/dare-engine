@@ -13,6 +13,19 @@ from __future__ import annotations
 
 import re
 
+import hashlib
+import hmac
+import json
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse
+
+from . import db
+from .config import settings
+from .users import current_user
+
+router = APIRouter(tags=["workshop"])
+
 MAX_BYTES = 200_000
 
 PROMPT = """Write ONE self-contained HTML file that IS the demonstration for a short video.
@@ -69,3 +82,171 @@ def validate_demo(html: str) -> list[str]:
             html, re.I):
         gates.append("no_visible_result")
     return gates
+
+
+# ---------------------------------------------------------------------------
+# Product routes: generate, revise, preview, approve
+# ---------------------------------------------------------------------------
+
+import uuid  # noqa: E402
+
+from .users import audit  # noqa: E402
+
+_PREVIEW_HEADERS = {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    # Untrusted generated code runs only here, behind a strict CSP: no network,
+    # no frames, no external anything.
+    "Content-Security-Policy": (
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+        "img-src data:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'"
+    ),
+}
+
+
+def _token(version_id: str) -> str:
+    secret = (settings.session_secret or "").encode()
+    return hmac.new(secret, f"workshop:{version_id}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def _concept_of(idea: dict) -> dict:
+    concept = idea.get("concept") if isinstance(idea.get("concept"), dict) else {}
+    return {
+        "title": idea.get("title") or concept.get("premise") or "The demonstration",
+        "premise": concept.get("premise") or idea.get("title") or "",
+        "demonstration": concept.get("demonstration") or idea.get("angle") or "",
+        "visible_result": concept.get("visible_result") or concept.get("premise") or "",
+    }
+
+
+def build_prompt(concept: dict, instruction: str | None = None,
+                 previous_html: str | None = None) -> str:
+    base = prompt_for(concept)
+    if not instruction:
+        return base
+    return (
+        base
+        + "\n\nThe creator asked for a revision:\n" + instruction
+        + "\n\nHere is the current working version:\n" + (previous_html or "")
+        + "\n\nReturn the FULL revised HTML only. Keep the same one-file, "
+          "no-network, computed-result constraints. Never fake a result."
+    )
+
+
+def generate(user: dict, concept: dict, instruction: str | None = None,
+             previous_html: str | None = None) -> str:
+    """Call the authorized model and return a validated demonstration."""
+    from .ai import run_ai
+
+    system = ("You write tiny, self-contained, entertaining web demonstrations. "
+              "Return HTML only, no markdown.")
+    result, fallback = run_ai(user, "workshop", "workshop_demo", system,
+                              build_prompt(concept, instruction, previous_html),
+                              model=settings.creative_model)
+    if fallback or not result:
+        raise HTTPException(503, "the creative model was unavailable; nothing was generated")
+    html = strip_markdown(str(result))
+    gates = validate_demo(html)
+    if gates:
+        raise HTTPException(422, f"the generated demonstration failed validation: {', '.join(gates)}")
+    return html
+
+
+def _store(cur, idea_id: str, user_id: str, html: str,
+           instruction: str | None, kind: str) -> dict:
+    version_id = str(uuid.uuid4())
+    token = _token(version_id)
+    cur.execute(
+        "INSERT INTO workshop_versions (id, idea_id, user_id, html, instruction, "
+        "kind, preview_token) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+        (version_id, idea_id, user_id, html, instruction, kind, token))
+    return {"id": version_id, "preview_path": f"/api/execution/workshop-preview/{token}"}
+
+
+def _versions(cur, idea_id: str) -> list[dict]:
+    cur.execute(
+        "SELECT id, instruction, kind, approved, created_at, preview_token "
+        "FROM workshop_versions WHERE idea_id = %s ORDER BY created_at DESC LIMIT 20",
+        (idea_id,))
+    return [{"id": str(r[0]), "instruction": r[1], "kind": r[2],
+             "approved": bool(r[3]),
+             "created_at": r[4].isoformat() if hasattr(r[4], "isoformat") else r[4],
+             "preview_path": f"/api/execution/workshop-preview/{r[5]}"}
+            for r in cur.fetchall()]
+
+
+def _owned_idea(request: Request, idea_id: str) -> dict:
+    from .ideas import load_for_viewer
+
+    user, idea = load_for_viewer(request, idea_id)
+    return {"user": user, "idea": idea}
+
+
+@router.get("/execution/ideas/{idea_id}/workshop-demo")
+def workshop_status(idea_id: str, request: Request):
+    held = _owned_idea(request, idea_id)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            versions = _versions(cur, idea_id)
+            cur.execute("SELECT html FROM workshop_versions WHERE idea_id = %s "
+                        "AND approved ORDER BY created_at DESC LIMIT 1", (idea_id,))
+            row = cur.fetchone()
+    current = None
+    if row:
+        current = {"html": row[0]}
+    return {"idea_id": idea_id, "current": current, "versions": versions}
+
+
+@router.post("/execution/ideas/{idea_id}/workshop-demo")
+def workshop_generate(idea_id: str, request: Request, payload: dict | None = None):
+    """Generate the first demonstration, or a revision when an instruction is given."""
+    held = _owned_idea(request, idea_id)
+    user, idea = held["user"], held["idea"]
+    instruction = str((payload or {}).get("instruction") or "").strip() or None
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT html FROM workshop_versions WHERE idea_id = %s "
+                        "ORDER BY created_at DESC LIMIT 1", (idea_id,))
+            row = cur.fetchone()
+            previous = row[0] if row else None
+    html = generate(user, _concept_of(idea), instruction, previous)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            version = _store(cur, idea_id, user["id"], html, instruction,
+                             "revise" if instruction else "generate")
+    audit(user["id"], "workshop.generate", "video_idea", idea_id,
+          {"version_id": version["id"], "revise": bool(instruction)})
+    return {"idea_id": idea_id, "version": version,
+            "gates": [], "revision": bool(instruction)}
+
+
+@router.post("/execution/ideas/{idea_id}/workshop-demo/approve")
+def workshop_approve(idea_id: str, request: Request, payload: dict | None = None):
+    held = _owned_idea(request, idea_id)
+    user = held["user"]
+    version_id = str((payload or {}).get("version_id") or "").strip()
+    if not version_id:
+        raise HTTPException(422, "version_id is required")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM workshop_versions WHERE id = %s AND idea_id = %s",
+                        (version_id, idea_id))
+            if not cur.fetchone():
+                raise HTTPException(404, "version not found")
+            cur.execute("UPDATE workshop_versions SET approved = false WHERE idea_id = %s",
+                        (idea_id,))
+            cur.execute("UPDATE workshop_versions SET approved = true WHERE id = %s",
+                        (version_id,))
+    audit(user["id"], "workshop.approve", "video_idea", idea_id, {"version_id": version_id})
+    return {"idea_id": idea_id, "approved_id": version_id}
+
+
+@router.get("/execution/workshop-preview/{token}", response_class=HTMLResponse)
+def workshop_preview(token: str):
+    if not re.fullmatch(r"[0-9a-f]{32}", token or ""):
+        raise HTTPException(404, "not found")
+    rows = db.read("SELECT html FROM workshop_versions WHERE preview_token = %s", (token,))
+    if not rows:
+        raise HTTPException(404, "not found")
+    return HTMLResponse(str(rows[0][0]), headers=_PREVIEW_HEADERS)

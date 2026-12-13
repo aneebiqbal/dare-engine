@@ -261,6 +261,21 @@ export type SimplifyResult = {
   };
 };
 
+export type WorkshopVersion = {
+  id: string;
+  instruction: string | null;
+  kind: string;
+  approved: boolean;
+  created_at: string | null;
+  preview_path: string;
+};
+
+export type WorkshopStatus = {
+  idea_id: string;
+  current: { html: string } | null;
+  versions: WorkshopVersion[];
+};
+
 export type RecordingProfile = {
   approach?: string;
   face_camera?: "required" | "optional" | "avoid";
@@ -348,6 +363,15 @@ export const executionApi = {
     request<{ id: string; package: InventionPackage }>("GET", `/execution/ideas/${ideaId}/invention`),
   prepare: (ideaId: string) =>
     request<{ id: string; package: InventionPackage }>("POST", `/execution/ideas/${ideaId}/prepare`),
+  workshopStatus: (ideaId: string) =>
+    request<WorkshopStatus>("GET", `/execution/ideas/${ideaId}/workshop-demo`),
+  workshopGenerate: (ideaId: string, instruction?: string) =>
+    request<{ idea_id: string; version: { id: string; preview_path: string }; gates: string[]; revision: boolean }>(
+      "POST", `/execution/ideas/${ideaId}/workshop-demo`,
+      instruction ? { instruction } : {}),
+  workshopApprove: (ideaId: string, versionId: string) =>
+    request<{ idea_id: string; approved_id: string }>(
+      "POST", `/execution/ideas/${ideaId}/workshop-demo/approve`, { version_id: versionId }),
   simplify: (ideaId: string) =>
     request<SimplifyResult>("POST", `/execution/ideas/${ideaId}/simplify`),
   feedback: (decision: string, channelId: string, ideaId?: string, note?: string) =>

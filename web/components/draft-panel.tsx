@@ -61,6 +61,30 @@ export function DraftPanel({ ideaId }: { ideaId: string }) {
     setItems((prev) => (prev ? prev.filter((it) => it.index !== index) : prev));
   }
 
+  function move(index: number, dir: -1 | 1) {
+    setItems((prev) => {
+      if (!prev) return prev;
+      const list = [...prev];
+      const i = list.findIndex((it) => it.index === index);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= list.length) return prev;
+      [list[i], list[j]] = [list[j], list[i]];
+      return list.map((it, n) => ({ ...it, index: n + 1 }));
+    });
+  }
+
+  function trim(index: number, edge: "start" | "end", delta: number) {
+    setItems((prev) => (prev ? prev.map((it) => {
+      if (it.index !== index) return it;
+      let start = it.source_start;
+      let end = it.source_end;
+      if (edge === "start") start = Math.min(start + delta, end - 0.5);
+      else end = Math.max(end + delta, start + 0.5);
+      return { ...it, source_start: Math.round(start * 100) / 100,
+               source_end: Math.round(end * 100) / 100 };
+    }) : prev));
+  }
+
   async function render() {
     if (!status || !items || items.length === 0) return;
     setBusy(true);
@@ -131,7 +155,7 @@ export function DraftPanel({ ideaId }: { ideaId: string }) {
         ) : (
           <p className="mt-3 text-sm text-muted">
             {items?.length ?? 0} clips · planned {Math.round(plan.planned_duration_seconds)}s ·{" "}
-            {plan.captions ? "captions on" : "no captions"}. Edit a caption or remove a clip, then render.
+            {plan.captions ? "captions on" : "no captions"}. Reorder, trim, caption or remove, then render.
           </p>
         )}
       </Card>
@@ -169,13 +193,45 @@ export function DraftPanel({ ideaId }: { ideaId: string }) {
                     className="min-h-[2.75rem] rounded-[10px] bg-surface-2 px-3 py-2 text-sm ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-text"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => remove(it.index)}
-                  className="min-h-[2.75rem] rounded-md px-3 py-2 text-sm text-muted ring-1 ring-border hover:text-danger hover:ring-danger"
-                >
-                  Remove
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => move(it.index, -1)}
+                    disabled={it.index === items[0]?.index}
+                    className="min-h-[2.5rem] rounded-md px-2.5 py-1.5 text-xs text-muted ring-1 ring-border hover:text-text disabled:opacity-40"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => move(it.index, 1)}
+                    disabled={it.index === items[items.length - 1]?.index}
+                    className="min-h-[2.5rem] rounded-md px-2.5 py-1.5 text-xs text-muted ring-1 ring-border hover:text-text disabled:opacity-40"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => trim(it.index, "start", 0.5)}
+                    className="min-h-[2.5rem] rounded-md px-2.5 py-1.5 text-xs text-muted ring-1 ring-border hover:text-text"
+                  >
+                    Trim start
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => trim(it.index, "end", -0.5)}
+                    className="min-h-[2.5rem] rounded-md px-2.5 py-1.5 text-xs text-muted ring-1 ring-border hover:text-text"
+                  >
+                    Trim end
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => remove(it.index)}
+                    className="min-h-[2.5rem] rounded-md px-3 py-1.5 text-sm text-muted ring-1 ring-border hover:text-danger hover:ring-danger"
+                  >
+                    Remove
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

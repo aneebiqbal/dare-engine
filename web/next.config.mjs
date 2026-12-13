@@ -37,6 +37,19 @@ const nextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
         ],
       },
+      // The Creative Workshop previews its generated demonstration in an iframe.
+      // The preview is untrusted generated code, so it gets the strict CSP: no
+      // network, no external resources, inline script/style only, and it may be
+      // framed by this origin alone. The iframe also carries sandbox="allow-scripts",
+      // which gives it an opaque origin.
+      {
+        source: "/api/execution/workshop-preview/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value:
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
     ];
   },
   async redirects() {
