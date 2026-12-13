@@ -281,11 +281,17 @@ def _peak_second(
     return float(max(scores, key=key))
 
 
-def detect_moments(path: str, top_n: int = 5) -> tuple[list[Candidate], ComputePath]:
-    """Rank candidate windows over the whole recording. No timestamps typed."""
+def detect_moments(path: str, top_n: int = 5,
+                   words: list[Word] | None = None) -> tuple[list[Candidate], ComputePath]:
+    """Rank candidate windows over the whole recording. No timestamps typed.
+
+    ``words`` lets a caller that has already transcribed reuse that pass instead
+    of paying for a second model load.
+    """
     duration = _duration(path)
-    words = transcribe(path)
-    unload()
+    if words is None:
+        words = transcribe(path)
+        unload()
     energy = _audio_energy(path)
     scenes = _scene_changes(path)
     frames = _frame_stats(path)

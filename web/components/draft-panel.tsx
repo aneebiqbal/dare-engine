@@ -32,6 +32,7 @@ export function DraftPanel({ ideaId }: { ideaId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [items, setItems] = useState<DraftItem[] | null>(null);
+  const [historyCount, setHistoryCount] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -41,6 +42,12 @@ export function DraftPanel({ ideaId }: { ideaId: string }) {
       setError(null);
     } catch (e) {
       setError(errorMessage(e, "Could not load the draft plan"));
+    }
+    try {
+      const history = await draftApi.history(ideaId);
+      setHistoryCount(history.history.length);
+    } catch {
+      setHistoryCount(0);
     }
   }, [ideaId]);
 
@@ -103,6 +110,24 @@ export function DraftPanel({ ideaId }: { ideaId: string }) {
     }
   }
 
+  async function undo() {
+    setBusy(true);
+    try {
+      const res = await draftApi.undo(ideaId);
+      setStatus((prev) => (prev ? { ...prev, draft: res.draft } : prev));
+      setItems(res.draft.plan.items);
+      toast("Undone. The previous plan is restored.", "success");
+      setError(null);
+      await load();
+    } catch (e) {
+      const message = errorMessage(e, "Nothing to undo");
+      setError(message);
+      toast(message, "danger");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!status) {
     return error ? <Notice tone="warn">{error}</Notice> : <Skeleton className="h-64" />;
   }
@@ -143,6 +168,15 @@ export function DraftPanel({ ideaId }: { ideaId: string }) {
                   : draft?.state === "ready"
                     ? "Render again"
                     : "Create first draft"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void undo()}
+              disabled={busy || historyCount < 2}
+              title={historyCount < 2 ? "No earlier plan yet" : "Restore the previous plan"}
+              className="min-h-[2.75rem] rounded-full border-[1.5px] border-text px-4 py-2 text-sm font-medium transition-transform hover:bg-surface-2 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Undo
             </button>
           </div>
         </div>

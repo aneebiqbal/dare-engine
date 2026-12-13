@@ -9,10 +9,10 @@
  * moment detection and shows narration built only from the words actually said.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { executionApi, type IdeaRecording } from "@/lib/execution-api";
+import { executionApi, type IdeaRecording, type UnderstandJob } from "@/lib/execution-api";
 import { Button, Card, Notice, Skeleton, Status, useToast } from "@/components/ui";
 
-export function RecordingCapture({ ideaId }: { ideaId: string }) {
+export function RecordingCapture({ ideaId, onUnderstood }: { ideaId: string; onUnderstood?: () => void }) {
   const toast = useToast();
   const [state, setState] = useState<{ current_id: string | null; recordings: IdeaRecording[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export function RecordingCapture({ ideaId }: { ideaId: string }) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const chunks = useRef<Blob[]>([]);
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const [detail, setDetail] = useState<Awaited<ReturnType<typeof executionApi.recordingDetail>> | null>(null);
+  const [detail, setDetail] = useState<UnderstandJob | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -84,10 +84,21 @@ export function RecordingCapture({ ideaId }: { ideaId: string }) {
     await upload(file, file.name, "import");
   };
 
-  const understand = async (id: string) => {
+  const understand = async (id: string, regenerate = false) => {
     setBusy(`understand:${id}`);
     try {
-      setDetail(await executionApi.understand(id));
+      await executionApi.understand(id, regenerate);
+      const deadline = Date.now() + 15 * 60 * 1000;
+      let delay = 1200;
+      while (Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, delay));
+        const next = await executionApi.understandState(id);
+        setDetail(next);
+        const st = next.job?.state;
+        if (st === "done" || st === "failed" || st === undefined) break;
+        delay = Math.min(delay * 1.5, 8000);
+      }
+      onUnderstood?.();
     } catch (e) {
       toast(e instanceof Error ? e.message : "Could not understand that recording", "danger");
     } finally {
@@ -154,7 +165,19 @@ export function RecordingCapture({ ideaId }: { ideaId: string }) {
               <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void understand(current.id)}>
                 {busy === `understand:${current.id}` ? "Analysing…" : "Understand this recording"}
               </Button>
+              {detail?.job && detail.job.state !== "done" ? (
+                <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void understand(current.id, true)}>
+                  Redo
+                </Button>
+              ) : null}
             </div>
+            {detail?.job && detail.job.state !== "done" ? (
+              <p className="mt-2 text-xs text-muted">
+                {detail.job.state === "failed"
+                  ? `Processing failed: ${detail.job.error ?? "unknown error"}`
+                  : `Processing on your device… ${detail.job.stage ?? detail.job.state}`}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : (

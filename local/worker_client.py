@@ -1455,6 +1455,8 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
             except Exception:  # noqa: BLE001
                 pass
 
+    if capability == "TRANSCRIPTION":
+        return _run_transcription(api, token, job)
     if capability not in ("TEXT_INFERENCE", "CREATIVE_INFERENCE"):
         report_failure(f"this client cannot execute {capability}")
         raise RuntimeError(f"this client cannot execute {capability}")
@@ -1545,6 +1547,62 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
         "completion_tokens": usage.get("completion_tokens"),
         "tokens_per_second": usage.get("tokens_per_second"),
     }), flush=True)
+    return out
+
+
+def _download(url: str, token: str, dest: str, timeout: int = 900) -> None:
+    """Stream a device-authenticated artifact to disk."""
+    import shutil
+
+    req = urllib.request.Request(url)
+    req.add_header("User-Agent", USER_AGENT)
+    req.add_header("Authorization", f"Bearer {token}")
+    req.add_header(WORKER_TOKEN_HEADER, token)
+    with urllib.request.urlopen(req, timeout=timeout) as resp, open(dest, "wb") as out:
+        shutil.copyfileobj(resp, out)
+
+
+def _run_transcription(api: str, token: str, job: dict) -> dict:
+    """Transcribe a recording on this device and report the real words.
+
+    The server enqueues; this device resolves the owner's media over the
+    authenticated worker route, loads Whisper, transcribes once, reuses those
+    words for moment detection, and returns them. The server writes the result.
+    """
+    import tempfile
+
+    job_id = job["id"]
+    attempt_id = job.get("attempt_id") or ""
+    payload = job.get("payload") or {}
+    recording_id = payload.get("recording_id")
+    if not recording_id:
+        raise RuntimeError("the transcription job has no recording_id")
+    _set_current_job({"id": job_id, "kind": "TRANSCRIPTION", "model": None,
+                      "task": "transcribe", "stage": "fetch"})
+    progress(api, token, job_id, attempt_id, "fetching the recording")
+    root = pathlib.Path(__file__).resolve().parents[1]
+    if str(root / "worker") not in sys.path:
+        sys.path.insert(0, str(root / "worker"))
+    with tempfile.TemporaryDirectory(prefix="transcribe-") as tmp:
+        media = str(pathlib.Path(tmp) / "recording.mp4")
+        _download(f"{api}/worker/recordings/{recording_id}/file", token, media)
+        progress(api, token, job_id, attempt_id, "transcribing")
+        from clip.transcribe import transcribe, unload
+        words = transcribe(media)
+        transcript = [{"start": round(w.start, 3), "end": round(w.end, 3),
+                       "text": w.text} for w in words]
+        unload()
+        progress(api, token, job_id, attempt_id, "finding moments")
+        from clip.detect import detect_moments
+        candidates, _compute = detect_moments(
+            media, top_n=int(payload.get("top_n", 6)), words=words)
+        moments = [c.as_dict() for c in candidates]
+    out = complete(api, token, job_id, attempt_id, f"{job_id}:{attempt_id}",
+                   {"kind": "transcription", "transcript": transcript,
+                    "moments": moments})
+    print(json.dumps({"id": out.get("id"), "status": out.get("status"),
+                      "words": len(transcript), "moments": len(moments)}),
+          flush=True)
     return out
 
 

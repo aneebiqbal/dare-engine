@@ -18,6 +18,7 @@ from .invention_package import router as invention_package_router
 from .workshop import router as workshop_router
 from .interchange import router as interchange_router
 from .recordings import router as recordings_router
+from .voiceover import router as voiceover_router
 from .reconcile import router as reconcile_router
 from .research_gateway import router as research_gateway_router
 from .directions import router as directions_router
@@ -216,6 +217,7 @@ for router in (
     workshop_router,
     interchange_router,
     recordings_router,
+    voiceover_router,
     draft_router,
     reconcile_router,
     # Registered before the ideas router so /ideas/feed and /ideas/seen are

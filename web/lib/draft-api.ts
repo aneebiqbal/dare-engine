@@ -79,6 +79,13 @@ export type Draft = {
 
 export type DraftStatus = { source: DraftSource; plan: DraftPlan; draft: Draft | null };
 
+export type DraftPlanVersion = {
+  id: string;
+  plan: DraftPlan;
+  reason: string | null;
+  created_at: string | null;
+};
+
 export const draftApi = {
   status: (ideaId: string) => request<DraftStatus>("GET", `/execution/ideas/${ideaId}/draft`),
   create: (ideaId: string, plan?: DraftPlan) =>
@@ -86,6 +93,14 @@ export const draftApi = {
       "POST",
       `/execution/ideas/${ideaId}/draft`,
       plan ? { plan } : {},
+    ),
+  history: (ideaId: string) =>
+    request<{ current: DraftPlan | null; history: DraftPlanVersion[] }>(
+      "GET", `/execution/ideas/${ideaId}/draft/history`,
+    ),
+  undo: (ideaId: string) =>
+    request<{ draft: Draft; metadata?: Record<string, unknown> }>(
+      "POST", `/execution/ideas/${ideaId}/draft/undo`, {},
     ),
   url: (ideaId: string) => `/api/execution/ideas/${ideaId}/draft/download`,
 };

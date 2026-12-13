@@ -321,6 +321,20 @@ export type RecordingDetail = {
   grounded_lines: string[];
 };
 
+export type UnderstandJob = {
+  job: { job_id: string; state: string; stage: string | null; error: string | null } | null;
+} & RecordingDetail;
+
+export type Voiceover = {
+  id: string;
+  idea_id: string;
+  item_index: number;
+  text: string;
+  source: "mic" | "import" | "tts";
+  duration_seconds: number;
+  audio_url: string;
+};
+
 export const executionApi = {
   today: (channelId?: string) =>
     request<TodayPick>("GET", `/execution/today${channelId ? `?channel_id=${channelId}` : ""}`),
@@ -357,8 +371,23 @@ export const executionApi = {
     upload<IdeaRecording>(`/execution/ideas/${ideaId}/recordings?kind=${kind}`, blob, filename),
   recordingDetail: (recordingId: string) =>
     request<RecordingDetail>("GET", `/execution/recordings/${recordingId}`),
-  understand: (recordingId: string) =>
-    request<RecordingDetail>("POST", `/execution/recordings/${recordingId}/understand`),
+  understand: (recordingId: string, regenerate = false) =>
+    request<{ job_id: string; state: string; stage: string | null; duplicate: boolean }>(
+      "POST",
+      `/execution/recordings/${recordingId}/understand${regenerate ? "?regenerate=true" : ""}`,
+    ),
+  understandState: (recordingId: string) =>
+    request<UnderstandJob>("GET", `/execution/recordings/${recordingId}/understand`),
+  voiceovers: (ideaId: string) =>
+    request<{ idea_id: string; voiceovers: Voiceover[] }>(
+      "GET", `/execution/ideas/${ideaId}/voiceovers`),
+  recordVoiceover: (ideaId: string, blob: Blob, itemIndex: number, text: string,
+                    source: "mic" | "import") =>
+    upload<{ voiceover: Voiceover }>(
+      `/execution/ideas/${ideaId}/voiceovers?item_index=${itemIndex}&text=${encodeURIComponent(text)}&source=${source}`,
+      blob, `line-${itemIndex}.webm`),
+  deleteVoiceover: (voiceoverId: string) =>
+    request<{ ok: true }>("DELETE", `/execution/voiceovers/${voiceoverId}`),
   invention: (ideaId: string) =>
     request<{ id: string; package: InventionPackage }>("GET", `/execution/ideas/${ideaId}/invention`),
   prepare: (ideaId: string) =>
@@ -372,6 +401,9 @@ export const executionApi = {
   workshopApprove: (ideaId: string, versionId: string) =>
     request<{ idea_id: string; approved_id: string }>(
       "POST", `/execution/ideas/${ideaId}/workshop-demo/approve`, { version_id: versionId }),
+  workshopRollback: (ideaId: string, versionId: string) =>
+    request<{ idea_id: string; approved_id: string }>(
+      "POST", `/execution/ideas/${ideaId}/workshop-demo/rollback`, { version_id: versionId }),
   simplify: (ideaId: string) =>
     request<SimplifyResult>("POST", `/execution/ideas/${ideaId}/simplify`),
   feedback: (decision: string, channelId: string, ideaId?: string, note?: string) =>

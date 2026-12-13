@@ -73,6 +73,20 @@ export function CreativeWorkshop({ ideaId, title }: { ideaId: string; title?: st
     }
   };
 
+  const rollback = async (version: WorkshopVersion) => {
+    setBusy(`rollback:${version.id}`);
+    try {
+      await executionApi.workshopRollback(ideaId, version.id);
+      setPreview(version.preview_path);
+      toast("Rolled back to this working version.", "success");
+      await load();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not roll back", "danger");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   if (error && !status) return <Notice tone="warn">{error}</Notice>;
   if (!status) return <Skeleton className="h-72" />;
 
@@ -162,7 +176,13 @@ export function CreativeWorkshop({ ideaId, title }: { ideaId: string; title?: st
                   <Button variant="ghost" size="sm" onClick={() => setPreview(v.preview_path)}>
                     Preview
                   </Button>
-                  {!v.approved ? (
+                  {!v.approved && approved ? (
+                    <Button variant="outline" size="sm" disabled={busy !== null}
+                            onClick={() => void rollback(v)}>
+                      {busy === `rollback:${v.id}` ? "Rolling back…" : "Rollback"}
+                    </Button>
+                  ) : null}
+                  {!v.approved && !approved ? (
                     <Button variant="outline" size="sm" disabled={busy !== null}
                             onClick={() => void approve(v)}>
                       Approve

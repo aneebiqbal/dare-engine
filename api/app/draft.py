@@ -180,6 +180,7 @@ def plan_from_payload(payload: dict) -> dict:
             "caption": str(raw.get("caption") or "")[:160],
             "narration": str(raw.get("narration") or "")[:400],
             "source_id": (str(raw.get("source_id")) if raw.get("source_id") else None),
+            "voiceover_id": (str(raw.get("voiceover_id")) if raw.get("voiceover_id") else None),
             "clamped": bool(raw.get("clamped")),
         })
     for item in items:
@@ -253,7 +254,49 @@ def _escape_filter_path(path: str) -> str:
     return str(path).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
 
 
-def assemble(plan: dict, source_path, out_dir: str) -> dict:
+def _mix_voiceovers(video_path: str, cues: list[tuple[float, str]],
+                    out_path: str) -> str:
+    """Duck the source audio under each voice-over at its timeline offset.
+
+    ``cues`` is a list of ``(start_seconds, wav_path)``. A line longer than the
+    video holds the last frame rather than being cut or sped up.
+    """
+    video_duration = _duration(video_path)
+    voice_duration = max((start + _duration(wav) for start, wav in cues), default=0.0)
+    total = max(video_duration, voice_duration)
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", video_path]
+    labels: list[str] = []
+    for i, (start, wav) in enumerate(cues):
+        cmd += ["-i", wav]
+        delay = int(max(0.0, start) * 1000)
+        labels.append(f"[{i + 1}:a]adelay={delay}|{delay}[v{i}]")
+    bed = "".join(f"[v{i}]" for i in range(len(cues)))
+    video_label = "0:v"
+    filters: list[str] = []
+    if total > video_duration + 0.01:
+        filters.append(f"[0:v]tpad=stop_mode=clone:stop_duration={total - video_duration:.3f}[v]")
+        video_label = "[v]"
+    filters += labels + [
+        f"{bed}amix=inputs={len(cues)}:normalize=0[voice]",
+        # sidechaincompress consumes the sidechain stream and ends the graph at
+        # the source's duration, so the voice must be split: one copy ducks, the
+        # other is mixed in full length.
+        "[voice]asplit=2[sc][vm]",
+        "[0:a][sc]sidechaincompress=threshold=0.05:ratio=10:attack=20:release=250[duck]",
+        f"[duck]apad=whole_dur={total:.3f}[duckp]",
+        "[duckp][vm]amix=inputs=2:duration=longest:normalize=0[aout]",
+    ]
+    cmd += ["-filter_complex", ";".join(filters),
+            "-map", video_label, "-map", "[aout]",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-t", f"{total:.3f}",
+            out_path]
+    _run(cmd)
+    return out_path
+
+
+def assemble(plan: dict, source_path, out_dir: str,
+             voiceovers: list[tuple[float, str]] | None = None) -> dict:
     """Render the plan into one playable 9:16 draft. Returns real metadata.
 
     ``source_path`` is either one path (every clip comes from it) or a mapping of
@@ -316,6 +359,11 @@ def assemble(plan: dict, source_path, out_dir: str) -> dict:
         _run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
               "-i", str(concat), *_VIDEO, *_AUDIO, "-pix_fmt", "yuv420p",
               str(timeline)])
+
+        if voiceovers:
+            voiced = tmp / "voiced.mp4"
+            _mix_voiceovers(str(timeline), voiceovers, str(voiced))
+            timeline = voiced
 
         captions = _srt(items)
         srt_path = out_dir / "captions.srt"
@@ -427,6 +475,120 @@ def draft_status(idea_id: str, request: Request):
     return {**_preview(idea), "draft": _draft_json(row)}
 
 
+def _record_plan_version(cur, idea_id: str, user_id: str, plan: dict,
+                         source_draft_id: str | None, reason: str) -> None:
+    cur.execute(
+        "INSERT INTO draft_plan_versions (idea_id, user_id, plan, source_draft_id, reason) "
+        "VALUES (%s, %s, %s, %s, %s)",
+        (idea_id, user_id, json.dumps(plan), source_draft_id, reason))
+
+
+def _plan_history(cur, idea_id: str, limit: int = 12) -> list[dict]:
+    cur.execute(
+        "SELECT id, plan, reason, created_at FROM draft_plan_versions "
+        "WHERE idea_id = %s ORDER BY created_at DESC LIMIT %s", (idea_id, limit))
+    return [{"id": str(r[0]), "plan": r[1], "reason": r[2],
+             "created_at": r[3].isoformat() if hasattr(r[3], "isoformat") else r[3]}
+            for r in cur.fetchall()]
+
+
+def _plan_voiceovers(user: dict, idea_id: str, plan: dict) -> list[tuple[float, str]]:
+    """Resolve each item's voice-over: the plan's own id, or the one recorded
+    against that item index. A voice-over is never invented or substituted."""
+    rows = db.read(
+        "SELECT id, item_index FROM idea_voiceovers WHERE idea_id = %s AND user_id = %s",
+        (idea_id, user["id"]))
+    by_index = {int(r[1]): str(r[0]) for r in rows}
+    cues: list[tuple[float, str]] = []
+    for item in plan.get("items") or []:
+        voiceover_id = item.get("voiceover_id") or by_index.get(int(item.get("index") or 0))
+        if voiceover_id:
+            cues.append((float(item["timeline_start"]), str(voiceover_id)))
+    return cues
+
+
+def _voice_wavs(user: dict, cues: list[tuple[float, str]],
+                tmp: pathlib.Path) -> list[tuple[float, str]]:
+    """Download each selected voice-over and convert it to a wav for mixing."""
+    out: list[tuple[float, str]] = []
+    for start, voiceover_id in cues:
+        rows = db.read(
+            "SELECT user_id, audio_key FROM idea_voiceovers WHERE id = %s",
+            (voiceover_id,))
+        if not rows or str(rows[0][0]) != str(user["id"]) or not rows[0][1]:
+            continue
+        suffix = pathlib.Path(rows[0][1]).suffix
+        src = tmp / f"vo-{voiceover_id}{suffix}"
+        storage.get_file(rows[0][1], str(src))
+        wav = tmp / f"vo-{voiceover_id}.wav"
+        _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
+              "-vn", "-ac", "1", "-ar", "44100", str(wav)])
+        out.append((float(start), str(wav)))
+    return out
+
+
+def _render(user: dict, idea: dict, idea_id: str, plan: dict,
+            payload: dict, rec: tuple, draft_id: str,
+            voiceovers: list[tuple[float, str]] | None = None) -> dict:
+    """Render ``plan`` from the real recordings and store the draft."""
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="draft-render-"))
+    try:
+        out_dir = tmp / "out"
+        # One source, or several separately recorded takes named by source_id.
+        requested = [str(x) for x in (payload.get("sources") or []) if str(x).strip()]
+        if requested:
+            sources: dict[str, str] = {}
+            for rid in requested:
+                rows = db.read(
+                    "SELECT user_id, storage_key FROM studio_recordings WHERE id = %s",
+                    (rid,))
+                if not rows or str(rows[0][0]) != str(user["id"]):
+                    raise HTTPException(404, "recording not found")
+                path = tmp / f"source-{rid}.mp4"
+                storage.get_file(rows[0][1], str(path))
+                sources[rid] = str(path)
+            source_path: object = sources
+        else:
+            local = tmp / "source.mp4"
+            storage.get_file(rec[3], str(local))
+            source_path = str(local)
+        meta = assemble(plan, source_path, str(out_dir), voiceovers=_voice_wavs(
+            user, voiceovers or [], tmp))
+        video_key = f"drafts/{idea_id}/{draft_id}.mp4"
+        captions_key = f"drafts/{idea_id}/{draft_id}.srt"
+        storage.put_file(video_key, str(out_dir / "draft.mp4"))
+        storage.put_file(captions_key, str(out_dir / "captions.srt"))
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE drafts SET state='ready', video_key=%s, captions_key=%s, "
+                    "duration_seconds=%s, error=NULL, updated_at=now() WHERE id=%s",
+                    (video_key, captions_key, meta["duration_seconds"], draft_id),
+                )
+    except Exception as exc:  # noqa: BLE001 - the reason is stored and shown plainly
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE drafts SET state='failed', error=%s, updated_at=now() WHERE id=%s",
+                    (str(exc)[:800], draft_id),
+                )
+        audit(user["id"], "draft.failed", "video_idea", idea_id, {"error": str(exc)[:200]})
+        return {"draft": {**_draft_json({"id": draft_id, "idea_id": idea_id,
+                                          "user_id": user["id"], "plan": plan,
+                                          "state": "failed", "video_key": None,
+                                          "duration_seconds": None, "error": str(exc)[:800],
+                                          "created_at": None}), "error": str(exc)[:800]}}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    audit(user["id"], "draft.ready", "video_idea", idea_id,
+          {"duration_seconds": meta["duration_seconds"], "clips": meta["clips"]})
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            row = _draft_row(cur, idea_id)
+    return {"draft": _draft_json(row), "metadata": meta}
+
+
 @router.post("/execution/ideas/{idea_id}/draft")
 def draft_create(idea_id: str, request: Request, payload: dict | None = None):
     """Build the plan, render the draft from the real recording, persist both.
@@ -465,59 +627,60 @@ def draft_create(idea_id: str, request: Request, payload: dict | None = None):
                 "VALUES (%s, %s, %s, %s, 'pending')",
                 (draft_id, idea_id, user["id"], json.dumps(plan)),
             )
-            row = _draft_row(cur, idea_id)
+            _record_plan_version(cur, idea_id, user["id"], plan, draft_id,
+                                 "creator edit" if payload.get("plan") else "automatic")
+    voiceovers = _plan_voiceovers(user, idea_id, plan)
+    return _render(user, idea, idea_id, plan, payload, rec, draft_id, voiceovers)
 
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix="draft-render-"))
-    try:
-        out_dir = tmp / "out"
-        # One source, or several separately recorded takes named by source_id.
-        requested = [str(x) for x in (payload.get("sources") or []) if str(x).strip()]
-        if requested:
-            sources: dict[str, str] = {}
-            for rid in requested:
-                rows = db.read(
-                    "SELECT user_id, storage_key FROM studio_recordings WHERE id = %s",
-                    (rid,))
-                if not rows or str(rows[0][0]) != str(user["id"]):
-                    raise HTTPException(404, "recording not found")
-                path = tmp / f"source-{rid}.mp4"
-                storage.get_file(rows[0][1], str(path))
-                sources[rid] = str(path)
-            source_path: object = sources
-        else:
-            local = tmp / "source.mp4"
-            storage.get_file(rec[3], str(local))
-            source_path = str(local)
-        meta = assemble(plan, source_path, str(out_dir))
-        video_key = f"drafts/{idea_id}/{draft_id}.mp4"
-        captions_key = f"drafts/{idea_id}/{draft_id}.srt"
-        storage.put_file(video_key, str(out_dir / "draft.mp4"))
-        storage.put_file(captions_key, str(out_dir / "captions.srt"))
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE drafts SET state='ready', video_key=%s, captions_key=%s, "
-                    "duration_seconds=%s, error=NULL, updated_at=now() WHERE id=%s",
-                    (video_key, captions_key, meta["duration_seconds"], draft_id),
-                )
-    except Exception as exc:  # noqa: BLE001 - the reason is stored and shown plainly
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE drafts SET state='failed', error=%s, updated_at=now() WHERE id=%s",
-                    (str(exc)[:800], draft_id),
-                )
-        audit(user["id"], "draft.failed", "video_idea", idea_id, {"error": str(exc)[:200]})
-        return {"draft": {**_draft_json(row or {}), "state": "failed", "error": str(exc)[:800]}}
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
 
-    audit(user["id"], "draft.ready", "video_idea", idea_id,
-          {"duration_seconds": meta["duration_seconds"], "clips": meta["clips"]})
+@router.get("/execution/ideas/{idea_id}/draft/history")
+def draft_history(idea_id: str, request: Request):
+    """The plans that produced this idea's drafts, newest first."""
+    from .ideas import load_for_viewer
+
+    _user, idea = load_for_viewer(request, idea_id)
     with db.session() as conn:
         with conn.cursor() as cur:
+            history = _plan_history(cur, idea_id)
             row = _draft_row(cur, idea_id)
-    return {"draft": _draft_json(row), "metadata": meta}
+    return {"current": row["plan"] if row else None, "history": history}
+
+
+@router.post("/execution/ideas/{idea_id}/draft/undo")
+def draft_undo(idea_id: str, request: Request):
+    """Restore the plan that was current before the most recent one.
+
+    The plan is the source of truth, so undo re-renders the previous plan rather
+    than editing a video. No plan is ever deleted: undoing again goes forward.
+    """
+    from .ideas import load_for_viewer
+
+    user, idea = load_for_viewer(request, idea_id)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            history = _plan_history(cur, idea_id)
+            if len(history) < 2:
+                raise HTTPException(409, "there is no earlier plan to undo to")
+            target = history[1]
+            rec = _recording_for_idea(cur, idea)
+            if not rec:
+                raise HTTPException(409, "no recording is attached to this idea yet")
+            if str(rec[1]) != str(user["id"]):
+                raise HTTPException(404, "recording not found")
+            plan = target["plan"]
+            plan["idea_id"] = idea_id
+            plan["title"] = idea.get("title")
+            draft_id = str(uuid.uuid4())
+            cur.execute(
+                "INSERT INTO drafts (id, idea_id, user_id, plan, state) "
+                "VALUES (%s, %s, %s, %s, 'pending')",
+                (draft_id, idea_id, user["id"], json.dumps(plan)),
+            )
+            _record_plan_version(cur, idea_id, user["id"], plan, draft_id, "undo")
+    audit(user["id"], "draft.undo", "video_idea", idea_id,
+          {"restored": target["id"]})
+    voiceovers = _plan_voiceovers(user, idea_id, plan)
+    return _render(user, idea, idea_id, plan, {}, rec, draft_id, voiceovers)
 
 
 @router.get("/execution/ideas/{idea_id}/draft/download")

@@ -221,11 +221,7 @@ def workshop_generate(idea_id: str, request: Request, payload: dict | None = Non
             "gates": [], "revision": bool(instruction)}
 
 
-@router.post("/execution/ideas/{idea_id}/workshop-demo/approve")
-def workshop_approve(idea_id: str, request: Request, payload: dict | None = None):
-    held = _owned_idea(request, idea_id)
-    user = held["user"]
-    version_id = str((payload or {}).get("version_id") or "").strip()
+def _approve_version(idea_id: str, user: dict, version_id: str, action: str) -> dict:
     if not version_id:
         raise HTTPException(422, "version_id is required")
     with db.session() as conn:
@@ -238,8 +234,27 @@ def workshop_approve(idea_id: str, request: Request, payload: dict | None = None
                         (idea_id,))
             cur.execute("UPDATE workshop_versions SET approved = true WHERE id = %s",
                         (version_id,))
-    audit(user["id"], "workshop.approve", "video_idea", idea_id, {"version_id": version_id})
+    audit(user["id"], action, "video_idea", idea_id, {"version_id": version_id})
     return {"idea_id": idea_id, "approved_id": version_id}
+
+
+@router.post("/execution/ideas/{idea_id}/workshop-demo/approve")
+def workshop_approve(idea_id: str, request: Request, payload: dict | None = None):
+    held = _owned_idea(request, idea_id)
+    version_id = str((payload or {}).get("version_id") or "").strip()
+    return _approve_version(idea_id, held["user"], version_id, "workshop.approve")
+
+
+@router.post("/execution/ideas/{idea_id}/workshop-demo/rollback")
+def workshop_rollback(idea_id: str, request: Request, payload: dict | None = None):
+    """Restore an earlier working version after a bad revision.
+
+    Versions are append-only, so the approved version moves and nothing is lost:
+    rolling back is itself reversible by approving any other version.
+    """
+    held = _owned_idea(request, idea_id)
+    version_id = str((payload or {}).get("version_id") or "").strip()
+    return _approve_version(idea_id, held["user"], version_id, "workshop.rollback")
 
 
 @router.get("/execution/workshop-preview/{token}", response_class=HTMLResponse)

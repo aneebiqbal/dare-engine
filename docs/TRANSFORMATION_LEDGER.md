@@ -709,3 +709,20 @@ real browser with zero console errors. See `docs/mission-016/REPORT.md` for the
 honest gate classifications and the remaining limitations (transcription is
 still in the API process; no voiceover/graphics layer; the owner has not
 recorded).
+
+### Mission 017 — Durable transcription, voice-over studio and reversible editing (2026-12-13)
+
+| Change | Evidence |
+| --- | --- |
+| **P0:** transcription moved out of the API. `POST /understand` enqueues an idempotent `TRANSCRIPTION` job and returns in ~6 ms; the paired device claims it, transcribes once, detects moments from the same words, and the server writes the result. Owner-scoped device media route | `api/app/recordings.py`, `api/app/worker_protocol.py`, `local/worker_client.py`, `worker/clip/detect.py`, `tests/unit/test_transcription_enqueue.py` |
+| Per-clip voice-over studio: record one line at a time in the browser or import audio, persisted per `(idea, item_index)`, preview/retake/remove; Studio **Narrate** step | `api/app/voiceover.py`, migration 0110, `web/components/creator/voiceover-studio.tsx` |
+| Real audio synchronization: each voice-over mixed at its clip's `timeline_start` with source ducking; a line longer than the clip holds the last frame. Fixed two ffmpeg graph bugs at the root (`asplit` unconnected, `sidechaincompress` truncation) | `api/app/draft.py`, `worker/clip/voice.py` |
+| Workshop rollback: restore any earlier version, append-only, one-click in the version list | `api/app/workshop.py`, `web/components/creator/creative-workshop.tsx` |
+| Editing undo: every plan that produced a draft is kept; undo re-renders the previous plan | migration 0109, `api/app/draft.py`, `web/components/draft-panel.tsx` |
+
+**Certification:** unit + security suite, `tsc` clean, `next build` succeeds.
+Browser-verified: Record → "Understand this recording" → real transcript and
+moments; Narrate with a recorded line; draft render with the line mixed in and
+the tail measured. See `docs/mission-017/REPORT.md` for the honest gate
+classifications and what is still missing (motion graphics, story engine, new
+videos, Brain orchestration, origin isolation).

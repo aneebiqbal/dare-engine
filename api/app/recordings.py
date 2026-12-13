@@ -24,10 +24,14 @@ import sys
 import tempfile
 import uuid
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 
 from . import db, storage
+from .config import settings
 from .users import audit, current_user
+from .worker_protocol import current_device
 
 router = APIRouter(tags=["recordings"])
 
@@ -166,20 +170,55 @@ def grounded_lines(transcript: list[dict], limit: int = 6) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# Understanding
+# Durable understanding: the API enqueues, the worker transcribes
 # ---------------------------------------------------------------------------
 
-def _run_understanding(path: str) -> dict:
-    """Transcribe and detect moments with the repository's own code."""
-    from clip.detect import detect_moments
-    from clip.transcribe import transcribe
+def _transcription_job(recording_id: str, active_only: bool = True) -> dict | None:
+    """The recording's transcription job: the active one, or the most recent."""
+    state_filter = "AND state IN ('queued', 'running')" if active_only else ""
+    rows = db.read(
+        "SELECT id, state, stage, error FROM jobs "
+        f"WHERE capability = 'TRANSCRIPTION' AND payload->>'recording_id' = %s "
+        f"{state_filter} ORDER BY created_at DESC LIMIT 1",
+        (recording_id,))
+    if not rows:
+        return None
+    return {"job_id": str(rows[0][0]), "state": rows[0][1],
+            "stage": rows[0][2], "error": rows[0][3]}
 
-    words = transcribe(path)
-    transcript = [{"start": round(w.start, 3), "end": round(w.end, 3),
-                   "text": w.text} for w in words]
-    candidates, _path = detect_moments(path, top_n=6)
-    moments = [c.as_dict() for c in candidates]
-    return {"transcript": transcript, "moments": moments}
+
+def _enqueue_transcription(user: dict, recording_id: str, storage_key: str,
+                           regenerate: bool = False) -> dict:
+    """Idempotent enqueue. A second call while a job is active returns it
+    instead of queueing a duplicate; ``regenerate`` replaces it."""
+    active = _transcription_job(recording_id)
+    if active and not regenerate:
+        return {**active, "duplicate": True}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            if regenerate and active:
+                cur.execute(
+                    "DELETE FROM jobs WHERE capability = 'TRANSCRIPTION' "
+                    "AND payload->>'recording_id' = %s AND state IN ('queued', 'running')",
+                    (recording_id,))
+            cur.execute(
+                "INSERT INTO jobs (kind, capability, payload, user_id, state, "
+                "available_at, idempotency_key) VALUES "
+                "('TRANSCRIPTION', 'TRANSCRIPTION', %s, %s, 'queued', now(), %s) "
+                "RETURNING id",
+                (json.dumps({
+                    "recording_id": recording_id,
+                    "storage_key": storage_key,
+                    "user_id": str(user["id"]),
+                    "deployment_id": settings.resolved_deployment_id,
+                    "top_n": 6,
+                }), user["id"], f"transcribe:{recording_id}:{uuid.uuid4().hex}"),
+            )
+            job_id = str(cur.fetchone()[0])
+    audit(user["id"], "execution.understand", "studio_recording", recording_id,
+          {"job_id": job_id, "regenerate": regenerate})
+    return {"job_id": job_id, "state": "queued", "stage": None,
+            "error": None, "duplicate": False}
 
 
 # ---------------------------------------------------------------------------
@@ -270,21 +309,54 @@ def recording_detail(recording_id: str, request: Request):
     return out
 
 
-@router.post("/execution/recordings/{recording_id}/understand")
-def recording_understand(recording_id: str, request: Request):
-    """Transcribe the real media and detect real moments. Never invented."""
+@router.get("/execution/recordings/{recording_id}/understand")
+def recording_understand_state(recording_id: str, request: Request):
+    """The recording's real processing state, so the UI can poll a durable job."""
     user = current_user(request)
-    row = _owned_recording(user, recording_id)
-    key = row[3]
-    with tempfile.TemporaryDirectory(prefix="understand-") as tmp:
-        local = pathlib.Path(tmp) / "source.mp4"
-        storage.get_file(key, str(local))
-        result = _run_understanding(str(local))
-    db.write_one(
-        "UPDATE studio_recordings SET transcript = %s, moments = %s WHERE id = %s",
-        (json.dumps(result["transcript"]), json.dumps(result["moments"]), recording_id))
-    audit(user["id"], "execution.understand", "studio_recording", recording_id,
-          {"words": len(result["transcript"]), "moments": len(result["moments"])})
+    _owned_recording(user, recording_id)
+    job = _transcription_job(recording_id, active_only=False)
     out = _recording_json(_owned_recording(user, recording_id))
+    out["job"] = job
     out["grounded_lines"] = grounded_lines(out.get("transcript"))
     return out
+
+
+@router.post("/execution/recordings/{recording_id}/understand")
+def recording_understand(recording_id: str, request: Request,
+                         regenerate: bool = False):
+    """Queue transcription on the durable worker and return immediately.
+
+    The API never loads a model: it validates ownership, enqueues an idempotent
+    job and hands back its id. The paired device claims it, transcribes the real
+    media and writes the result; the UI polls the state route above.
+    """
+    user = current_user(request)
+    row = _owned_recording(user, recording_id)
+    return _enqueue_transcription(user, recording_id, row[3], regenerate)
+
+
+@router.get("/worker/recordings/{recording_id}/file")
+def worker_recording_file(recording_id: str, device: dict = Depends(current_device)):
+    """Stream the owner's recording to their own paired device.
+
+    Device-authenticated and owner-scoped: a device may fetch only the recordings
+    of the user it belongs to, and only while a transcription job is running.
+    """
+    row = db.read(
+        "SELECT user_id, storage_key FROM studio_recordings WHERE id = %s",
+        (recording_id,))
+    if not row or str(row[0][0]) != str(device["user_id"]):
+        raise HTTPException(404, "recording not found")
+    # Only while this recording actually has work on the device's queue: a paired
+    # computer cannot browse its owner's recordings at any other time.
+    active = db.read(
+        "SELECT 1 FROM jobs WHERE capability = 'TRANSCRIPTION' "
+        "AND payload->>'recording_id' = %s AND state IN ('queued', 'running') "
+        "AND user_id = %s LIMIT 1",
+        (recording_id, device["user_id"]))
+    if not active:
+        raise HTTPException(409, "this recording has no work on your device")
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="worker-rec-")) / "recording.mp4"
+    storage.get_file(row[0][1], str(tmp))
+    return FileResponse(tmp, media_type="video/mp4",
+                        background=BackgroundTask(shutil.rmtree, tmp.parent))

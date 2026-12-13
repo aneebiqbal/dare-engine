@@ -10,11 +10,12 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { executionApi, type RecordingDetail, type WorkshopStatus } from "@/lib/execution-api";
+import { executionApi, type RecordingDetail, type Voiceover, type WorkshopStatus } from "@/lib/execution-api";
 import { draftApi, type DraftStatus } from "@/lib/draft-api";
 import { Button, Card, Skeleton, Status } from "@/components/ui";
 import { CreativeWorkshop } from "./creative-workshop";
 import { RecordingCapture } from "./recording-capture";
+import { VoiceoverStudio } from "./voiceover-studio";
 import { DraftPanel } from "../draft-panel";
 
 const STEPS = ["Invent", "Prepare", "Record", "Understand", "Narrate", "Edit", "Finish"] as const;
@@ -25,19 +26,22 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [detail, setDetail] = useState<RecordingDetail | null>(null);
   const [draft, setDraft] = useState<DraftStatus | null>(null);
+  const [voiceovers, setVoiceovers] = useState<Voiceover[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [ws, rec, dr] = await Promise.all([
+      const [ws, rec, dr, vo] = await Promise.all([
         executionApi.workshopStatus(ideaId).catch(() => null),
         executionApi.recordings(ideaId).catch(() => null),
         draftApi.status(ideaId).catch(() => null),
+        executionApi.voiceovers(ideaId).catch(() => null),
       ]);
       setWorkshop(ws);
       setRecordingId(rec?.current_id ?? null);
       setDraft(dr);
+      setVoiceovers(vo?.voiceovers ?? []);
       if (rec?.current_id) {
         setDetail(await executionApi.recordingDetail(rec.current_id).catch(() => null));
       }
@@ -57,9 +61,11 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
       ? { step: "Record" as const, line: "Record the demonstration." }
       : !detail?.transcript
         ? { step: "Understand" as const, line: "Understand the footage — transcribe what actually happened." }
-        : !draft?.draft || draft.draft.state === "failed"
-          ? { step: "Edit" as const, line: "Create your first draft." }
-          : { step: "Finish" as const, line: "Your draft is ready to review." };
+        : voiceovers.length === 0
+          ? { step: "Narrate" as const, line: "Record one line of narration per clip." }
+          : !draft?.draft || draft.draft.state === "failed"
+            ? { step: "Edit" as const, line: "Create your first draft." }
+            : { step: "Finish" as const, line: "Your draft is ready to review." };
 
   if (loading) return <Skeleton className="h-96" />;
 
@@ -94,8 +100,16 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
         <CreativeWorkshop ideaId={ideaId} title={title} />
       ) : null}
 
-      {step === "Record" || step === "Narrate" ? (
-        <RecordingCapture ideaId={ideaId} />
+      {step === "Record" ? (
+        <RecordingCapture ideaId={ideaId} onUnderstood={async () => {
+          if (recordingId) {
+            setDetail(await executionApi.recordingDetail(recordingId).catch(() => null));
+          }
+        }} />
+      ) : null}
+
+      {step === "Narrate" ? (
+        <VoiceoverStudio ideaId={ideaId} />
       ) : null}
 
       {step === "Edit" || step === "Finish" ? (

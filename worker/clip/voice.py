@@ -25,9 +25,11 @@ def mix_voice_over(video_path: str, cues: list[tuple[float, str]], out_path: str
         labels
         + [
             f"{bed}amix=inputs={len(cues)}:normalize=0[voice]",
-            "[0:a]asplit=2[game][sc]",
-            "[game][voice]sidechaincompress=threshold=0.05:ratio=10:attack=20:release=250[duck]",
-            "[duck][voice]amix=inputs=2:duration=first:normalize=0[aout]",
+            # sidechaincompress consumes the sidechain stream, so the voice is
+            # split: one copy ducks, the other is mixed back in full.
+            "[voice]asplit=2[sc][vm]",
+            "[0:a][sc]sidechaincompress=threshold=0.05:ratio=10:attack=20:release=250[duck]",
+            "[duck][vm]amix=inputs=2:duration=first:normalize=0[aout]",
         ]
     )
     cmd += [

@@ -1353,6 +1353,23 @@ def _extend_running_deadline(job_id: str, device_id: str, attempt_id: str,
         return None
 
 
+def _apply_transcription_result(payload, result: dict) -> None:
+    """A finished TRANSCRIPTION job writes the transcript and moments.
+
+    The device reports what it measured; the server owns the write, so a paired
+    computer never touches the database directly.
+    """
+    if not isinstance(result, dict) or not isinstance(result.get("transcript"), list):
+        raise HTTPException(422, "the transcription result has no transcript")
+    recording_id = (payload or {}).get("recording_id")
+    if not recording_id:
+        return
+    moments = result.get("moments")
+    db.write_one(
+        "UPDATE studio_recordings SET transcript = %s, moments = %s WHERE id = %s",
+        (json.dumps(result["transcript"]), json.dumps(moments or []), recording_id))
+
+
 @router.post("/worker/jobs/{job_id}/complete")
 def job_complete(job_id: str, payload: dict, device: dict = Depends(current_device)):
     payload = _object(payload)
@@ -1372,26 +1389,29 @@ def job_complete(job_id: str, payload: dict, device: dict = Depends(current_devi
             "completed_attempt = %s, lease_expires_at = NULL, locked_by = NULL, "
             "error = NULL, heartbeat_at = now(), updated_at = now() "
             "WHERE id = %s AND (user_id = %s OR worker_device_id = %s) "
-            "AND state = 'running' AND attempt_id = %s::uuid RETURNING payload",
+            "AND state = 'running' AND attempt_id = %s::uuid RETURNING payload, capability",
             (json.dumps(result), key, attempt_id, job_id, device["user_id"],
              device["id"], attempt_id),
         )
     except ValueError:
         done = []
     if done:
+        if done[0][1] == "TRANSCRIPTION":
+            _apply_transcription_result(done[0][0], result)
         _wake_runs_of([done[0][0]])
         return {"id": job_id, "status": "done", "result": result, "duplicate": False}
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT state, result, idempotency_key, attempt_id, completed_attempt "
+                "SELECT state, result, idempotency_key, attempt_id, completed_attempt, "
+                "payload, capability "
                 "FROM jobs WHERE id = %s AND (user_id = %s OR worker_device_id = %s)",
                 (job_id, device["user_id"], device["id"]),
             )
             row = cur.fetchone()
             if row is None:
                 raise HTTPException(404, "job not found")
-            state, stored, stored_key, current_attempt, completed_attempt = row
+            state, stored, stored_key, current_attempt, completed_attempt, job_payload, capability = row
             if state == "done":
                 # Idempotent replay of the exact winning attempt.
                 if stored_key == key and completed_attempt and str(completed_attempt) == attempt_id:
@@ -1412,6 +1432,8 @@ def job_complete(job_id: str, payload: dict, device: dict = Depends(current_devi
                 (json.dumps(result), key, attempt_id, job_id, attempt_id,
                  device["user_id"], device["id"]),
             )
+    if capability == "TRANSCRIPTION":
+        _apply_transcription_result(job_payload, result)
     return {"id": job_id, "status": "done", "result": result, "duplicate": False}
 
 
