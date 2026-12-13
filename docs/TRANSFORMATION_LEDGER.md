@@ -726,3 +726,21 @@ moments; Narrate with a recorded line; draft render with the line mixed in and
 the tail measured. See `docs/mission-017/REPORT.md` for the honest gate
 classifications and what is still missing (motion graphics, story engine, new
 videos, Brain orchestration, origin isolation).
+
+### Mission 018.1 — MIT-compatible OpenScreen/Glide integration (2026-12-13)
+
+| Change | Evidence |
+| --- | --- |
+| **Licence direction:** Clipdesk stays MIT; Recordly/clip-agent remain behavioural references only; permissive upstream reuse only with attribution | `docs/mission-018/license-gate.md`, `docs/mission-018/provenance/` |
+| Glide `studio-core` (MIT OR Apache-2.0, pinned `225b6d8`) adapted to Python: click clustering, lead-in/hold, span-fitted zoom, cubic easing, dead-zone follow, critically damped smoothing, flat preview tracks | `api/app/studio_core.py`, `tests/unit/test_studio_core.py` |
+| `suggest_regions` uses the Glide model; `zoom_filtergraph` uses the same cubic easing and a configurable transition | `api/app/camera.py`, `tests/unit/test_camera.py` |
+| Visual composition: aspect (9:16/16:9/1:1/4:5/auto), solid/gradient/image background, padding, rounded corners, blurred background; wired into `drafts.plan.style` | `api/app/styling.py`, `tests/unit/test_styling.py` |
+| Provenance + licence gate: machine-readable manifest, vendored licence texts, `LICENSE_ALLOWLIST`, `scripts/check_licenses.py`, CI workflow, enforceable rule in `AGENTS.md`/`CLAUDE.md` | `docs/mission-018/provenance/`, `scripts/check_licenses.py`, `.github/workflows/license-check.yml` |
+
+**Certification:** `44 passed` across camera, studio core, styling, draft and
+licence tests. Real renders: a camera plan renders a 1080×1920 MP4; a styled
+plan renders a 1920×1080 MP4 with rounded corners over the background. Real
+native screen capture is **EXTERNALLY BLOCKED** by macOS TCC in this session
+(`ffmpeg -f avfoundation` screen input → "Input/output error"; camera and
+microphone capture do work). No gate is marked VERIFIED from upstream code or
+synthetic telemetry. See `docs/mission-018/mit-integration.md`.
