@@ -451,6 +451,14 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
             })}
           </div>
 
+          {selection?.kind === "clip" ? (
+            <div
+              className="pointer-events-none absolute inset-0 ring-2 ring-inset ring-text"
+              style={{ borderRadius: radius }}
+              aria-hidden
+            />
+          ) : null}
+
           {selectedRegion && cameraEnabled ? (
             <div
               className="pointer-events-none absolute border-[1.5px] border-hi"

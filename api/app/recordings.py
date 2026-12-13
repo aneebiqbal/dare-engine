@@ -330,6 +330,19 @@ async def idea_recordings_upload(idea_id: str, request: Request,
             "current": True}
 
 
+@router.get("/execution/recordings/{recording_id}/waveform")
+def recording_waveform(recording_id: str, request: Request, buckets: int = 240):
+    """Real peak waveform decoded from the recording's own audio."""
+    from . import media_analysis
+    from .users import current_user
+
+    user = current_user(request)
+    _owned_recording(user, recording_id)
+    safe_buckets = max(40, min(600, int(buckets)))
+    return {"recording_id": recording_id, "buckets": safe_buckets,
+            "peaks": media_analysis.waveform(user["id"], recording_id, safe_buckets)}
+
+
 @router.get("/execution/recordings/{recording_id}/file")
 def recording_file(recording_id: str, request: Request):
     """Stream the creator's own recording. Same-origin for the coach's player."""

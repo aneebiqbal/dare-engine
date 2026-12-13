@@ -12,6 +12,9 @@ type Props = {
   selection: Selection;
   advanced: boolean;
   sourceUrl: (item: EditorItem) => string | null;
+  recordingId: string | null;
+  sourceDuration: number;
+  voiceoverCount: number;
   onSelect: (sel: Selection) => void;
   onCommit: (commands: EditingCommand[]) => Promise<boolean>;
   onPreviewPlan: (plan: EditorPlan) => void;
@@ -57,9 +60,39 @@ function Thumb({ url, at }: { url: string; at: number }) {
   );
 }
 
+/** Real decoded-audio peaks, sliced to the clip's own source window. */
+function Waveform({ peaks, from, to }: { peaks: number[] | null; from: number; to: number }) {
+  if (peaks === null) {
+    return <div className="h-4 flex-1 animate-pulse rounded-sm bg-surface-3" aria-label="Loading waveform" />;
+  }
+  if (!peaks.length) {
+    return <span className="text-[0.72rem] text-muted">No audio</span>;
+  }
+  const points = peaks.slice(
+    Math.max(0, Math.floor(from * peaks.length)),
+    Math.min(peaks.length, Math.ceil(to * peaks.length)),
+  );
+  if (points.length < 2 || Math.max(...points) < 0.01) {
+    return <span className="text-[0.72rem] text-muted">Silent source</span>;
+  }
+  const path = points
+    .map((p, i) => `${((i + 0.5) / points.length) * 100},${(1 - Math.min(1, p) * 0.92) * 50}`)
+    .join(" ");
+  return (
+    <svg
+      viewBox="0 0 100 50"
+      preserveAspectRatio="none"
+      className="h-4 flex-1 text-accent"
+      aria-hidden
+    >
+      <polyline points={path} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
 function ClipThumbnails({ url, item }: { url: string | null; item: EditorItem }) {
   if (!url) {
-    return <div className="flex h-6 flex-1 items-center text-[0.62rem] text-muted">No thumbnail</div>;
+    return <div className="flex h-6 flex-1 items-center text-[0.72rem] text-muted">No thumbnail</div>;
   }
   const span = item.source_end - item.source_start;
   const speed = item.speed || 1;
@@ -73,7 +106,7 @@ function ClipThumbnails({ url, item }: { url: string | null; item: EditorItem })
 }
 
 const LANE = 92;
-const RULER = 24;
+const RULER = 20;
 
 function stepFor(pxPerSec: number): number {
   const targets = [0.25, 0.5, 1, 2, 5, 10, 30, 60];
@@ -87,6 +120,9 @@ export function Timeline({
   selection,
   advanced,
   sourceUrl,
+  recordingId,
+  sourceDuration,
+  voiceoverCount,
   onSelect,
   onCommit,
   onPreviewPlan,
@@ -225,6 +261,27 @@ export function Timeline({
     window.addEventListener("pointerup", up);
   };
 
+  // One decode per recording, then each clip slices its own source window.
+  const [peaks, setPeaks] = useState<number[] | null>(null);
+  useEffect(() => {
+    if (!recordingId) {
+      setPeaks([]);
+      return;
+    }
+    let live = true;
+    fetch(`/api/execution/recordings/${recordingId}/waveform?buckets=400`)
+      .then((res) => (res.ok ? res.json() : { peaks: [] }))
+      .then((data) => {
+        if (live) setPeaks(Array.isArray(data?.peaks) ? data.peaks : []);
+      })
+      .catch(() => {
+        if (live) setPeaks([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [recordingId]);
+
   const step = stepFor(pxPerSec);
   const ticks: number[] = [];
   for (let t = 0; t <= duration + 1e-6; t += step) ticks.push(Math.round(t * 100) / 100);
@@ -275,20 +332,22 @@ export function Timeline({
           {(
             [
               { label: "Video", icon: "film" },
-              { label: "Camera", icon: "target", advanced: true },
+              { label: "Zoom", icon: "target", advanced: true },
+              { label: "Cursor", icon: "arrow", advanced: true },
               { label: "Captions", icon: "scroll" },
+              { label: "Voiceover", icon: "radio", advanced: true, when: voiceoverCount > 0 },
               { label: "Audio", icon: "radio", advanced: true },
-            ] as { label: string; icon: string; advanced?: boolean }[]
+            ] as { label: string; icon: string; advanced?: boolean; when?: boolean }[]
           )
-            .filter((lane) => !lane.advanced || advanced)
+            .filter((lane) => (!lane.advanced || advanced) && lane.when !== false)
             .map((lane) => (
             <div
               key={lane.label}
               className="flex items-center gap-1.5 border-b border-border px-2.5 text-muted"
-              style={{ height: 32 }}
+              style={{ height: 28 }}
             >
               <Icon name={lane.icon} size={13} />
-              <span className="font-mono text-[0.66rem] uppercase tracking-[0.1em]">{lane.label}</span>
+              <span className="font-mono text-[0.72rem] uppercase tracking-[0.1em]">{lane.label}</span>
             </div>
           ))}
         </div>
@@ -309,7 +368,7 @@ export function Timeline({
               {ticks.map((t) => (
                 <div
                   key={t}
-                  className="absolute top-0 h-full border-l border-border pl-1 pt-1 font-mono text-[0.62rem] text-muted"
+                  className="absolute top-0 h-full border-l border-border pl-1 pt-1 font-mono text-[0.72rem] text-muted"
                   style={{ left: t * pxPerSec }}
                 >
                   {t}s
@@ -318,7 +377,7 @@ export function Timeline({
             </div>
 
             {/* Video lane */}
-            <div className="relative border-b border-border" style={{ height: 32, width: duration * pxPerSec }}>
+            <div className="relative border-b border-border" style={{ height: 28, width: duration * pxPerSec }}>
               {windows.map((w, i) => {
                 const item = plan.items[i];
                 const sel = selection?.kind === "clip" && selection.index === item.index;
@@ -343,7 +402,7 @@ export function Timeline({
                     }}
                     className={`absolute top-1.5 flex h-7 cursor-pointer items-center overflow-hidden rounded-md border px-2 text-xs ${
                       sel
-                        ? "border-text bg-hi text-hi-ink"
+                        ? "border-text bg-surface-2 text-text ring-2 ring-text"
                         : "border-border bg-surface text-text hover:bg-surface-2"
                     }`}
                     style={style}
@@ -353,7 +412,7 @@ export function Timeline({
                       {String(item.index).padStart(2, "0")} · {item.scene}
                     </span>
                     {item.speed !== 1 ? (
-                      <span className="ml-1 font-mono text-[0.62rem]">{item.speed}×</span>
+                      <span className="ml-1 font-mono text-[0.72rem]">{item.speed}×</span>
                     ) : null}
                     <span
                       role="button"
@@ -376,7 +435,7 @@ export function Timeline({
 
             {/* Camera lane */}
             {advanced ? (
-            <div className="relative border-b border-border" style={{ height: 32, width: duration * pxPerSec }}>
+            <div className="relative border-b border-border" style={{ height: 28, width: duration * pxPerSec }}>
               {regions.map((r) => {
                 const sel = selection?.kind === "zoom" && selection.id === r.id;
                 const style = block(r.start, r.end);
@@ -407,7 +466,7 @@ export function Timeline({
                     onPointerDown={(e) => dragRegion(e, r.id, "move")}
                   >
                     <Icon name="target" size={12} />
-                    <span className="font-mono text-[0.66rem]">{r.zoom.toFixed(1)}×</span>
+                    <span className="font-mono text-[0.72rem]">{r.zoom.toFixed(1)}×</span>
                     <span
                       role="button"
                       aria-label="Resize zoom start"
@@ -431,8 +490,17 @@ export function Timeline({
             </div>
             ) : null}
 
+            {/* Cursor lane: honest when no telemetry exists */}
+            {advanced ? (
+              <div className="relative border-b border-border" style={{ height: 28, width: duration * pxPerSec }}>
+                <p className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[0.68rem] text-muted">
+                  No cursor telemetry recorded for this take.
+                </p>
+              </div>
+            ) : null}
+
             {/* Captions lane */}
-            <div className="relative border-b border-border" style={{ height: 32, width: duration * pxPerSec }}>
+            <div className="relative border-b border-border" style={{ height: 28, width: duration * pxPerSec }}>
               {captions.map((item) => {
                 const w = windows.find((x) => x.index === item.index);
                 if (!w) return null;
@@ -454,9 +522,18 @@ export function Timeline({
               })}
             </div>
 
-            {/* Audio lane: real voice-overs only */}
+            {/* Voiceover lane: only when real takes exist */}
+            {advanced && voiceoverCount > 0 ? (
+              <div className="relative border-b border-border" style={{ height: 28, width: duration * pxPerSec }}>
+                <p className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[0.68rem] text-muted">
+                  {voiceoverCount} narration take{voiceoverCount === 1 ? "" : "s"} are mixed at export.
+                </p>
+              </div>
+            ) : null}
+
+            {/* Audio lane: real decoded audio */}
             {advanced ? (
-            <div className="relative border-b border-border" style={{ height: 32, width: duration * pxPerSec }}>
+            <div className="relative border-b border-border" style={{ height: 28, width: duration * pxPerSec }}>
               {plan.items.map((item, i) => {
                 const w = windows[i];
                 if (!w) return null;
@@ -467,10 +544,12 @@ export function Timeline({
                     style={block(w.start, w.end)}
                     title="Source audio"
                   >
-                    <Icon name="radio" size={12} className="text-muted" />
-                    <span className="ml-1 font-mono text-[0.62rem] text-muted">
-                      {item.source_end - item.source_start > 0 ? "source" : ""}
-                    </span>
+                    <span className="sr-only">Source audio waveform</span>
+                    <Waveform
+                      peaks={peaks}
+                      from={sourceDuration ? item.source_start / sourceDuration : 0}
+                      to={sourceDuration ? item.source_end / sourceDuration : 1}
+                    />
                   </div>
                 );
               })}

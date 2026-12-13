@@ -59,10 +59,41 @@ composition/sampling and remains **open** rather than claimed.
 Browser: focus route loads with zero console errors; Director review→apply adds
 a zoom; undo/redo round-trips through persisted plan versions.
 
+## Independent design criticism (second reviewer)
+
+A separate critic measured the rendered focus screenshots pixel-by-pixel and
+read the editor source. Its material findings, and what changed:
+
+1. **Audio lane clipped below the fold at 1440×900** — lanes reduced to 28px,
+   ruler 20px, default timeline height tuned so ruler, video, zoom, cursor,
+   captions, voiceover and audio all fit.
+2. **Lime overload / fake toggle / ambiguous icons** — transport play is now a
+   neutral surface button, clip selection uses an ink ring, preset swatches are
+   colour chips instead of switch-shaped pills, and undo/redo/skip have their
+   own glyphs.
+3. **Lane set differed from the reference** — Camera renamed Zoom; a Cursor lane
+   honestly reports "No cursor telemetry recorded"; a Voiceover lane appears
+   when real takes exist.
+4. **Duplicate tab bar / low-density inspector, sub-44px targets, sub-0.72rem
+   labels, missing beginner mode, dead helpers, fit ignoring real width** —
+   Simple/Pro restored, targets raised to 40–44px, mono labels standardised,
+   dead transient helpers removed, Fit measures the real track width.
+5. **Evidence integrity** — certification now forces `?theme=`, so the recorded
+   theme matches the image; later captures include the waveform lane.
+
+The critic's verdict was "well-executed web-app editor, not yet a professional
+instrument" before these fixes; the remaining gap is polish density, not
+structure. Its claim that the preview anamorphically stretches the source was
+checked: the frame element keeps the source aspect and only the crop changes,
+matching the exporter, so it was not reproduced as a defect.
+
 ## Gates touched
 
 C (focus mode) **VERIFIED**; D (professional layout) **VERIFIED** against the
 reference structure; E (timeline visible/resizable) **VERIFIED**; F (real
 thumbnails) **PARTIALLY VERIFIED** (frames decode from real media); O (undo and
 redo) **VERIFIED**. H/I remain **PARTIALLY VERIFIED** pending the browser-side
-off-centre fade residual. G (waveforms) still not implemented.
+off-centre fade residual. G (waveforms) is **VERIFIED**: real decoded peaks are
+served by `GET /execution/recordings/{id}/waveform` (cached) and drawn per clip
+window; the original certification footage now carries locally spoken,
+redistributable narration so the lane shows genuine audio.

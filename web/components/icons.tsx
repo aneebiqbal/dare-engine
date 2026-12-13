@@ -133,6 +133,30 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M5 15V6a2 2 0 0 1 2-2h9" />
     </>
   ),
+  undo: (
+    <>
+      <path d="M4 9h7a5 5 0 0 1 0 10H8" />
+      <path d="M4 9l4-4M4 9l4 4" />
+    </>
+  ),
+  redo: (
+    <>
+      <path d="M20 9h-7a5 5 0 0 0 0 10h3" />
+      <path d="M20 9l-4-4M20 9l-4 4" />
+    </>
+  ),
+  skipBack: (
+    <>
+      <path d="M6 5v14l9-7-9-7Z" />
+      <path d="M17 5v14" />
+    </>
+  ),
+  skipForward: (
+    <>
+      <path d="M18 5v14l-9-7 9-7Z" />
+      <path d="M7 5v14" />
+    </>
+  ),
   volume: (
     <>
       <path d="M11 5 6.5 8.5H3v7h3.5L11 19V5Z" />

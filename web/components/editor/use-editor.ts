@@ -125,11 +125,6 @@ export function useEditor(ideaId: string) {
     [ideaId, plan],
   );
 
-  /** Transient edits (dragging a focus point) preview instantly, then persist. */
-  const beginTransient = useCallback(() => {
-    snapshot.current = plan;
-  }, [plan]);
-
   const preview = useCallback((next: EditorPlan | null) => {
     setPlan(next);
   }, []);
@@ -139,17 +134,6 @@ export function useEditor(ideaId: string) {
     setPlan(next);
     snapshot.current = next;
   }, []);
-
-  const endTransient = useCallback(
-    async (commands: EditingCommand[]) => {
-      if (commands.length === 0) {
-        setPlan(snapshot.current);
-        return true;
-      }
-      return commit(commands);
-    },
-    [commit],
-  );
 
   const undo = useCallback(async () => {
     setBusy(true);
@@ -201,10 +185,10 @@ export function useEditor(ideaId: string) {
 
   return useMemo(
     () => ({
-      load, plan, busy, ready, duration, commit, beginTransient, preview, adopt,
-      endTransient, undo, redo, render, reload,
+      load, plan, busy, ready, duration, commit, preview, adopt,
+      undo, redo, render, reload,
     }),
-    [load, plan, busy, ready, duration, commit, beginTransient, preview, adopt,
-     endTransient, undo, redo, render, reload],
+    [load, plan, busy, ready, duration, commit, preview, adopt,
+     undo, redo, render, reload],
   );
 }

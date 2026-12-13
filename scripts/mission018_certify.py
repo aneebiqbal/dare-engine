@@ -89,6 +89,9 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     route = args.route.format(ideaId=args.idea)
     url = f"{args.web}{route}"
+    # The app's ThemeScript honours ?theme=; prefer-color-scheme alone is not
+    # enough because the stored theme wins after hydration.
+    url += ("&" if "?" in url else "?") + f"theme={args.theme}"
     evidence = {"url": url, "viewport": [args.width, args.height], "theme": args.theme,
                 "steps": [], "console": CONSOLE, "page_errors": ERRORS}
 

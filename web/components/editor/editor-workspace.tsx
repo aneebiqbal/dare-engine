@@ -54,7 +54,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
   const [cinema, setCinema] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [inspectorWidth, setInspectorWidth] = useState(320);
-  const [timelineHeight, setTimelineHeight] = useState(204);
+  const [timelineHeight, setTimelineHeight] = useState(198);
   const [pxPerSec, setPxPerSec] = useState(80);
   const [rendering, setRendering] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -164,9 +164,11 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
     return total;
   }, [plan]);
 
+  const timelineWrapRef = useRef<HTMLDivElement>(null);
   const fitTimeline = useCallback(() => {
-    const width = Math.max(320, (playerRef.current ? 900 : 900));
-    setPxPerSec(Math.max(8, Math.min(400, width / Math.max(1, duration))));
+    const el = timelineWrapRef.current;
+    const width = Math.max(240, (el ? el.clientWidth - 92 : 900));
+    setPxPerSec(Math.max(6, Math.min(400, width / Math.max(1, duration))));
   }, [duration]);
 
   const exportVideo = async () => {
@@ -222,7 +224,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
         </Link>
         <div className="hidden min-w-0 sm:block">
           <h1 className="truncate text-sm font-semibold leading-tight">{plan.title ?? "Untitled recording"}</h1>
-          <p className="font-mono text-[0.62rem] uppercase tracking-[0.1em] text-muted">
+          <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-muted">
             {savedAt ? `Saved ${savedAt}` : "Not saved yet"}
           </p>
         </div>
@@ -235,9 +237,9 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
           disabled={editor.busy || load.historyCount < 2}
           title={load.historyCount < 2 ? "No earlier plan yet" : "Undo"}
           aria-label="Undo"
-          className="hidden h-8 w-8 items-center justify-center rounded-full text-muted ring-1 ring-transparent hover:text-text disabled:opacity-40 sm:flex"
+          className="hidden h-9 w-9 items-center justify-center rounded-full text-muted ring-1 ring-transparent hover:text-text disabled:opacity-40 sm:flex"
         >
-          <Icon name="refresh" size={14} className="-scale-x-100" />
+          <Icon name="undo" size={15} />
         </button>
         <button
           type="button"
@@ -245,9 +247,9 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
           disabled={editor.busy || !redoAvailable}
           title={redoAvailable ? "Redo" : "Nothing to redo"}
           aria-label="Redo"
-          className="hidden h-8 w-8 items-center justify-center rounded-full text-muted ring-1 ring-transparent hover:text-text disabled:opacity-40 sm:flex"
+          className="hidden h-9 w-9 items-center justify-center rounded-full text-muted ring-1 ring-transparent hover:text-text disabled:opacity-40 sm:flex"
         >
-          <Icon name="refresh" size={14} />
+          <Icon name="redo" size={15} />
         </button>
         <span className="mx-1 h-5 w-px bg-border" />
         <Button variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
@@ -264,6 +266,21 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
         >
           Captions
         </button>
+        <div className="hidden items-center rounded-full bg-surface-2 p-0.5 ring-1 ring-border md:flex" role="group" aria-label="Editing mode">
+          {([["simple", false], ["pro", true]] as const).map(([label, value]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={advanced === value}
+              onClick={() => setAdvanced(value)}
+              className={`min-h-[2rem] rounded-full px-3 text-[0.72rem] font-medium capitalize ${
+                advanced === value ? "bg-surface text-text ring-1 ring-border" : "text-muted"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           onClick={() => setCinema((v) => !v)}
@@ -279,7 +296,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
       </header>
 
       {/* State line */}
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-3 py-1 text-[0.72rem] text-muted">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-0 border-b border-border bg-surface px-3 py-0.5 text-[0.68rem] text-muted">
         <Status kind={draftFailed ? "failed" : draftReady ? "done" : "planned"}>
           {draftFailed ? "Render failed" : draftReady ? "Export ready" : rendering ? "Rendering" : "Not rendered"}
         </Status>
@@ -293,7 +310,6 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
         ) : (
           <span>No recording attached</span>
         )}
-        <span className="font-mono">{formatTime(duration)} timeline</span>
         {transcript ? <Badge tone="success">Transcript ready</Badge> : <Badge tone="needs">No transcript</Badge>}
       </div>
 
@@ -311,7 +327,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
                 setTab(tool.id);
                 setInspectorOpen(true);
               }}
-              className={`flex h-9 w-9 items-center justify-center rounded-md transition-colors ${
+              className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors ${
                 tab === tool.id && inspectorOpen
                   ? "bg-surface-2 text-text ring-1 ring-border"
                   : "text-muted hover:text-text"
@@ -382,15 +398,15 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               type="button"
               onClick={() => playerRef.current?.seek(time - 5)}
               aria-label="Back 5 seconds"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-text"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:text-text"
             >
-              <Icon name="refresh" size={14} className="-scale-x-100" />
+              <Icon name="skipBack" size={15} />
             </button>
             <button
               type="button"
               onClick={() => playerRef.current?.toggle()}
               aria-label={playing ? "Pause" : "Play"}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-hi text-hi-ink transition-transform active:scale-95"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-text ring-1 ring-border transition-transform hover:bg-surface-3 active:scale-95"
             >
               <Icon name={playing ? "pause" : "play"} size={15} />
             </button>
@@ -398,9 +414,9 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               type="button"
               onClick={() => playerRef.current?.seek(time + 5)}
               aria-label="Forward 5 seconds"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-text"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:text-text"
             >
-              <Icon name="refresh" size={14} />
+              <Icon name="skipForward" size={15} />
             </button>
             <span className="font-mono text-xs text-muted">{formatTime(duration)}</span>
             <div className="flex-1" />
@@ -437,7 +453,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               onClick={() => setInspectorOpen((v) => !v)}
               aria-pressed={inspectorOpen}
               title="Toggle inspector"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:text-text"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:text-text"
             >
               <Icon name="layout" size={14} />
             </button>
@@ -579,7 +595,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
 
       {/* Timeline */}
       {!cinema ? (
-        <div className="shrink-0 border-t border-border bg-surface" style={{ height: timelineHeight }}>
+        <div ref={timelineWrapRef} className="shrink-0 border-t border-border bg-surface" style={{ height: timelineHeight }}>
           <div
             role="separator"
             aria-orientation="horizontal"
@@ -605,6 +621,9 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               selection={selection}
               advanced={advanced}
               sourceUrl={sourceUrl}
+              recordingId={load.recording?.id ?? null}
+              sourceDuration={load.recording?.duration_seconds || 0}
+              voiceoverCount={load.voiceovers.length}
               onFit={fitTimeline}
               onSelect={(sel) => {
                 setSelection(sel);

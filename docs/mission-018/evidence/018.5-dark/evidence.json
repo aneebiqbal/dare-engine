@@ -1,5 +1,5 @@
 {
-  "url": "http://127.0.0.1:3121/studio/bce01a9c-468d-4a76-a412-3713244cc2ed/edit",
+  "url": "http://127.0.0.1:3121/studio/707af4a1-cfde-4a94-be06-9c294d93a067/edit?theme=dark",
   "viewport": [
     1440,
     900
@@ -33,7 +33,7 @@
     },
     {
       "name": "06-director-applied",
-      "note": "timeline: 18.00s \u00b7 6 clips \u00b7 1 zooms",
+      "note": "timeline: 6.00s \u00b7 6 clips \u00b7 1 zooms",
       "shot": "docs/mission-018/evidence/018.5-dark/06-director-applied.png"
     },
     {
@@ -43,7 +43,7 @@
     },
     {
       "name": "10-reloaded",
-      "note": "18.00s \u00b7 6 clips \u00b7 0 zooms",
+      "note": "6.00s \u00b7 6 clips \u00b7 0 zooms",
       "shot": "docs/mission-018/evidence/018.5-dark/10-reloaded.png"
     }
   ],
@@ -65,8 +65,8 @@
     "after": -1.0,
     "advanced": false
   },
-  "director_result": "18.00s \u00b7 6 clips \u00b7 1 zooms",
+  "director_result": "6.00s \u00b7 6 clips \u00b7 1 zooms",
   "director_zoom_added": true,
-  "after_reload": "18.00s \u00b7 6 clips \u00b7 0 zooms",
+  "after_reload": "6.00s \u00b7 6 clips \u00b7 0 zooms",
   "console_errors": []
 }

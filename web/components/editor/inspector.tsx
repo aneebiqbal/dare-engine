@@ -313,8 +313,15 @@ function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, on
                 <span className="text-sm font-medium">{preset.label}</span>
                 <span
                   aria-hidden
-                  className="h-4 w-7 rounded-full border border-border"
-                  style={{ background: preset.style.background?.kind === "solid" ? preset.style.background.color : "#2B2A27" }}
+                  className="h-3 w-3 shrink-0 rounded-full border border-border"
+                  style={{
+                    background:
+                      preset.style.background?.kind === "solid"
+                        ? preset.style.background.color
+                        : preset.style.background?.kind === "gradient"
+                          ? `linear-gradient(135deg, ${preset.style.background.stops.map((s) => s.color).join(", ")})`
+                          : "transparent",
+                  }}
                 />
               </span>
               <span className="mt-0.5 block text-xs text-muted">{preset.hint}</span>

@@ -107,13 +107,22 @@ def main() -> int:
         if not produced:
             raise SystemExit("Playwright recorded no video")
         raw = produced[-1]
-        subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw),
-             "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
-             "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast",
-             "-crf", "20", "-c:a", "aac", "-b:a", "128k", "-shortest",
-             "-movflags", "+faststart", "-reset_timestamps", "1", str(out)],
-            check=True)
+
+        # Original narration spoken locally (macOS `say`) so the take carries
+        # real, redistributable audio rather than silence.
+        narration = tmpdir / "narration.aiff"
+        script_text = " ".join(beat["narration"] for beat in IDEA["script"]["narrative"])
+        subprocess.run(["say", "-v", "Samantha", "-o", str(narration), script_text],
+                       capture_output=True)
+        has_narration = narration.is_file() and narration.stat().st_size > 1000
+        audio = ["-i", str(narration)] if has_narration else [
+            "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), *audio,
+               "-map", "0:v:0", "-map", "1:a:0",
+               "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast",
+               "-crf", "20", "-c:a", "aac", "-b:a", "128k", "-shortest",
+               "-movflags", "+faststart", "-reset_timestamps", "1", str(out)]
+        subprocess.run(cmd, check=True)
 
     probe = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
