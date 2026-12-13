@@ -744,3 +744,20 @@ native screen capture is **EXTERNALLY BLOCKED** by macOS TCC in this session
 (`ffmpeg -f avfoundation` screen input → "Input/output error"; camera and
 microphone capture do work). No gate is marked VERIFIED from upstream code or
 synthetic telemetry. See `docs/mission-018/mit-integration.md`.
+
+### Mission 018.2 — committed MIT integration, editing commands and Director (2026-12-13)
+
+| Change | Evidence |
+| --- | --- |
+| **P0:** all Mission 018/018.1 work committed in six checkpoints on `mission/018-2-wt` (worktree), based on `origin/main` `d7c8294` | `3269d3d`, `0f0e346`, `86734b2`, `2408fe8`, `996712b`, `da92db0` |
+| Mission 017 preserved (durable transcription, voice-over, plan versions, undo) | `api/app/draft.py`, `api/app/voiceover.py`, migrations 0109/0110 |
+| Typed validated editing commands over `drafts.plan` (zoom/trim/split/reorder/speed/style/caption/cursor/marks) with ownership, revision and atomic transactions | `api/app/editing.py`, `tests/unit/test_editing.py` |
+| Speed applied in the renderer (`setpts` + chained `atempo`) and in timeline maths | `api/app/draft.py` |
+| Director: one-click composition from real telemetry + natural-language intent parser with honest `needs_review` | `api/app/director.py`, `tests/unit/test_director.py` |
+| Ownership-enforced routes: camera suggest/preview, edit, director | `api/app/draft.py` |
+
+**Certification:** **74 targeted tests pass**; licence gate `ok`; real camera and
+styled renders. Native screen recording remains **EXTERNALLY BLOCKED** by macOS
+TCC (camera/mic capture works). The preview player, timeline UI, webcam
+composition, cursor rendering, packaging and video certification are **not done**.
+See `docs/mission-018/mission-018.2.md`.
