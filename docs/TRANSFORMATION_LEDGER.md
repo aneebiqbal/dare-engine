@@ -675,3 +675,18 @@ owner's real Breakthrough Pulse channel through `POST
 `approved: false`, demo prepared. Release `5b4f9d3`, `/api/health` `in_sync:
 true`. Deliverable: `docs/mission-014/FIRST_VIDEO.md`; production captures in
 `docs/mission-014/evidence/production/`. The owner has still not recorded.
+
+### Mission 015.2 — real capture, grounded understanding, three complete videos (2026-01-13)
+
+| Change | Evidence |
+| --- | --- |
+| `api/app/recordings.py` (new): browser/import capture attached to the idea and kept in history; real faster-whisper transcription + `clip.detect` moments; narration derived only from spoken words | `tests/unit/test_recordings.py`; exercised on a real 6.9 s speech clip (25 words, 3 grounded lines) |
+| Migration `0107_idea_recordings.sql`: `idea_recordings`, `transcript`, `moments` | applied on the local stack |
+| Coach **Recording** section: record screen/camera, import, retake, playback, understand, history; creator-owned streaming route | `docs/mission-015/evidence/screens/record-capture-light.png` |
+| `api/app/workshop.py` + `scripts/mission015_workshop.py`: model-written self-contained demos with deterministic gates; new `creative-workshop` skill | `docs/mission-015/evidence/workshop/` |
+| Three genuinely different videos (invention / challenge / transformation) rendered by `app.draft.assemble` from real browser footage, with burned captions | `docs/mission-015/evidence/videos/{slot,chaos,sorting}/draft.mp4` (1080×1920 h264+aac) |
+| Independent vision-language critic reviews the exported frames with timestamps (all three `watch=yes`) | `docs/mission-015/evidence/videos/critic-summary.json` |
+
+**Certification:** unit + security green; `tsc` clean; `next build` succeeds. All
+footage is engineering demonstration footage, clearly labelled; the owner has not
+recorded anything. See `docs/mission-015/REPORT.md` §Mission 015.2.

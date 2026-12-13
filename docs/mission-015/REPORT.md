@@ -245,3 +245,82 @@ DEV_DIR="$PWD/.dev-clipdesk_m015" scripts/dev_stack.sh up -d clipdesk_m015 -p 80
 .venv/bin/python scripts/mission015_product_journey.py
 .venv/bin/python scripts/mission015_ui_evidence.py --base http://127.0.0.1:3115
 ```
+
+---
+
+# Mission 015.2 — real capture, real footage understanding, three complete videos
+
+**Base:** `61b8c36` (the automatic first draft). **Date:** 2026-01-13.
+This increment attacks the four gaps the first increment left open: capture,
+footage understanding, and three genuinely different finished videos with an
+independent critic.
+
+## 1. Real capture and grounded understanding (`api/app/recordings.py`, new)
+
+* **Capture** — a browser recording (screen or camera via `MediaRecorder`) or an
+  imported file is stored, attached to the idea, kept in history and made the
+  current source. Retakes and interrupted sessions survive a refresh. Migration
+  `0107_idea_recordings.sql` adds `idea_recordings` and `transcript`/`moments` on
+  `studio_recordings`. The coach gains a **Recording** section with record
+  screen/camera, import, retake, playback and history.
+* **Understand** — `POST /execution/recordings/{id}/understand` transcribes the
+  real media with faster-whisper and detects real moments with `clip.detect`,
+  storing both. Narration is derived **only** from the words actually spoken
+  (`grounded_lines`); no word is added, so a line can never claim what was not
+  said. Verified on a real 6.9 s speech clip: 25 words, 3 grounded lines, 1
+  moment. `GET /execution/recordings/{id}/file` streams the creator's own
+  recording (the admin-only studio route was never usable for a creator).
+* Tests: `tests/unit/test_recordings.py` (3).
+
+## 2. The creative workshop (`api/app/workshop.py` + `scripts/mission015_workshop.py`)
+
+Beyond the predefined widgets: the authorized local model (`qwen3.6:35b-mlx`)
+writes **one self-contained HTML demonstration** per concept. Deterministic gates
+reject a page with an external resource, no control, no script, no visible result
+or an unbounded size. The page runs only in the creator's browser. New
+`creative-workshop` skill. All three concepts passed every gate.
+
+## 3. Three complete videos
+
+Different mechanisms, not three variations of one idea:
+
+| Video | Mechanism | Draft | Critic |
+| --- | --- | --- | --- |
+| `slot/` | `build_ridiculous` — a slot machine that refuses to pay | 10.04 s, 5 clips, 5 captions | watch=yes |
+| `chaos/` | `five_minute_challenge` — a cursor that fights back | 10.04 s | watch=yes |
+| `sorting/` | `visually_satisfying` — a grid that sorts itself | 10.04 s | watch=yes |
+
+Pipeline: workshop → real browser capture at 1080×1920 driven through the actual
+controls → the footage is attached to a real idea and rendered by
+`app.draft.assemble` (the durable pipeline) with burned captions → an independent
+vision-language critic reviews eight timestamped frames per export. Evidence:
+`evidence/workshop/`, `evidence/footage/`, `evidence/videos/` (drafts, SRT,
+metadata, frames, `critic.json`).
+
+## 4. Owner-specific creative intelligence
+
+The workshop concepts are drawn from the owner's real collection and the
+documented constraints: interesting technology entertainment that is simple to
+explain, demonstrate and record; no abstract topic is recommended merely because
+it has research evidence. The A–H format library (`creator_execution.FORMATS`)
+and the similarity classifier remain the recommendation guardrails; the daily pick
+and shelf stay completion-first.
+
+## 5. Certification
+
+Unit + security: **2063 passed, 2 skipped** (unit) and **47 passed, 1 skipped**
+(security). `tsc` clean; `next build` succeeds. The capture/understand flow and
+the coach Recording section were exercised in a real browser on the local stack
+with zero console errors.
+
+## 6. Honest limits
+
+* The owner has **not** recorded anything; all footage here is engineering
+  demonstration footage, clearly labelled.
+* The three drafts are ~10 s assemblies from a single screen capture each; they
+  prove the pipeline, not a finished channel video.
+* Transcription runs in the API process; the first call loads the model and is
+  slow (the UI says "Analysing…"). A production deployment should move it to the
+  worker.
+* The critic reviews sampled frames with the narration, not a full-motion watch.
+* DaVinci interchange and publishing remain unattempted.
