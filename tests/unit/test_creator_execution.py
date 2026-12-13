@@ -56,7 +56,7 @@ def test_filmability_films_a_simple_desk_demo():
     film = ce.filmability(idea(), {"persona": {"recording": {"mode": "beginner",
                                                          "face_camera": "avoid"}}})
     assert film["film_today"] or film["verdict"] == "film_this_week"
-    assert film["format"]["id"] in ("show_and_tell", "challenge_reaction", "make_reveal")
+    assert film["format"]["id"] in {f["id"] for f in ce.FORMATS}
     assert film["face_camera"] == "not_needed"
     assert film["prep_minutes"] > 0 and film["record_minutes"] > 0 and film["edit_minutes"] > 0
     assert film["first_action"]["kind"] in ("link", "record")
@@ -82,7 +82,8 @@ def test_format_follows_the_concept():
     assert ce.choose_format(idea(concept={"premise": "Build a tiny annoying timer",
                                           "demonstration": "Write it and run it."})) == "make_reveal"
     assert ce.choose_format(idea(concept={"premise": "Try the 5 minute challenge",
-                                          "demonstration": "Set a timer and attempt it."})) == "challenge_reaction"
+                                          "demonstration": "Set a timer and attempt it."},
+                                 mechanism="five_minute_challenge")) == "challenge"
 
 
 def test_action_plan_never_states_a_result():
@@ -187,3 +188,39 @@ def test_pick_of_the_day_one_plus_two_and_never_impractical_when_filmable():
     assert len(out["alternatives"]) <= 2
     assert all(row["id"] != "x" for row in out["alternatives"])
     assert out["future_projects"] >= 1
+
+
+def test_format_library_covers_the_full_a_to_h_set():
+    library = ce.format_library()
+    assert [f["letter"] for f in library] == list("ABCDEFGH")
+    assert all(f["label"] and f["description"] for f in library)
+    assert ce._FORMATS[ce._FORMAT_ALIASES["show_and_tell"]] == \
+        ce._FORMATS["visual_explanation"]
+
+
+def test_format_is_chosen_per_mechanism_and_falls_back_to_visual_explanation():
+    assert ce.choose_format(idea(concept={"premise": "Compare two cables",
+                                          "demonstration": "Measure both."})) == "comparison"
+    assert ce.choose_format(idea(concept={"premise": "Push it past the limit",
+                                          "demonstration": "Keep the failure on tape."},
+                                 mechanism="capture_failure")) == "mini_story"
+    # No cue and no mechanism: the least demanding format, deterministically.
+    assert ce.choose_format(idea(concept={"premise": "zzz",
+                                          "demonstration": "qqq"})) == "visual_explanation"
+
+
+def test_similarity_distinguishes_variant_from_repeated_subject():
+    a = idea(id="a", title="A keyboard that types too hard",
+             angle="Type a sentence and throw it.",
+             concept={"premise": "A keyboard that throws letters off screen.",
+                      "mechanism": "build_ridiculous"})
+    same = idea(id="b", title="A keyboard that attacks you while you type",
+                angle="Type a sentence and throw it.",
+                concept={"premise": "A keyboard that throws letters off screen.",
+                         "mechanism": "build_ridiculous"})
+    other = idea(id="c", title="A toaster that burns every slice",
+                 angle="Put bread in and read the smoke.",
+                 concept={"premise": "A toaster with one setting: charcoal.",
+                          "mechanism": "annoying_tool"})
+    assert ce.classify_similarity(a, same) == "near_duplicate"
+    assert ce.classify_similarity(a, other) == "new_mechanism"

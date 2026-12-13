@@ -1,0 +1,70 @@
+{
+  "key": "compare",
+  "title": "The Same List, Two Different Orders",
+  "mechanism": "compare_two",
+  "format": "E comparison",
+  "source_duration_seconds": 3.4,
+  "draft_duration_seconds": 3.045,
+  "clips": 3,
+  "captions": 3,
+  "resolution": "1080x1920",
+  "video_codec": "h264",
+  "audio_codec": "aac",
+  "owner_footage": false,
+  "engineered": true,
+  "plan_basis": "planned scene timings",
+  "plan": {
+    "idea_id": "mission-015-compare",
+    "title": "The Same List, Two Different Orders",
+    "language": "en",
+    "source": {
+      "recording_id": "engineering-footage",
+      "filename": "compare.mp4",
+      "duration_seconds": 3.4
+    },
+    "items": [
+      {
+        "index": 1,
+        "scene": "Shot 1",
+        "source_start": 0.0,
+        "source_end": 1.0,
+        "timeline_start": 0,
+        "caption": "One list, two ways to put it in order.",
+        "narration": "One list, two ways to put it in order.",
+        "clamped": false,
+        "timeline_end": 1.0
+      },
+      {
+        "index": 2,
+        "scene": "Shot 2",
+        "source_start": 1.0,
+        "source_end": 2.0,
+        "timeline_start": 1.0,
+        "caption": "Way A sorts it, then reverses it.",
+        "narration": "Way A sorts it, then reverses it.",
+        "clamped": false,
+        "timeline_end": 2.0
+      },
+      {
+        "index": 3,
+        "scene": "Shot 3",
+        "source_start": 2.0,
+        "source_end": 3.0,
+        "timeline_start": 2.0,
+        "caption": "Way B reverses it, then sorts it.",
+        "narration": "Way B reverses it, then sorts it.",
+        "clamped": false,
+        "timeline_end": 3.0
+      }
+    ],
+    "missing": [
+      {
+        "scene": "Shot 4",
+        "reason": "the recording leaves no usable footage for this scene"
+      }
+    ],
+    "planned_duration_seconds": 3.0,
+    "captions": true,
+    "basis": "planned scene timings"
+  }
+}

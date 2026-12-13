@@ -10,6 +10,7 @@ import { StatusBadge, type WorkStatus } from "./work";
 import { ProductionPlan } from "./production-plan";
 import { ProductionPackage } from "./production-package";
 import { AssetWorkspace } from "./asset-workspace";
+import { DraftPanel } from "./draft-panel";
 
 // The derived execution stage is real (recordings, analysis jobs, clips,
 // exports). The next action is a deterministic rule over that state, never an
@@ -34,7 +35,7 @@ const NEXT: Record<string, { label: string; action: Tab }> = {
   exported: { label: "Open the export package", action: "Publish" },
 };
 
-const TABS = ["Overview", "Plan", "Recording", "Visuals", "Editing", "Publish"] as const;
+const TABS = ["Overview", "Plan", "Recording", "Visuals", "Editing", "Draft", "Publish"] as const;
 type Tab = (typeof TABS)[number];
 
 function stageStatus(stage: string): WorkStatus {
@@ -344,6 +345,18 @@ export function ProductionProject({ projectId }: { projectId: string }) {
             </ul>
           )}
         </Card>
+      ) : null}
+
+      {tab === "Draft" ? (
+        ideaId ? (
+          <DraftPanel ideaId={ideaId} />
+        ) : (
+          <Card>
+            <p className="text-sm text-muted">
+              This project was started from a recording, not from an idea, so there is no script to assemble a draft from.
+            </p>
+          </Card>
+        )
       ) : null}
 
       {tab === "Publish" ? (

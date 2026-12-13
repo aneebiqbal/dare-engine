@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:01,000
+One list, two ways to put it in order.
+
+2
+00:00:01,000 --> 00:00:02,000
+Way A sorts it, then reverses it.
+
+3
+00:00:02,000 --> 00:00:03,000
+Way B reverses it, then sorts it.

@@ -1,0 +1,124 @@
+"""Mission 015 automatic first draft: deterministic plan + real ffmpeg assembly."""
+import json
+import pathlib
+import subprocess
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+API = str(ROOT / "api")
+if API not in sys.path:
+    sys.path.insert(0, API)
+
+from app import draft  # noqa: E402
+
+
+def _idea(beats, **kw):
+    base = {
+        "id": "i-1",
+        "title": "The Keyboard That Types Too Hard",
+        "concept": {"premise": "A keyboard that throws letters", "mechanism": "build_ridiculous",
+                    "demonstration": "Type and throw", "visible_result": "Letters fly."},
+        "script": {"narrative": beats, "hook": "hook", "payoff": "payoff"},
+    }
+    base.update(kw)
+    return base
+
+
+def _beats(n=3, dur=8):
+    return [{"beat": f"Shot {i}", "role": "setup", "duration_seconds": dur,
+             "narration": f"Line {i}", "visual": f"Show {i}"}
+            for i in range(1, n + 1)]
+
+
+def _make_video(path: pathlib.Path, seconds: float, *, audio: bool = True) -> None:
+    cmd = ["ffmpeg", "-y", "-loglevel", "error",
+           "-f", "lavfi", "-i", "color=c=black:s=1080x1920:r=30",
+           "-t", str(seconds)]
+    if audio:
+        cmd += ["-f", "lavfi", "-i", "sine=frequency=220:r=44100"]
+    cmd += ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
+    cmd += ["-c:a", "aac", "-shortest", str(path)] if audio else [str(path)]
+    subprocess.run(cmd, check=True, capture_output=True)
+
+
+def test_plan_uses_planned_scene_windows():
+    plan = draft.plan_from_idea(_idea(_beats(3, 8)), source={
+        "recording_id": "r", "filename": "take.mp4", "duration_seconds": 24.0})
+    assert [i["source_start"] for i in plan["items"]] == [0.0, 8.0, 16.0]
+    assert plan["items"][0]["caption"] == "Line 1"
+    assert plan["planned_duration_seconds"] == 24.0
+    assert plan["missing"] == []
+
+
+def test_plan_clamps_and_reports_missing_when_recording_is_short():
+    plan = draft.plan_from_idea(_idea(_beats(3, 8)), source={
+        "recording_id": "r", "filename": "take.mp4", "duration_seconds": 10.0})
+    assert len(plan["items"]) == 2
+    assert plan["items"][-1]["clamped"] is True
+    assert plan["items"][-1]["source_end"] == 10.0
+    assert plan["missing"] and "ends before" in plan["missing"][0]["reason"]
+
+
+def test_plan_without_source_still_previews_but_marks_no_recording():
+    plan = draft.plan_from_idea(_idea(_beats(2, 5)))
+    assert plan["source"] is None
+    assert len(plan["items"]) == 2
+
+
+def test_payload_rejects_bad_windows():
+    with pytest.raises(Exception):
+        draft.plan_from_payload({"items": [{"source_start": 3, "source_end": 1}]})
+    with pytest.raises(Exception):
+        draft.plan_from_payload({"items": []})
+
+
+def test_payload_reindexes_and_sets_timeline():
+    plan = draft.plan_from_payload({"items": [
+        {"source_start": 0, "source_end": 2, "caption": "a"},
+        {"source_start": 1, "source_end": 4, "caption": "b"},
+    ]})
+    assert plan["items"][1]["timeline_start"] == 2.0
+    assert plan["items"][1]["timeline_end"] == 5.0
+    assert plan["planned_duration_seconds"] == 5.0
+
+
+def test_assemble_produces_a_real_playable_video(tmp_path):
+    src = tmp_path / "take.mp4"
+    _make_video(src, 6.0)
+    plan = {"idea_id": "i-1", "title": "t", "language": "en",
+            "items": [
+                {"index": 1, "scene": "A", "source_start": 0.0, "source_end": 2.0,
+                 "timeline_start": 0.0, "timeline_end": 2.0, "caption": "First line"},
+                {"index": 2, "scene": "B", "source_start": 3.0, "source_end": 5.0,
+                 "timeline_start": 2.0, "timeline_end": 4.0, "caption": "Second line"},
+            ]}
+    meta = draft.assemble(plan, str(src), str(tmp_path / "out"))
+    out = tmp_path / "out" / "draft.mp4"
+    assert out.is_file()
+    assert meta["clips"] == 2
+    assert meta["captions"] is True
+    assert 3.9 <= meta["duration_seconds"] <= 4.2
+    probe = json.loads(subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries",
+         "stream=codec_type,width,height", "-of", "json", str(out)],
+        check=True, capture_output=True, text=True).stdout)
+    kinds = {s["codec_type"] for s in probe["streams"]}
+    assert {"video", "audio"} <= kinds
+    assert (tmp_path / "out" / "captions.srt").read_text().count("-->") == 2
+
+
+def test_assemble_without_audio_still_makes_a_track(tmp_path):
+    src = tmp_path / "silent.mp4"
+    _make_video(src, 2.0, audio=False)
+    plan = {"items": [{"index": 1, "source_start": 0.0, "source_end": 1.5,
+                       "timeline_start": 0.0, "timeline_end": 1.5, "caption": "x"}]}
+    meta = draft.assemble(plan, str(src), str(tmp_path / "out"))
+    assert meta["duration_seconds"] > 1.0
+
+
+def test_assemble_missing_source_raises(tmp_path):
+    with pytest.raises(draft.DraftError):
+        draft.assemble({"items": [{"source_start": 0, "source_end": 1}]},
+                       str(tmp_path / "nope.mp4"), str(tmp_path / "out"))

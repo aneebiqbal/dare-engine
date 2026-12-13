@@ -150,58 +150,101 @@ def target_runtime(prefs: dict) -> float:
 MECHANISMS = (
     {"id": "build_ridiculous", "label": "Build something ridiculous",
      "prompt": "Build a small, absurd version of a familiar tool and show it working.",
-     "formats": ["make_reveal"], "beginner": True},
+     "formats": ["make_reveal", "interactive_invention"], "beginner": True},
     {"id": "annoying_tool", "label": "Make a useful tool intentionally annoying",
      "prompt": "Take a useful utility and add one deliberate annoyance, then demonstrate it.",
-     "formats": ["show_and_tell", "make_reveal"], "beginner": True},
+     "formats": ["try_react", "transformation"], "beginner": True},
     {"id": "ai_strange_task", "label": "Give AI a strange task",
      "prompt": "Ask a local AI to do something oddly specific and show its actual output.",
-     "formats": ["challenge_reaction"], "beginner": True},
+     "formats": ["try_react", "mini_story"], "beginner": True},
     {"id": "unusual_website", "label": "Test an unusual website",
      "prompt": "Open an odd site and try the task it claims to do on camera.",
-     "formats": ["challenge_reaction", "show_and_tell"], "beginner": True},
+     "formats": ["try_react", "visual_explanation"], "beginner": True},
     {"id": "recreate_familiar", "label": "Recreate something familiar",
      "prompt": "Rebuild a familiar interface or object in a deliberately wrong way.",
      "formats": ["make_reveal"], "beginner": False},
     {"id": "compare_two", "label": "Compare two simple approaches",
      "prompt": "Do the same small task two ways and show both results side by side.",
-     "formats": ["show_and_tell"], "beginner": True},
+     "formats": ["comparison"], "beginner": True},
     {"id": "five_minute_challenge", "label": "Attempt a five-minute challenge",
      "prompt": "Set a timer and attempt one concrete task before it rings.",
-     "formats": ["challenge_reaction"], "beginner": True},
+     "formats": ["challenge"], "beginner": True},
     {"id": "fix_annoyance", "label": "Fix an everyday annoyance",
      "prompt": "Name a small daily annoyance and patch it with software on screen.",
-     "formats": ["make_reveal"], "beginner": True},
+     "formats": ["transformation", "make_reveal"], "beginner": True},
     {"id": "absurd_software", "label": "Try an absurd software idea",
      "prompt": "Implement the smallest possible version of an absurd app idea.",
-     "formats": ["make_reveal"], "beginner": False},
+     "formats": ["make_reveal", "interactive_invention"], "beginner": False},
     {"id": "let_someone_test", "label": "Let someone test something you built",
      "prompt": "Hand a thing you made to another person and record their reaction.",
-     "formats": ["challenge_reaction"], "beginner": False},
+     "formats": ["try_react", "mini_story"], "beginner": False},
     {"id": "surprising_feature", "label": "Explore a surprising feature",
      "prompt": "Find one little-known feature and demonstrate what it actually does.",
-     "formats": ["show_and_tell"], "beginner": True},
+     "formats": ["visual_explanation"], "beginner": True},
     {"id": "misconception", "label": "Demonstrate a common misconception",
      "prompt": "Test the thing people believe and show whether it holds.",
-     "formats": ["challenge_reaction", "show_and_tell"], "beginner": True},
+     "formats": ["visual_explanation", "try_react"], "beginner": True},
     {"id": "ordinary_experiment", "label": "Turn an ordinary task into an experiment",
      "prompt": "Measure an ordinary task as if it were an experiment and show the numbers.",
-     "formats": ["challenge_reaction", "make_reveal"], "beginner": True},
+     "formats": ["try_react", "transformation"], "beginner": True},
     {"id": "capture_failure", "label": "Capture an unexpected failure",
      "prompt": "Deliberately push a tool past its limit and keep the failure on tape.",
-     "formats": ["challenge_reaction"], "beginner": True},
+     "formats": ["mini_story"], "beginner": True},
     {"id": "visually_satisfying", "label": "Make something visually satisfying",
      "prompt": "Build or capture a process whose result is pleasing to watch.",
-     "formats": ["make_reveal", "show_and_tell"], "beginner": True},
+     "formats": ["transformation", "make_reveal"], "beginner": True},
 )
 
 _MECHANISM_IDS = {m["id"]: m for m in MECHANISMS}
 
-_FORMATS = {
-    "show_and_tell": "Show and tell — demonstrate on screen, short narration",
-    "challenge_reaction": "Challenge and reaction — attempt it, react naturally",
-    "make_reveal": "Make and reveal — build or change, then show the result",
+# §8 — creative format intelligence. The Brain chooses a filmmaking format
+# before any narration is written, so the script serves the way the idea is
+# actually shown. These are formats, not titles; a mechanism picks the format
+# that fits the thing it builds.
+FORMATS = (
+    {"id": "make_reveal", "letter": "A", "label": "Make and reveal",
+     "description": "Build something unusual, then reveal the result.",
+     "cue": r"\b(build|make|create|recreate|fix|modify|change|rebuild|invent|implement)\b"},
+    {"id": "try_react", "letter": "B", "label": "Try and react",
+     "description": "Try a strange app, feature or experiment and record the reaction.",
+     "cue": r"\b(try|react|attempt|test|use|open|explore|ask)\b"},
+    {"id": "visual_explanation", "letter": "C", "label": "Visual explanation",
+     "description": "Explain one idea through a simple visual demonstration.",
+     "cue": r"\b(explain|why|how|what|misconception|actually|really|believe)\b"},
+    {"id": "challenge", "letter": "D", "label": "Challenge",
+     "description": "Attempt a small task under an interesting constraint.",
+     "cue": r"\b(challenge|timer|race|beat|before|within|five.minute|limit)\b"},
+    {"id": "comparison", "letter": "E", "label": "Comparison",
+     "description": "Compare two approaches through a clear observable difference.",
+     "cue": r"\b(compare|vs|versus|two|side.by.side|difference|better)\b"},
+    {"id": "transformation", "letter": "F", "label": "Transformation",
+     "description": "Show a satisfying before-and-after result.",
+     "cue": r"\b(before|after|transform|turn|convert|clean|satisfying)\b"},
+    {"id": "mini_story", "letter": "G", "label": "Mini-story",
+     "description": "Tell a short story from a real discovery, mistake or outcome.",
+     "cue": r"\b(story|mistake|failed|unexpected|happened|found|discovered|refuses)\b"},
+    {"id": "interactive_invention", "letter": "H", "label": "Interactive invention",
+     "description": "Make something viewers understand immediately and can try.",
+     "cue": r"\b(website|app|tool|game|keyboard|click|type|play|keyboard_physics)\b"},
+)
+
+_FORMAT_IDS = {f["id"]: f for f in FORMATS}
+
+# Legacy ids kept so a stored filmability verdict from an earlier mission still
+# resolves to a label instead of a KeyError.
+_FORMAT_ALIASES = {
+    "show_and_tell": "visual_explanation",
+    "challenge_reaction": "try_react",
 }
+
+_FORMATS = {f["id"]: f["label"] for f in FORMATS}
+_FORMATS.update({alias: _FORMAT_IDS[target]["label"]
+                 for alias, target in _FORMAT_ALIASES.items()})
+
+
+def format_library() -> list[dict]:
+    """The A–H format library, for a picker or an inspector."""
+    return [dict(f) for f in FORMATS]
 
 
 def mechanism_for(candidate: dict) -> dict | None:
@@ -214,18 +257,27 @@ def mechanism_for(candidate: dict) -> dict | None:
 
 
 def choose_format(candidate: dict, script: dict | None = None) -> str:
-    """Pick a recording-first format from what the concept actually involves."""
+    """Pick a filmmaking format from what the concept actually involves.
+
+    The mechanism the concept names is the strongest signal; without one, the
+    premise/demonstration/visible-result vocabulary is matched against each
+    format's cue. A tie resolves to the earliest format in the A–H order, so the
+    answer is deterministic. The default is a visual explanation: it is the
+    least demanding format to record and the safest thing to show.
+    """
     mech = mechanism_for(candidate)
-    if mech:
+    if mech and mech["formats"]:
         return mech["formats"][0]
     concept = candidate.get("concept") or {}
     text = " ".join(str(concept.get(k) or "") for k in
                     ("premise", "demonstration", "visible_result")).lower()
-    if re.search(r"\b(build|make|create|recreate|fix|modify|change|rebuild)\b", text):
-        return "make_reveal"
-    if re.search(r"\b(attempt|challenge|try|react|test|race|timer|beat)\b", text):
-        return "challenge_reaction"
-    return "show_and_tell"
+    text = f"{candidate.get('title') or ''} {text}"
+    best, best_hits = "visual_explanation", 0
+    for fmt in FORMATS:
+        hits = len(re.findall(fmt["cue"], text))
+        if hits > best_hits:
+            best, best_hits = fmt["id"], hits
+    return best
 
 
 # ---------------------------------------------------------------------------
@@ -477,7 +529,7 @@ def first_action(candidate: dict, *, script: dict | None = None,
     if fmt == "make_reveal":
         return {"label": "Start building and record", "href": f"/record/{idea_id}",
                 "kind": "record"}
-    if fmt == "challenge_reaction":
+    if fmt in ("challenge", "try_react"):
         return {"label": "Attempt it on camera", "href": f"/record/{idea_id}",
                 "kind": "record"}
     return {"label": "Open the recording coach", "href": f"/record/{idea_id}",
@@ -751,7 +803,7 @@ def assembly_plan(idea: dict, script: dict | None = None) -> dict:
                        if has_footage else
                        "No recording is attached to this idea yet, so there is no footage to assemble. "
                        "Record first; the cut list above still applies."),
-            "engine": "existing render pipeline" if has_footage else None,
+            "engine": "clipdesk draft engine (deterministic ffmpeg cut+concat)" if has_footage else None,
         },
     }
 
@@ -779,6 +831,26 @@ def _idea_tokens(idea: dict) -> set[str]:
     ]))
 
 
+# How two ideas relate, so a shelf can say "variant" instead of pretending two
+# near-identical premises are two original ideas. Ordered from most to least
+# specific; the first match wins.
+def classify_similarity(a: dict, b: dict) -> str:
+    """One of: near_duplicate, variant, repeated_subject, new_application,
+    new_mechanism. Deterministic, from stored fields only."""
+    ma, mb = mechanism_for(a), mechanism_for(b)
+    same_mechanism = bool(ma and mb and ma["id"] == mb["id"])
+    j = _jaccard(_idea_tokens(a), _idea_tokens(b))
+    if same_mechanism and j >= 0.55:
+        return "near_duplicate"
+    if same_mechanism and j >= 0.25:
+        return "variant"
+    if not same_mechanism and j >= 0.5:
+        return "repeated_subject"
+    if not same_mechanism and j >= 0.2:
+        return "new_application"
+    return "new_mechanism"
+
+
 def simplify_idea(idea: dict, film: dict | None = None) -> dict:
     """A simpler demonstration of the same premise, preserving the original.
 
@@ -789,15 +861,21 @@ def simplify_idea(idea: dict, film: dict | None = None) -> dict:
     premise = str(concept.get("premise") or idea.get("premise") or idea.get("title") or "")
     demonstration = str(concept.get("demonstration") or idea.get("demonstration") or "")
     fmt = (film or {}).get("format", {}).get("id") or choose_format(idea)
+    fmt = _FORMAT_ALIASES.get(fmt, fmt)
     suggestions = {
-        "show_and_tell": f"Open the thing itself and show one concrete step.",
-        "challenge_reaction": f"Set a timer and attempt the smallest version of “{premise[:80]}”.",
         "make_reveal": f"Build the smallest possible version and show only the result.",
+        "try_react": f"Open “{premise[:80]}” and record what actually happens.",
+        "visual_explanation": "Show one concrete step of the thing itself.",
+        "challenge": f"Set a timer and attempt the smallest version of “{premise[:80]}”.",
+        "comparison": "Do the smallest version two ways and show both results.",
+        "transformation": "Show the before, then the after, nothing else.",
+        "mini_story": "Show the moment it went wrong and what it taught you.",
+        "interactive_invention": "Strip it to one control and let the viewer try it.",
     }
     return {
         "original_title": idea.get("title"),
         "keep_premise": premise,
-        "simpler_action": suggestions.get(fmt, suggestions["show_and_tell"]),
+        "simpler_action": suggestions.get(fmt, suggestions["visual_explanation"]),
         "format": fmt,
         "preserves_original": True,
     }
@@ -824,6 +902,21 @@ def audit_shelf(ideas: list[dict], creator: dict | None = None) -> dict:
             groups.append([iid])
 
     duplicates = [ids for ids in groups if len(ids) > 1]
+    # A group is labelled by the strongest relationship between its members, so
+    # the shelf can tell a variant from a repeated subject instead of treating
+    # every overlap as the same joke.
+    relationships: dict[str, int] = {}
+    labelled_groups = []
+    for ids in duplicates:
+        pair = [classify_similarity(by_id[ids[0]], by_id[other]) for other in ids[1:]]
+        order = ("near_duplicate", "variant", "repeated_subject", "new_application")
+        relationship = next((r for r in order if r in pair), "new_application")
+        relationships[relationship] = relationships.get(relationship, 0) + 1
+        labelled_groups.append({
+            "ids": ids,
+            "titles": [by_id[i].get("title") for i in ids],
+            "relationship": relationship,
+        })
     films = {iid: filmability(by_id[iid], creator) for iid in by_id}
     immediate = sorted(
         (iid for iid, f in films.items() if f["verdict"] == "film_today"),
@@ -863,8 +956,8 @@ def audit_shelf(ideas: list[dict], creator: dict | None = None) -> dict:
     } for iid, f in films.items() if f["verdict"] == "future_project"]
     return {
         "total": len(ideas),
-        "duplicate_groups": [{"ids": ids, "titles": [by_id[i].get("title") for i in ids]}
-                             for ids in duplicates],
+        "duplicate_groups": labelled_groups,
+        "relationships": relationships,
         "duplicates": sum(len(ids) - 1 for ids in duplicates),
         "immediate_ids": immediate,
         "shortlist": shortlist,

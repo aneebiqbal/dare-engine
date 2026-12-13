@@ -1,7 +1,7 @@
 ---
 name: Feasibility check
-version: 1.0.0
-summary: Estimates production difficulty and recording effort for THIS creator from archetype, task length, repeats and owned gear.
+version: 1.1.0
+summary: Estimates production difficulty and recording effort for THIS creator, chooses the A–H filmmaking format, and classifies how two ideas relate.
 model: none
 ---
 
@@ -48,13 +48,27 @@ this creator start recording **today**, at a desk, with what they have? It adds
 hard gates the archetype estimate does not know: an explicit gear requirement,
 a heavy technical explanation, a generic packaging premise, or no demonstration
 at all. A hard gate moves the idea to `future_project` and it is never offered as
-the best thing to record today. Output: score 0–100, verdict, format
-(show_and_tell / challenge_reaction / make_reveal), prep/record/edit minutes,
-face-camera need, first action and camera-optional approaches A–D.
+the best thing to record today. Output: score 0–100, verdict, format, prep/record/edit
+minutes, face-camera need, first action and camera-optional approaches A–D.
+
+## Creative format intelligence (Mission 015)
+
+`creator_execution.FORMATS` is the A–H filmmaking format library: make_reveal,
+try_react, visual_explanation, challenge, comparison, transformation,
+mini_story, interactive_invention. `choose_format` picks from the mechanism the
+concept names, else from the premise/demonstration/visible-result vocabulary,
+defaulting to visual_explanation. The format is chosen before narration is
+written, so the script serves the way the idea is shown. Legacy ids
+(`show_and_tell`, `challenge_reaction`) still resolve to a label.
+
+`classify_similarity` distinguishes a near-duplicate from a variant, a repeated
+subject, a new application and a new mechanism, so the shelf can group honestly
+instead of calling every overlap the same joke.
 
 ## Success metrics
 
-effort distribution, needs list; film-today rate on the daily pick
+effort distribution, needs list; film-today rate on the daily pick; duplicate
+groups by relationship
 
 ## Fixtures
 

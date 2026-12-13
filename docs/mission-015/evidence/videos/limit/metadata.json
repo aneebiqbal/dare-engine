@@ -1,0 +1,76 @@
+{
+  "key": "limit",
+  "title": "The Button That Holds Until It Does Not",
+  "mechanism": "capture_failure",
+  "format": "G mini-story",
+  "source_duration_seconds": 7.23,
+  "draft_duration_seconds": 7.267,
+  "clips": 4,
+  "captions": 4,
+  "resolution": "1080x1920",
+  "video_codec": "h264",
+  "audio_codec": "aac",
+  "owner_footage": false,
+  "engineered": true,
+  "plan_basis": "planned scene timings",
+  "plan": {
+    "idea_id": "mission-015-limit",
+    "title": "The Button That Holds Until It Does Not",
+    "language": "en",
+    "source": {
+      "recording_id": "engineering-footage",
+      "filename": "limit.mp4",
+      "duration_seconds": 7.233333
+    },
+    "items": [
+      {
+        "index": 1,
+        "scene": "Shot 1",
+        "source_start": 0.0,
+        "source_end": 2.0,
+        "timeline_start": 0,
+        "caption": "This button has a limit, and I am going to find it.",
+        "narration": "This button has a limit, and I am going to find it.",
+        "clamped": false,
+        "timeline_end": 2.0
+      },
+      {
+        "index": 2,
+        "scene": "Shot 2",
+        "source_start": 2.0,
+        "source_end": 4.0,
+        "timeline_start": 2.0,
+        "caption": "Press one. It held.",
+        "narration": "Press one. It held.",
+        "clamped": false,
+        "timeline_end": 4.0
+      },
+      {
+        "index": 3,
+        "scene": "Shot 3",
+        "source_start": 4.0,
+        "source_end": 6.0,
+        "timeline_start": 4.0,
+        "caption": "Press four. It stopped.",
+        "narration": "Press four. It stopped.",
+        "clamped": false,
+        "timeline_end": 6.0
+      },
+      {
+        "index": 4,
+        "scene": "Shot 4",
+        "source_start": 6.0,
+        "source_end": 7.233,
+        "timeline_start": 6.0,
+        "caption": "The limit is real, and now you have seen it.",
+        "narration": "The limit is real, and now you have seen it.",
+        "clamped": true,
+        "timeline_end": 7.233
+      }
+    ],
+    "missing": [],
+    "planned_duration_seconds": 7.233,
+    "captions": true,
+    "basis": "planned scene timings"
+  }
+}

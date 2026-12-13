@@ -1,0 +1,76 @@
+{
+  "key": "keyboard",
+  "title": "The Keyboard That Types Too Hard",
+  "mechanism": "build_ridiculous",
+  "format": "A invention",
+  "source_duration_seconds": 7.4,
+  "draft_duration_seconds": 7.433,
+  "clips": 4,
+  "captions": 4,
+  "resolution": "1080x1920",
+  "video_codec": "h264",
+  "audio_codec": "aac",
+  "owner_footage": false,
+  "engineered": true,
+  "plan_basis": "planned scene timings",
+  "plan": {
+    "idea_id": "mission-015-keyboard",
+    "title": "The Keyboard That Types Too Hard",
+    "language": "en",
+    "source": {
+      "recording_id": "engineering-footage",
+      "filename": "keyboard.mp4",
+      "duration_seconds": 7.4
+    },
+    "items": [
+      {
+        "index": 1,
+        "scene": "Shot 1",
+        "source_start": 0.0,
+        "source_end": 2.0,
+        "timeline_start": 0,
+        "caption": "I made a keyboard that attacks you while you type.",
+        "narration": "I made a keyboard that attacks you while you type.",
+        "clamped": false,
+        "timeline_end": 2.0
+      },
+      {
+        "index": 2,
+        "scene": "Shot 2",
+        "source_start": 2.0,
+        "source_end": 4.0,
+        "timeline_start": 2.0,
+        "caption": "Watch what happens when I try to type hello.",
+        "narration": "Watch what happens when I try to type hello.",
+        "clamped": false,
+        "timeline_end": 4.0
+      },
+      {
+        "index": 3,
+        "scene": "Shot 3",
+        "source_start": 4.0,
+        "source_end": 6.0,
+        "timeline_start": 4.0,
+        "caption": "The physics engine does not care about your spelling.",
+        "narration": "The physics engine does not care about your spelling.",
+        "clamped": false,
+        "timeline_end": 6.0
+      },
+      {
+        "index": 4,
+        "scene": "Shot 4",
+        "source_start": 6.0,
+        "source_end": 7.4,
+        "timeline_start": 6.0,
+        "caption": "And that is why you can never finish a sentence here.",
+        "narration": "And that is why you can never finish a sentence here.",
+        "clamped": true,
+        "timeline_end": 7.4
+      }
+    ],
+    "missing": [],
+    "planned_duration_seconds": 7.4,
+    "captions": true,
+    "basis": "planned scene timings"
+  }
+}

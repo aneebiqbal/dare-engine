@@ -1,0 +1,15 @@
+1
+00:00:00,000 --> 00:00:02,000
+This button has a limit, and I am going to find it.
+
+2
+00:00:02,000 --> 00:00:04,000
+Press one. It held.
+
+3
+00:00:04,000 --> 00:00:06,000
+Press four. It stopped.
+
+4
+00:00:06,000 --> 00:00:07,233
+The limit is real, and now you have seen it.

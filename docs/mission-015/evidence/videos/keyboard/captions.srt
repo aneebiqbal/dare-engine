@@ -1,0 +1,15 @@
+1
+00:00:00,000 --> 00:00:02,000
+I made a keyboard that attacks you while you type.
+
+2
+00:00:02,000 --> 00:00:04,000
+Watch what happens when I try to type hello.
+
+3
+00:00:04,000 --> 00:00:06,000
+The physics engine does not care about your spelling.
+
+4
+00:00:06,000 --> 00:00:07,400
+And that is why you can never finish a sentence here.

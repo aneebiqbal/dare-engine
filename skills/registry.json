@@ -249,8 +249,8 @@
     {
       "id": "feasibility-check",
       "name": "Feasibility check",
-      "version": "1.0.0",
-      "summary": "Estimates production difficulty and recording effort for THIS creator from archetype, task length, repeats and owned gear.",
+      "version": "1.1.0",
+      "summary": "Estimates production difficulty and recording effort for THIS creator, chooses the A–H filmmaking format, and classifies how two ideas relate.",
       "model": "none",
       "code": "app.playbook:estimate_effort",
       "inputs": "candidate, creator, topic",
@@ -618,6 +618,23 @@
       "failure": "a mechanism without a widget reports demo.available=false and ships the build prompt, never a stub",
       "fixtures": "tests/unit/test_invention_package.py",
       "metrics": "concepts with a prepared demo, time from selection to a working screen",
+      "job_kinds": []
+    },
+    {
+      "id": "automatic-editing",
+      "name": "Automatic editing",
+      "version": "1.0.0",
+      "summary": "Assembles a creator's real recording into a playable 9:16 first draft from a persisted editing plan, with burned captions, an SRT sidecar and an honest missing-media report.",
+      "model": "none",
+      "code": "app.draft:plan_from_idea",
+      "inputs": "idea (recording_id, script, concept), optional creator-edited plan payload",
+      "outputs": "plan (source, ordered items with source/timeline windows and captions, missing shots, basis) and draft state (pending|ready|failed) with video_key, duration_seconds, error",
+      "evidence": "the stored recording plan scene timings and the real recording's probed duration; every rendered window names its source seconds",
+      "budget": "pure deterministic ffmpeg; bounded to 24 clips and 180s",
+      "validation": "a scene outside the real recording is clamped and flagged or reported missing; a failed render is stored failed with its reason; tests probe the rendered file",
+      "failure": "no recording, no usable footage, or a render error returns a plain reason and never a placeholder video",
+      "fixtures": "tests/unit/test_draft.py",
+      "metrics": "time to first draft, clips rendered, missing-shot count, render failure rate",
       "job_kinds": []
     }
   ]

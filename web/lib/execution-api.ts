@@ -36,7 +36,17 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (await res.json()) as T;
 }
 
-export type FilmFormat = { id: "show_and_tell" | "challenge_reaction" | "make_reveal"; label: string };
+export type FilmFormatId =
+  | "make_reveal"
+  | "try_react"
+  | "visual_explanation"
+  | "challenge"
+  | "comparison"
+  | "transformation"
+  | "mini_story"
+  | "interactive_invention";
+
+export type FilmFormat = { id: FilmFormatId; label: string };
 
 export type FirstAction = { label: string; href: string | null; kind: string };
 

@@ -296,7 +296,13 @@ let n=0;const lines=["All done. Finally.","Are you sure?","Really sure?","Okay. 
 function go(){n=(n+1)%lines.length;document.getElementById('out').textContent=lines[n];document.getElementById('count').textContent='attempts: '+n;}
 """,
     "compare": """
-function run(){const v=document.getElementById('in').value||'nothing';document.getElementById('a').textContent='Way A: '+v+' (sorted, then reversed)';document.getElementById('b').textContent='Way B: '+v+' (reversed, then sorted)';const c=document.getElementById('count');c.dataset.n=+c.dataset.n+1;c.textContent='runs: '+c.dataset.n;}
+function run(){const raw=document.getElementById('in').value||'nothing';
+const list=raw.split(',').map(s=>s.trim()).filter(Boolean);
+const a=[...list].sort().reverse();
+const b=[...list].reverse().sort();
+document.getElementById('a').textContent='Way A: '+(a.join(', ')||'—')+' (sorted, then reversed)';
+document.getElementById('b').textContent='Way B: '+(b.join(', ')||'—')+' (reversed, then sorted)';
+const c=document.getElementById('count');c.dataset.n=+c.dataset.n+1;c.textContent='runs: '+c.dataset.n;}
 """,
     "timer_challenge": """
 let t=10,id=null;function go(){if(id)return;t=10;document.getElementById('out').textContent='Go. Ten seconds.';id=setInterval(()=>{t--;document.getElementById('count').textContent='seconds left: '+t;if(t<=0){clearInterval(id);id=null;document.getElementById('out').textContent='Time. That is the result.';}},1000);}function stop(){if(id){clearInterval(id);id=null;document.getElementById('out').textContent='Stopped at '+t+'s. That is also a result.';}}
