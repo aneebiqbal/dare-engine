@@ -1583,6 +1583,8 @@ def _run_transcription(api: str, token: str, job: dict) -> dict:
     root = pathlib.Path(__file__).resolve().parents[1]
     if str(root / "worker") not in sys.path:
         sys.path.insert(0, str(root / "worker"))
+    renewer = _Renewer(api, token, job_id, attempt_id)
+    renewer.start()
     with tempfile.TemporaryDirectory(prefix="transcribe-") as tmp:
         media = str(pathlib.Path(tmp) / "recording.mp4")
         _download(f"{api}/worker/recordings/{recording_id}/file", token, media)
@@ -1597,6 +1599,7 @@ def _run_transcription(api: str, token: str, job: dict) -> dict:
         candidates, _compute = detect_moments(
             media, top_n=int(payload.get("top_n", 6)), words=words)
         moments = [c.as_dict() for c in candidates]
+    renewer.stop()
     out = complete(api, token, job_id, attempt_id, f"{job_id}:{attempt_id}",
                    {"kind": "transcription", "transcript": transcript,
                     "moments": moments})
