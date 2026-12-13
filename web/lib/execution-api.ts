@@ -340,6 +340,9 @@ export type Voiceover = {
   text: string;
   source: "mic" | "import" | "tts";
   duration_seconds: number;
+  preferred: boolean;
+  offset_seconds: number;
+  volume: number;
   audio_url: string;
 };
 
@@ -398,10 +401,14 @@ export const executionApi = {
     request<{ idea_id: string; voiceovers: Voiceover[] }>(
       "GET", `/execution/ideas/${ideaId}/voiceovers`),
   recordVoiceover: (ideaId: string, blob: Blob, itemIndex: number, text: string,
-                    source: "mic" | "import") =>
+                    source: "mic" | "import", preferred = true) =>
     upload<{ voiceover: Voiceover }>(
-      `/execution/ideas/${ideaId}/voiceovers?item_index=${itemIndex}&text=${encodeURIComponent(text)}&source=${source}`,
+      `/execution/ideas/${ideaId}/voiceovers?item_index=${itemIndex}&text=${encodeURIComponent(text)}&source=${source}&preferred=${preferred}`,
       blob, `line-${itemIndex}.webm`),
+  updateVoiceover: (voiceoverId: string, patch: Partial<
+    Pick<Voiceover, "preferred" | "offset_seconds" | "volume">>) =>
+    request<{ voiceover: Voiceover }>(
+      "PATCH", `/execution/voiceovers/${voiceoverId}`, patch),
   deleteVoiceover: (voiceoverId: string) =>
     request<{ ok: true }>("DELETE", `/execution/voiceovers/${voiceoverId}`),
   invention: (ideaId: string) =>

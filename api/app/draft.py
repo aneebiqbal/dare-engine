@@ -333,7 +333,7 @@ def _escape_filter_path(path: str) -> str:
     return str(path).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
 
 
-def _mix_voiceovers(video_path: str, cues: list[tuple[float, str]],
+def _mix_voiceovers(video_path: str, cues: list[tuple[float, str, float]],
                     out_path: str) -> str:
     """Duck the source audio under each voice-over at its timeline offset.
 
@@ -345,10 +345,10 @@ def _mix_voiceovers(video_path: str, cues: list[tuple[float, str]],
     total = max(video_duration, voice_duration)
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", video_path]
     labels: list[str] = []
-    for i, (start, wav) in enumerate(cues):
+    for i, (start, wav, volume) in enumerate(cues):
         cmd += ["-i", wav]
         delay = int(max(0.0, start) * 1000)
-        labels.append(f"[{i + 1}:a]adelay={delay}|{delay}[v{i}]")
+        labels.append(f"[{i + 1}:a]adelay={delay}|{delay},volume={volume:.3f}[v{i}]")
     bed = "".join(f"[v{i}]" for i in range(len(cues)))
     video_label = "0:v"
     filters: list[str] = []
@@ -711,22 +711,33 @@ def _plan_voiceovers(user: dict, idea_id: str, plan: dict) -> list[tuple[float, 
     """Resolve each item's voice-over: the plan's own id, or the one recorded
     against that item index. A voice-over is never invented or substituted."""
     rows = db.read(
-        "SELECT id, item_index FROM idea_voiceovers WHERE idea_id = %s AND user_id = %s",
+        "SELECT id, item_index, preferred, offset_seconds, volume FROM idea_voiceovers "
+        "WHERE idea_id = %s AND user_id = %s",
         (idea_id, user["id"]))
-    by_index = {int(r[1]): str(r[0]) for r in rows}
-    cues: list[tuple[float, str]] = []
+    by_index: dict[int, list[dict]] = {}
+    for r in rows:
+        by_index.setdefault(int(r[1]), []).append(
+            {"id": str(r[0]), "preferred": bool(r[2]),
+             "offset": float(r[3] or 0), "volume": float(r[4] or 1)})
+    cues: list[tuple[float, str, float]] = []
     for item in plan.get("items") or []:
-        voiceover_id = item.get("voiceover_id") or by_index.get(int(item.get("index") or 0))
-        if voiceover_id:
-            cues.append((float(item["timeline_start"]), str(voiceover_id)))
+        index = int(item.get("index") or 0)
+        takes = by_index.get(index, [])
+        if item.get("voiceover_id"):
+            takes = [t for t in takes if t["id"] == str(item["voiceover_id"])] or takes
+        preferred = [t for t in takes if t["preferred"]]
+        chosen = preferred or takes
+        for take in chosen:
+            cues.append((float(item["timeline_start"]) + take["offset"],
+                         take["id"], take["volume"]))
     return cues
 
 
-def _voice_wavs(user: dict, cues: list[tuple[float, str]],
-                tmp: pathlib.Path) -> list[tuple[float, str]]:
+def _voice_wavs(user: dict, cues: list[tuple[float, str, float]],
+                tmp: pathlib.Path) -> list[tuple[float, str, float]]:
     """Download each selected voice-over and convert it to a wav for mixing."""
-    out: list[tuple[float, str]] = []
-    for start, voiceover_id in cues:
+    out: list[tuple[float, str, float]] = []
+    for start, voiceover_id, volume in cues:
         rows = db.read(
             "SELECT user_id, audio_key FROM idea_voiceovers WHERE id = %s",
             (voiceover_id,))
@@ -738,7 +749,7 @@ def _voice_wavs(user: dict, cues: list[tuple[float, str]],
         wav = tmp / f"vo-{voiceover_id}.wav"
         _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
               "-vn", "-ac", "1", "-ar", "44100", str(wav)])
-        out.append((float(start), str(wav)))
+        out.append((float(start), str(wav), float(volume)))
     return out
 
 
