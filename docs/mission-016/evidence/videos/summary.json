@@ -1,0 +1,23 @@
+{
+  "slot": {
+    "title": "The Slot Machine That Refuses to Pay Out (Legally)",
+    "duration": 30.038,
+    "clips": 6,
+    "takes": 2,
+    "narration": "synthetic (macOS say), labelled"
+  },
+  "chaos": {
+    "title": "The 5-Minute Mouse Chaos Challenge",
+    "duration": 30.038,
+    "clips": 6,
+    "takes": 2,
+    "narration": "synthetic (macOS say), labelled"
+  },
+  "sorting": {
+    "title": "The Messy Desktop That Sorts Itself",
+    "duration": 30.038,
+    "clips": 6,
+    "takes": 2,
+    "narration": "synthetic (macOS say), labelled"
+  }
+}

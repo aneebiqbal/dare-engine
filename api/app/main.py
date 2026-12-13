@@ -16,6 +16,7 @@ from .creator_execution import router as creator_execution_router
 from .draft import router as draft_router
 from .invention_package import router as invention_package_router
 from .workshop import router as workshop_router
+from .interchange import router as interchange_router
 from .recordings import router as recordings_router
 from .reconcile import router as reconcile_router
 from .research_gateway import router as research_gateway_router
@@ -213,6 +214,7 @@ for router in (
     creator_execution_router,
     invention_package_router,
     workshop_router,
+    interchange_router,
     recordings_router,
     draft_router,
     reconcile_router,

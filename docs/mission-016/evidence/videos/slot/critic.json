@@ -1,0 +1,29 @@
+{
+  "title": "The Slot Machine That Refuses to Pay Out (Legally)",
+  "frames": [
+    1.88,
+    5.63,
+    9.39,
+    13.14,
+    16.9,
+    20.65,
+    24.41,
+    28.16
+  ],
+  "feedback": {
+    "opening": "The first three seconds introduce the concept of a slot machine that always wins, which might pique interest but lacks immediate payoff or conflict.",
+    "progression": "The progression shows the slot machine landing three 7s, which is typically a winning combination. However, the machine refuses to pay out, highlighting the terms and conditions. The ending emphasizes the terms and conditions as the boss, reinforcing the message.",
+    "ending": "The ending is a clear statement that the terms and conditions are the boss, which is a satisfying conclusion to the narrative.",
+    "captions": "The captions are legible and correctly placed, providing context and reinforcing the message.",
+    "watch": "yes",
+    "improve": "The video could benefit from a more engaging opening to immediately capture the viewer's attention. The current opening is somewhat generic and might not be as compelling as it could be.",
+    "timestamps": [
+      "0.0s: I built a slot machine that always wins.",
+      "3.7s: Watch it land three 7s.",
+      "7.4s: It refuses to pay. Legally.",
+      "11.1s: The terms and conditions are the boss.",
+      "14.8s: One tick, and the machine pays.",
+      "18.5s: I built a slot machine that always wins."
+    ]
+  }
+}

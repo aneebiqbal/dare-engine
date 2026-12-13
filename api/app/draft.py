@@ -179,6 +179,7 @@ def plan_from_payload(payload: dict) -> dict:
                                         for x in items), 3),
             "caption": str(raw.get("caption") or "")[:160],
             "narration": str(raw.get("narration") or "")[:400],
+            "source_id": (str(raw.get("source_id")) if raw.get("source_id") else None),
             "clamped": bool(raw.get("clamped")),
         })
     for item in items:
@@ -252,20 +253,36 @@ def _escape_filter_path(path: str) -> str:
     return str(path).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
 
 
-def assemble(plan: dict, source_path: str, out_dir: str) -> dict:
+def assemble(plan: dict, source_path, out_dir: str) -> dict:
     """Render the plan into one playable 9:16 draft. Returns real metadata.
 
+    ``source_path`` is either one path (every clip comes from it) or a mapping of
+    ``source_id`` to path, so a plan can cut between separately recorded takes.
     Raises :class:`DraftError` with a plain message when the media cannot be
     assembled; the caller stores it as the draft's failure.
     """
     items = [i for i in (plan.get("items") or []) if isinstance(i, dict)]
     if not items:
         raise DraftError("the plan has no clips")
-    src = str(source_path)
-    if not pathlib.Path(src).is_file():
-        raise DraftError("the source recording is missing on disk")
-    source_duration = _duration(src)
-    source_audio = _has_audio(src)
+
+    def _resolve(item: dict) -> str:
+        if isinstance(source_path, dict):
+            key = str(item.get("source_id") or "")
+            if key in source_path:
+                return source_path[key]
+            if len(source_path) == 1:
+                return next(iter(source_path.values()))
+            raise DraftError(f"clip {item.get('index')} has no usable source")
+        return str(source_path)
+
+    cache: dict[str, tuple[float, bool]] = {}
+
+    def _facts(path: str) -> tuple[float, bool]:
+        if path not in cache:
+            if not pathlib.Path(path).is_file():
+                raise DraftError("a source recording is missing on disk")
+            cache[path] = (_duration(path), _has_audio(path))
+        return cache[path]
 
     out_dir = pathlib.Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -274,6 +291,8 @@ def assemble(plan: dict, source_path: str, out_dir: str) -> dict:
         tmp = pathlib.Path(tmp)
         parts: list[pathlib.Path] = []
         for item in items:
+            src = _resolve(item)
+            source_duration, source_audio = _facts(src)
             start = max(0.0, min(float(item["source_start"]), source_duration - 0.2))
             end = max(start + 0.4, min(float(item["source_end"]), source_duration))
             length = end - start
@@ -450,10 +469,26 @@ def draft_create(idea_id: str, request: Request, payload: dict | None = None):
 
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="draft-render-"))
     try:
-        local = tmp / "source.mp4"
-        storage.get_file(rec[3], str(local))
         out_dir = tmp / "out"
-        meta = assemble(plan, str(local), str(out_dir))
+        # One source, or several separately recorded takes named by source_id.
+        requested = [str(x) for x in (payload.get("sources") or []) if str(x).strip()]
+        if requested:
+            sources: dict[str, str] = {}
+            for rid in requested:
+                rows = db.read(
+                    "SELECT user_id, storage_key FROM studio_recordings WHERE id = %s",
+                    (rid,))
+                if not rows or str(rows[0][0]) != str(user["id"]):
+                    raise HTTPException(404, "recording not found")
+                path = tmp / f"source-{rid}.mp4"
+                storage.get_file(rows[0][1], str(path))
+                sources[rid] = str(path)
+            source_path: object = sources
+        else:
+            local = tmp / "source.mp4"
+            storage.get_file(rec[3], str(local))
+            source_path = str(local)
+        meta = assemble(plan, source_path, str(out_dir))
         video_key = f"drafts/{idea_id}/{draft_id}.mp4"
         captions_key = f"drafts/{idea_id}/{draft_id}.srt"
         storage.put_file(video_key, str(out_dir / "draft.mp4"))

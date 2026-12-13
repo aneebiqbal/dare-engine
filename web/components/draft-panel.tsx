@@ -248,6 +248,12 @@ export function DraftPanel({ ideaId }: { ideaId: string }) {
             >
               Download mp4
             </a>
+            <a
+              href={`/api/execution/ideas/${ideaId}/interchange`}
+              className="rounded-md px-3 py-2 text-sm text-accent ring-1 ring-surface hover:bg-surface-2"
+            >
+              DaVinci package
+            </a>
           </div>
           {/* The file is real and persisted; the browser plays it directly. */}
           <div className="mt-3 flex justify-center">

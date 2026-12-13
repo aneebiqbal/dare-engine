@@ -1,0 +1,90 @@
+{
+  "slot": {
+    "title": "The Slot Machine That Refuses to Pay Out (Legally)",
+    "frames": [
+      1.88,
+      5.63,
+      9.39,
+      13.14,
+      16.9,
+      20.65,
+      24.41,
+      28.16
+    ],
+    "feedback": {
+      "opening": "The first three seconds introduce the concept of a slot machine that always wins, which might pique interest but lacks immediate payoff or conflict.",
+      "progression": "The progression shows the slot machine landing three 7s, which is typically a winning combination. However, the machine refuses to pay out, highlighting the terms and conditions. The ending emphasizes the terms and conditions as the boss, reinforcing the message.",
+      "ending": "The ending is a clear statement that the terms and conditions are the boss, which is a satisfying conclusion to the narrative.",
+      "captions": "The captions are legible and correctly placed, providing context and reinforcing the message.",
+      "watch": "yes",
+      "improve": "The video could benefit from a more engaging opening to immediately capture the viewer's attention. The current opening is somewhat generic and might not be as compelling as it could be.",
+      "timestamps": [
+        "0.0s: I built a slot machine that always wins.",
+        "3.7s: Watch it land three 7s.",
+        "7.4s: It refuses to pay. Legally.",
+        "11.1s: The terms and conditions are the boss.",
+        "14.8s: One tick, and the machine pays.",
+        "18.5s: I built a slot machine that always wins."
+      ]
+    }
+  },
+  "chaos": {
+    "title": "The 5-Minute Mouse Chaos Challenge",
+    "frames": [
+      1.88,
+      5.63,
+      9.39,
+      13.14,
+      16.9,
+      20.65,
+      24.41,
+      28.16
+    ],
+    "feedback": {
+      "opening": "The first three seconds introduce the concept of a script controlling the mouse, which might pique interest but doesn't immediately show the challenge or the difficulty involved.",
+      "progression": "The progression shows the script in action, with the mouse cursor moving independently and seemingly challenging the user. The difficulty is highlighted through the text overlays, indicating that the task is harder than it looks. The frames build tension and showcase the challenge effectively.",
+      "ending": "The ending is straightforward, with a simple 'WINNER!' message and an option to restart or play again. It provides a clear conclusion to the challenge and leaves room for replayability.",
+      "captions": "The captions are legible and correctly placed, enhancing the narrative and providing context to the viewer.",
+      "watch": "yes",
+      "improve": "The video could benefit from a more dynamic introduction that immediately shows the challenge in action. This would help in grabbing the viewer's attention more effectively from the start.",
+      "timestamps": [
+        "0.0s: 'I wrote a script that controls my mouse.'",
+        "5.6s: 'The challenge is one small task.'",
+        "9.4s: 'Watch the cursor fight back.'",
+        "13.1s: 'It is harder than it looks.'",
+        "16.9s: 'That is the whole video.'"
+      ]
+    }
+  },
+  "sorting": {
+    "title": "The Messy Desktop That Sorts Itself",
+    "frames": [
+      1.88,
+      5.63,
+      9.39,
+      13.14,
+      16.9,
+      20.65,
+      24.41,
+      28.16
+    ],
+    "feedback": {
+      "opening": "The first three seconds introduce the concept of a messy desktop that sorts itself, which might pique interest in viewers who are curious about how this works.",
+      "progression": "The frames show a step-by-step sorting process of a desktop, starting from a disorganized state and gradually organizing the items. This progression builds interest and demonstrates the effectiveness of the sorting algorithm.",
+      "ending": "The ending is satisfying as it shows the desktop in a sorted state, fulfilling the promise of the video's title. The caption 'Order from chaos' reinforces the message.",
+      "captions": "The captions are legible and correctly placed, enhancing the viewer's understanding of the sorting process.",
+      "watch": "yes",
+      "improve": "The video could benefit from a brief explanation of the sorting algorithm used, which would make the process more educational and engaging for viewers who are interested in algorithms.",
+      "timestamps": [
+        "0.0s: This is my desktop after a long week.",
+        "5.6s: Everything is out of order.",
+        "9.4s: I will let an algorithm fix it.",
+        "13.1s: Watch each step.",
+        "16.9s: Comparing 8 and 2...",
+        "20.6s: Comparing 7 and 2...",
+        "24.4s: Comparing 6 and 7...",
+        "28.2s: Order from chaos."
+      ]
+    }
+  }
+}

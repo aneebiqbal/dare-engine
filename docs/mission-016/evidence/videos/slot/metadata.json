@@ -1,0 +1,13 @@
+{
+  "idea_id": "mission016-slot",
+  "title": "The Slot Machine That Refuses to Pay Out (Legally)",
+  "duration_seconds": 30.038,
+  "resolution": "1080x1920",
+  "fps": 30,
+  "clips": 6,
+  "captions": true,
+  "caption_count": 6,
+  "source": null,
+  "basis": null,
+  "engine": "ffmpeg cut+concat (deterministic)"
+}
