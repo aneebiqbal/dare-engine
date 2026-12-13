@@ -84,7 +84,7 @@ broken it measured **64.8** at the same instant; after the fix it measures 7.8.
 | B. Isolated populated environment | **VERIFIED** |
 | C. Editor opened in a real browser | **VERIFIED** |
 | D. Screenshots inspected | **VERIFIED** (light/dark/mobile, populated) |
-| E. Multi-clip playback | **PARTIALLY VERIFIED** (3 clips, playback and reload; no reordered/speed-trimmed export yet) |
+| E. Multi-clip playback | **VERIFIED** — live plan split/reordered/trimmed/sped through the API (4 clips, 92.0 s recomputed); browser playback crosses every boundary and parks each clip at its own source start |
 | F. Interactive timeline | **VERIFIED** (scrub/select/trim/zoom drag in code; scrub exercised) |
 | G. Manual zoom | **VERIFIED** (Director zoom; focus drag implemented, not separately exercised) |
 | H. Automatic zoom with evidence | **PARTIALLY VERIFIED** (sidecar-import path; no native telemetry) |

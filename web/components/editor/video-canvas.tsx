@@ -155,8 +155,21 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
     const item = items[activeRef.current];
     const win = windows[activeRef.current];
     if (!v || !item || !win) return 0;
-    return Math.min(duration, win.start + (v.currentTime - item.source_start) * (item.speed || 1));
+    const t = win.start + (v.currentTime - item.source_start) * (item.speed || 1);
+    return Math.max(0, Math.min(duration, t));
   }, [items, windows, duration, videoAt]);
+
+  // A reordered or trimmed plan may start at a non-zero source time. Park each
+  // clip at its own source start so the paused frame and the clock are valid
+  // from the first render instead of showing a negative playhead.
+  useEffect(() => {
+    items.forEach((item, i) => {
+      const el = videoAt(i);
+      if (el && Math.abs(el.currentTime - item.source_start) > 0.05) {
+        el.currentTime = item.source_start;
+      }
+    });
+  }, [items, videoAt]);
 
   const applyMediaProps = useCallback(
     (el: HTMLVideoElement, index: number) => {
@@ -178,9 +191,10 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
     if (!item || !win) return;
     let t = win.start + (v.currentTime - item.source_start) * (item.speed || 1);
 
-    if (v.ended || t >= duration - 0.001) {
-      if (activeRef.current < items.length - 1 && !v.ended) {
-        // Cross into the next clip.
+    // A clip ends at its own window, not at the timeline's end: sources may be
+    // reordered or start at a non-zero time, so compare against ``win.end``.
+    if (v.ended || t >= win.end - 0.02) {
+      if (activeRef.current < items.length - 1) {
         const next = activeRef.current + 1;
         const nv = videoAt(next);
         const nItem = items[next];
@@ -192,7 +206,7 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
           void nv.play().catch(() => {});
           t = windows[next].start;
         }
-      } else if (v.ended) {
+      } else if (t >= duration - 0.02 || v.ended) {
         setPlaying(false);
         props.onPlayingChange?.(false);
         t = duration;
