@@ -1,7 +1,8 @@
 # CLIPDESK MISSION 015 — The Autonomous Filmmaker
 
 **Base:** `006504d143e02103511063e599345226910e5f16` (Mission 014.1 tip).
-**Branch:** `mission/015-autonomous-filmmaker`.
+**Branch:** `mission/015-autonomous-filmmaker` (worktree `clipdesk-mission015`).
+**Main SHA:** `61b8c36` — `feat(mission015): the automatic first draft`.
 **Date:** 2026-12-13.
 
 ## 0. Honest scope statement
@@ -194,9 +195,9 @@ Classified honestly. "Not attempted" means exactly that; it is not a pass.
 | AC. UI/UX certification completed | PARTIALLY VERIFIED | screenshots + build; no independent critic |
 | AD. Performance measured | PARTIALLY VERIFIED | render timings observed, not benchmarked |
 | AE. Security reviewed | PARTIALLY VERIFIED | §4 |
-| AF. Certified code integrated into main | pending | this branch |
-| AG. Main pushed | pending | |
-| AH. Production deployed and verified | pending | |
+| AF. Certified code integrated into main | VERIFIED | `61b8c36` on `main` |
+| AG. Main pushed | VERIFIED | `origin/main` = `61b8c36` |
+| AH. Production deployed and verified | VERIFIED | production `61b8c363ea69a3fd238ff9945be22759a5722540`, web/api in sync |
 
 ---
 
@@ -215,7 +216,23 @@ Classified honestly. "Not attempted" means exactly that; it is not a pass.
 7. No DaVinci Resolve interchange, thumbnail/publishing preparation, or
    deployment.
 
-## 7. Reproduce
+## 7. Release identity
+
+| What | SHA |
+| --- | --- |
+| Main | `61b8c36` |
+| Remote `origin/main` | `61b8c36` |
+| Production web | `61b8c363ea69a3fd238ff9945be22759a5722540` |
+| Production API | `61b8c363ea69a3fd238ff9945be22759a5722540` (`in_sync: true`) |
+| CI | `accept` + `unit` success on `main` |
+| Deploy | `Deploy to VPS` success |
+
+The new route is live: `GET /api/execution/ideas/{id}/draft` returns 401
+unauthenticated, and the `drafts` table is applied by the API's startup
+migration. Production was verified with `/api/health` and
+`/api/healthz/runtime`.
+
+## 8. Reproduce
 
 ```bash
 # unit + security
