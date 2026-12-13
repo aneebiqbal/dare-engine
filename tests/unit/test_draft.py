@@ -191,3 +191,35 @@ def test_assemble_applies_speed(tmp_path):
                        "timeline_end": 2.0, "caption": "", "speed": 2.0}]}
     meta = draft.assemble(plan, str(src), str(tmp_path / "out"))
     assert 1.8 <= meta["duration_seconds"] <= 2.2
+
+
+def test_voiceover_mix_does_not_deadlock_on_silent_source(tmp_path):
+    """A silent recording gets anullsrc; the ducking graph used to hang forever."""
+    import threading
+
+    src = tmp_path / "src.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi",
+         "-i", "color=c=0x101820:s=320x240:r=30:d=3", "-f", "lavfi",
+         "-i", "anullsrc=r=44100:cl=mono", "-t", "3", "-c:v", "libx264",
+         "-pix_fmt", "yuv420p", "-c:a", "aac", str(src)],
+        check=True)
+    wav = tmp_path / "voice.wav"
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi",
+         "-i", "sine=frequency=440:duration=2", "-ac", "1", "-ar", "44100", str(wav)],
+        check=True)
+    out = {}
+
+    def run():
+        try:
+            draft._mix_voiceovers(str(src), [(0.0, str(wav), 1.0)], str(tmp_path / "out.mp4"))
+            out["ok"] = True
+        except Exception as exc:  # noqa: BLE001
+            out["err"] = str(exc)[:200]
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    thread.join(timeout=30)
+    assert not thread.is_alive(), "the voice-over mix deadlocked on a silent source"
+    assert out.get("ok"), out

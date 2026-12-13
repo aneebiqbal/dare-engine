@@ -362,8 +362,11 @@ def _mix_voiceovers(video_path: str, cues: list[tuple[float, str, float]],
         # other is mixed in full length.
         "[voice]asplit=2[sc][vm]",
         "[0:a][sc]sidechaincompress=threshold=0.05:ratio=10:attack=20:release=250[duck]",
-        f"[duck]apad=whole_dur={total:.3f}[duckp]",
-        "[duckp][vm]amix=inputs=2:duration=longest:normalize=0[aout]",
+        # No `apad` here: padding the ducked stream to the total deadlocks
+        # FFmpeg when the source audio is digital silence (anullsrc), which is
+        # exactly what a silent recording gets. `amix:duration=longest` already
+        # extends to the voice when the voice runs past the source.
+        "[duck][vm]amix=inputs=2:duration=longest:normalize=0[aout]",
     ]
     cmd += ["-filter_complex", ";".join(filters),
             "-map", video_label, "-map", "[aout]",

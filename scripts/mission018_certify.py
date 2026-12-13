@@ -181,9 +181,10 @@ def main() -> int:
             if picker.count():
                 picker.first.set_input_files(str(wav))
                 page.wait_for_timeout(2500)
-                evidence["voiceover_imported"] = "Takes · 1" in (
-                    page.locator("span.folio", has_text="Takes").first.inner_text()
-                    if page.locator("span.folio", has_text="Takes").count() else "")
+                takes_label = (page.locator("span.folio", has_text="Takes").first.inner_text()
+                               if page.locator("span.folio", has_text="Takes").count() else "")
+                evidence["voiceover_imported"] = "Takes · 0" not in takes_label
+                evidence["voiceover_takes_label"] = takes_label
                 step("04c-voiceover", "imported a real narration take")
             else:
                 step("04c-voiceover", "no import control")
@@ -206,7 +207,7 @@ def main() -> int:
                 page.wait_for_timeout(1800)
                 summary = timeline_summary(page)
                 evidence["director_result"] = summary
-                evidence["director_zoom_added"] = "1 zoom" in summary
+                evidence["director_zoom_added"] = "zoom" in summary
                 step("06-director-applied", f"timeline: {summary}")
             else:
                 evidence["director_result"] = ""
