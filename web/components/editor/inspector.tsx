@@ -1,0 +1,491 @@
+"use client";
+
+import { Icon } from "@/components/icons";
+import { Button, Input, Select } from "@/components/ui";
+import { EASINGS } from "./camera-math";
+import { PRESETS } from "./presets";
+import type { EditingCommand, EditorPlan, Selection, ZoomRegion } from "./types";
+
+type Props = {
+  plan: EditorPlan;
+  selection: Selection;
+  advanced: boolean;
+  busy: boolean;
+  captionsOn: boolean;
+  forceStyle?: boolean;
+  onToggleCaptions: (on: boolean) => void;
+  onCommit: (commands: EditingCommand[]) => Promise<boolean>;
+  onPreviewPlan: (plan: EditorPlan) => void;
+  getPlayhead: () => number;
+};
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="folio">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h3 className="app-h3 text-[0.95rem]">{children}</h3>;
+}
+
+export function Inspector(props: Props) {
+  const { plan, selection, advanced, busy, onCommit } = props;
+
+  if (!props.forceStyle && selection?.kind === "clip") {
+    const item = plan.items.find((i) => i.index === selection.index);
+    if (!item) return null;
+    const move = (dir: -1 | 1) => {
+      const order = plan.items.map((i) => i.index);
+      const at = order.indexOf(item.index);
+      const to = at + dir;
+      if (to < 0 || to >= order.length) return;
+      [order[at], order[to]] = [order[to], order[at]];
+      void onCommit([{ op: "reorder_clips", order }]);
+    };
+    return (
+      <div className="flex flex-col gap-4 p-4">
+        <SectionTitle>Clip {String(item.index).padStart(2, "0")}</SectionTitle>
+        <Row label="Scene">
+          <Input value={item.scene} readOnly aria-label="Scene name" />
+        </Row>
+        <Row label={`Source window · ${(item.source_end - item.source_start).toFixed(2)}s`}>
+          <div className="flex items-center gap-2 font-mono text-xs text-muted">
+            <span>{item.source_start.toFixed(2)}s</span>
+            <span>→</span>
+            <span>{item.source_end.toFixed(2)}s</span>
+          </div>
+        </Row>
+        <Row label="Caption (the spoken line)">
+          <Input
+            value={item.caption}
+            placeholder="Add the line that was actually said"
+            onChange={(e) =>
+              props.onPreviewPlan({
+                ...plan,
+                items: plan.items.map((i) => (i.index === item.index ? { ...i, caption: e.target.value } : i)),
+              })
+            }
+            onBlur={(e) => {
+              if (e.target.value !== item.caption) {
+                void onCommit([{ op: "set_caption", index: item.index, caption: e.target.value }]);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+            }}
+          />
+        </Row>
+        <Row label={`Speed · ${item.speed.toFixed(2)}×`}>
+          <input
+            type="range"
+            min={0.5}
+            max={2}
+            step={0.05}
+            value={item.speed}
+            aria-label="Playback speed"
+            onChange={(e) =>
+              props.onPreviewPlan({
+                ...plan,
+                items: plan.items.map((i) => (i.index === item.index ? { ...i, speed: Number(e.target.value) } : i)),
+              })
+            }
+            onPointerUp={() => void onCommit([{ op: "set_speed", index: item.index, speed: item.speed }])}
+            className="h-1.5 w-full accent-accent"
+          />
+        </Row>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" size="sm" disabled={busy || item.index === plan.items[0]?.index} onClick={() => move(-1)}>
+            Move up
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy || item.index === plan.items[plan.items.length - 1]?.index}
+            onClick={() => move(1)}
+          >
+            Move down
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => void onCommit([{ op: "split_clip", index: item.index, at: props.getPlayhead() }])}
+          >
+            Split at playhead
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={busy || plan.items.length <= 1}
+            onClick={() => void onCommit([{ op: "remove_clip", index: item.index }])}
+          >
+            Remove
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!props.forceStyle && selection?.kind === "zoom") {
+    const region = plan.camera?.regions.find((r) => r.id === selection.id);
+    if (!region) return null;
+    const patch = (p: Partial<ZoomRegion>) =>
+      props.onPreviewPlan({
+        ...plan,
+        camera: {
+          ...plan.camera,
+          regions: plan.camera.regions.map((r) => (r.id === region.id ? { ...r, ...p } : r)),
+        },
+      });
+    const commitPatch = (p: Partial<ZoomRegion>) =>
+      void onCommit([{ op: "modify_zoom", id: region.id, ...p }]);
+    return (
+      <div className="flex flex-col gap-4 p-4">
+        <SectionTitle>Zoom region</SectionTitle>
+        <p className="text-xs leading-relaxed text-muted">
+          Drag the focus point on the video to reframe. The crop outline shows what stays in frame.
+        </p>
+        <Row label={`Magnification · ${region.zoom.toFixed(2)}×`}>
+          <input
+            type="range"
+            min={1.2}
+            max={2.5}
+            step={0.05}
+            value={region.zoom}
+            aria-label="Magnification"
+            onChange={(e) => patch({ zoom: Number(e.target.value) })}
+            onPointerUp={() => commitPatch({ zoom: region.zoom })}
+            className="h-1.5 w-full accent-accent"
+          />
+        </Row>
+        <div className="grid grid-cols-2 gap-3">
+          <Row label="Focus X">
+            <Input
+              type="number"
+              min={0}
+              max={1}
+              step={0.01}
+              value={region.focus_x}
+              onChange={(e) => patch({ focus_x: Number(e.target.value) })}
+              onBlur={() => commitPatch({ focus_x: region.focus_x, focus_y: region.focus_y })}
+            />
+          </Row>
+          <Row label="Focus Y">
+            <Input
+              type="number"
+              min={0}
+              max={1}
+              step={0.01}
+              value={region.focus_y}
+              onChange={(e) => patch({ focus_y: Number(e.target.value) })}
+              onBlur={() => commitPatch({ focus_x: region.focus_x, focus_y: region.focus_y })}
+            />
+          </Row>
+          <Row label="Start (s)">
+            <Input
+              type="number"
+              min={0}
+              step={0.1}
+              value={region.start}
+              onChange={(e) => patch({ start: Number(e.target.value) })}
+              onBlur={() => commitPatch({ start: region.start, end: region.end })}
+            />
+          </Row>
+          <Row label="End (s)">
+            <Input
+              type="number"
+              min={0}
+              step={0.1}
+              value={region.end}
+              onChange={(e) => patch({ end: Number(e.target.value) })}
+              onBlur={() => commitPatch({ start: region.start, end: region.end })}
+            />
+          </Row>
+        </div>
+        <Row label="Transition (s)">
+          <Input
+            type="number"
+            min={0.05}
+            max={3}
+            step={0.05}
+            value={plan.camera.transition ?? 0.8}
+            onChange={(e) =>
+              props.onPreviewPlan({ ...plan, camera: { ...plan.camera, transition: Number(e.target.value) } })
+            }
+            onBlur={() =>
+              void onCommit([
+                { op: "set_camera_settings", transition: plan.camera.transition ?? 0.8 },
+              ])
+            }
+          />
+        </Row>
+        <Row label="Easing">
+          <Select
+            value={plan.camera.easing ?? "ease-in-out-cubic"}
+            onChange={(e) =>
+              props.onPreviewPlan({ ...plan, camera: { ...plan.camera, easing: e.target.value } })
+            }
+            onBlur={() =>
+              void onCommit([{ op: "set_camera_settings", easing: plan.camera.easing ?? "ease-in-out-cubic" }])
+            }
+          >
+            {EASINGS.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </Row>
+        {region.reason ? (
+          <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-muted">
+            <span className="folio mr-1">Why</span>
+            {region.reason}
+          </p>
+        ) : null}
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              const t = props.getPlayhead();
+              const len = region.end - region.start;
+              void onCommit([
+                {
+                  op: "add_zoom",
+                  start: Math.min(plan.planned_duration_seconds - len, t),
+                  end: Math.min(plan.planned_duration_seconds, t + len),
+                  focus_x: region.focus_x,
+                  focus_y: region.focus_y,
+                  zoom: region.zoom,
+                  reason: "duplicate",
+                },
+              ]);
+            }}
+          >
+            Duplicate
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={busy}
+            onClick={() => void onCommit([{ op: "remove_zoom", id: region.id }])}
+          >
+            Delete zoom
+          </Button>
+        </div>
+        <p className="font-mono text-[0.66rem] uppercase tracking-[0.1em] text-muted">
+          Easing refines the preview; the export uses the shared cubic envelope.
+        </p>
+      </div>
+    );
+  }
+
+  return <StyleInspector {...props} />;
+}
+
+function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, onCommit }: Props) {
+  const style = plan.style ?? {};
+  const gradient =
+    style.background && style.background.kind === "gradient" ? style.background : null;
+  return (
+    <div className="flex flex-col gap-5 p-4">
+      <div>
+        <SectionTitle>Presets</SectionTitle>
+        <p className="mt-1 text-xs text-muted">One tap applies a real, reversible plan change.</p>
+        <div className="mt-3 grid grid-cols-1 gap-2">
+          {PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              disabled={busy}
+              onClick={() => void onCommit([{ op: "set_style", style: preset.style }])}
+              className="group rounded-[10px] border border-border bg-surface-2 p-3 text-left transition-colors hover:bg-surface-3 disabled:opacity-50"
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">{preset.label}</span>
+                <span
+                  aria-hidden
+                  className="h-4 w-7 rounded-full border border-border"
+                  style={{ background: preset.style.background?.kind === "solid" ? preset.style.background.color : "#2B2A27" }}
+                />
+              </span>
+              <span className="mt-0.5 block text-xs text-muted">{preset.hint}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4 border-t border-border pt-4">
+        <SectionTitle>Canvas</SectionTitle>
+        <Row label="Aspect ratio">
+          <Select value={style.aspect ?? "9:16"} onChange={(e) => void onCommit([{ op: "set_aspect", aspect: e.target.value }])}>
+            {["9:16", "16:9", "1:1", "4:5", "auto"].map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </Select>
+        </Row>
+        <Row label={`Padding · ${Math.round((style.padding ?? 0.08) * 100)}%`}>
+          <input
+            type="range"
+            min={0}
+            max={0.3}
+            step={0.01}
+            value={style.padding ?? 0.08}
+            aria-label="Padding"
+            onChange={(e) => void onCommit([{ op: "set_padding", padding: Number(e.target.value) }])}
+            className="h-1.5 w-full accent-accent"
+          />
+        </Row>
+        <Row label={`Corner radius · ${style.cornerRadius ?? 14}px`}>
+          <input
+            type="range"
+            min={0}
+            max={60}
+            step={1}
+            value={style.cornerRadius ?? 14}
+            aria-label="Corner radius"
+            onChange={(e) => void onCommit([{ op: "set_corner_radius", cornerRadius: Number(e.target.value) }])}
+            className="h-1.5 w-full accent-accent"
+          />
+        </Row>
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-border pt-4">
+        <SectionTitle>Background</SectionTitle>
+        <Row label="Kind">
+          <Select
+            value={style.background?.kind ?? "gradient"}
+            onChange={(e) => {
+              const kind = e.target.value;
+              if (kind === "solid") void onCommit([{ op: "set_background", background: { kind, color: "#151515" } }]);
+              if (kind === "gradient")
+                void onCommit([
+                  {
+                    op: "set_background",
+                    background: {
+                      kind,
+                      angle: 135,
+                      stops: [
+                        { color: "#151515", at: 0 },
+                        { color: "#2B2A27", at: 1 },
+                      ],
+                    },
+                  },
+                ]);
+              if (kind === "image") void onCommit([{ op: "set_background", background: { kind, key: "" } }]);
+            }}
+          >
+            <option value="solid">Solid colour</option>
+            <option value="gradient">Gradient</option>
+            <option value="image">Image (storage key)</option>
+          </Select>
+        </Row>
+        {style.background?.kind === "solid" ? (
+          <Row label="Colour">
+            <Input
+              type="color"
+              value={style.background.color}
+              onChange={(e) => void onCommit([{ op: "set_background", background: { kind: "solid", color: e.target.value } }])}
+              aria-label="Background colour"
+            />
+          </Row>
+        ) : null}
+        {gradient ? (
+          <>
+            <Row label={`Angle · ${gradient.angle}°`}>
+              <input
+                type="range"
+                min={0}
+                max={360}
+                step={5}
+                value={gradient.angle}
+                aria-label="Gradient angle"
+                onChange={(e) =>
+                  void onCommit([
+                    { op: "set_background", background: { ...gradient, angle: Number(e.target.value) } },
+                  ])
+                }
+                className="h-1.5 w-full accent-accent"
+              />
+            </Row>
+            {gradient.stops.map((stop, i) => (
+              <Row key={i} label={`Stop ${i + 1}`}>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="color"
+                    value={stop.color}
+                    aria-label={`Gradient stop ${i + 1} colour`}
+                    onChange={(e) => {
+                      const stops = gradient.stops.map((s, n) =>
+                        n === i ? { ...s, color: e.target.value } : s,
+                      );
+                      void onCommit([{ op: "set_background", background: { ...gradient, stops } }]);
+                    }}
+                  />
+                  <Input
+                    type="number"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={stop.at}
+                    aria-label={`Gradient stop ${i + 1} position`}
+                    onChange={(e) => {
+                      const stops = gradient.stops.map((s, n) =>
+                        n === i ? { ...s, at: Number(e.target.value) } : s,
+                      );
+                      void onCommit([{ op: "set_background", background: { ...gradient, stops } }]);
+                    }}
+                  />
+                </div>
+              </Row>
+            ))}
+          </>
+        ) : null}
+        {style.background?.kind === "image" ? (
+          <p className="rounded-md bg-needs-soft px-3 py-2 text-xs text-needs">
+            Image backgrounds need an API-served storage key. No image is fetched or invented here.
+          </p>
+        ) : null}
+        <label className="flex items-center justify-between gap-3 text-sm">
+          Blurred source background
+          <input
+            type="checkbox"
+            checked={!!style.backgroundBlur}
+            onChange={(e) => void onCommit([{ op: "set_style", style: { ...style, backgroundBlur: e.target.checked } }])}
+            className="h-4 w-4 accent-accent"
+          />
+        </label>
+      </div>
+
+      {advanced ? (
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
+          <SectionTitle>Captions</SectionTitle>
+          <label className="flex items-center justify-between gap-3 text-sm">
+            Show captions in preview and export
+            <input
+              type="checkbox"
+              checked={captionsOn}
+              onChange={(e) => onToggleCaptions(e.target.checked)}
+              className="h-4 w-4 accent-accent"
+            />
+          </label>
+          <p className="text-xs text-muted">
+            Captions burn into the exported MP4 and are also written to the SRT next to it.
+          </p>
+        </div>
+      ) : null}
+
+      <div className="flex items-center gap-2 border-t border-border pt-4 text-xs text-muted">
+        <Icon name="spark" size={14} />
+        Changes persist as plan versions. Undo restores the previous plan.
+      </div>
+    </div>
+  );
+}

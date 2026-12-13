@@ -132,6 +132,36 @@ def test_preview_tracks_from_plan_match_the_export_model():
     assert model["camera"][0][2] == 1.0
 
 
+def test_plan_from_payload_keeps_camera_settings_cursor_and_marks():
+    payload = {
+        "items": [{"source_start": 0.0, "source_end": 2.0, "caption": "a"}],
+        "camera": {"enabled": True, "transition": 1.4, "easing": "smoother",
+                   "regions": [{"start": 0.5, "end": 1.5, "focus_x": 0.4,
+                                "focus_y": 0.6, "zoom": 2.0}]},
+        "style": {"aspect": "9:16", "padding": 0.08},
+        "cursor": {"enabled": True, "size": 24},
+        "marks": [{"t": 1.0, "label": "hook"}],
+    }
+    plan = draft.plan_from_payload(payload)
+    assert plan["camera"]["transition"] == 1.4
+    assert plan["camera"]["easing"] == "smoother"
+    assert plan["camera"]["regions"][0]["id"].startswith("zoom-")
+    assert plan["cursor"] == {"enabled": True, "size": 24}
+    assert plan["marks"] == [{"t": 1.0, "label": "hook"}]
+    assert plan["planned_duration_seconds"] == 2.0
+
+
+def test_preview_tracks_honour_the_plans_transition():
+    plan = {"planned_duration_seconds": 6.0,
+            "camera": {"transition": 2.0, "easing": "linear",
+                       "regions": [{"start": 1.0, "end": 5.0, "focus_x": 0.5,
+                                    "focus_y": 0.5, "zoom": 2.0}]}}
+    model = draft.preview_tracks(plan, studio_core.track_from_dict(None), rate=30.0)
+    # At 2 s the linear transition is halfway through its 2 s fade-in.
+    frame = model["camera"][60]
+    assert frame[2] == pytest.approx(1.5, abs=0.05)
+
+
 def test_assemble_missing_source_raises(tmp_path):
     with pytest.raises(draft.DraftError):
         draft.assemble({"items": [{"source_start": 0, "source_end": 1}]},

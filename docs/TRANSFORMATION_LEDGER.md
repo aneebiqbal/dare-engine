@@ -761,3 +761,21 @@ styled renders. Native screen recording remains **EXTERNALLY BLOCKED** by macOS
 TCC (camera/mic capture works). The preview player, timeline UI, webcam
 composition, cursor rendering, packaging and video certification are **not done**.
 See `docs/mission-018/mission-018.2.md`.
+
+### Mission 018.3 — frontend-first professional editor (2026-12-13)
+
+| Change | Evidence |
+| --- | --- |
+| Professional editor shell at `/studio/[ideaId]` Edit step: toolbar, dominant canvas, contextual inspector, full-width timeline, Director, Export | `web/components/editor/editor-workspace.tsx` |
+| Real video playback with per-clip source mapping, per-frame camera crop, padding/corners/background/blur, captions, preview↔export compare slider | `web/components/editor/video-canvas.tsx` |
+| Interactive timeline: ruler, GPU playhead, trim, zoom move/resize, captions and audio lanes, beginner/advanced disclosure | `web/components/editor/timeline.tsx` |
+| Clip/zoom/style inspectors + six real presets; Director review→apply flow; Mission 017 voice-over lane; permission onboarding | `inspector.tsx`, `director-panel.tsx`, `audio-panel.tsx`, `permissions-panel.tsx` |
+| Single canonical client model over `drafts.plan` (optimistic transient preview, validated commit, rollback, undo, render) | `use-editor.ts` |
+| Browser mirror of `studio_core.simple_camera_path` | `camera-math.ts` |
+| Backend contract fixes required by the integration: stored plan is authoritative; edits persist as current; camera settings/cursor/marks survive export; transition honoured | `api/app/draft.py`, `tests/unit/test_draft.py` |
+| Editor principles added to the canonical UI skill (v7 Part 9) | `.claude/skills/clipdesk-ui/SKILL.md` |
+
+**Certification:** **82 targeted tests pass**, licence gate `ok`, `tsc`
+clean, production build succeeds. **No browser certification was performed:**
+this process has no authenticated populated studio, so no route is claimed as
+opened. See `docs/mission-018/mission-018.3.md` for the full gate table.

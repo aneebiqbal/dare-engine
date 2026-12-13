@@ -1267,6 +1267,67 @@ A route is not certified from source, a spreadsheet or an HTTP status. A page
 with broken layout, overlapping labels, dead actions or misleading states fails
 regardless of any score.
 
+# Part 9 — Professional editor principles (skill v7, 2026-12-13)
+
+The editor (`/studio/[ideaId]` edit mode) is a `production` surface. It obeys
+Parts 1–8 and adds these rules.
+
+## AO. Workspace composition
+
+- The video canvas owns most of the workspace. A toolbar, an inspector and a
+  timeline frame it; they never become the subject.
+- One row of dense tools, one contextual inspector, one full-width timeline.
+  No card-in-card, no status walls, no page-scale headings inside the editor.
+- Panels collapse and give their width back to the canvas. Below `lg` the
+  inspector becomes a drawer or a bottom sheet and never covers the transport.
+- Everything on screen is either the current cut, the next action or its
+  control. Metadata and job state live one disclosure away.
+
+## AP. Preview is the product
+
+- Real media only. Never a poster frame, a static image or a canvas mock in
+  place of playback.
+- Paused, scrubbing and playing must show the same composed frame for the same
+  media time. Camera zoom, crop, padding, corners, background, captions and
+  cursor are evaluated at the playhead, not baked into the source.
+- A preview/export compare is a first-class control, not a screenshot. Both
+  sides read the same clock.
+- If a capability has no data, say so in the surface ("no cursor telemetry
+  recorded"). Do not synthesise clicks, thumbnails or waveforms to fill space.
+
+## AQ. Editing model
+
+- One canonical plan is the source of truth. The timeline, inspector and
+  Director all read and write that plan; there is no second frontend state
+  machine.
+- Every change is a validated transaction: preview immediately, persist on
+  release, roll back on rejection, and keep a version so undo restores it.
+- Stale revisions are refused with a plain sentence, never silently overwritten.
+- Dragging a trim or focus point updates the preview live and commits once on
+  release. A drag never fires a request per frame.
+- Beginner and advanced modes change disclosure only; both edit the same plan
+  and switching loses nothing.
+
+## AR. Motion and feedback in the editor
+
+- The playhead is GPU-only (`translate3d`); it never re-renders the tree per
+  frame. Time text updates at most ~10 Hz.
+- Transport controls are ≥44px, keyboard operable (`space`, arrows, home/end),
+  and reachable at 390×844.
+- Zoom-region and clip selection is visible in the canvas, the timeline and
+  the inspector simultaneously.
+- Honest states: loading keeps content; errors name the reason and preserve the
+  last good plan; empty has one sentence and one action.
+
+## AS. Evidence
+
+- Certify the editor at 1920×1080, 1440×900, 1280×800, 1024×768 and
+  390×844, light and dark, with a populated plan (real clips, real regions).
+- Required states: imported recording, playing, selected clip, selected zoom,
+  styling inspector, audio, Director proposal, export ready, permission denied,
+  empty project. An unpopulated empty shell is not certification.
+- Report the exact denominator and the states you could not open and why.
+
 ## AN. Skill evolution
 
 - v6.0.0 (2026-12-10): added Part 6 (Design DNA extracted from the launch
@@ -1275,6 +1336,10 @@ regardless of any score.
   and motion intelligence, the signature Brain visualization, creator-specific
   modes, the screenshot-first review gate). Parts 1–5 remain in force. Triggered
   by Mission 009.
-- Current version: **6.0.0**.
+- v7.0.0 (2026-12-13): added Part 9 — professional editor principles
+  (workspace composition, preview is the product, one canonical editing model,
+  editor motion/feedback, editor evidence denominator). Parts 1–8 remain in
+  force. Triggered by Mission 018.3.
+- Current version: **7.0.0**.
 
 

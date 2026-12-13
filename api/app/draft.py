@@ -196,21 +196,32 @@ def plan_from_payload(payload: dict) -> dict:
     if total > MAX_SECONDS:
         raise HTTPException(422, f"the draft is longer than {int(MAX_SECONDS)}s")
     # Optional intelligent-camera regions (Mission 018), clamped to the plan.
+    # The camera *settings* (enabled/transition/easing) are part of the same
+    # composition model as the regions, so an edited plan keeps them.
     camera_regions: list[dict] = []
+    camera_block: dict = {}
     raw_camera = payload.get("camera")
-    if isinstance(raw_camera, dict) and isinstance(raw_camera.get("regions"), list):
-        camera_regions = camera.clamp_regions(raw_camera["regions"], MAX_SECONDS)
+    if isinstance(raw_camera, dict):
+        if isinstance(raw_camera.get("regions"), list):
+            camera_regions = camera.clamp_regions(raw_camera["regions"], MAX_SECONDS)
+        for key in ("enabled", "transition", "easing"):
+            if key in raw_camera:
+                camera_block[key] = raw_camera[key]
+    camera_block["regions"] = camera_regions
     style = payload.get("style") if isinstance(payload.get("style"), dict) else None
     if style:
         styling.canvas_size(str(style.get("aspect") or "9:16"))  # fail fast
+    marks = payload.get("marks")
     return {
         "idea_id": payload.get("idea_id"),
         "title": payload.get("title"),
         "language": payload.get("language") or "en",
         "source": payload.get("source"),
         "items": items,
-        "camera": {"regions": camera_regions},
+        "camera": camera_block,
         "style": style,
+        "cursor": payload.get("cursor") if isinstance(payload.get("cursor"), dict) else None,
+        "marks": marks if isinstance(marks, list) else [],
         "missing": payload.get("missing") if isinstance(payload.get("missing"), list) else [],
         "planned_duration_seconds": round(total, 3),
         "captions": any(i["caption"] for i in items),
@@ -231,9 +242,13 @@ def preview_tracks(plan: dict, cursor_track: studio_core.CursorTrack,
     from the recorder's cursor sidecar (:func:`studio_core.track_from_dict`).
     """
     duration = float(plan.get("planned_duration_seconds") or 0)
-    regions = (plan.get("camera") or {}).get("regions") or []
+    block = plan.get("camera") if isinstance(plan.get("camera"), dict) else {}
+    regions = block.get("regions") or []
     segments = studio_core.regions_to_segments(regions)
-    settings = studio_core.ZoomSettings()
+    settings = studio_core.ZoomSettings(
+        transition=float(block.get("transition") or 0.8),
+        easing=str(block.get("easing") or studio_core.Easing.EASE_IN_OUT_CUBIC),
+    )
     return studio_core.preview_tracks(segments, cursor_track, settings, duration, rate)
 
 
@@ -441,7 +456,10 @@ def assemble(plan: dict, source_path, out_dir: str,
         regions = camera.clamp_regions(
             (plan.get("camera") or {}).get("regions") or [], timeline_seconds)
         if regions:
-            vf = camera.zoom_filtergraph(regions, content_w, content_h, FPS)
+            camera_block = plan.get("camera") if isinstance(plan.get("camera"), dict) else {}
+            transition = float(camera_block.get("transition") or 0.8)
+            vf = camera.zoom_filtergraph(regions, content_w, content_h, FPS,
+                                         transition=transition)
             if vf:
                 zoomed = tmp / "zoomed.mp4"
                 _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
@@ -571,7 +589,12 @@ def draft_status(idea_id: str, request: Request):
     with db.session() as conn:
         with conn.cursor() as cur:
             row = _draft_row(cur, idea_id)
-    return {**_preview(idea), "draft": _draft_json(row)}
+    base = _preview(idea)
+    # A stored draft plan is authoritative: it carries the creator's camera
+    # regions, style and edits. The derived preview is only the starting point.
+    if row and isinstance(row.get("plan"), dict) and row["plan"]:
+        base["plan"] = row["plan"]
+    return {**base, "draft": _draft_json(row)}
 
 
 def _record_plan_version(cur, idea_id: str, user_id: str, plan: dict,
@@ -580,6 +603,32 @@ def _record_plan_version(cur, idea_id: str, user_id: str, plan: dict,
         "INSERT INTO draft_plan_versions (idea_id, user_id, plan, source_draft_id, reason) "
         "VALUES (%s, %s, %s, %s, %s)",
         (idea_id, user_id, json.dumps(plan), source_draft_id, reason))
+
+
+def _store_plan(cur, idea_id: str, user_id: str, plan: dict) -> str:
+    """Make ``plan`` the idea's current plan.
+
+    The plan is the source of truth. An edit changes the plan, so the latest
+    draft row must carry it; its previous render no longer matches and is
+    cleared rather than left looking ready.
+    """
+    cur.execute("SELECT id FROM drafts WHERE idea_id = %s ORDER BY created_at DESC LIMIT 1",
+                (idea_id,))
+    row = cur.fetchone()
+    if row:
+        cur.execute(
+            "UPDATE drafts SET plan=%s, state='pending', video_key=NULL, "
+            "captions_key=NULL, duration_seconds=NULL, error=NULL, updated_at=now() "
+            "WHERE id=%s",
+            (json.dumps(plan), str(row[0])),
+        )
+        return str(row[0])
+    draft_id = str(uuid.uuid4())
+    cur.execute(
+        "INSERT INTO drafts (id, idea_id, user_id, plan, state) VALUES (%s, %s, %s, %s, 'pending')",
+        (draft_id, idea_id, user_id, json.dumps(plan)),
+    )
+    return draft_id
 
 
 def _plan_history(cur, idea_id: str, limit: int = 12) -> list[dict]:
@@ -838,11 +887,19 @@ def camera_preview(idea_id: str, request: Request, payload: dict | None = None):
         rate = float(payload.get("rate") or 60.0)
     except (TypeError, ValueError):
         raise HTTPException(422, "duration and rate must be numbers")
-    regions = camera.clamp_regions(payload.get("regions") or [], duration)
+    block = payload.get("camera") if isinstance(payload.get("camera"), dict) else {}
+    regions = camera.clamp_regions(block.get("regions") or payload.get("regions") or [],
+                                   duration)
     track = studio_core.track_from_dict(payload.get("cursor"))
+    try:
+        settings = studio_core.ZoomSettings(
+            transition=float(block.get("transition") or 0.8),
+            easing=str(block.get("easing") or studio_core.Easing.EASE_IN_OUT_CUBIC),
+        )
+    except (TypeError, ValueError):
+        settings = studio_core.ZoomSettings()
     model = studio_core.preview_tracks(
-        studio_core.regions_to_segments(regions), track,
-        studio_core.ZoomSettings(), duration, rate)
+        studio_core.regions_to_segments(regions), track, settings, duration, rate)
     return model
 
 
@@ -886,13 +943,18 @@ def director_edit(idea_id: str, request: Request, payload: dict | None = None):
             raise HTTPException(422, str(exc))
         plan["idea_id"] = idea_id
         plan["title"] = idea.get("title")
-        if payload.get("record", True):
-            with db.session() as conn:
-                with conn.cursor() as cur:
-                    _record_plan_version(cur, idea_id, user["id"], plan, None, "director")
-        audit(user["id"], "draft.director", "video_idea", idea_id,
-              {"commands": len(commands), "revision": plan.get("revision")})
-        response.update({"plan": plan, "applied": len(commands)})
+        if payload.get("dry_run"):
+            # Review only: the transaction is validated but nothing is stored.
+            response.update({"plan": plan, "applied": 0, "commands": commands})
+        else:
+            if payload.get("record", True):
+                with db.session() as conn:
+                    with conn.cursor() as cur:
+                        _record_plan_version(cur, idea_id, user["id"], plan, None, "director")
+                        _store_plan(cur, idea_id, user["id"], plan)
+            audit(user["id"], "draft.director", "video_idea", idea_id,
+                  {"commands": len(commands), "revision": plan.get("revision")})
+            response.update({"plan": plan, "applied": len(commands), "commands": commands})
     else:
         response.update({"plan": base, "applied": 0})
     return response
@@ -939,6 +1001,7 @@ def draft_edit(idea_id: str, request: Request, payload: dict | None = None):
         with db.session() as conn:
             with conn.cursor() as cur:
                 _record_plan_version(cur, idea_id, user["id"], plan, None, "ai edit")
+                _store_plan(cur, idea_id, user["id"], plan)
     audit(user["id"], "draft.edit", "video_idea", idea_id,
           {"commands": len(commands), "revision": plan.get("revision")})
     return {"plan": plan, "applied": len(commands)}

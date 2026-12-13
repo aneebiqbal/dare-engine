@@ -1,0 +1,179 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  draftApi,
+  type DraftPlan,
+  type DraftStatus,
+} from "@/lib/draft-api";
+import { errorMessage } from "@/lib/research-api";
+import { executionApi, type RecordingDetail, type Voiceover, type WorkshopStatus } from "@/lib/execution-api";
+import type { EditorPlan, EditingCommand } from "./types";
+
+export type EditorLoad =
+  | { phase: "loading" }
+  | { phase: "error"; message: string }
+  | {
+      phase: "ready";
+      plan: EditorPlan;
+      recording: RecordingDetail | null;
+      recordings: { id: string; filename: string | null; duration_seconds: number; kind: string }[];
+      voiceovers: Voiceover[];
+      workshop: WorkshopStatus | null;
+      draftState: string | null;
+      historyCount: number;
+    };
+
+function asPlan(raw: DraftPlan & Record<string, unknown>): EditorPlan {
+  const camera = (raw.camera as EditorPlan["camera"]) ?? { regions: [] };
+  return {
+    ...(raw as unknown as EditorPlan),
+    camera: { ...camera, regions: Array.isArray(camera?.regions) ? camera.regions : [] },
+    style: (raw.style as EditorPlan["style"]) ?? null,
+    cursor: (raw.cursor as EditorPlan["cursor"]) ?? null,
+    marks: Array.isArray(raw.marks) ? raw.marks : [],
+  };
+}
+
+export function useEditor(ideaId: string) {
+  const [load, setLoad] = useState<EditorLoad>({ phase: "loading" });
+  const [plan, setPlan] = useState<EditorPlan | null>(null);
+  const [busy, setBusy] = useState(false);
+  const snapshot = useRef<EditorPlan | null>(null);
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [status, rec, vo, ws] = await Promise.all([
+        draftApi.status(ideaId),
+        executionApi.recordings(ideaId).catch(() => null),
+        executionApi.voiceovers(ideaId).catch(() => null),
+        executionApi.workshopStatus(ideaId).catch(() => null),
+      ]);
+      const st = status as DraftStatus;
+      let detail: RecordingDetail | null = null;
+      const recordings = (rec?.recordings ?? []).map((r) => ({
+        id: r.id, filename: r.filename, duration_seconds: r.duration_seconds, kind: r.kind,
+      }));
+      const currentId = rec?.current_id ?? st.plan.source?.recording_id ?? recordings[0]?.id ?? null;
+      if (currentId) {
+        detail = await executionApi.recordingDetail(currentId).catch(() => null);
+      }
+      let historyCount = 0;
+      try {
+        historyCount = (await draftApi.history(ideaId)).history.length;
+      } catch {
+        historyCount = 0;
+      }
+      const nextPlan = asPlan(st.plan);
+      setPlan(nextPlan);
+      snapshot.current = nextPlan;
+      setLoad({
+        phase: "ready",
+        plan: nextPlan,
+        recording: detail,
+        recordings,
+        voiceovers: vo?.voiceovers ?? [],
+        workshop: ws,
+        draftState: st.draft?.state ?? null,
+        historyCount,
+      });
+    } catch (e) {
+      setLoad({ phase: "error", message: errorMessage(e, "The studio could not be loaded.") });
+    }
+  }, [ideaId]);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  /** Send validated commands; the server's plan is authoritative. */
+  const commit = useCallback(
+    async (commands: EditingCommand[]): Promise<boolean> => {
+      if (!plan || commands.length === 0) return false;
+      setBusy(true);
+      try {
+        const res = await draftApi.edit(ideaId, commands, plan.revision ?? 0);
+        const next = asPlan(res.plan);
+        setPlan(next);
+        snapshot.current = next;
+        return true;
+      } catch (e) {
+        // Keep the last good plan; the caller shows the reason.
+        setPlan(snapshot.current);
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [ideaId, plan],
+  );
+
+  /** Transient edits (dragging a focus point) preview instantly, then persist. */
+  const beginTransient = useCallback(() => {
+    snapshot.current = plan;
+  }, [plan]);
+
+  const preview = useCallback((next: EditorPlan | null) => {
+    setPlan(next);
+  }, []);
+
+  /** Adopt a server-authoritative plan (Director apply, undo, reload). */
+  const adopt = useCallback((next: EditorPlan) => {
+    setPlan(next);
+    snapshot.current = next;
+  }, []);
+
+  const endTransient = useCallback(
+    async (commands: EditingCommand[]) => {
+      if (commands.length === 0) {
+        setPlan(snapshot.current);
+        return true;
+      }
+      return commit(commands);
+    },
+    [commit],
+  );
+
+  const undo = useCallback(async () => {
+    setBusy(true);
+    try {
+      await draftApi.undo(ideaId);
+      await loadAll();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, [ideaId, loadAll]);
+
+  const render = useCallback(async () => {
+    if (!plan) return false;
+    setBusy(true);
+    try {
+      await draftApi.create(ideaId, plan as unknown as DraftPlan);
+      await loadAll();
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, [ideaId, loadAll, plan]);
+
+  const reload = useCallback(async () => {
+    await loadAll();
+  }, [loadAll]);
+
+  const duration = plan?.planned_duration_seconds ?? 0;
+  const ready = load.phase === "ready" && plan !== null;
+
+  return useMemo(
+    () => ({
+      load, plan, busy, ready, duration, commit, beginTransient, preview, adopt,
+      endTransient, undo, render, reload,
+    }),
+    [load, plan, busy, ready, duration, commit, beginTransient, preview, adopt,
+     endTransient, undo, render, reload],
+  );
+}

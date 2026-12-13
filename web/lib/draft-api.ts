@@ -86,8 +86,30 @@ export type DraftPlanVersion = {
   created_at: string | null;
 };
 
+export type EditResult = { plan: DraftPlan & Record<string, unknown>; applied: number };
+export type DirectorResult = {
+  reason: string | null;
+  needs_review: boolean;
+  plan: DraftPlan & Record<string, unknown>;
+  applied: number;
+};
+
 export const draftApi = {
   status: (ideaId: string) => request<DraftStatus>("GET", `/execution/ideas/${ideaId}/draft`),
+  /** Apply a validated editing transaction and persist it as the current plan. */
+  edit: (ideaId: string, commands: Record<string, unknown>[], expectedRevision?: number) =>
+    request<EditResult>("POST", `/execution/ideas/${ideaId}/edit`, {
+      commands,
+      expected_revision: expectedRevision ?? 0,
+    }),
+  director: (ideaId: string, body: Record<string, unknown>) =>
+    request<DirectorResult>("POST", `/execution/ideas/${ideaId}/director`, body),
+  cameraSuggest: (ideaId: string, body: Record<string, unknown>) =>
+    request<{ regions: Record<string, unknown>[] }>(
+      "POST", `/execution/ideas/${ideaId}/camera/suggest`, body),
+  cameraPreview: (ideaId: string, body: Record<string, unknown>) =>
+    request<{ rate: number; camera: number[][]; cursor: number[][]; clicks: Record<string, unknown>[] }>(
+      "POST", `/execution/ideas/${ideaId}/camera/preview`, body),
   create: (ideaId: string, plan?: DraftPlan) =>
     request<{ draft: Draft; metadata?: Record<string, unknown> }>(
       "POST",
@@ -104,3 +126,7 @@ export const draftApi = {
     ),
   url: (ideaId: string) => `/api/execution/ideas/${ideaId}/draft/download`,
 };
+
+/** The real recorded media for one recording (same-origin, session cookie). */
+export const recordingFileUrl = (recordingId: string) =>
+  `/api/execution/recordings/${recordingId}/file`;

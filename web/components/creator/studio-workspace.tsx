@@ -16,7 +16,7 @@ import { Button, Card, Skeleton, Status } from "@/components/ui";
 import { CreativeWorkshop } from "./creative-workshop";
 import { RecordingCapture } from "./recording-capture";
 import { VoiceoverStudio } from "./voiceover-studio";
-import { DraftPanel } from "../draft-panel";
+import { EditorWorkspace } from "../editor/editor-workspace";
 
 const STEPS = ["Invent", "Prepare", "Record", "Understand", "Narrate", "Edit", "Finish"] as const;
 
@@ -113,7 +113,7 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
       ) : null}
 
       {step === "Edit" || step === "Finish" ? (
-        <DraftPanel ideaId={ideaId} />
+        <EditorWorkspace ideaId={ideaId} />
       ) : null}
 
       {step === "Understand" ? (

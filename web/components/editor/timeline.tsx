@@ -1,0 +1,428 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "@/components/icons";
+import type { PlayerHandle } from "./video-canvas";
+import { timelineWindows } from "./camera-math";
+import type { EditingCommand, EditorPlan, Selection } from "./types";
+
+type Props = {
+  plan: EditorPlan;
+  player: React.RefObject<PlayerHandle | null>;
+  selection: Selection;
+  advanced: boolean;
+  onSelect: (sel: Selection) => void;
+  onCommit: (commands: EditingCommand[]) => Promise<boolean>;
+  onPreviewPlan: (plan: EditorPlan) => void;
+  pxPerSec: number;
+  onZoomScale: (delta: number) => void;
+};
+
+const LANE = 92;
+const RULER = 28;
+
+function stepFor(pxPerSec: number): number {
+  const targets = [0.25, 0.5, 1, 2, 5, 10, 30, 60];
+  for (const t of targets) if (t * pxPerSec >= 48) return t;
+  return 60;
+}
+
+export function Timeline({
+  plan,
+  player,
+  selection,
+  advanced,
+  onSelect,
+  onCommit,
+  onPreviewPlan,
+  pxPerSec,
+  onZoomScale,
+}: Props) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const playheadRef = useRef<HTMLDivElement>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  const windows = useMemo(() => timelineWindows(plan.items), [plan.items]);
+  const duration = windows.length ? windows[windows.length - 1].end : 0;
+  const regions = plan.camera?.regions ?? [];
+  const captions = plan.items.filter((i) => i.caption);
+
+  // Smooth playhead without re-rendering the tree every frame.
+  useEffect(() => {
+    let raf = 0;
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      const el = playheadRef.current;
+      const p = player.current;
+      if (!el || !p) return;
+      const t = p.time();
+      el.style.transform = `translate3d(${t * pxPerSec}px, 0, 0)`;
+      const scroller = scrollRef.current;
+      if (scroller && !scrubbing) {
+        const x = t * pxPerSec;
+        const view = scroller.clientWidth;
+        if (x < scroller.scrollLeft || x > scroller.scrollLeft + view - 80) {
+          scroller.scrollLeft = Math.max(0, x - view / 2);
+        }
+      }
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [player, pxPerSec, scrubbing]);
+
+  const timeAt = (clientX: number) => {
+    const scroller = scrollRef.current;
+    if (!scroller) return 0;
+    const rect = scroller.getBoundingClientRect();
+    return Math.max(0, Math.min(duration, (clientX - rect.left + scroller.scrollLeft) / pxPerSec));
+  };
+
+  const scrubTo = (clientX: number) => {
+    player.current?.seek(timeAt(clientX));
+  };
+
+  const onScrubDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setScrubbing(true);
+    scrubTo(e.clientX);
+  };
+  const onScrubMove = (e: React.PointerEvent) => {
+    if (scrubbing) scrubTo(e.clientX);
+  };
+  const onScrubUp = () => setScrubbing(false);
+
+  const trimClip = (index: number, edge: "start" | "end", dx: number) => {
+    const item = plan.items.find((i) => i.index === index);
+    if (!item) return;
+    const delta = dx / pxPerSec;
+    const start = edge === "start" ? Math.min(item.source_start + delta, item.source_end - 0.4) : item.source_start;
+    const end = edge === "end" ? Math.max(item.source_end + delta, item.source_start + 0.4) : item.source_end;
+    onPreviewPlan({
+      ...plan,
+      items: plan.items.map((i) =>
+        i.index === index
+          ? { ...i, source_start: Math.max(0, start), source_end: end }
+          : i,
+      ),
+    });
+  };
+
+  const commitTrim = (index: number, edge: "start" | "end", dx: number) => {
+    const item = plan.items.find((i) => i.index === index);
+    if (!item) return;
+    const delta = dx / pxPerSec;
+    const start = edge === "start" ? Math.min(item.source_start + delta, item.source_end - 0.4) : item.source_start;
+    const end = edge === "end" ? Math.max(item.source_end + delta, item.source_start + 0.4) : item.source_end;
+    void onCommit([{ op: "trim_clip", index, source_start: Math.max(0, start), source_end: end }]);
+  };
+
+  const dragStart = (e: React.PointerEvent, index: number, edge: "start" | "end") => {
+    e.stopPropagation();
+    const startX = e.clientX;
+    const move = (ev: PointerEvent) => trimClip(index, edge, ev.clientX - startX);
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      commitTrim(index, edge, ev.clientX - startX);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const dragRegion = (e: React.PointerEvent, id: string, mode: "move" | "start" | "end") => {
+    e.stopPropagation();
+    const startX = e.clientX;
+    const original = regions.find((r) => r.id === id);
+    if (!original) return;
+    const move = (ev: PointerEvent) => {
+      const dt = (ev.clientX - startX) / pxPerSec;
+      const next = regions.map((r) => {
+        if (r.id !== id) return r;
+        if (mode === "move") {
+          const len = r.end - r.start;
+          const s = Math.max(0, Math.min(duration - len, r.start + dt));
+          return { ...r, start: s, end: s + len };
+        }
+        if (mode === "start") return { ...r, start: Math.min(r.end - 0.8, Math.max(0, r.start + dt)) };
+        return { ...r, end: Math.max(r.start + 0.8, Math.min(duration, r.end + dt)) };
+      });
+      onPreviewPlan({ ...plan, camera: { ...plan.camera, regions: next } });
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const dt = (ev.clientX - startX) / pxPerSec;
+      const patch: Record<string, number> = {};
+      if (mode === "move") {
+        const len = original.end - original.start;
+        const s = Math.max(0, Math.min(duration - len, original.start + dt));
+        patch.start = s;
+        patch.end = s + len;
+      } else if (mode === "start") {
+        patch.start = Math.min(original.end - 0.8, Math.max(0, original.start + dt));
+      } else {
+        patch.end = Math.max(original.start + 0.8, Math.min(duration, original.end + dt));
+      }
+      void onCommit([{ op: "modify_zoom", id, ...patch }]);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const step = stepFor(pxPerSec);
+  const ticks: number[] = [];
+  for (let t = 0; t <= duration + 1e-6; t += step) ticks.push(Math.round(t * 100) / 100);
+
+  const block = (start: number, end: number) => ({
+    left: start * pxPerSec,
+    width: Math.max(6, (end - start) * pxPerSec),
+  });
+
+  return (
+    <div className="flex h-full min-h-0 flex-col border-t border-border bg-surface">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-border px-3">
+        <div className="flex items-center gap-1">
+          <span className="folio mr-1">Timeline</span>
+          <button
+            type="button"
+            onClick={() => onZoomScale(-1)}
+            aria-label="Zoom timeline out"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted ring-1 ring-border hover:text-text"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            onClick={() => onZoomScale(1)}
+            aria-label="Zoom timeline in"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted ring-1 ring-border hover:text-text"
+          >
+            +
+          </button>
+        </div>
+        <p className="truncate font-mono text-[0.72rem] text-muted">
+          {duration.toFixed(2)}s · {plan.items.length} clips · {regions.length} zooms
+        </p>
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        {/* Lane labels */}
+        <div className="shrink-0 border-r border-border" style={{ width: LANE }}>
+          <div style={{ height: RULER }} />
+          {(
+            [
+              { label: "Video", icon: "film" },
+              { label: "Camera", icon: "target", advanced: true },
+              { label: "Captions", icon: "scroll" },
+              { label: "Audio", icon: "radio", advanced: true },
+            ] as { label: string; icon: string; advanced?: boolean }[]
+          )
+            .filter((lane) => !lane.advanced || advanced)
+            .map((lane) => (
+            <div
+              key={lane.label}
+              className="flex items-center gap-1.5 border-b border-border px-2.5 text-muted"
+              style={{ height: 40 }}
+            >
+              <Icon name={lane.icon} size={13} />
+              <span className="font-mono text-[0.66rem] uppercase tracking-[0.1em]">{lane.label}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Scrollable track area */}
+        <div
+          ref={scrollRef}
+          className="relative min-w-0 flex-1 overflow-x-auto overflow-y-hidden bg-surface-2/40"
+          onPointerDown={onScrubDown}
+          onPointerMove={onScrubMove}
+          onPointerUp={onScrubUp}
+          role="group"
+          aria-label="Timeline"
+        >
+          <div style={{ width: Math.max(1, duration * pxPerSec), minHeight: "100%" }}>
+            {/* Ruler */}
+            <div className="relative h-7 border-b border-border" style={{ width: duration * pxPerSec }}>
+              {ticks.map((t) => (
+                <div
+                  key={t}
+                  className="absolute top-0 h-full border-l border-border pl-1 pt-1 font-mono text-[0.62rem] text-muted"
+                  style={{ left: t * pxPerSec }}
+                >
+                  {t}s
+                </div>
+              ))}
+            </div>
+
+            {/* Video lane */}
+            <div className="relative border-b border-border" style={{ height: 40, width: duration * pxPerSec }}>
+              {windows.map((w, i) => {
+                const item = plan.items[i];
+                const sel = selection?.kind === "clip" && selection.index === item.index;
+                const style = block(w.start, w.end);
+                return (
+                  <div
+                    key={item.index}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Clip ${item.index}: ${item.scene}`}
+                    aria-selected={sel}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelect({ kind: "clip", index: item.index });
+                      player.current?.seek(w.start);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelect({ kind: "clip", index: item.index });
+                      }
+                    }}
+                    className={`absolute top-1.5 flex h-7 cursor-pointer items-center overflow-hidden rounded-md border px-2 text-xs ${
+                      sel
+                        ? "border-text bg-hi text-hi-ink"
+                        : "border-border bg-surface text-text hover:bg-surface-2"
+                    }`}
+                    style={style}
+                  >
+                    <span className="truncate font-medium">
+                      {String(item.index).padStart(2, "0")} · {item.scene}
+                    </span>
+                    {item.speed !== 1 ? (
+                      <span className="ml-1 font-mono text-[0.62rem]">{item.speed}×</span>
+                    ) : null}
+                    <span
+                      role="button"
+                      tabIndex={-1}
+                      aria-label="Trim start"
+                      onPointerDown={(e) => dragStart(e, item.index, "start")}
+                      className="absolute left-0 top-0 h-full w-2 cursor-ew-resize bg-black/10 opacity-0 hover:opacity-100"
+                    />
+                    <span
+                      role="button"
+                      tabIndex={-1}
+                      aria-label="Trim end"
+                      onPointerDown={(e) => dragStart(e, item.index, "end")}
+                      className="absolute right-0 top-0 h-full w-2 cursor-ew-resize bg-black/10 opacity-0 hover:opacity-100"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Camera lane */}
+            {advanced ? (
+            <div className="relative border-b border-border" style={{ height: 40, width: duration * pxPerSec }}>
+              {regions.map((r) => {
+                const sel = selection?.kind === "zoom" && selection.id === r.id;
+                const style = block(r.start, r.end);
+                return (
+                  <div
+                    key={r.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Zoom ${r.zoom.toFixed(1)}× from ${r.start.toFixed(1)} to ${r.end.toFixed(1)} seconds`}
+                    aria-selected={sel}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelect({ kind: "zoom", id: r.id });
+                      player.current?.seek(r.start);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelect({ kind: "zoom", id: r.id });
+                      }
+                    }}
+                    className={`absolute top-1.5 flex h-7 cursor-pointer items-center gap-1 overflow-hidden rounded-md border px-2 text-xs ${
+                      sel
+                        ? "border-text bg-text text-bg"
+                        : "border-border bg-surface-2 text-text hover:bg-surface-3"
+                    }`}
+                    style={style}
+                    onPointerDown={(e) => dragRegion(e, r.id, "move")}
+                  >
+                    <Icon name="target" size={12} />
+                    <span className="font-mono text-[0.66rem]">{r.zoom.toFixed(1)}×</span>
+                    <span
+                      role="button"
+                      aria-label="Resize zoom start"
+                      onPointerDown={(e) => dragRegion(e, r.id, "start")}
+                      className="absolute left-0 top-0 h-full w-2 cursor-ew-resize bg-black/10 opacity-0 hover:opacity-100"
+                    />
+                    <span
+                      role="button"
+                      aria-label="Resize zoom end"
+                      onPointerDown={(e) => dragRegion(e, r.id, "end")}
+                      className="absolute right-0 top-0 h-full w-2 cursor-ew-resize bg-black/10 opacity-0 hover:opacity-100"
+                    />
+                  </div>
+                );
+              })}
+              {!regions.length ? (
+                <p className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted">
+                  No zoom regions. Add one or ask the Director.
+                </p>
+              ) : null}
+            </div>
+            ) : null}
+
+            {/* Captions lane */}
+            <div className="relative border-b border-border" style={{ height: 40, width: duration * pxPerSec }}>
+              {captions.map((item) => {
+                const w = windows.find((x) => x.index === item.index);
+                if (!w) return null;
+                const style = block(w.start, w.end);
+                return (
+                  <div
+                    key={`cap-${item.index}`}
+                    className="absolute top-1.5 flex h-7 cursor-pointer items-center overflow-hidden rounded-md border border-dashed border-border bg-surface px-2 text-[0.68rem] text-muted"
+                    style={style}
+                    title={item.caption}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelect({ kind: "clip", index: item.index });
+                    }}
+                  >
+                    <span className="truncate">{item.caption}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Audio lane: real voice-overs only */}
+            {advanced ? (
+            <div className="relative border-b border-border" style={{ height: 40, width: duration * pxPerSec }}>
+              {plan.items.map((item, i) => {
+                const w = windows[i];
+                if (!w) return null;
+                return (
+                  <div
+                    key={`aud-${item.index}`}
+                    className="absolute top-1.5 flex h-7 items-center overflow-hidden rounded-md border border-border bg-surface px-2"
+                    style={block(w.start, w.end)}
+                    title="Source audio"
+                  >
+                    <Icon name="radio" size={12} className="text-muted" />
+                    <span className="ml-1 font-mono text-[0.62rem] text-muted">
+                      {item.source_end - item.source_start > 0 ? "source" : ""}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            ) : null}
+
+            {/* Playhead */}
+            <div
+              ref={playheadRef}
+              className="pointer-events-none absolute inset-y-0 left-0 w-[1.5px] bg-coral will-change-transform"
+              style={{ transform: "translate3d(0,0,0)" }}
+              aria-hidden
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
