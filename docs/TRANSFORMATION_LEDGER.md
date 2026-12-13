@@ -779,3 +779,8 @@ See `docs/mission-018/mission-018.2.md`.
 clean, production build succeeds. **No browser certification was performed:**
 this process has no authenticated populated studio, so no route is claimed as
 opened. See `docs/mission-018/mission-018.3.md` for the full gate table.
+
+**Branch protection:** `mission/018-2-wt` pushed to the authenticated owner's
+fork (`fizza04/dare-engine`) at `b9c98d7`. The integration owner's
+`origin/aneebiqbal/dare-engine` reports `push: false`, so opening the PR and
+merging remain with that owner. No credentials are printed or committed.

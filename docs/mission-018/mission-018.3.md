@@ -64,7 +64,7 @@ timeline, integrated Director and a clear Export action.
 
 | Gate | Status |
 | --- | --- |
-| A. Branch pushed | **NOT DONE** — local branch only; needs the authorized integration owner |
+| A. Branch pushed | **PARTIAL** — pushed to `fork` (`fizza04/dare-engine`, the authenticated owner) at `b9c98d7`; `origin` (`aneebiqbal/dare-engine`) grants no push permission, so merge/PR is owner-gated |
 | B. Professional editor interface | **Implemented**, not browser-certified |
 | C. Actual video playback | **Implemented** against the real recording endpoint; not runtime-certified here |
 | D. Actual timeline | **Implemented** |
