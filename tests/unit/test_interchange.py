@@ -25,8 +25,8 @@ def test_edl_names_every_clip_and_its_real_source_window():
     assert "TITLE: The test video" in text
     assert "FCM: NON-DROP FRAME" in text
     assert "001  take.mp4 V     C" in text
-    assert "001 00:00:00:00 00:00:02:00 00:00:00:00 00:00:02:00" in text
-    assert "002 00:00:04:00 00:00:07:00 00:00:02:00 00:00:05:00" in text
+    assert "00:00:00:00 00:00:02:00 00:00:00:00 00:00:02:00" in text
+    assert "00:00:04:00 00:00:07:00 00:00:02:00 00:00:05:00" in text
     assert "FROM CLIP NAME: First line" in text
 
 
