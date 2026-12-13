@@ -7,7 +7,7 @@ import {
   type DraftStatus,
 } from "@/lib/draft-api";
 import { errorMessage } from "@/lib/research-api";
-import { executionApi, type RecordingDetail, type Voiceover, type WorkshopStatus } from "@/lib/execution-api";
+import { executionApi, type CursorTelemetry, type RecordingDetail, type Voiceover, type WorkshopStatus } from "@/lib/execution-api";
 import type { EditorItem, EditorPlan, EditingCommand } from "./types";
 
 export type EditorLoad =
@@ -19,6 +19,7 @@ export type EditorLoad =
       recording: RecordingDetail | null;
       recordings: { id: string; filename: string | null; duration_seconds: number; kind: string }[];
       voiceovers: Voiceover[];
+      cursorTelemetry: CursorTelemetry | null;
       workshop: WorkshopStatus | null;
       draftState: string | null;
       draftError: string | null;
@@ -80,6 +81,12 @@ export function useEditor(ideaId: string) {
         lastReason = null;
       }
       const nextPlan = asPlan(st.plan);
+      const cursorRecordingId = nextPlan.cursor?.recording_id ?? currentId;
+      let cursorTelemetry: CursorTelemetry | null = null;
+      if (cursorRecordingId) {
+        cursorTelemetry = (await executionApi.recordingCursor(cursorRecordingId)
+          .catch(() => null))?.cursor ?? null;
+      }
       setPlan(nextPlan);
       snapshot.current = nextPlan;
       setLoad({
@@ -88,6 +95,7 @@ export function useEditor(ideaId: string) {
         recording: detail,
         recordings,
         voiceovers: vo?.voiceovers ?? [],
+        cursorTelemetry,
         workshop: ws,
         draftState: st.draft?.state ?? null,
         draftError: st.draft?.error ?? null,
@@ -187,6 +195,7 @@ export function useEditor(ideaId: string) {
     () => ({
       load, plan, busy, ready, duration, commit, preview, adopt,
       undo, redo, render, reload,
+      cursorTelemetry: load.phase === "ready" ? load.cursorTelemetry : null,
     }),
     [load, plan, busy, ready, duration, commit, preview, adopt,
      undo, redo, render, reload],

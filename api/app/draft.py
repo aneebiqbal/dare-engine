@@ -32,7 +32,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from . import camera, db, editing, storage, studio_core, styling
+from . import camera, cursor, db, editing, storage, studio_core, styling
 from .config import settings
 from .users import audit
 
@@ -215,6 +215,10 @@ def plan_from_payload(payload: dict) -> dict:
     if style:
         styling.canvas_size(str(style.get("aspect") or "9:16"))  # fail fast
     marks = payload.get("marks")
+    try:
+        cursor_block = cursor.cursor_block(payload.get("cursor"))
+    except cursor.CursorError as exc:
+        raise HTTPException(422, str(exc)) from exc
     return {
         "idea_id": payload.get("idea_id"),
         "title": payload.get("title"),
@@ -223,7 +227,7 @@ def plan_from_payload(payload: dict) -> dict:
         "items": items,
         "camera": camera_block,
         "style": style,
-        "cursor": payload.get("cursor") if isinstance(payload.get("cursor"), dict) else None,
+        "cursor": cursor_block,
         "marks": marks if isinstance(marks, list) else [],
         "missing": payload.get("missing") if isinstance(payload.get("missing"), list) else [],
         "planned_duration_seconds": round(total, 3),
@@ -366,7 +370,8 @@ def _mix_voiceovers(video_path: str, cues: list[tuple[float, str]],
 
 
 def assemble(plan: dict, source_path, out_dir: str,
-             voiceovers: list[tuple[float, str]] | None = None) -> dict:
+             voiceovers: list[tuple[float, str]] | None = None,
+             cursor_telemetry: dict | None = None) -> dict:
     """Render the plan into one playable 9:16 draft. Returns real metadata.
 
     ``source_path`` is either one path (every clip comes from it) or a mapping of
@@ -465,11 +470,11 @@ def assemble(plan: dict, source_path, out_dir: str,
                                for i in items)
         regions = camera.clamp_regions(
             (plan.get("camera") or {}).get("regions") or [], timeline_seconds)
+        camera_block = plan.get("camera") if isinstance(plan.get("camera"), dict) else {}
+        transition = float(camera_block.get("transition") or 0.8)
+        easing = str(camera_block.get("easing") or studio_core.Easing.EASE_IN_OUT_CUBIC)
+        src_w, src_h = _size(_resolve(items[0]))
         if regions:
-            camera_block = plan.get("camera") if isinstance(plan.get("camera"), dict) else {}
-            transition = float(camera_block.get("transition") or 0.8)
-            easing = str(camera_block.get("easing") or studio_core.Easing.EASE_IN_OUT_CUBIC)
-            src_w, src_h = _size(_resolve(items[0]))
             mapped = camera.regions_for_content(regions, src_w, src_h,
                                                 content_w, content_h)
             origin = camera.regions_for_content(
@@ -485,6 +490,26 @@ def assemble(plan: dict, source_path, out_dir: str,
                       "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
                       "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO, str(zoomed)])
                 timeline = zoomed
+
+        # Cursor overlay (Mission 018.6): the same camera rectangle places the
+        # pointer, rendered after the zoom and before the styled canvas.
+        cursor_block = plan.get("cursor") if isinstance(plan.get("cursor"), dict) else None
+        cursor_error = None
+        if (cursor_block and cursor_telemetry and cursor_block.get("visible")
+                and not cursor_block.get("baked_in") and src_w > 0 and src_h > 0):
+            try:
+                from . import cursor_overlay
+
+                seq = cursor_overlay.render_overlay_sequence(
+                    cursor_telemetry, cursor_block, regions, src_w, src_h,
+                    content_w, content_h, FPS, transition, easing,
+                    _duration(str(timeline)), tmp)
+                if seq:
+                    cursored = tmp / "cursored.mp4"
+                    cursor_overlay.compose(str(timeline), seq, str(cursored), FPS)
+                    timeline = cursored
+            except Exception as exc:  # noqa: BLE001 - a cursor must not kill the export
+                cursor_error = str(exc)[:300]
 
         if voiceovers:
             voiced = tmp / "voiced.mp4"
@@ -520,6 +545,9 @@ def assemble(plan: dict, source_path, out_dir: str,
             "fps": FPS,
             "clips": len(items),
             "camera_regions": len(regions),
+            "cursor": bool(cursor_block and cursor_block.get("visible")
+                           and not cursor_block.get("baked_in") and not cursor_error),
+            "cursor_error": cursor_error,
             "aspect": aspect,
             "captions": bool(captions),
             "caption_count": captions.count("-->"),
@@ -718,8 +746,15 @@ def _render(user: dict, idea: dict, idea_id: str, plan: dict,
             local = tmp / "source.mp4"
             storage.get_file(rec[3], str(local))
             source_path = str(local)
+        cursor_telemetry = None
+        cursor_block = plan.get("cursor") if isinstance(plan.get("cursor"), dict) else None
+        if cursor_block and cursor_block.get("recording_id"):
+            try:
+                cursor_telemetry = cursor.fetch(user, str(cursor_block["recording_id"]))
+            except HTTPException:
+                cursor_telemetry = None
         meta = assemble(plan, source_path, str(out_dir), voiceovers=_voice_wavs(
-            user, voiceovers or [], tmp))
+            user, voiceovers or [], tmp), cursor_telemetry=cursor_telemetry)
         video_key = f"drafts/{idea_id}/{draft_id}.mp4"
         captions_key = f"drafts/{idea_id}/{draft_id}.srt"
         storage.put_file(video_key, str(out_dir / "draft.mp4"))

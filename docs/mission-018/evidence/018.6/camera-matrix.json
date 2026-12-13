@@ -1,0 +1,98 @@
+[
+  {
+    "config": {
+      "focus": [
+        0.5,
+        0.5
+      ],
+      "zoom": 2.0,
+      "easing": "ease-in-out-cubic",
+      "transition": 1.5,
+      "aspect": "16:9"
+    },
+    "idea_id": "8655f829-f819-417d-a08f-d28892956d6b",
+    "max_centre_delta": 0.0,
+    "max_mae": 6.868,
+    "within_tolerance": true
+  },
+  {
+    "config": {
+      "focus": [
+        0.35,
+        0.4
+      ],
+      "zoom": 2.0,
+      "easing": "smoother",
+      "transition": 1.5,
+      "aspect": "16:9"
+    },
+    "idea_id": "6c8a815d-ab99-4cda-8716-969416754cdb",
+    "max_centre_delta": 0.0009,
+    "max_mae": 6.731,
+    "within_tolerance": true
+  },
+  {
+    "config": {
+      "focus": [
+        0.62,
+        0.31
+      ],
+      "zoom": 1.6,
+      "easing": "ease-out-cubic",
+      "transition": 1.5,
+      "aspect": "16:9"
+    },
+    "idea_id": "54b48995-5e0c-42b6-9e9e-7d79aee6b9b0",
+    "max_centre_delta": 0.0031,
+    "max_mae": 8.844,
+    "within_tolerance": true
+  },
+  {
+    "config": {
+      "focus": [
+        0.44,
+        0.68
+      ],
+      "zoom": 2.4,
+      "easing": "linear",
+      "transition": 1.5,
+      "aspect": "16:9"
+    },
+    "idea_id": "64e664cc-d99f-49a4-a2b8-27c6d12c175e",
+    "max_centre_delta": 0.0018,
+    "max_mae": 5.905,
+    "within_tolerance": true
+  },
+  {
+    "config": {
+      "focus": [
+        0.35,
+        0.4
+      ],
+      "zoom": 2.0,
+      "easing": "smoother",
+      "transition": 1.5,
+      "aspect": "9:16"
+    },
+    "idea_id": "06448dae-02e2-412f-accc-381b911e8347",
+    "max_centre_delta": 0.0007,
+    "max_mae": 7.482,
+    "within_tolerance": true
+  },
+  {
+    "config": {
+      "focus": [
+        0.35,
+        0.4
+      ],
+      "zoom": 2.0,
+      "easing": "smoother",
+      "transition": 1.5,
+      "aspect": "1:1"
+    },
+    "idea_id": "ef7e6ff4-ad4b-4b8f-ae5f-8c71b5d6ec86",
+    "max_centre_delta": 0.0009,
+    "max_mae": 6.866,
+    "within_tolerance": true
+  }
+]

@@ -15,6 +15,7 @@ type Props = {
   recordingId: string | null;
   sourceDuration: number;
   voiceoverCount: number;
+  cursorSamples: { t: number; x: number; y: number }[];
   onSelect: (sel: Selection) => void;
   onCommit: (commands: EditingCommand[]) => Promise<boolean>;
   onPreviewPlan: (plan: EditorPlan) => void;
@@ -123,6 +124,7 @@ export function Timeline({
   recordingId,
   sourceDuration,
   voiceoverCount,
+  cursorSamples,
   onSelect,
   onCommit,
   onPreviewPlan,
@@ -490,12 +492,32 @@ export function Timeline({
             </div>
             ) : null}
 
-            {/* Cursor lane: honest when no telemetry exists */}
+            {/* Cursor lane: the real recorded path, or an honest empty note */}
             {advanced ? (
               <div className="relative border-b border-border" style={{ height: 28, width: duration * pxPerSec }}>
-                <p className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[0.68rem] text-muted">
-                  No cursor telemetry recorded for this take.
-                </p>
+                {cursorSamples.length ? (
+                  <svg
+                    className="pointer-events-none absolute inset-0 h-full"
+                    viewBox={`0 0 ${Math.max(1, duration)} 1`}
+                    preserveAspectRatio="none"
+                    aria-hidden
+                  >
+                    <polyline
+                      points={cursorSamples
+                        .map((s) => `${Math.max(0, Math.min(duration, s.t))},${1 - Math.max(0, Math.min(1, s.y))}`)
+                        .join(" ")}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.5}
+                      className="text-muted"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </svg>
+                ) : (
+                  <p className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[0.72rem] text-muted">
+                    No cursor telemetry recorded for this take.
+                  </p>
+                )}
               </div>
             ) : null}
 

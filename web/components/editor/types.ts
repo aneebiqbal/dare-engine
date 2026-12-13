@@ -36,13 +36,19 @@ export type StyleBlock = {
   backgroundBlur?: boolean;
 } | null;
 
+/** Versioned cursor contract (``cursor.version === 1``). */
 export type CursorEffects = {
-  enabled?: boolean;
+  version?: number;
+  recording_id?: string | null;
+  visible?: boolean;
   size?: number;
   smoothing?: number;
-  clickRipple?: boolean;
-  clickEmphasis?: boolean;
+  click_emphasis?: boolean;
+  click_ripple?: boolean;
+  ripple_ms?: number;
   spotlight?: boolean;
+  style?: "standard" | "minimal" | "high-contrast";
+  baked_in?: boolean;
 } | null;
 
 export type EditorItem = {

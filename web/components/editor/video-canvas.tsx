@@ -10,8 +10,12 @@ import {
   useState,
 } from "react";
 import { Icon } from "@/components/icons";
-import { cameraAt, timelineWindows, type CameraFrame } from "./camera-math";
+import type { CursorTelemetry } from "@/lib/execution-api";
+import { cameraAt, cursorAt, regionsForContent, timelineWindows, type CameraFrame } from "./camera-math";
 import type { EditorItem, EditorPlan, Selection, StyleBlock, ZoomRegion } from "./types";
+
+const CURSOR_ARROW = "14,4 14,74 30,60 42,88 56,79 44,54 68,54";
+const CURSOR_HOTSPOT = { x: 0.14, y: 0.04 };
 
 export type PlayerHandle = {
   play: () => void;
@@ -41,6 +45,8 @@ type Props = {
   /** Aspect used when the plan has no style: the recording's own frame. */
   fallbackAspect?: number;
   compareUrl?: string | null;
+  /** Recording-scoped pointer telemetry for the cursor overlay. */
+  cursorTelemetry?: CursorTelemetry | null;
 };
 
 type Size = { w: number; h: number };
@@ -87,6 +93,9 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
   const [rate, setRateState] = useState(1);
   const [compareSplit, setCompareSplit] = useState(0.5);
   const [draggingFocus, setDraggingFocus] = useState<string | null>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const cursorRingRef = useRef<HTMLDivElement>(null);
+  const smoothRef = useRef({ x: 0, y: 0, t: -1 });
 
   const items = plan.items;
   const windows = useMemo(() => timelineWindows(items), [items]);
@@ -99,6 +108,7 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
   const easing = plan.camera?.easing ?? "ease-in-out-cubic";
   const cameraEnabled = plan.camera?.enabled !== false;
   const style = plan.style ?? null;
+  const cursorBlock = plan.cursor ?? null;
   const padding = style?.padding ?? 0.08;
   const fallbackAspect = props.fallbackAspect ?? 16 / 9;
   const aspect = canvasAspect(style, fallbackAspect);
@@ -225,29 +235,98 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
       onTick(t);
     }
 
-    // Camera + crop.
-    const cam: CameraFrame = cameraEnabled
-      ? cameraAt(regions, t, duration, transition, easing)
-      : { x: 0.5, y: 0.5, zoom: 1 };
+    // Camera + crop. The camera is evaluated in *content* coordinates, the same
+    // space the exporter clamps and eases in, so a portrait or square canvas
+    // frames the same point in both.
     const nat = natural.current.get(activeRef.current) ?? { w: 16, h: 9 };
     const scale = Math.max(contentW / nat.w, contentH / nat.h) || 1;
     const rw = nat.w * scale;
     const rh = nat.h * scale;
-    const ox = (contentW - rw) / 2;
-    const oy = (contentH - rh) / 2;
-    // The region focus is recorded in source coordinates; the content frame is
-    // a cover crop of the source, so map it through the same crop the renderer
-    // uses or an off-centre zoom lands on a different pixel than the export.
-    const margin = 1 / (2 * cam.zoom);
-    const cx = Math.min(1 - margin, Math.max(margin, (cam.x * rw - ox) / contentW));
-    const cy = Math.min(1 - margin, Math.max(margin, (cam.y * rh - oy) / contentH));
+    // The content box shows the *centred* cover crop, exactly as the exporter's
+    // force_original_aspect_ratio=increase + crop does. The element is offset by
+    // half the overflow and the transform origin is its top-left, so the
+    // translate is the exact crop window and the content-mapped focus lands on
+    // the content centre.
+    const ox = (rw - contentW) / 2;
+    const oy = (rh - contentH) / 2;
+    const cam: CameraFrame = cameraEnabled
+      ? cameraAt(
+          regionsForContent(regions, nat.w, nat.h, contentW, contentH),
+          t,
+          duration,
+          transition,
+          easing,
+          { x: 0.5, y: 0.5 },
+        )
+      : { x: 0.5, y: 0.5, zoom: 1 };
     const frameEl = frameRef.current;
     if (frameEl) {
-      const tx = contentW / 2 - cx * contentW * cam.zoom;
-      const ty = contentH / 2 - cy * contentH * cam.zoom;
+      const tx = contentW / 2 + ox - (ox + cam.x * contentW) * cam.zoom;
+      const ty = contentH / 2 + oy - (oy + cam.y * contentH) * cam.zoom;
+      frameEl.style.left = `${-ox}px`;
+      frameEl.style.top = `${-oy}px`;
       frameEl.style.width = `${rw}px`;
       frameEl.style.height = `${rh}px`;
+      frameEl.style.transformOrigin = "0 0";
       frameEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${cam.zoom})`;
+    }
+
+    // Cursor overlay: the same camera rectangle places the pointer, so the
+    // preview and the export put it on the same pixel. A pointer outside the
+    // crop is hidden, never clamped to the edge.
+    const cursorEl = cursorRef.current;
+    const ringEl = cursorRingRef.current;
+    const tele = props.cursorTelemetry;
+    if (cursorEl && ringEl) {
+      const pos = cursorBlock?.visible && !cursorBlock.baked_in && tele
+        ? cursorAt(tele.samples ?? [], t)
+        : null;
+      if (pos && pos.v !== false) {
+        if (Math.abs(t - smoothRef.current.t) > 0.25) {
+          smoothRef.current = { x: pos.x, y: pos.y, t };
+        } else {
+          const tau = Math.max(1e-3, (cursorBlock?.smoothing ?? 0.45) * 0.25);
+          const k = 1 - Math.exp(-Math.max(0, t - smoothRef.current.t) / tau);
+          smoothRef.current = {
+            x: smoothRef.current.x + (pos.x - smoothRef.current.x) * k,
+            y: smoothRef.current.y + (pos.y - smoothRef.current.y) * k,
+            t,
+          };
+        }
+        const wx0 = (rw - contentW) / 2 / rw;
+        const wx1 = (rw + contentW) / 2 / rw;
+        const wy0 = (rh - contentH) / 2 / rh;
+        const wy1 = (rh + contentH) / 2 / rh;
+        const srcX = wx0 + cam.x * (wx1 - wx0);
+        const srcY = wy0 + cam.y * (wy1 - wy0);
+        const u = 0.5 + (smoothRef.current.x - srcX) * cam.zoom / (wx1 - wx0);
+        const v = 0.5 + (smoothRef.current.y - srcY) * cam.zoom / (wy1 - wy0);
+        const px = u * contentW - (contentH * 0.035 * (cursorBlock?.size ?? 1)) * CURSOR_HOTSPOT.x;
+        const py = v * contentH - (contentH * 0.035 * (cursorBlock?.size ?? 1)) * CURSOR_HOTSPOT.y;
+        cursorEl.style.display = u >= 0 && u <= 1 && v >= 0 && v <= 1 ? "block" : "none";
+        cursorEl.style.width = `${contentH * 0.035 * (cursorBlock?.size ?? 1)}px`;
+        cursorEl.style.height = `${contentH * 0.035 * (cursorBlock?.size ?? 1)}px`;
+        cursorEl.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+        const rippleS = (cursorBlock?.ripple_ms ?? 450) / 1000;
+        const click = (tele?.clicks ?? []).find((c) => t >= c.t && t - c.t <= rippleS);
+        if (click && cursorBlock?.click_ripple) {
+          const kk = Math.min(1, (t - click.t) / rippleS);
+          const cu = 0.5 + (click.x - srcX) * cam.zoom / (wx1 - wx0);
+          const cv = 0.5 + (click.y - srcY) * cam.zoom / (wy1 - wy0);
+          const base = contentH * 0.035 * (cursorBlock?.size ?? 1);
+          const dim = base * (0.5 + 1.6 * kk);
+          ringEl.style.display = "block";
+          ringEl.style.width = `${dim}px`;
+          ringEl.style.height = `${dim}px`;
+          ringEl.style.transform = `translate3d(${cu * contentW - dim / 2}px, ${cv * contentH - dim / 2}px, 0)`;
+          ringEl.style.opacity = `${1 - kk}`;
+        } else {
+          ringEl.style.display = "none";
+        }
+      } else {
+        cursorEl.style.display = "none";
+        ringEl.style.display = "none";
+      }
     }
 
     // Blurred-source background follows the same clock.
@@ -266,7 +345,8 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
       if ((el.style.display !== "none") !== show) el.style.display = show ? "block" : "none";
     });
   }, [items, windows, duration, cameraEnabled, regions, transition, easing, contentW, contentH,
-      onTick, applyMediaProps, muted, props.onPlayingChange, videoAt, allVideos]);
+      onTick, applyMediaProps, muted, props.onPlayingChange, props.cursorTelemetry,
+      cursorBlock, videoAt, allVideos]);
 
   useEffect(() => {
     rafRef.current = requestAnimationFrame(frame);
@@ -450,6 +530,33 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
               );
             })}
           </div>
+
+          <div
+            ref={cursorRef}
+            data-testid="cursor-overlay"
+            className="pointer-events-none absolute left-0 top-0"
+            style={{ display: "none" }}
+            aria-hidden
+          >
+            <svg viewBox="0 0 100 100" width="100%" height="100%" style={{ overflow: "visible" }}>
+              <polygon
+                points={CURSOR_ARROW}
+                fill={cursorBlock?.style === "minimal"
+                  ? "#141416"
+                  : cursorBlock?.style === "high-contrast" ? "#101012" : "#ffffff"}
+                stroke={cursorBlock?.style === "high-contrast" ? "#ffffff" : "#141416"}
+                strokeWidth={cursorBlock?.style === "minimal" ? 9 : 7}
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+          <div
+            ref={cursorRingRef}
+            data-testid="cursor-ripple"
+            className="pointer-events-none absolute left-0 top-0 rounded-full border-2 border-white"
+            style={{ display: "none" }}
+            aria-hidden
+          />
 
           {selection?.kind === "clip" ? (
             <div

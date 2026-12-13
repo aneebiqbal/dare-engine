@@ -195,13 +195,24 @@ def test_export_eases_from_the_content_mapped_centre():
 
 
 def test_focus_maps_through_the_content_crop():
-    regions = [{"id": "z", "start": 0.0, "end": 2.0, "focus_x": 0.25,
-                "focus_y": 0.25, "zoom": 2.0}]
+    # focus_y 0.3 is clear of the 0.25 clamp margin for zoom 2.0.
+    regions = [{"id": "z", "start": 0.0, "end": 2.0, "focus_x": 0.3,
+                "focus_y": 0.3, "zoom": 2.0}]
     mapped = camera.regions_for_content(regions, 1280, 720, 1748, 908)
-    # The content frame crops the source top/bottom, so a source-normalised
-    # focus must move in content coordinates or the zoom lands elsewhere.
-    assert mapped[0]["focus_x"] == pytest.approx(0.25, abs=0.01)
-    assert mapped[0]["focus_y"] > 0.3
+    # The content frame is the *centred* cover crop: it cuts the source top and
+    # bottom, so a source-normalised focus moves toward the content centre.
+    # Source 0.3 sits at content (0.3-0.0385)/0.9231 = 0.283.
+    assert mapped[0]["focus_x"] == pytest.approx(0.3, abs=0.01)
+    assert mapped[0]["focus_y"] == pytest.approx(0.283, abs=0.01)
+
+
+def test_centered_focus_stays_centered_in_content():
+    # A centred zoom must frame the source centre. The old offset sign put the
+    # centre marker 0.166 content-normalised off centre in a padded 16:9 canvas.
+    mapped = camera.regions_for_content(
+        [{"focus_x": 0.5, "focus_y": 0.5, "zoom": 2.0}], 1280, 720, 1748, 908)
+    assert mapped[0]["focus_x"] == pytest.approx(0.5, abs=0.001)
+    assert mapped[0]["focus_y"] == pytest.approx(0.5, abs=0.001)
 
 
 def test_payload_accepts_and_clamps_camera_regions():

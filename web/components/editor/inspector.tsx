@@ -13,6 +13,8 @@ type Props = {
   busy: boolean;
   captionsOn: boolean;
   forceStyle?: boolean;
+  cursorRecordingId?: string | null;
+  cursorTelemetryCount?: number;
   onToggleCaptions: (on: boolean) => void;
   onCommit: (commands: EditingCommand[]) => Promise<boolean>;
   onPreviewPlan: (plan: EditorPlan) => void;
@@ -291,7 +293,8 @@ export function Inspector(props: Props) {
 }
 
 function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, onCommit,
-                         onPreviewPlan }: Props) {
+                         onPreviewPlan, cursorRecordingId,
+                         cursorTelemetryCount }: Props) {
   const style = plan.style ?? {};
   const gradient =
     style.background && style.background.kind === "gradient" ? style.background : null;
@@ -328,6 +331,101 @@ function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, on
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="flex flex-col gap-4 border-t border-border pt-4">
+        <SectionTitle>Cursor</SectionTitle>
+        <p className="text-xs text-muted">
+          {cursorTelemetryCount
+            ? `${cursorTelemetryCount} recorded pointer samples.`
+            : "No pointer telemetry for this recording."}
+        </p>
+        {(() => {
+          const cursor = plan.cursor ?? {
+            version: 1, visible: true, size: 1, smoothing: 0.45,
+            click_emphasis: true, click_ripple: true, ripple_ms: 450,
+            spotlight: false, style: "standard", baked_in: false,
+            recording_id: cursorRecordingId ?? null,
+          };
+          const apply = (patch: Record<string, unknown>, commit: boolean) => {
+            const next = { ...cursor, ...patch, version: 1,
+              recording_id: cursorRecordingId ?? cursor.recording_id ?? null };
+            onPreviewPlan({ ...plan, cursor: next });
+            if (commit) void onCommit([{ op: "set_cursor_effects", cursor: next }]);
+            return next;
+          };
+          const toggle = (key: string, value: unknown) => apply({ [key]: value }, true);
+          return (
+            <>
+              <Row label={cursor.visible ? "Overlay on" : "Overlay off"}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={cursor.visible}
+                  onClick={() => toggle("visible", !cursor.visible)}
+                  className="min-h-[2.25rem] rounded-full bg-surface-2 px-3 text-xs font-medium text-text ring-1 ring-border transition-colors hover:bg-surface-3 disabled:opacity-50"
+                >
+                  {cursor.visible ? "Shown" : "Hidden"}
+                </button>
+              </Row>
+              <Row label={`Size · ${(cursor.size ?? 1).toFixed(2)}×`}>
+                <input
+                  type="range" min={0.5} max={3} step={0.05} value={cursor.size ?? 1}
+                  disabled={busy}
+                  onChange={(e) => apply({ size: Number(e.target.value) }, false)}
+                  onPointerUp={() => apply({}, true)}
+                  aria-label="Cursor size"
+                />
+              </Row>
+              <Row label={`Smoothing · ${Math.round((cursor.smoothing ?? 0) * 100)}%`}>
+                <input
+                  type="range" min={0} max={1} step={0.05} value={cursor.smoothing ?? 0}
+                  disabled={busy}
+                  onChange={(e) => apply({ smoothing: Number(e.target.value) }, false)}
+                  onPointerUp={() => apply({}, true)}
+                  aria-label="Cursor smoothing"
+                />
+              </Row>
+              <Row label="Style">
+                <Select
+                  value={cursor.style ?? "standard"}
+                  disabled={busy}
+                  onChange={(e) => toggle("style", e.target.value)}
+                >
+                  {["standard", "minimal", "high-contrast"].map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </Select>
+              </Row>
+              {([
+                ["click_emphasis", "Click emphasis"],
+                ["click_ripple", "Click ripple"],
+                ["spotlight", "Spotlight"],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="flex items-center justify-between gap-2 text-xs">
+                  <span>{label}</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(cursor[key])}
+                    disabled={busy}
+                    onChange={(e) => toggle(key, e.target.checked)}
+                  />
+                </label>
+              ))}
+              <label className="flex items-start justify-between gap-2 text-xs">
+                <span className="text-muted">
+                  Source already shows a pointer — do not draw a second one
+                </span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(cursor.baked_in)}
+                  disabled={busy}
+                  onChange={(e) => toggle("baked_in", e.target.checked)}
+                />
+              </label>
+            </>
+          );
+        })()}
       </div>
 
       <div className="flex flex-col gap-4 border-t border-border pt-4">

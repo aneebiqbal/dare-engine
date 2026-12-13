@@ -39,20 +39,55 @@ export function segmentZoom(seg: ZoomRegion, t: number, transition: number, easi
   const tr = Math.max(1e-3, Math.min(transition, (seg.end - seg.start) / 2));
   let k: number;
   if (t < seg.start + tr) k = ease(easing, (t - seg.start) / tr);
-  else if (t > seg.end - tr) k = ease(easing, (seg.end - t) / tr);
+  else if (t > seg.end - tr) k = 1 - ease(easing, (t - (seg.end - tr)) / tr);
   else k = 1;
   return 1 + (seg.zoom - 1) * k;
 }
 
 export type CameraFrame = { x: number; y: number; zoom: number };
 
-/** One camera frame at media time ``t`` (Glide ``simple_camera_path``). */
+/**
+ * Mirror of ``api/app/camera.regions_for_content``: re-express source-normalised
+ * focus points in content-frame coordinates. The exporter clamps the focus in
+ * *content* space, so the preview must too, or a portrait/square canvas (which
+ * crops the source sides) frames a different point than the export.
+ */
+export function regionsForContent(
+  regions: ZoomRegion[],
+  srcW: number,
+  srcH: number,
+  outW: number,
+  outH: number,
+): ZoomRegion[] {
+  if (srcW <= 0 || srcH <= 0 || outW <= 0 || outH <= 0) return regions;
+  const scale = Math.max(outW / srcW, outH / srcH);
+  const rw = srcW * scale;
+  const rh = srcH * scale;
+  const ox = (rw - outW) / 2;
+  const oy = (rh - outH) / 2;
+  return regions.map((r) => {
+    const zoom = Math.max(1, Math.min(2.5, r.zoom || 1));
+    const margin = 1 / (2 * zoom);
+    return {
+      ...r,
+      focus_x: Math.min(1 - margin, Math.max(margin, (r.focus_x * rw - ox) / outW)),
+      focus_y: Math.min(1 - margin, Math.max(margin, (r.focus_y * rh - oy) / outH)),
+    };
+  });
+}
+
+/**
+ * One camera frame at media time ``t`` in *content-normalised* coordinates.
+ * ``regions`` must already be mapped through :func:`regionsForContent` and
+ * ``center`` is the content-mapped source centre the camera eases away from.
+ */
 export function cameraAt(
   regions: ZoomRegion[],
   t: number,
   duration: number,
   transition = 0.8,
   easing = "ease-in-out-cubic",
+  center: { x: number; y: number } = { x: 0.5, y: 0.5 },
 ): CameraFrame {
   let zoom = 1;
   let dom: ZoomRegion | null = null;
@@ -64,30 +99,40 @@ export function cameraAt(
       dom = seg;
     }
   }
-  let x = 0.5;
-  let y = 0.5;
+  let x = center.x;
+  let y = center.y;
   if (dom) {
-    // Clamp the *focus* to what the magnification can actually frame, exactly
-    // as the exporter does. Clamping the eased centre instead would make the
-    // preview and export follow different paths during a transition.
-    const margin = 1 / (2 * Math.max(1, dom.zoom));
-    const target = {
-      x: Math.min(1 - margin, Math.max(margin, dom.focus_x)),
-      y: Math.min(1 - margin, Math.max(margin, dom.focus_y)),
-    };
     const tr = Math.max(1e-3, Math.min(transition, (dom.end - dom.start) / 2));
     let k: number;
     if (t < dom.start + tr) k = ease(easing, (t - dom.start) / tr);
-    else if (t > dom.end - tr) k = ease(easing, (dom.end - t) / tr);
+    else if (t > dom.end - tr) k = 1 - ease(easing, (t - (dom.end - tr)) / tr);
     else k = 1;
-    x = 0.5 + (target.x - 0.5) * k;
-    y = 0.5 + (target.y - 0.5) * k;
+    x = center.x + (dom.focus_x - center.x) * k;
+    y = center.y + (dom.focus_y - center.y) * k;
   }
-  // Keep the magnified window inside the frame (the API clamps the focus too).
-  const half = 0.5 / Math.max(1, zoom);
-  x = Math.min(1 - half, Math.max(half, x));
-  y = Math.min(1 - half, Math.max(half, y));
   return { x, y, zoom };
+}
+
+/** Position on a cursor track at ``t``: interpolate short gaps, hold long ones. */
+export function cursorAt(
+  samples: { t: number; x: number; y: number; v?: boolean }[],
+  t: number,
+): { x: number; y: number; v: boolean } | null {
+  if (!samples.length) return null;
+  let lo = 0;
+  let hi = samples.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (samples[mid].t <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  const a = samples[lo];
+  const b = samples[lo + 1];
+  if (b && b.t - a.t < 0.1) {
+    const k = (t - a.t) / (b.t - a.t);
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, v: a.v !== false };
+  }
+  return { x: a.x, y: a.y, v: a.v !== false };
 }
 
 /** Cumulative timeline windows; the renderer concatenates clips in order. */

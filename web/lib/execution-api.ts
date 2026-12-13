@@ -325,6 +325,14 @@ export type UnderstandJob = {
   job: { job_id: string; state: string; stage: string | null; error: string | null } | null;
 } & RecordingDetail;
 
+export type CursorTelemetry = {
+  recording_id: string;
+  source_width: number;
+  source_height: number;
+  samples: { t: number; x: number; y: number; v?: boolean }[];
+  clicks: { t: number; x: number; y: number; button?: string }[];
+};
+
 export type Voiceover = {
   id: string;
   idea_id: string;
@@ -371,6 +379,14 @@ export const executionApi = {
     upload<IdeaRecording>(`/execution/ideas/${ideaId}/recordings?kind=${kind}`, blob, filename),
   recordingDetail: (recordingId: string) =>
     request<RecordingDetail>("GET", `/execution/recordings/${recordingId}`),
+  recordingCursor: (recordingId: string) =>
+    request<{ cursor: CursorTelemetry | null }>(
+      "GET", `/execution/recordings/${recordingId}/cursor`,
+    ),
+  saveRecordingCursor: (recordingId: string, body: CursorTelemetry) =>
+    request<{ cursor: CursorTelemetry }>(
+      "POST", `/execution/recordings/${recordingId}/cursor`, body,
+    ),
   understand: (recordingId: string, regenerate = false) =>
     request<{ job_id: string; state: string; stage: string | null; duplicate: boolean }>(
       "POST",

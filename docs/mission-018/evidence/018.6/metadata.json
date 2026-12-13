@@ -1,0 +1,17 @@
+{
+  "idea_id": "ef7e6ff4-ad4b-4b8f-ae5f-8c71b5d6ec86",
+  "title": "Certification: camera calibration grid",
+  "duration_seconds": 6.04,
+  "resolution": "1080x1080",
+  "fps": 30,
+  "clips": 1,
+  "camera_regions": 1,
+  "aspect": "1:1",
+  "captions": false,
+  "caption_count": 0,
+  "source": {
+    "recording_id": "0aa7dda2-8345-40dd-8ee7-8e66995c5271"
+  },
+  "basis": "creator-edited plan",
+  "engine": "ffmpeg cut+concat (deterministic)"
+}

@@ -139,16 +139,31 @@ def test_plan_from_payload_keeps_camera_settings_cursor_and_marks():
                    "regions": [{"start": 0.5, "end": 1.5, "focus_x": 0.4,
                                 "focus_y": 0.6, "zoom": 2.0}]},
         "style": {"aspect": "9:16", "padding": 0.08},
-        "cursor": {"enabled": True, "size": 24},
+        "cursor": {"version": 1, "visible": True, "size": 1.4,
+                   "smoothing": 0.4, "style": "high-contrast"},
         "marks": [{"t": 1.0, "label": "hook"}],
     }
     plan = draft.plan_from_payload(payload)
     assert plan["camera"]["transition"] == 1.4
     assert plan["camera"]["easing"] == "smoother"
     assert plan["camera"]["regions"][0]["id"].startswith("zoom-")
-    assert plan["cursor"] == {"enabled": True, "size": 24}
+    assert plan["cursor"]["version"] == 1
+    assert plan["cursor"]["visible"] is True
+    assert plan["cursor"]["size"] == 1.4
+    assert plan["cursor"]["style"] == "high-contrast"
     assert plan["marks"] == [{"t": 1.0, "label": "hook"}]
     assert plan["planned_duration_seconds"] == 2.0
+
+
+def test_plan_from_payload_keeps_legacy_cursor_block_working():
+    # A plan written before the versioned contract must still open: ``enabled``
+    # maps to ``visible`` and a pixel ``size`` becomes a scale.
+    plan = draft.plan_from_payload({
+        "items": [{"source_start": 0.0, "source_end": 2.0}],
+        "cursor": {"enabled": True, "size": 24},
+    })
+    assert plan["cursor"]["visible"] is True
+    assert plan["cursor"]["size"] == pytest.approx(24 / 28.0, abs=0.01)
 
 
 def test_preview_tracks_honour_the_plans_transition():

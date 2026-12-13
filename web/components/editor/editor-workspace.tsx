@@ -344,6 +344,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
             <VideoCanvas
               ref={playerRef}
               plan={plan}
+              cursorTelemetry={editor.cursorTelemetry}
               sourceUrl={sourceUrl}
               selection={selection}
               onSelect={setSelection}
@@ -515,6 +516,8 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
                     busy={editor.busy}
                     captionsOn={captionsOn}
                     forceStyle={tab === "style"}
+                    cursorRecordingId={load.recording?.id ?? null}
+                    cursorTelemetryCount={editor.cursorTelemetry?.samples.length ?? 0}
                     onToggleCaptions={setCaptionsOn}
                     onCommit={commit}
                     onPreviewPlan={editor.preview}
@@ -567,6 +570,8 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
                   busy={editor.busy}
                   captionsOn={captionsOn}
                   forceStyle={tab === "style"}
+                  cursorRecordingId={load.recording?.id ?? null}
+                  cursorTelemetryCount={editor.cursorTelemetry?.samples.length ?? 0}
                   onToggleCaptions={setCaptionsOn}
                   onCommit={commit}
                   onPreviewPlan={editor.preview}
@@ -624,6 +629,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               recordingId={load.recording?.id ?? null}
               sourceDuration={load.recording?.duration_seconds || 0}
               voiceoverCount={load.voiceovers.length}
+              cursorSamples={editor.cursorTelemetry?.samples ?? []}
               onFit={fitTimeline}
               onSelect={(sel) => {
                 setSelection(sel);

@@ -217,7 +217,12 @@ def regions_for_content(regions: list[dict], src_w: float, src_h: float,
         return regions
     scale = max(out_w / src_w, out_h / src_h)
     rw, rh = src_w * scale, src_h * scale
-    ox, oy = (out_w - rw) / 2.0, (out_h - rh) / 2.0
+    # The content frame is the *centred* cover crop, so the source is offset by
+    # (rw-out_w)/2 and (rh-out_h)/2 inside it. The default content aspect
+    # (16:9 canvas minus uniform padding) is wider than a 16:9 source, so the
+    # vertical offset is non-zero and a sign error here frames every zoom off
+    # centre. Subtract the offset, do not add it.
+    ox, oy = (rw - out_w) / 2.0, (rh - out_h) / 2.0
     out = []
     for region in regions:
         merged = dict(region)
@@ -235,6 +240,67 @@ def regions_for_content(regions: list[dict], src_w: float, src_h: float,
         merged["focus_y"] = round(cy, 4)
         out.append(merged)
     return out
+
+
+def _ease_value(easing: str, t: float) -> float:
+    """The Python value of the curve ``_ease_expr`` renders."""
+    t = min(1.0, max(0.0, float(t)))
+    if easing == studio_core.Easing.LINEAR:
+        return t
+    if easing == studio_core.Easing.EASE_IN_OUT_QUINT:
+        return 16 * t ** 5 if t < 0.5 else 1 - (-2 * t + 2) ** 5 / 2
+    if easing == studio_core.Easing.EASE_OUT_CUBIC:
+        return 1 - (1 - t) ** 3
+    if easing == studio_core.Easing.SMOOTHER:
+        return t * t * t * (t * (t * 6 - 15) + 10)
+    return 4 * t ** 3 if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
+
+
+def camera_path_at(regions: list[dict], src_w: float, src_h: float,
+                   out_w: int, out_h: int, fps: int, transition: float,
+                   easing: str, t: float) -> dict:
+    """Evaluate the camera rectangle at media time ``t``.
+
+    The authoritative geometry for overlays (cursor, webcam, safe areas): the
+    same region list, content crop, easing and frame rounding that
+    :func:`zoom_filtergraph` renders, returned as a source-normalised centre.
+    """
+    mapped = regions_for_content(clamp_regions(regions or [], 1e9), src_w, src_h,
+                                 out_w, out_h)
+    origin = regions_for_content(
+        [{"focus_x": 0.5, "focus_y": 0.5, "zoom": 1.0}], src_w, src_h, out_w, out_h)[0]
+    fade = max(1, int(round(float(transition) * fps)))
+    n = int(round(float(t) * fps))
+    z, cx, cy = 1.0, origin["focus_x"], origin["focus_y"]
+    for r in reversed(mapped):
+        s = int(round(float(r["start"]) * fps))
+        e = int(round(float(r["end"]) * fps))
+        half = max(1, (e - s) // 2)
+        fi, fo = min(fade, half), min(fade, half)
+        u_in = min(1.0, max(0.0, (n - s) / fi)) if fi else 1.0
+        u_out = min(1.0, max(0.0, (n - (e - fo)) / fo)) if fo else 1.0
+        if n < s + fi:
+            prog = _ease_value(easing, u_in)
+            inner = 1 + (float(r["zoom"]) - 1) * _ease_value(easing, u_in)
+        elif n < e - fo:
+            prog, inner = 1.0, float(r["zoom"])
+        else:
+            prog = 1 - _ease_value(easing, u_out)
+            inner = 1 + (1 - float(r["zoom"])) * _ease_value(easing, u_out)
+        if s <= n <= e:
+            z = max(z, inner)
+            cx = origin["focus_x"] + (float(r["focus_x"]) - origin["focus_x"]) * prog
+            cy = origin["focus_y"] + (float(r["focus_y"]) - origin["focus_y"]) * prog
+    scale = max(out_w / src_w, out_h / src_h)
+    rw, rh = src_w * scale, src_h * scale
+    wx0, wx1 = max(0.0, (rw - out_w) / 2 / rw), min(1.0, (rw + out_w) / 2 / rw)
+    wy0, wy1 = max(0.0, (rh - out_h) / 2 / rh), min(1.0, (rh + out_h) / 2 / rh)
+    return {
+        "t": round(float(t), 6), "frame": n, "zoom": round(z, 6),
+        "x": round(wx0 + cx * (wx1 - wx0), 6),
+        "y": round(wy0 + cy * (wy1 - wy0), 6),
+        "content": [round(cx, 6), round(cy, 6)],
+    }
 
 
 def _ease_expr(var: str, easing: str = studio_core.Easing.EASE_IN_OUT_CUBIC) -> str:
@@ -290,13 +356,14 @@ def zoom_filtergraph(regions: list[dict], out_w: int, out_h: int, fps: int,
         fy = float(r["focus_y"])
         u_in = f"min(1,max(0,(in-{s})/{fade_in}))"
         u_out = f"min(1,max(0,(in-{e - fade_out})/{fade_out}))"
-        # The pan must follow the *same eased progress* as the zoom. Deriving it
-        # from the ``zoom`` variable looked equivalent but is not evaluated the
-        # same way inside x/y, which made an off-centre frame drift during the
-        # transition and only settle at the hold.
+        # The pan must follow the *same eased progress* as the zoom, and the
+        # exit must retrace the entry: at the start of the fade-out the pan is
+        # still on the focus, and it eases back to the centre by the end. Using
+        # ``ease(u_out)`` directly made the pan jump to the centre and then run
+        # back to the focus while zooming out.
         progress = (
             f"if(lt(in,{s + fade_in}),{_ease_expr(u_in, easing)},"
-            f"if(lt(in,{e - fade_out}),1,{_ease_expr(u_out, easing)}))"
+            f"if(lt(in,{e - fade_out}),1,1-{_ease_expr(u_out, easing)}))"
         )
         inner = (
             f"if(lt(in,{s + fade_in}),lerp(1,{z},{_ease_expr(u_in, easing)}),"
