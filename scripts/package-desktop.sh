@@ -280,7 +280,15 @@ log "building the desktop bundle ($ARCH)"
 (cd "$ROOT/desktop" && npm run tauri build -- --target "$RUST_TARGET")
 
 log "verifying artifacts"
-DMG=$(ls -t "$ROOT/desktop/src-tauri/target/release/bundle/dmg/"*.dmg | head -1)
+# `tauri build --target <triple>` puts the bundle under target/<triple>/release;
+# a native build puts it under target/release. Accept either.
+DMG=$(ls -t "$ROOT/desktop/src-tauri/target"/*/release/bundle/dmg/*.dmg 2>/dev/null | head -1)
+[ -n "$DMG" ] || DMG=$(ls -t "$ROOT/desktop/src-tauri/target/release/bundle/dmg/"*.dmg 2>/dev/null | head -1)
+if [ -z "$DMG" ]; then
+  echo "no DMG was produced" >&2
+  exit 1
+fi
+hdiutil verify "$DMG" >/dev/null
 ls -la "$DMG"
 shasum -a 256 "$DMG"
 echo "$DMG"
