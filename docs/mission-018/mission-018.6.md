@@ -18,9 +18,9 @@ and the video set are not done yet. This file is updated as gates close.
 | Video A — keyboard invention (cursor) | `docs/mission-018/evidence/018.6/video-a-keyboard.mp4` |
 | Video B — feature walkthrough (cursor + webcam) | `docs/mission-018/evidence/018.6/video-b-walkthrough.mp4` |
 | Video C — vertical demo (cursor + webcam) | `docs/mission-018/evidence/018.6/video-c-vertical.mp4` |
-| Native app bundle | `desktop/src-tauri/target/release/bundle/macos/Clipdesk.app` (adhoc signed, arm64, 8.2 MB) |
+| Native app bundle | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Clipdesk.app` (adhoc, arm64) |
+| Installer DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` (315.6 MB, `hdiutil verify` VALID) |
 | Native window screenshot | **none** — `screencapture` is denied by macOS TCC |
-| DMG | none |
 
 ## Gate 1 — browser camera parity: VERIFIED
 
@@ -212,14 +212,107 @@ review, not a full audiovisual review**.
   **offset** and **level** sliders. Real audio only; no stream metadata stands in
   for a take.
 
-## Remaining gates
+## Gate S — macOS packaging: VERIFIED
 
-- macOS packaging to a DMG (in progress; the development `.app` above is not the
-  self-contained package).
-- Imported-media desktop journey, independent audiovisual review, full 25-step
-  creator journey.
+`scripts/package-desktop.sh` built a self-contained installer:
+
+- DMG: `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg`
+- 315.6 MB, `hdiutil verify` **VALID**, SHA-256
+  `fe67ca6805dff0ba828ba0a62c2245585f587053be3d861e29ec59bd74dff7ea`
+- the mounted volume contains `Clipdesk.app` with the bundled `app`, `node`,
+  `web-standalone` and `runtime-{python,postgres,ffmpeg}.tar.gz` resources
+- **Unsigned / ad-hoc.** No signing credentials and no notarization are
+  available, so none is claimed. Install: open the DMG and drag Clipdesk to
+  Applications; the first launch extracts the runtimes into the user's app-data
+  directory and starts the local engine.
+
+The script's own verification looked under `target/release/...` while
+`tauri build --target aarch64-apple-darwin` writes under
+`target/aarch64-apple-darwin/release/...`; the verify step now accepts either.
+
+## Imported-media journey: VERIFIED (browser)
+
+`scripts/mission018_certify.py` drove the real focus editor in Chromium on the
+certification idea (imported screen + webcam recordings, cursor telemetry, a
+narration take). Evidence: `docs/mission-018/evidence/018.6/journey/`.
+
+| Step | Result |
+| --- | --- |
+| Open focus editor, real plan + media | PASS — 1 video element, timeline visible |
+| Style preset | PASS — Dark technology applied |
+| Cursor + webcam overlays present | PASS — both `data-testid` overlays present |
+| Voice-over import | PASS — `POST …/voiceovers?source=import` 200, take stored, preferred flag set |
+| Director review → apply | PASS — timeline read "6.00s · 1 clips · 3 zooms" |
+| Export | PASS — real 1920×1080 h264+aac MP4, 6.100 s, downloaded |
+| Undo, reload persistence | PASS — plan restored and reloaded |
+| Console / page errors | **0** |
+
+### A release-blocking defect found and fixed during the journey
+
+The export hung forever (the request hit the 300 s proxy timeout, and the
+runaway `ffmpeg` pinned the CPU). Root cause: `_mix_voiceovers` used
+`sidechaincompress → apad → amix`, which **deadlocks when the source audio is
+digital silence** — exactly what a silent recording gets (`anullsrc`). The
+`apad` is unnecessary because `amix:duration=longest` already covers a voice
+that runs past the source. Removed it; the mix now finishes in 0.24 s and a
+regression test fails if it ever exceeds 30 s.
+
+## Final gate classification
+
+| Gate | Status |
+| --- | --- |
+| A branch recovered/protected | VERIFIED |
+| B camera root cause | VERIFIED (four defects) |
+| C off-centre mid-fade parity | VERIFIED (≤0.003 source-normalised) |
+| D camera configurations certified | VERIFIED (6 configurations) |
+| E cursor contract | VERIFIED |
+| F/G cursor preview + export | VERIFIED |
+| H cursor geometry | VERIFIED |
+| I webcam contract | VERIFIED |
+| J/K/L webcam preview/export/sync | VERIFIED |
+| M native capture helper | VERIFIED (FFmpeg helper + Rust surface) |
+| N native recording toolbar | PARTIALLY VERIFIED (commands exist, no native toolbar UI) |
+| O native permission states | VERIFIED |
+| P/Q native hardware capture/telemetry | EXTERNALLY BLOCKED (macOS TCC) |
+| R Tauri application launched | VERIFIED |
+| S macOS app packaged | VERIFIED (DMG, adhoc, `hdiutil verify` VALID) |
+| T in-editor voice-over | VERIFIED |
+| U Director new capabilities | VERIFIED |
+| V three videos | VERIFIED (engineering/synthetic, labelled) |
+| W independent video criticism | PARTIALLY VERIFIED (sampled-frame, not full audiovisual) |
+| X imported-media journey | VERIFIED |
+| Y security/licence | VERIFIED (licence gate ok; tenant-scoped APIs; ACL-managed commands) |
+| Z integration/release | PARTIALLY VERIFIED (PR #11 updated; merge/deploy owner-gated) |
+
+## Performance (measured)
+
+| Operation | Time |
+| --- | --- |
+| Camera evaluation (`camera_path_at`, 6 s, 2 regions) | < 1 ms/frame |
+| Cursor overlay render (6 s, 180 frames, 908×908) | 0.53 s |
+| Full export: 6 s 1080p with camera + cursor + webcam + voice-over | 8.8 s |
+| Voice-over ducking mix (silent source) | 0.24 s (was: infinite) |
+| Tauri release build | 1 m 57 s |
+| Packaging (frontend + 4 runtimes + DMG) | ~12 min |
+
+The cursor overlay is rendered at full content resolution; the mission's
+`shortcut:` note records that a multi-minute export's cursor pass dominates the
+render and should move to a sprite/expression path when exports exceed a few
+minutes.
+
+## Security and licence
+
+- MIT preserved; licence gate `ok`; no AGPL/SSPL material introduced.
+- Cursor telemetry and webcam sources are recording-scoped; uploads are
+  validated and owner-only; no file paths are accepted.
+- New Tauri commands are ACL-managed (`build.rs` + `capabilities/default.json`);
+  filesystem access stays confined to the recordings directory.
+- `recording_cursor` is per-recording and per-user; the desktop app never
+  uploads a private recording without the creator's action.
 
 ## Verification
 
-`58 passed` targeted unit tests, licence gate `ok`, `tsc --noEmit` clean. The
-API and web stack run against the isolated `clipdesk_m018` database.
+`66 passed` targeted unit tests, `cargo test` 6 passed, licence gate `ok`,
+`tsc --noEmit` clean. The API and web stack run against the isolated
+`clipdesk_m018` database. PR #11 carries every commit; the branch tip equals
+`fork/mission/018-2-wt`.

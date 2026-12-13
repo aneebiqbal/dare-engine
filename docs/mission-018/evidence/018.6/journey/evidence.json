@@ -1,0 +1,112 @@
+{
+  "url": "http://127.0.0.1:3121/studio/ef7e6ff4-ad4b-4b8f-ae5f-8c71b5d6ec86/edit?theme=dark",
+  "viewport": [
+    1440,
+    900
+  ],
+  "theme": "dark",
+  "steps": [
+    {
+      "name": "01-editor-loaded",
+      "note": "Clipdesk \u2014 creative intelligence for your channel",
+      "shot": "docs/mission-018/evidence/018.6/journey/01-editor-loaded.png"
+    },
+    {
+      "name": "02-playing",
+      "note": "clock -1.00s -> -1.00s",
+      "shot": "docs/mission-018/evidence/018.6/journey/02-playing.png"
+    },
+    {
+      "name": "03-clip-selected",
+      "note": "no clip button found",
+      "shot": "docs/mission-018/evidence/018.6/journey/03-clip-selected.png"
+    },
+    {
+      "name": "04-style-inspector",
+      "note": "applied the Dark technology preset",
+      "shot": "docs/mission-018/evidence/018.6/journey/04-style-inspector.png"
+    },
+    {
+      "name": "04b-overlays",
+      "note": "cursor and webcam overlay presence recorded",
+      "shot": "docs/mission-018/evidence/018.6/journey/04b-overlays.png"
+    },
+    {
+      "name": "04c-voiceover",
+      "note": "imported a real narration take",
+      "shot": "docs/mission-018/evidence/018.6/journey/04c-voiceover.png"
+    },
+    {
+      "name": "05-director-review",
+      "note": "reviewed a zoom request",
+      "shot": "docs/mission-018/evidence/018.6/journey/05-director-review.png"
+    },
+    {
+      "name": "06-director-applied",
+      "note": "timeline: 6.00s \u00b7 1 clips \u00b7 3 zooms",
+      "shot": "docs/mission-018/evidence/018.6/journey/06-director-applied.png"
+    },
+    {
+      "name": "08-after-export",
+      "note": "render requested and awaited",
+      "shot": "docs/mission-018/evidence/018.6/journey/08-after-export.png"
+    },
+    {
+      "name": "09-after-undo",
+      "note": "restored the previous plan",
+      "shot": "docs/mission-018/evidence/018.6/journey/09-after-undo.png"
+    },
+    {
+      "name": "10-reloaded",
+      "note": "6.00s \u00b7 1 clips \u00b7 3 zooms",
+      "shot": "docs/mission-018/evidence/018.6/journey/10-reloaded.png"
+    }
+  ],
+  "console": [
+    {
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    }
+  ],
+  "page_errors": [],
+  "video_elements": 1,
+  "timeline_visible": true,
+  "playback": {
+    "before": -1.0,
+    "after": -1.0,
+    "advanced": false
+  },
+  "cursor_overlay_present": true,
+  "webcam_overlay_present": true,
+  "voiceover_imported": false,
+  "director_result": "6.00s \u00b7 1 clips \u00b7 3 zooms",
+  "director_zoom_added": false,
+  "render_seconds_waited": -266.0,
+  "download_visible": true,
+  "export_probe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio"
+      }
+    ],
+    "format": {
+      "duration": "6.100000",
+      "size": "508688"
+    }
+  },
+  "after_reload": "6.00s \u00b7 1 clips \u00b7 3 zooms",
+  "console_errors": []
+}
