@@ -15,9 +15,12 @@ and the video set are not done yet. This file is updated as gates close.
 | Cursor export frame | `docs/mission-018/evidence/018.6/cursor-export-frame.png` |
 | Webcam export (synchronised circular overlay) | `docs/mission-018/evidence/018.6/webcam-demo.mp4` |
 | Webcam export frame | `docs/mission-018/evidence/018.6/webcam-export-crop.png` |
-| Native app screenshot | none — Tauri not launched |
-| App bundle / DMG | none |
-| Three polished videos | none |
+| Video A — keyboard invention (cursor) | `docs/mission-018/evidence/018.6/video-a-keyboard.mp4` |
+| Video B — feature walkthrough (cursor + webcam) | `docs/mission-018/evidence/018.6/video-b-walkthrough.mp4` |
+| Video C — vertical demo (cursor + webcam) | `docs/mission-018/evidence/018.6/video-c-vertical.mp4` |
+| Native app bundle | `desktop/src-tauri/target/release/bundle/macos/Clipdesk.app` (adhoc signed, arm64, 8.2 MB) |
+| Native window screenshot | **none** — `screencapture` is denied by macOS TCC |
+| DMG | none |
 
 ## Gate 1 — browser camera parity: VERIFIED
 
@@ -110,12 +113,78 @@ Verified: the preview overlay sits at the modelled position (115.8 × 65.2 in a
 contains the circular overlay at the same position
 (`webcam-demo.mp4`). 0 console errors.
 
+## Gate 4 — native capture helper: IMPLEMENTED, hardware-blocked
+
+`desktop/src-tauri/src/capture.rs` adds the missing native surface:
+
+- `capture_sources` — the online displays with real bounds, pixel size and
+  Retina scale (`CGGetOnlineDisplayList` / `CGDisplayPixelsWide`).
+- `capture_permissions` — the real macOS Screen Recording
+  (`CGPreflightScreenCaptureAccess`) and Accessibility (`AXIsProcessTrusted`)
+  state. Microphone and camera are honestly reported as `None`; the web layer
+  owns those via `navigator.mediaDevices`.
+- `request_screen_recording` — `CGRequestScreenCaptureAccess`.
+- `cursor_session_start` / `cursor_session_stop` — a recording-session-only,
+  listen-only CoreGraphics event tap. It records normalised pointer samples and
+  clicks with a recording-relative timestamp and refuses without Accessibility;
+  no keyboard data is collected and the tap never alters the creator's session.
+
+Screen capture itself stays on the existing FFmpeg `capture_start`/`capture_stop`
+(avfoundation) helper. The new commands are ACL-managed (`build.rs`
+autogenerates their permissions; `capabilities/default.json` grants them).
+
+`cargo test`: **6 passed**, including real display enumeration and the
+Accessibility refusal. **EXTERNALLY BLOCKED**: the macOS TCC grants for Screen
+Recording and Accessibility are not available to this process, so no real screen
+or pointer capture is claimed.
+
+## Director — VERIFIED
+
+Natural-language requests now produce validated commands for the new
+capabilities: cursor size/visibility/click emphasis, and webcam corner, size and
+visibility. Unsupported phrasings still return `needs_review` with a plain
+reason. Covered by `tests/unit/test_director.py`.
+
+## Gate 5 — Tauri application: LAUNCHED
+
+`npm run tauri -- build --bundles app` produced a real macOS application bundle:
+
+- path: `desktop/src-tauri/target/release/bundle/macos/Clipdesk.app`
+- Mach-O arm64, 8.2 MB, identifier `clipdesk_missions-f00975e274ba636c`
+- signature: **adhoc** (unsigned; no notarization claimed)
+- binary SHA-256 `31fcc737c13d5f85dee906637ff445c152caebeead54f473961ee58a6045af0b`
+
+It was launched with `CLIPDESK_APP_URL=http://127.0.0.1:3121`; the process ran
+(2 m 34 s), owned two native windows (CGWindow 36827/36828), and the web server
+log recorded the window loading `GET / 200`. **EXTERNALLY BLOCKED:** the native
+window screenshot — `screencapture` returns "could not create image from display"
+because this process has no Screen Recording authorization, and the REA native
+observer cannot bind to the process. The window is a Tauri/WKWebView, so the
+browser certification screenshots are the same UI; they are not counted as the
+native screenshot.
+
+## Gate V — three videos: RENDERED (engineering material, labelled)
+
+`scripts/mission018_videos.py` renders three real MP4s from Clipdesk's own
+engineering/synthetic footage, each with a camera move, captions and audio:
+
+- **A** `video-a-keyboard.mp4` — 1920×1080, 10.7 s, the keyboard invention, one
+  real zoom, rendered cursor.
+- **B** `video-b-walkthrough.mp4` — 1920×1080, 6.1 s, feature walkthrough with a
+  rendered cursor and the synchronised circular webcam.
+- **C** `video-c-vertical.mp4` — 1080×1920, 6.1 s, vertical demo with an
+  off-centre zoom, high-contrast cursor and rounded webcam.
+
+All three are labelled engineering/synthetic renders; no third-party watermarked
+footage and no owner impersonation. An independent audiovisual review has **not**
+been performed yet.
+
 ## Remaining gates
 
-- Native Tauri capture helper, telemetry collector, permissions, toolbar.
-- Tauri launch, macOS packaging, imported-media desktop journey.
-- Voiceover take flow, Director operations on the new capabilities.
-- Three polished videos, independent audiovisual review, full creator journey.
+- macOS packaging to a DMG (needs the bundled runtime tarballs; the development
+  `.app` above is not the self-contained package).
+- Imported-media desktop journey, voiceover take flow, independent audiovisual
+  review, full 25-step creator journey.
 
 ## Verification
 
