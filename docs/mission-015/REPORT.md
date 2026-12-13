@@ -2,7 +2,7 @@
 
 **Base:** `006504d143e02103511063e599345226910e5f16` (Mission 014.1 tip).
 **Branch:** `mission/015-autonomous-filmmaker` (worktree `clipdesk-mission015`).
-**Main SHA:** `61b8c36` — `feat(mission015): the automatic first draft`.
+**Implementation commit:** `61b8c36` — `feat(mission015): the automatic first draft`.
 **Date:** 2026-12-13.
 
 ## 0. Honest scope statement
@@ -220,8 +220,7 @@ Classified honestly. "Not attempted" means exactly that; it is not a pass.
 
 | What | SHA |
 | --- | --- |
-| Main | `61b8c36` |
-| Remote `origin/main` | `61b8c36` |
+| Main | this report on top of `61b8c36` (implementation) |
 | Production web | `61b8c363ea69a3fd238ff9945be22759a5722540` |
 | Production API | `61b8c363ea69a3fd238ff9945be22759a5722540` (`in_sync: true`) |
 | CI | `accept` + `unit` success on `main` |
