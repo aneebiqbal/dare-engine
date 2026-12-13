@@ -204,6 +204,39 @@ def clamp_regions(regions: list[dict], duration: float) -> list[dict]:
 # Composition (shared by preview and export)
 # ---------------------------------------------------------------------------
 
+def regions_for_content(regions: list[dict], src_w: float, src_h: float,
+                        out_w: int, out_h: int) -> list[dict]:
+    """Re-express source-normalised focus points in content-frame coordinates.
+
+    The renderer crops the source to the content aspect (Glide's
+    ``force_original_aspect_ratio=increase`` + ``crop``). A region focus is
+    recorded in source coordinates, so both preview and export must map it
+    through the same crop or an off-centre zoom lands on a different pixel.
+    """
+    if src_w <= 0 or src_h <= 0 or out_w <= 0 or out_h <= 0:
+        return regions
+    scale = max(out_w / src_w, out_h / src_h)
+    rw, rh = src_w * scale, src_h * scale
+    ox, oy = (out_w - rw) / 2.0, (out_h - rh) / 2.0
+    out = []
+    for region in regions:
+        merged = dict(region)
+        try:
+            fx = float(region["focus_x"])
+            fy = float(region["focus_y"])
+            zoom = max(1.0, min(MAX_ZOOM, float(region.get("zoom") or 1.0)))
+        except (KeyError, TypeError, ValueError):
+            out.append(merged)
+            continue
+        margin = 1.0 / (2.0 * zoom)
+        cx = min(1.0 - margin, max(margin, (fx * rw - ox) / out_w))
+        cy = min(1.0 - margin, max(margin, (fy * rh - oy) / out_h))
+        merged["focus_x"] = round(cx, 4)
+        merged["focus_y"] = round(cy, 4)
+        out.append(merged)
+    return out
+
+
 def _ease_expr(var: str, easing: str = studio_core.Easing.EASE_IN_OUT_CUBIC) -> str:
     """An FFmpeg expression for the same curve ``Easing.apply`` evaluates.
 
@@ -224,7 +257,14 @@ def _ease_expr(var: str, easing: str = studio_core.Easing.EASE_IN_OUT_CUBIC) -> 
 
 def zoom_filtergraph(regions: list[dict], out_w: int, out_h: int, fps: int,
                      transition: float = 0.8,
-                     easing: str = studio_core.Easing.EASE_IN_OUT_CUBIC) -> str:
+                     easing: str = studio_core.Easing.EASE_IN_OUT_CUBIC,
+                     center: tuple[float, float] = (0.5, 0.5)) -> str:
+    """Build one FFmpeg ``zoompan`` filter from validated regions.
+
+    ``center`` is the content-frame point the camera eases away from at the
+    start of a region. It must be the content-mapped source centre, matching
+    ``simple_camera_path``'s ``0.5`` in source coordinates.
+    """
     """Build one FFmpeg ``zoompan`` filter from validated regions.
 
     This is the single composition model: the same region list, the same
@@ -258,8 +298,8 @@ def zoom_filtergraph(regions: list[dict], out_w: int, out_h: int, fps: int,
         )
         z_expr = f"max({z_expr},if(between(in,{s},{e}),{inner},1))"
         weight = f"min(1,max(0,(zoom-1)/{denom}))"
-        rx = f"iw*(lerp(0.5,{fx},{weight})-1/(2*zoom))"
-        ry = f"ih*(lerp(0.5,{fy},{weight})-1/(2*zoom))"
+        rx = f"iw*(lerp({center[0]},{fx},{weight})-1/(2*zoom))"
+        ry = f"ih*(lerp({center[1]},{fy},{weight})-1/(2*zoom))"
         x_expr = f"if(between(in,{s},{e}),{rx},{x_expr})"
         y_expr = f"if(between(in,{s},{e}),{ry},{y_expr})"
 

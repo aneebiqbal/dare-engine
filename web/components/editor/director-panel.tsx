@@ -13,6 +13,7 @@ type Props = {
   busy: boolean;
   onApplyPlan: (plan: EditorPlan) => void;
   onCommit: (commands: EditingCommand[]) => Promise<boolean>;
+  onApplied?: () => void;
 };
 
 const SUGGESTIONS = [
@@ -63,7 +64,7 @@ function summarise(commands: EditingCommand[]): string[] {
   });
 }
 
-export function DirectorPanel({ ideaId, plan, getPlayhead, busy, onApplyPlan, onCommit }: Props) {
+export function DirectorPanel({ ideaId, plan, getPlayhead, busy, onApplyPlan, onCommit, onApplied }: Props) {
   const [text, setText] = useState("");
   const [result, setResult] = useState<DirectorResult | null>(null);
   const [proposal, setProposal] = useState<EditingCommand[]>([]);
@@ -189,7 +190,22 @@ export function DirectorPanel({ ideaId, plan, getPlayhead, busy, onApplyPlan, on
         </Button>
         {proposal.length ? (
           <>
-            <Button variant="secondary" size="sm" disabled={busy} onClick={() => void send(false)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                // Apply exactly the commands that were reviewed, not a fresh
+                // parse at a possibly-moved playhead.
+                void onCommit(proposal).then((ok) => {
+                  if (ok) {
+                    setProposal([]);
+                    setSummary([]);
+                    onApplied?.();
+                  }
+                });
+              }}
+            >
               Apply {proposal.length} change{proposal.length === 1 ? "" : "s"}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setProposal([])}>

@@ -1,0 +1,55 @@
+{
+  "url": "http://127.0.0.1:3121/studio/31161a77-beba-4f2a-a9d5-61b2538236c7",
+  "viewport": [
+    390,
+    844
+  ],
+  "theme": "light",
+  "steps": [
+    {
+      "name": "01-editor-loaded",
+      "note": "Clipdesk \u2014 creative intelligence for your channel",
+      "shot": "docs/mission-018/evidence/018.4-final-mobile/01-editor-loaded.png"
+    },
+    {
+      "name": "02-playing",
+      "note": "clock 0.00s -> 1.46s",
+      "shot": "docs/mission-018/evidence/018.4-final-mobile/02-playing.png"
+    },
+    {
+      "name": "03-clip-selected",
+      "note": "selected the first clip",
+      "shot": "docs/mission-018/evidence/018.4-final-mobile/03-clip-selected.png"
+    },
+    {
+      "name": "09-after-undo",
+      "note": "restored the previous plan",
+      "shot": "docs/mission-018/evidence/018.4-final-mobile/09-after-undo.png"
+    },
+    {
+      "name": "10-reloaded",
+      "note": "144.00s \u00b7 3 clips \u00b7 1 zooms",
+      "shot": "docs/mission-018/evidence/018.4-final-mobile/10-reloaded.png"
+    }
+  ],
+  "console": [
+    {
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    }
+  ],
+  "page_errors": [],
+  "video_elements": 3,
+  "timeline_visible": true,
+  "playback": {
+    "before": 0.0,
+    "after": 1.46,
+    "advanced": true
+  },
+  "after_reload": "144.00s \u00b7 3 clips \u00b7 1 zooms",
+  "console_errors": []
+}

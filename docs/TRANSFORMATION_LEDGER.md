@@ -795,3 +795,15 @@ merging remain with that owner. No credentials are printed or committed.
 | Media seeking fixed by forwarding byte ranges through the Next API proxy; fragmented imports normalized at the boundary | `web/app/api/[...path]/route.ts`, `api/app/recordings.py`; `seekable=[0,291.79]` |
 | Timeline kept on screen; mobile inspector is a sheet; Director bounded intents; every camera easing honoured by FFmpeg | editor components, `ai_director.py`, `camera.py` |
 | Real export: 1920×1080 h264+aac 144.042s; preview/export MAE 7.8/255 (tolerance 18) at 0.3s, 1.0s, 5.0s | `evidence/018.4/export.mp4`, `parity.json` |
+
+### Mission 018.4 — independent critique and second certification pass (2026-12-14)
+
+| Change | Evidence |
+| --- | --- |
+| Independent reviewer inspected all screenshots and editor source; P0/P1 findings fixed (router restore, media ranges, timeline clipping, default canvas aspect, caption placement/labelling, optimistic playing state, silent failures, Space double-handling, slider version spam, toast/compare overlap) | `docs/mission-018/mission-018.4.md` |
+| Camera focus mapped through the content crop in preview **and** export; export eases from the crop-mapped centre; every easing implemented in FFmpeg | `api/app/camera.py`, `video-canvas.tsx`, tests |
+| Reordered-plan playback verified live: split/reorder/trim/speed transaction recomputed 92.0 s; playback crosses each boundary; stale revision refused | API transcript + browser run |
+| Parity measured honestly: centred regions 7.8 within tolerance; off-centre hold 12.9; **off-centre mid-fade residual 59.5 disclosed as a known defect** | `evidence/018.4*/parity*.{png,json}` |
+| Final evidence recaptured from one fresh seed (light/dark/mobile), 0 console errors | `docs/mission-018/evidence/018.4-final*/` |
+| 81 targeted tests pass; tsc clean; licence gate ok | test run |
+| PR opened on the canonical origin for owner review | https://github.com/aneebiqbal/dare-engine/pull/11 |

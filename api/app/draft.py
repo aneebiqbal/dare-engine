@@ -102,6 +102,7 @@ def plan_from_idea(idea: dict, script: dict | None = None,
             "source_end": round(end, 3),
             "timeline_start": round(sum(float(i["source_end"]) - float(i["source_start"])
                                         for i in items), 3),
+            "speed": 1.0,
             "caption": caption,
             "narration": narration,
             "clamped": clamped,
@@ -192,7 +193,9 @@ def plan_from_payload(payload: dict) -> dict:
             item["timeline_start"]
             + (item["source_end"] - item["source_start"])
             / (float(item.get("speed") or 1.0) or 1.0), 3)
-    total = sum(i["source_end"] - i["source_start"] for i in items)
+    # The timeline length is the sum of each clip's *played* length, so a sped
+    # clip shortens the draft instead of being ignored by the plan's own total.
+    total = sum(float(i["timeline_end"]) - float(i["timeline_start"]) for i in items)
     if total > MAX_SECONDS:
         raise HTTPException(422, f"the draft is longer than {int(MAX_SECONDS)}s")
     # Optional intelligent-camera regions (Mission 018), clamped to the plan.
@@ -407,7 +410,14 @@ def assemble(plan: dict, source_path, out_dir: str,
         else:
             content_w, content_h = styling.content_size(aspect, padding)
     else:
-        aspect, content_w, content_h = "9:16", WIDTH, HEIGHT
+        # No style means the recording keeps its own aspect instead of being
+        # cropped into a portrait canvas. The preview uses the same default, so
+        # an unstyled plan cannot look different after export.
+        sw, sh = _size(_resolve(items[0]))
+        if sw > 0 and sh > 0:
+            aspect, content_w, content_h = "auto", int(sw), int(sh)
+        else:
+            aspect, content_w, content_h = "9:16", WIDTH, HEIGHT
     normalize = (f"scale={content_w}:{content_h}:force_original_aspect_ratio=increase,"
                  f"crop={content_w}:{content_h},setsar=1,fps={FPS}")
 
@@ -459,8 +469,15 @@ def assemble(plan: dict, source_path, out_dir: str,
             camera_block = plan.get("camera") if isinstance(plan.get("camera"), dict) else {}
             transition = float(camera_block.get("transition") or 0.8)
             easing = str(camera_block.get("easing") or studio_core.Easing.EASE_IN_OUT_CUBIC)
-            vf = camera.zoom_filtergraph(regions, content_w, content_h, FPS,
-                                         transition=transition, easing=easing)
+            src_w, src_h = _size(_resolve(items[0]))
+            mapped = camera.regions_for_content(regions, src_w, src_h,
+                                                content_w, content_h)
+            origin = camera.regions_for_content(
+                [{"focus_x": 0.5, "focus_y": 0.5, "zoom": 1.0}],
+                src_w, src_h, content_w, content_h)[0]
+            vf = camera.zoom_filtergraph(
+                mapped, content_w, content_h, FPS, transition=transition,
+                easing=easing, center=(origin["focus_x"], origin["focus_y"]))
             if vf:
                 zoomed = tmp / "zoomed.mp4"
                 _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),

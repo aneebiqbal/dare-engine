@@ -38,6 +38,7 @@ export function Inspector(props: Props) {
   if (!props.forceStyle && selection?.kind === "clip") {
     const item = plan.items.find((i) => i.index === selection.index);
     if (!item) return null;
+    const speed = item.speed ?? 1;
     const move = (dir: -1 | 1) => {
       const order = plan.items.map((i) => i.index);
       const at = order.indexOf(item.index);
@@ -79,13 +80,13 @@ export function Inspector(props: Props) {
             }}
           />
         </Row>
-        <Row label={`Speed · ${item.speed.toFixed(2)}×`}>
+        <Row label={`Speed · ${speed.toFixed(2)}×`}>
           <input
             type="range"
             min={0.5}
             max={2}
             step={0.05}
-            value={item.speed}
+            value={speed}
             aria-label="Playback speed"
             onChange={(e) =>
               props.onPreviewPlan({
@@ -93,7 +94,7 @@ export function Inspector(props: Props) {
                 items: plan.items.map((i) => (i.index === item.index ? { ...i, speed: Number(e.target.value) } : i)),
               })
             }
-            onPointerUp={() => void onCommit([{ op: "set_speed", index: item.index, speed: item.speed }])}
+            onPointerUp={() => void onCommit([{ op: "set_speed", index: item.index, speed }])}
             className="h-1.5 w-full accent-accent"
           />
         </Row>
@@ -133,6 +134,7 @@ export function Inspector(props: Props) {
   if (!props.forceStyle && selection?.kind === "zoom") {
     const region = plan.camera?.regions.find((r) => r.id === selection.id);
     if (!region) return null;
+    const zoomLevel = region.zoom ?? 1;
     const patch = (p: Partial<ZoomRegion>) =>
       props.onPreviewPlan({
         ...plan,
@@ -149,16 +151,16 @@ export function Inspector(props: Props) {
         <p className="text-xs leading-relaxed text-muted">
           Drag the focus point on the video to reframe. The crop outline shows what stays in frame.
         </p>
-        <Row label={`Magnification · ${region.zoom.toFixed(2)}×`}>
+        <Row label={`Magnification · ${zoomLevel.toFixed(2)}×`}>
           <input
             type="range"
             min={1.2}
             max={2.5}
             step={0.05}
-            value={region.zoom}
+            value={zoomLevel}
             aria-label="Magnification"
             onChange={(e) => patch({ zoom: Number(e.target.value) })}
-            onPointerUp={() => commitPatch({ zoom: region.zoom })}
+            onPointerUp={() => commitPatch({ zoom: zoomLevel })}
             className="h-1.5 w-full accent-accent"
           />
         </Row>
@@ -288,7 +290,8 @@ export function Inspector(props: Props) {
   return <StyleInspector {...props} />;
 }
 
-function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, onCommit }: Props) {
+function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, onCommit,
+                         onPreviewPlan }: Props) {
   const style = plan.style ?? {};
   const gradient =
     style.background && style.background.kind === "gradient" ? style.background : null;
@@ -339,7 +342,15 @@ function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, on
             step={0.01}
             value={style.padding ?? 0.08}
             aria-label="Padding"
-            onChange={(e) => void onCommit([{ op: "set_padding", padding: Number(e.target.value) }])}
+            onChange={(e) =>
+              onPreviewPlan({
+                ...plan,
+                style: { ...style, padding: Number(e.target.value) },
+              })
+            }
+            onPointerUp={() => {
+              if (plan.style) void onCommit([{ op: "set_style", style: { ...plan.style } }]);
+            }}
             className="h-1.5 w-full accent-accent"
           />
         </Row>
@@ -351,7 +362,15 @@ function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, on
             step={1}
             value={style.cornerRadius ?? 14}
             aria-label="Corner radius"
-            onChange={(e) => void onCommit([{ op: "set_corner_radius", cornerRadius: Number(e.target.value) }])}
+            onChange={(e) =>
+              onPreviewPlan({
+                ...plan,
+                style: { ...style, cornerRadius: Number(e.target.value) },
+              })
+            }
+            onPointerUp={() => {
+              if (plan.style) void onCommit([{ op: "set_style", style: { ...plan.style } }]);
+            }}
             className="h-1.5 w-full accent-accent"
           />
         </Row>
@@ -408,10 +427,19 @@ function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, on
                 value={gradient.angle}
                 aria-label="Gradient angle"
                 onChange={(e) =>
-                  void onCommit([
-                    { op: "set_background", background: { ...gradient, angle: Number(e.target.value) } },
-                  ])
+                  onPreviewPlan({
+                    ...plan,
+                    style: {
+                      ...style,
+                      background: { ...gradient, angle: Number(e.target.value) },
+                    },
+                  })
                 }
+                onPointerUp={() => {
+                  if (plan.style?.background) {
+                    void onCommit([{ op: "set_background", background: { ...plan.style.background } }]);
+                  }
+                }}
                 className="h-1.5 w-full accent-accent"
               />
             </Row>
@@ -468,7 +496,7 @@ function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, on
         <div className="flex flex-col gap-3 border-t border-border pt-4">
           <SectionTitle>Captions</SectionTitle>
           <label className="flex items-center justify-between gap-3 text-sm">
-            Show captions in preview and export
+            Show captions in the preview
             <input
               type="checkbox"
               checked={captionsOn}
@@ -477,7 +505,8 @@ function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, on
             />
           </label>
           <p className="text-xs text-muted">
-            Captions burn into the exported MP4 and are also written to the SRT next to it.
+            The export always includes every clip&apos;s caption line, burned into the MP4 and
+            written to the SRT beside it.
           </p>
         </div>
       ) : null}

@@ -8,7 +8,7 @@ import {
 } from "@/lib/draft-api";
 import { errorMessage } from "@/lib/research-api";
 import { executionApi, type RecordingDetail, type Voiceover, type WorkshopStatus } from "@/lib/execution-api";
-import type { EditorPlan, EditingCommand } from "./types";
+import type { EditorItem, EditorPlan, EditingCommand } from "./types";
 
 export type EditorLoad =
   | { phase: "loading" }
@@ -21,13 +21,23 @@ export type EditorLoad =
       voiceovers: Voiceover[];
       workshop: WorkshopStatus | null;
       draftState: string | null;
+      draftError: string | null;
       historyCount: number;
     };
 
 function asPlan(raw: DraftPlan & Record<string, unknown>): EditorPlan {
   const camera = (raw.camera as EditorPlan["camera"]) ?? { regions: [] };
+  const items = Array.isArray(raw.items)
+    ? raw.items.map((item) => ({
+        speed: 1,
+        timeline_start: 0,
+        timeline_end: 0,
+        ...(item as Record<string, unknown>),
+      }) as EditorItem)
+    : [];
   return {
     ...(raw as unknown as EditorPlan),
+    items,
     camera: { ...camera, regions: Array.isArray(camera?.regions) ? camera.regions : [] },
     style: (raw.style as EditorPlan["style"]) ?? null,
     cursor: (raw.cursor as EditorPlan["cursor"]) ?? null,
@@ -75,6 +85,7 @@ export function useEditor(ideaId: string) {
         voiceovers: vo?.voiceovers ?? [],
         workshop: ws,
         draftState: st.draft?.state ?? null,
+        draftError: st.draft?.error ?? null,
         historyCount,
       });
     } catch (e) {

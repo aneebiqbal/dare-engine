@@ -99,20 +99,34 @@ def main() -> int:
         track = page.get_by_role("group", name="Timeline")
         tb = track.bounding_box()
         px_per_sec = 80.0
-        page.mouse.click(tb["x"] + max(0.0, args.time - 0.5) * px_per_sec, tb["y"] + 14)
-        page.wait_for_timeout(300)
-        # Play to the instant, then pause: the transport overlay is gone and the
-        # clock is the real composed frame at that media time.
-        page.keyboard.press("Space")
-        clock_text = ""
-        for _ in range(60):
-            page.wait_for_timeout(100)
-            clock_text = page.get_by_test_id("preview-clock").inner_text().replace("\n", " ")
-            if re.search(r"([0-9.]+)s", clock_text) and \
-                    float(re.search(r"([0-9.]+)s", clock_text).group(1)) >= args.time:
-                break
-        page.keyboard.press("Space")
-        page.wait_for_timeout(200)
+        # Seek directly (byte ranges are forwarded, so this is exact), then
+        # wait until the active clip has actually rendered the requested frame.
+        page.mouse.click(tb["x"] + args.time * px_per_sec, tb["y"] + 12)
+        try:
+            page.wait_for_function(
+                """() => [...document.querySelectorAll('video[data-clip]')]
+                     .some(v => v.style.display !== 'none' && !v.seeking && v.readyState >= 2)""",
+                timeout=15000,
+            )
+        except Exception:
+            pass
+        # Wait for the compositor to present the requested frame, not just for
+        # the element to report a ready state.
+        try:
+            page.evaluate(
+                """() => new Promise((resolve) => {
+                     const v = [...document.querySelectorAll('video[data-clip]')]
+                       .find((el) => el.style.display !== 'none');
+                     if (!v) return resolve();
+                     const fallback = setTimeout(resolve, 1500);
+                     if (v.requestVideoFrameCallback) {
+                       v.requestVideoFrameCallback(() => { clearTimeout(fallback); resolve(); });
+                     }
+                   })"""
+            )
+        except Exception:
+            pass
+        page.wait_for_timeout(400)
         shot = out / f"parity-preview-{args.time:.1f}s.png"
         canvas.screenshot(path=str(shot))
         clock = page.get_by_test_id("preview-clock").inner_text()

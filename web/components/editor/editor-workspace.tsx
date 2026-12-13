@@ -96,8 +96,12 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" || target.isContentEditable)) return;
+      if (!target) return;
+      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" || target.isContentEditable) return;
+      // A focused button already owns Space/Enter and arrows; handling them here
+      // too toggles playback twice or moves a selection while playing.
+      if (target.closest('button, [role="button"], a[href]')) return;
       const p = playerRef.current;
       if (!p) return;
       if (e.key === " ") {
@@ -148,7 +152,20 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
     }
   };
 
-  const duration = plan?.planned_duration_seconds ?? 0;
+  const sourceAspect =
+    load.phase === "ready" && load.recording?.width && load.recording?.height
+      ? load.recording.width / load.recording.height
+      : 16 / 9;
+
+  // Sum the played clip lengths here rather than trusting a stored total that
+  // may predate a speed change.
+  const duration = useMemo(() => {
+    let total = 0;
+    for (const item of plan?.items ?? []) {
+      total += (item.source_end - item.source_start) / (item.speed || 1);
+    }
+    return total;
+  }, [plan]);
   const draftReady = load.phase === "ready" && load.draftState === "ready";
   const nextAction = useMemo(() => {
     if (load.phase !== "ready") return "Loading the studio…";
@@ -214,7 +231,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
             captionsOn ? "bg-surface text-text ring-border" : "text-muted ring-transparent hover:text-text"
           }`}
         >
-          Captions
+          Preview captions
         </button>
         <button
           type="button"
@@ -254,9 +271,20 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
 
       {/* Real project state, one honest line */}
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-muted">
-        <Status kind={draftReady ? "done" : "planned"}>
-          {draftReady ? "Export ready" : rendering ? "Rendering" : "Not rendered"}
+        <Status kind={draftReady ? "done" : load.draftState === "failed" ? "failed" : "planned"}>
+          {draftReady
+            ? "Export ready"
+            : rendering
+              ? "Rendering"
+              : load.draftState === "failed"
+                ? "Render failed"
+                : "Not rendered"}
         </Status>
+        {load.draftState === "failed" && load.draftError ? (
+          <span className="text-danger" title={load.draftError}>
+            {load.draftError.slice(0, 160)}
+          </span>
+        ) : null}
         {load.recording ? (
           <span className="font-mono">
             {load.recording.width ? `${load.recording.width}×${load.recording.height}` : ""} ·{" "}
@@ -304,6 +332,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               onToggleMute={() => setMuted((m) => !m)}
               onTick={onTick}
               onPlayingChange={setPlaying}
+              fallbackAspect={sourceAspect}
               compareUrl={compare && draftReady ? draftApi.url(ideaId) : null}
             />
             <div
@@ -388,6 +417,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
                   busy={editor.busy}
                   onApplyPlan={editor.adopt}
                   onCommit={commit}
+                  onApplied={editor.reload}
                 />
               ) : null}
               {tab === "permissions" ? <PermissionsPanel /> : null}

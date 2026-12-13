@@ -152,7 +152,8 @@ def test_draft_with_camera_renders_a_real_zoomed_video(tmp_path):
          "stream=codec_type,width,height", "-of", "json", str(out)],
         check=True, capture_output=True, text=True).stdout)
     video = next(s for s in probe["streams"] if s["codec_type"] == "video")
-    assert video["width"] == 1080 and video["height"] == 1920
+    # An unstyled plan keeps the recording's own aspect in preview and export.
+    assert video["width"] == 640 and video["height"] == 360
 
     # The zoom is real: a frame inside the region differs from the overview
     # render of the same media, while a frame outside it is unchanged.
@@ -184,6 +185,23 @@ def test_every_exposed_easing_reaches_the_export_filter():
     smoother = camera.zoom_filtergraph(region, 320, 240, 30, easing="smoother")
     assert cubic != linear != quint != smoother
     assert "pow" in quint and "lerp(1,2.0," in linear
+
+
+def test_export_eases_from_the_content_mapped_centre():
+    region = [{"id": "z", "start": 0.0, "end": 2.0, "focus_x": 0.25,
+               "focus_y": 0.25, "zoom": 2.0}]
+    vf = camera.zoom_filtergraph(region, 1748, 908, 30, center=(0.5, 0.58))
+    assert "lerp(0.5,0.25" in vf and "lerp(0.58,0.25" in vf
+
+
+def test_focus_maps_through_the_content_crop():
+    regions = [{"id": "z", "start": 0.0, "end": 2.0, "focus_x": 0.25,
+                "focus_y": 0.25, "zoom": 2.0}]
+    mapped = camera.regions_for_content(regions, 1280, 720, 1748, 908)
+    # The content frame crops the source top/bottom, so a source-normalised
+    # focus must move in content coordinates or the zoom lands elsewhere.
+    assert mapped[0]["focus_x"] == pytest.approx(0.25, abs=0.01)
+    assert mapped[0]["focus_y"] > 0.3
 
 
 def test_payload_accepts_and_clamps_camera_regions():

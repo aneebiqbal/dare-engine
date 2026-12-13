@@ -19,7 +19,7 @@ type Props = {
 };
 
 const LANE = 92;
-const RULER = 28;
+const RULER = 24;
 
 function stepFor(pxPerSec: number): number {
   const targets = [0.25, 0.5, 1, 2, 5, 10, 30, 60];
@@ -180,7 +180,7 @@ export function Timeline({
 
   return (
     <div className="flex h-full min-h-0 flex-col border-t border-border bg-surface">
-      <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-border px-3">
+      <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-b border-border px-3">
         <div className="flex items-center gap-1">
           <span className="folio mr-1">Timeline</span>
           <button
@@ -222,7 +222,7 @@ export function Timeline({
             <div
               key={lane.label}
               className="flex items-center gap-1.5 border-b border-border px-2.5 text-muted"
-              style={{ height: 40 }}
+              style={{ height: 32 }}
             >
               <Icon name={lane.icon} size={13} />
               <span className="font-mono text-[0.66rem] uppercase tracking-[0.1em]">{lane.label}</span>
@@ -242,7 +242,7 @@ export function Timeline({
         >
           <div style={{ width: Math.max(1, duration * pxPerSec), minHeight: "100%" }}>
             {/* Ruler */}
-            <div className="relative h-7 border-b border-border" style={{ width: duration * pxPerSec }}>
+            <div className="relative border-b border-border" style={{ width: duration * pxPerSec, height: RULER }}>
               {ticks.map((t) => (
                 <div
                   key={t}
@@ -255,7 +255,7 @@ export function Timeline({
             </div>
 
             {/* Video lane */}
-            <div className="relative border-b border-border" style={{ height: 40, width: duration * pxPerSec }}>
+            <div className="relative border-b border-border" style={{ height: 32, width: duration * pxPerSec }}>
               {windows.map((w, i) => {
                 const item = plan.items[i];
                 const sel = selection?.kind === "clip" && selection.index === item.index;
@@ -312,7 +312,7 @@ export function Timeline({
 
             {/* Camera lane */}
             {advanced ? (
-            <div className="relative border-b border-border" style={{ height: 40, width: duration * pxPerSec }}>
+            <div className="relative border-b border-border" style={{ height: 32, width: duration * pxPerSec }}>
               {regions.map((r) => {
                 const sel = selection?.kind === "zoom" && selection.id === r.id;
                 const style = block(r.start, r.end);
@@ -368,7 +368,7 @@ export function Timeline({
             ) : null}
 
             {/* Captions lane */}
-            <div className="relative border-b border-border" style={{ height: 40, width: duration * pxPerSec }}>
+            <div className="relative border-b border-border" style={{ height: 32, width: duration * pxPerSec }}>
               {captions.map((item) => {
                 const w = windows.find((x) => x.index === item.index);
                 if (!w) return null;
@@ -392,7 +392,7 @@ export function Timeline({
 
             {/* Audio lane: real voice-overs only */}
             {advanced ? (
-            <div className="relative border-b border-border" style={{ height: 40, width: duration * pxPerSec }}>
+            <div className="relative border-b border-border" style={{ height: 32, width: duration * pxPerSec }}>
               {plan.items.map((item, i) => {
                 const w = windows[i];
                 if (!w) return null;

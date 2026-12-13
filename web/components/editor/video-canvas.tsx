@@ -38,13 +38,17 @@ type Props = {
   onToggleMute: () => void;
   onTick: (t: number) => void;
   onPlayingChange?: (playing: boolean) => void;
+  /** Aspect used when the plan has no style: the recording's own frame. */
+  fallbackAspect?: number;
   compareUrl?: string | null;
 };
 
 type Size = { w: number; h: number };
 
 function canvasAspect(style: StyleBlock, fallback: number): number {
-  const aspect = style?.aspect ?? "9:16";
+  // An unstyled plan keeps the source aspect in both preview and export.
+  if (!style) return fallback || 16 / 9;
+  const aspect = style.aspect ?? "9:16";
   if (aspect === "auto") return fallback || 16 / 9;
   const [w, h] = aspect.split(":").map(Number);
   return w && h ? w / h : fallback || 16 / 9;
@@ -75,6 +79,7 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
   const compareBoxRef = useRef<HTMLDivElement>(null);
   const natural = useRef(new Map<number, { w: number; h: number }>());
   const activeRef = useRef(0);
+  const playingRef = useRef(false);
   const rafRef = useRef(0);
   const lastTick = useRef(-1);
   const [playing, setPlaying] = useState(false);
@@ -85,6 +90,8 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
 
   const items = plan.items;
   const windows = useMemo(() => timelineWindows(items), [items]);
+  // The timeline length is the sum of played clip lengths, computed from the
+  // items themselves so a sped or reordered plan can never disagree with it.
   const duration = windows.length ? windows[windows.length - 1].end : plan.planned_duration_seconds || 0;
 
   const regions = plan.camera?.regions ?? [];
@@ -93,7 +100,7 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
   const cameraEnabled = plan.camera?.enabled !== false;
   const style = plan.style ?? null;
   const padding = style?.padding ?? 0.08;
-  const fallbackAspect = 16 / 9;
+  const fallbackAspect = props.fallbackAspect ?? 16 / 9;
   const aspect = canvasAspect(style, fallbackAspect);
 
   // Measure the workspace we are given; the canvas keeps its aspect and the
@@ -226,10 +233,18 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
     const scale = Math.max(contentW / nat.w, contentH / nat.h) || 1;
     const rw = nat.w * scale;
     const rh = nat.h * scale;
+    const ox = (contentW - rw) / 2;
+    const oy = (contentH - rh) / 2;
+    // The region focus is recorded in source coordinates; the content frame is
+    // a cover crop of the source, so map it through the same crop the renderer
+    // uses or an off-centre zoom lands on a different pixel than the export.
+    const margin = 1 / (2 * cam.zoom);
+    const cx = Math.min(1 - margin, Math.max(margin, (cam.x * rw - ox) / contentW));
+    const cy = Math.min(1 - margin, Math.max(margin, (cam.y * rh - oy) / contentH));
     const frameEl = frameRef.current;
     if (frameEl) {
-      const tx = contentW / 2 - cam.x * rw * cam.zoom;
-      const ty = contentH / 2 - cam.y * rh * cam.zoom;
+      const tx = contentW / 2 - cx * contentW * cam.zoom;
+      const ty = contentH / 2 - cy * contentH * cam.zoom;
       frameEl.style.width = `${rw}px`;
       frameEl.style.height = `${rh}px`;
       frameEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${cam.zoom})`;
@@ -268,7 +283,17 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
       if (!item || !el || !windows[idx]) return;
       activeRef.current = idx;
       el.currentTime = item.source_start + (clamped - windows[idx].start) / (item.speed || 1);
-      if (playing) void el.play().catch(() => {});
+      if (playing) {
+        void el.play().catch(() => {});
+      } else {
+        // A paused seek into an unbuffered region otherwise leaves a black
+        // frame: play for a beat to force the decoder to present it, then pause.
+        el.play().then(() => {
+          window.setTimeout(() => {
+            if (!playingRef.current) el.pause();
+          }, 180);
+        }).catch(() => {});
+      }
       lastTick.current = clamped;
       onTick(clamped);
     },
@@ -278,12 +303,24 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
   const play = useCallback(() => {
     const el = videoAt(activeRef.current);
     if (!el) return;
-    void el.play().catch(() => {});
-    setPlaying(true);
-    props.onPlayingChange?.(true);
+    // Reflect the real transport: autoplay can be refused, and the UI must not
+    // claim it is playing when the media never started.
+    const pending = el.play();
+    if (pending) {
+      pending.then(() => {
+        playingRef.current = true;
+        setPlaying(true);
+        props.onPlayingChange?.(true);
+      }).catch(() => {
+        playingRef.current = false;
+        setPlaying(false);
+        props.onPlayingChange?.(false);
+      });
+    }
   }, [props.onPlayingChange, videoAt]);
 
   const pause = useCallback(() => {
+    playingRef.current = false;
     allVideos().forEach((el) => el.pause());
     setPlaying(false);
     props.onPlayingChange?.(false);
@@ -414,14 +451,6 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
             })}
           </div>
 
-          {activeCaption ? (
-            <div className="pointer-events-none absolute inset-x-0 bottom-[6%] flex justify-center px-4">
-              <span className="max-w-[88%] rounded-md bg-black/75 px-3 py-1.5 text-center text-[clamp(0.7rem,1.6vw,1rem)] font-medium leading-snug text-white">
-                {activeCaption}
-              </span>
-            </div>
-          ) : null}
-
           {selectedRegion && cameraEnabled ? (
             <div
               className="pointer-events-none absolute border-[1.5px] border-hi"
@@ -438,6 +467,19 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
         </div>
       </div>
 
+      {/* The exporter burns captions onto the full canvas after styling, so the
+          preview draws them on the canvas too — one shared placement. */}
+      {activeCaption ? (
+        <div
+          className="pointer-events-none absolute flex justify-center"
+          style={{ left: canvas.x, width: canvas.cw, top: canvas.y + canvas.ch * 0.86 }}
+        >
+          <span className="max-w-[88%] rounded-md bg-black/75 px-3 py-1.5 text-center text-[clamp(0.7rem,1.6vw,1rem)] font-medium leading-snug text-white">
+            {activeCaption}
+          </span>
+        </div>
+      ) : null}
+
       {compareUrl ? (
         <div
           ref={compareBoxRef}
@@ -452,7 +494,7 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
             playsInline
             muted
           />
-          <span className="absolute left-3 top-3 rounded-full bg-black/70 px-2.5 py-1 font-mono text-[0.66rem] uppercase tracking-[0.1em] text-white">
+          <span className="absolute left-3 top-10 rounded-full bg-black/70 px-2.5 py-1 font-mono text-[0.66rem] uppercase tracking-[0.1em] text-white">
             Preview
           </span>
         </div>
