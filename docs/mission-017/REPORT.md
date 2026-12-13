@@ -29,7 +29,8 @@ executes the `TRANSCRIPTION` capability it already advertised:
 - claims the job, downloads the owner's media over the authenticated route,
   loads Whisper, transcribes **once**, reuses those words for moment detection
   (`clip.detect.detect_moments(..., words=...)` — no second model load), reports
-  stage progress, and POSTs the result.
+  stage progress, and POSTs the result. A lease renewer runs for the life of a
+  long transcription so a multi-minute recording is not reaped mid-job.
 - The server writes the result (`_apply_transcription_result` in
   `worker_protocol.py`); the device never touches the database.
 
@@ -131,7 +132,8 @@ full) and the first 3 s is the ducked mix.
 
 ## 6. Certification
 
-Unit + security: see the run recorded in `docs/mission-017/evidence/`. `tsc`
-clean; `next build` succeeds. Browser: Studio Record (understand → transcript)
-and Narrate (voice-over rows) opened at 1440×900 light with zero console errors;
-screenshots in `docs/mission-017/evidence/screens/`.
+Unit + security: **2117 passed, 3 skipped** (isolated database, includes five new
+transcription-contract tests). `tsc` clean; `next build` succeeds. Browser:
+Studio Record (understand → transcript) and Narrate (voice-over rows) opened at
+1440×900 light with zero console errors; screenshots in
+`docs/mission-017/evidence/screens/`.
