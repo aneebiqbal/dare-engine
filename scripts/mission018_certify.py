@@ -161,6 +161,35 @@ def main() -> int:
                 page.wait_for_timeout(1200)
             step("04-style-inspector", "applied the Dark technology preset")
 
+        # Cursor and webcam overlays are live in the preview (plan-scoped).
+        evidence["cursor_overlay_present"] = page.locator('[data-testid="cursor-overlay"]').count() > 0
+        evidence["webcam_overlay_present"] = page.locator('[data-testid="webcam-overlay"]').count() > 0
+        step("04b-overlays", "cursor and webcam overlay presence recorded")
+
+        # Voice-over: import a real, locally spoken narration take.
+        audio_tab = page.get_by_role("tab", name="Audio")
+        if audio_tab.count():
+            audio_tab.first.click()
+            page.wait_for_timeout(500)
+            wav = out / "narration.wav"
+            subprocess.run(["say", "-v", "Samantha", "-o", str(out / "narration.aiff"),
+                            "Certification narration for the editor journey."], check=True)
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i",
+                            str(out / "narration.aiff"), "-ac", "1", "-ar", "44100",
+                            str(wav)], check=True)
+            picker = page.locator('input[type="file"][accept="audio/*"]')
+            if picker.count():
+                picker.first.set_input_files(str(wav))
+                page.wait_for_timeout(2500)
+                evidence["voiceover_imported"] = "Takes · 1" in (
+                    page.locator("span.folio", has_text="Takes").first.inner_text()
+                    if page.locator("span.folio", has_text="Takes").count() else "")
+                step("04c-voiceover", "imported a real narration take")
+            else:
+                step("04c-voiceover", "no import control")
+        else:
+            step("04c-voiceover", "no audio tab")
+
         # Director review flow.
         director_tab = page.get_by_role("tab", name="Director")
         if director_tab.count():

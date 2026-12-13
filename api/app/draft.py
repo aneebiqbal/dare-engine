@@ -337,11 +337,11 @@ def _mix_voiceovers(video_path: str, cues: list[tuple[float, str, float]],
                     out_path: str) -> str:
     """Duck the source audio under each voice-over at its timeline offset.
 
-    ``cues`` is a list of ``(start_seconds, wav_path)``. A line longer than the
-    video holds the last frame rather than being cut or sped up.
+    ``cues`` is a list of ``(start_seconds, wav_path, volume)``. A line longer
+    than the video holds the last frame rather than being cut or sped up.
     """
     video_duration = _duration(video_path)
-    voice_duration = max((start + _duration(wav) for start, wav in cues), default=0.0)
+    voice_duration = max((start + _duration(wav) for start, wav, _ in cues), default=0.0)
     total = max(video_duration, voice_duration)
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", video_path]
     labels: list[str] = []
