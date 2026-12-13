@@ -58,8 +58,22 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
   const [pxPerSec, setPxPerSec] = useState(80);
   const [rendering, setRendering] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [isNarrow, setIsNarrow] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const lastUiTick = useRef(0);
+
+  // Phones get a drawer inspector rather than a permanent column that starves
+  // the canvas (skill Part 7 AG / Part 10 AU).
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const apply = () => {
+      setIsNarrow(mq.matches);
+      if (mq.matches) setInspectorOpen(false);
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
 
   const load = editor.load;
   const plan = editor.plan;
@@ -206,7 +220,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
           <Icon name="arrow" size={13} className="rotate-180" />
           Project
         </Link>
-        <div className="min-w-0">
+        <div className="hidden min-w-0 sm:block">
           <h1 className="truncate text-sm font-semibold leading-tight">{plan.title ?? "Untitled recording"}</h1>
           <p className="font-mono text-[0.62rem] uppercase tracking-[0.1em] text-muted">
             {savedAt ? `Saved ${savedAt}` : "Not saved yet"}
@@ -221,7 +235,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
           disabled={editor.busy || load.historyCount < 2}
           title={load.historyCount < 2 ? "No earlier plan yet" : "Undo"}
           aria-label="Undo"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-muted ring-1 ring-transparent hover:text-text disabled:opacity-40"
+          className="hidden h-8 w-8 items-center justify-center rounded-full text-muted ring-1 ring-transparent hover:text-text disabled:opacity-40 sm:flex"
         >
           <Icon name="refresh" size={14} className="-scale-x-100" />
         </button>
@@ -231,7 +245,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
           disabled={editor.busy || !redoAvailable}
           title={redoAvailable ? "Redo" : "Nothing to redo"}
           aria-label="Redo"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-muted ring-1 ring-transparent hover:text-text disabled:opacity-40"
+          className="hidden h-8 w-8 items-center justify-center rounded-full text-muted ring-1 ring-transparent hover:text-text disabled:opacity-40 sm:flex"
         >
           <Icon name="refresh" size={14} />
         </button>
@@ -244,7 +258,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
           type="button"
           onClick={() => setCaptionsOn((v) => !v)}
           aria-pressed={captionsOn}
-          className={`min-h-[2.25rem] rounded-full px-3 text-xs font-medium ring-1 transition-colors ${
+          className={`hidden min-h-[2.25rem] rounded-full px-3 text-xs font-medium ring-1 transition-colors sm:block ${
             captionsOn ? "bg-surface-2 text-text ring-border" : "text-muted ring-transparent hover:text-text"
           }`}
         >
@@ -390,7 +404,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
             </button>
             <span className="font-mono text-xs text-muted">{formatTime(duration)}</span>
             <div className="flex-1" />
-            <label className="flex items-center gap-1.5 text-[0.72rem] text-muted">
+            <label className="hidden items-center gap-1.5 text-[0.72rem] text-muted sm:flex">
               Speed
               <select
                 value={rate}
@@ -412,7 +426,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               disabled={!draftReady}
               aria-pressed={compare}
               title={draftReady ? "Compare preview with the last export" : "Render an export first"}
-              className={`min-h-[2.25rem] rounded-full px-3 text-xs font-medium ring-1 transition-colors disabled:opacity-40 ${
+              className={`hidden min-h-[2.25rem] rounded-full px-3 text-xs font-medium ring-1 transition-colors disabled:opacity-40 sm:block ${
                 compare ? "bg-surface-2 text-text ring-border" : "text-muted ring-transparent hover:text-text"
               }`}
             >
@@ -431,7 +445,15 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
         </div>
 
         {/* Inspector */}
-        {inspectorOpen && !cinema ? (
+        {isNarrow && inspectorOpen && !cinema ? (
+          <button
+            type="button"
+            aria-label="Close inspector"
+            onClick={() => setInspectorOpen(false)}
+            className="fixed inset-0 z-30 bg-black/50"
+          />
+        ) : null}
+        {inspectorOpen && !cinema && !isNarrow ? (
           <>
             <div
               role="separator"
@@ -501,6 +523,57 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               </div>
             </aside>
           </>
+        ) : null}
+        {isNarrow && inspectorOpen && !cinema ? (
+          <aside className="fixed inset-x-0 bottom-0 z-40 flex max-h-[70dvh] flex-col overflow-hidden rounded-t-sheet border border-border bg-surface shadow-float">
+            <div className="flex shrink-0 flex-wrap gap-1 border-b border-border p-2" role="tablist" aria-label="Inspector">
+              {TOOLS.map((t) => (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`flex min-h-[2rem] items-center gap-1.5 rounded-full px-2.5 text-[0.72rem] font-medium ${
+                    tab === t.id ? "bg-surface-2 text-text ring-1 ring-border" : "text-muted"
+                  }`}
+                >
+                  <Icon name={t.icon} size={12} />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {tab === "edit" || tab === "style" ? (
+                <Inspector
+                  plan={plan}
+                  selection={selection}
+                  advanced={advanced}
+                  busy={editor.busy}
+                  captionsOn={captionsOn}
+                  forceStyle={tab === "style"}
+                  onToggleCaptions={setCaptionsOn}
+                  onCommit={commit}
+                  onPreviewPlan={editor.preview}
+                  getPlayhead={getPlayhead}
+                />
+              ) : null}
+              {tab === "audio" ? (
+                <AudioPanel ideaId={ideaId} plan={plan} voiceovers={load.voiceovers} onReload={editor.reload} />
+              ) : null}
+              {tab === "director" ? (
+                <DirectorPanel
+                  ideaId={ideaId}
+                  plan={plan}
+                  getPlayhead={getPlayhead}
+                  busy={editor.busy}
+                  onApplyPlan={editor.adopt}
+                  onCommit={commit}
+                  onApplied={editor.reload}
+                />
+              ) : null}
+              {tab === "permissions" ? <PermissionsPanel /> : null}
+            </div>
+          </aside>
         ) : null}
       </div>
 
