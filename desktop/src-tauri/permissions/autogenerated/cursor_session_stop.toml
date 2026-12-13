@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cursor-session-stop"
+description = "Enables the cursor_session_stop command without any pre-configured scope."
+commands.allow = ["cursor_session_stop"]
+
+[[permission]]
+identifier = "deny-cursor-session-stop"
+description = "Denies the cursor_session_stop command without any pre-configured scope."
+commands.deny = ["cursor_session_stop"]

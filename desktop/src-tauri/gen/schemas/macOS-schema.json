@@ -189,6 +189,18 @@
           "markdownDescription": "Enables the app_url command without any pre-configured scope."
         },
         {
+          "description": "Enables the capture_permissions command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-capture-permissions",
+          "markdownDescription": "Enables the capture_permissions command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the capture_sources command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-capture-sources",
+          "markdownDescription": "Enables the capture_sources command without any pre-configured scope."
+        },
+        {
           "description": "Enables the capture_start command without any pre-configured scope.",
           "type": "string",
           "const": "allow-capture-start",
@@ -201,6 +213,18 @@
           "markdownDescription": "Enables the capture_stop command without any pre-configured scope."
         },
         {
+          "description": "Enables the cursor_session_start command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-cursor-session-start",
+          "markdownDescription": "Enables the cursor_session_start command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the cursor_session_stop command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-cursor-session-stop",
+          "markdownDescription": "Enables the cursor_session_stop command without any pre-configured scope."
+        },
+        {
           "description": "Enables the read_file_b64 command without any pre-configured scope.",
           "type": "string",
           "const": "allow-read-file-b64",
@@ -211,6 +235,12 @@
           "type": "string",
           "const": "allow-recordings-dir",
           "markdownDescription": "Enables the recordings_dir command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the request_screen_recording command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-request-screen-recording",
+          "markdownDescription": "Enables the request_screen_recording command without any pre-configured scope."
         },
         {
           "description": "Enables the start_stack command without any pre-configured scope.",
@@ -237,6 +267,18 @@
           "markdownDescription": "Denies the app_url command without any pre-configured scope."
         },
         {
+          "description": "Denies the capture_permissions command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-capture-permissions",
+          "markdownDescription": "Denies the capture_permissions command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the capture_sources command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-capture-sources",
+          "markdownDescription": "Denies the capture_sources command without any pre-configured scope."
+        },
+        {
           "description": "Denies the capture_start command without any pre-configured scope.",
           "type": "string",
           "const": "deny-capture-start",
@@ -249,6 +291,18 @@
           "markdownDescription": "Denies the capture_stop command without any pre-configured scope."
         },
         {
+          "description": "Denies the cursor_session_start command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-cursor-session-start",
+          "markdownDescription": "Denies the cursor_session_start command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the cursor_session_stop command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-cursor-session-stop",
+          "markdownDescription": "Denies the cursor_session_stop command without any pre-configured scope."
+        },
+        {
           "description": "Denies the read_file_b64 command without any pre-configured scope.",
           "type": "string",
           "const": "deny-read-file-b64",
@@ -259,6 +313,12 @@
           "type": "string",
           "const": "deny-recordings-dir",
           "markdownDescription": "Denies the recordings_dir command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the request_screen_recording command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-request-screen-recording",
+          "markdownDescription": "Denies the request_screen_recording command without any pre-configured scope."
         },
         {
           "description": "Denies the start_stack command without any pre-configured scope.",

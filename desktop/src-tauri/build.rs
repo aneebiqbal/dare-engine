@@ -10,6 +10,11 @@ fn main() {
             "stop_stack",
             "capture_start",
             "capture_stop",
+            "capture_sources",
+            "capture_permissions",
+            "request_screen_recording",
+            "cursor_session_start",
+            "cursor_session_stop",
             "read_file_b64",
         ]),
     );

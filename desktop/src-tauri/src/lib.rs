@@ -17,6 +17,10 @@ use std::sync::Mutex;
 
 use tauri::{Manager, State};
 
+mod capture;
+
+struct Telemetry(Mutex<Option<capture::TelemetrySession>>);
+
 struct Stack {
     children: Mutex<Vec<Child>>,
     postgres: Mutex<Option<Postgres>>,
@@ -210,6 +214,48 @@ fn capture_stop(capture: State<Capture>) -> Result<String, String> {
 }
 
 struct Capture(Mutex<Option<Child>>);
+
+/// The online displays a creator can record, with real bounds and scale.
+#[tauri::command]
+fn capture_sources() -> Result<serde_json::Value, String> {
+    serde_json::to_value(capture::sources()).map_err(|e| e.to_string())
+}
+
+/// The real macOS authorization state, so the UI never claims a permission it
+/// does not have.
+#[tauri::command]
+fn capture_permissions() -> serde_json::Value {
+    serde_json::to_value(capture::permissions()).unwrap_or(serde_json::json!({}))
+}
+
+/// Ask macOS for Screen Recording. The owner still confirms in System Settings.
+#[tauri::command]
+fn request_screen_recording() -> bool {
+    capture::request_screen_recording()
+}
+
+/// Start a recording-session-only pointer collector. Refuses without
+/// Accessibility; nothing is recorded.
+#[tauri::command]
+fn cursor_session_start(telemetry: State<Telemetry>) -> Result<String, String> {
+    let mut guard = telemetry.0.lock().map_err(|_| "telemetry state poisoned".to_string())?;
+    if guard.is_some() {
+        return Err("a pointer telemetry session is already running".into());
+    }
+    *guard = Some(capture::start_telemetry()?);
+    Ok("recording pointer telemetry".into())
+}
+
+/// Stop the collector and return the sidecar the web app uploads.
+#[tauri::command]
+fn cursor_session_stop(telemetry: State<Telemetry>) -> Result<serde_json::Value, String> {
+    let mut guard = telemetry.0.lock().map_err(|_| "telemetry state poisoned".to_string())?;
+    let Some(mut session) = guard.take() else {
+        return Err("no pointer telemetry session is running".into());
+    };
+    let data = session.finish();
+    serde_json::to_value(data).map_err(|e| e.to_string())
+}
 
 fn tool(env_key: &str, bundled: &Path, fallback: &str) -> PathBuf {
     if let Ok(path) = std::env::var(env_key) {
@@ -674,6 +720,7 @@ mod tests {
 pub fn run() {
     tauri::Builder::default()
         .manage(Capture(Mutex::new(None)))
+        .manage(Telemetry(Mutex::new(None)))
         .manage(Stack {
             children: Mutex::new(Vec::new()),
             postgres: Mutex::new(None),
@@ -715,6 +762,11 @@ pub fn run() {
             stop_stack,
             capture_start,
             capture_stop,
+            capture_sources,
+            capture_permissions,
+            request_screen_recording,
+            cursor_session_start,
+            cursor_session_stop,
             read_file_b64
         ])
         .run(tauri::generate_context!())
