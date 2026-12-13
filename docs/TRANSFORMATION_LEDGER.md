@@ -690,3 +690,22 @@ true`. Deliverable: `docs/mission-014/FIRST_VIDEO.md`; production captures in
 **Certification:** unit + security green; `tsc` clean; `next build` succeeds. All
 footage is engineering demonstration footage, clearly labelled; the owner has not
 recorded anything. See `docs/mission-015/REPORT.md` §Mission 015.2.
+
+### Mission 016 — Creative Studio (2026-01-13)
+
+| Change | Evidence |
+| --- | --- |
+| Creative Workshop as a product: describe → create (authorized model) → preview in an isolated iframe → one-tap revisions → version history → approve → start recording; deterministic validation; capability-token preview behind a strict CSP | `api/app/workshop.py`, `web/components/creator/creative-workshop.tsx`, migration 0108 |
+| Unified studio `/studio/[ideaId]`: Invent → Prepare → Record → Understand → Narrate → Edit → Finish, Director next-action from real state | `web/components/creator/studio-workspace.tsx`, `docs/mission-016/evidence/screens/studio-workshop-preview.png` |
+| Multi-source `draft.assemble`: a plan item names its `source_id`, so a draft cuts between separately recorded takes | `api/app/draft.py`; three videos, 2 takes each |
+| Draft editor: reorder, trim start/end, caption, remove, re-render | `web/components/draft-panel.tsx` |
+| DaVinci interchange: CM3600 EDL + SRT + original source + README, zipped; partial compatibility | `api/app/interchange.py`, `tests/unit/test_interchange.py` |
+| Three ~30 s multi-clip videos with burned captions and authorized synthetic narration; independent critic + audio measurement | `docs/mission-016/evidence/videos/` |
+| Model-router: `workshop_demo` mapped to the creative capability | `shared/model_registry.json` |
+
+**Certification:** unit + security **2112 passed, 3 skipped**; `tsc` clean; `next
+build` succeeds; workshop generate → preview → revise → approve exercised in a
+real browser with zero console errors. See `docs/mission-016/REPORT.md` for the
+honest gate classifications and the remaining limitations (transcription is
+still in the API process; no voiceover/graphics layer; the owner has not
+recorded).
