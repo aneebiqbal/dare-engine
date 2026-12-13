@@ -64,11 +64,15 @@ def build_package(idea_id: str, user: dict) -> pathlib.Path:
     """Zip the EDL, SRT, original source and a README into a portable package."""
     with db.session() as conn:
         with conn.cursor() as cur:
-            row = db.read(
+            cur.execute(
                 "SELECT plan FROM drafts WHERE idea_id = %s AND state = 'ready' "
                 "ORDER BY created_at DESC LIMIT 1", (idea_id,))
-            plan = row[0][0] if row and isinstance(row[0][0], dict) else None
-            rec = draft._recording_for_idea(cur, {"id": idea_id})
+            plan_row = cur.fetchone()
+            plan = plan_row[0] if plan_row and isinstance(plan_row[0], dict) else None
+            cur.execute("SELECT recording_id FROM video_ideas WHERE id = %s", (idea_id,))
+            row = cur.fetchone()
+            rec = draft._recording_for_idea(cur, {"id": idea_id,
+                                                  "recording_id": row[0] if row else None})
     if not plan:
         raise HTTPException(409, "no rendered draft to export yet")
     if not rec:
