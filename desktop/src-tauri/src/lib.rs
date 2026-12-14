@@ -760,6 +760,15 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
     let web_port = std::env::var("CLIPDESK_WEB_PORT").unwrap_or_else(|_| "3100".into());
     let mut children: Vec<Child> = Vec::new();
 
+    // Every child (API, worker, web) spawns ffmpeg by name. A GUI launch has a
+    // minimal PATH, so the bundled tool directory is prepended for all of them.
+    let tool_dir = ffmpeg.parent().map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let child_path = match std::env::var("PATH") {
+        Ok(existing) if !existing.is_empty() => format!("{tool_dir}:{existing}"),
+        _ => tool_dir.clone(),
+    };
+
     let spawn = |label: &str, program: &Path, args: &[String], cwd: &Path| -> Result<Child, String> {
         let mut log = log_file.try_clone().map_err(|e| e.to_string())?;
         writeln!(log, "$ {} {}", program.display(), args.join(" "))
@@ -785,6 +794,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             .env("CLIPDESK_DEV_AUTH", "0")
             .env("CLIPDESK_FFMPEG", ffmpeg.to_string_lossy().as_ref())
             .env("CLIPDESK_FFPROBE", ffprobe.to_string_lossy().as_ref())
+            .env("PATH", child_path.as_str())
             .stdin(Stdio::null())
             .stdout(Stdio::from(out))
             .stderr(Stdio::from(err))

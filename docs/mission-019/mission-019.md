@@ -272,6 +272,11 @@ not performed; the review is sampled-frame and labelled as such.
   build is ad-hoc signed and not notarised. Gatekeeper will warn.
 - **Credential rotation.** A previously exposed GitHub credential still needs
   owner rotation.
+- **Device-worker title card.** `worker/worker_app/handlers.py` still points
+  `drawtext` at a Linux font path (`/usr/share/fonts/truetype/dejavu/...`) that
+  does not exist on macOS, so that worker job would fail on a Mac. The editor's
+  own graphics and captions use the bundled Noto font, so the creator export path
+  is unaffected; the worker title card is a separate, non-blocking defect.
 
 ---
 
@@ -342,7 +347,9 @@ Two more fixes:
 
 * The API resolves `CLIPDESK_FFMPEG` / `CLIPDESK_FFPROBE` and prepends them to
   `PATH` (`api/app/media.py`), so a GUI-launched app uses its own runtime instead
-  of a host build or none at all.
+  of a host build or none at all. The Tauri shell does the same for **every**
+  child it spawns (API, worker, web) by putting the bundled tool directory on
+  `PATH`, which also covers the worker's own `ffmpeg`/`ffprobe` calls.
 * `scripts/audit-runtime-independence.sh` now certifies text rendering
   (`subtitles` + `drawtext`), not just transcoding, and `package-desktop.sh`
   fails the build if the bundled binary is missing a text filter.
@@ -352,9 +359,9 @@ Two more fixes:
 | Item | Value |
 | --- | --- |
 | DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` |
-| Size | **299,907,587 B (286.01 MiB)** (was 301.0 MiB) |
+| Size | **299,909,342 B (286.02 MiB)** (was 301.0 MiB) |
 | `hdiutil verify` | **VALID** |
-| SHA-256 | `82e72fdf868ed1b894b7b67fb85e6f9a81c9a745e0aaa02aaff20d93e7c0d72a` |
+| SHA-256 | `31bb80dff96e168996191991c8fdcfe7bf444606cef47c3970012fe2388e9792` |
 | `runtime-ffmpeg.tar.gz` | 15,290,816 B (14.6 MiB), 34 dylibs, no SDL2 |
 | Text filters in the bundled binary | `drawtext`, `subtitles`, `ass`, `overlay`, `drawbox` — all present |
 

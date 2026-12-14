@@ -19,7 +19,7 @@ describe the **older** ffmpeg 9.1 build; the deltas are:
 
 | Item | Old (ffmpeg 9.1 bottle) | New (source build 7.1.1) |
 |---|---|---|
-| DMG | 315,610,503 B (301.0 MiB) | **299,907,587 B (286.0 MiB)** |
+| DMG | 315,610,503 B (301.0 MiB) | **299,909,342 B (286.0 MiB)** |
 | `Clipdesk.app` inside | 433.9 MiB | ~419 MiB |
 | `runtime-ffmpeg.tar.gz` | 30,376 KiB (29.7 MiB) | **15,290,816 B (14.6 MiB)** |
 | `ffmpeg/` extracted | 78,104 KiB (76.3 MiB) | **35 MiB** |
@@ -38,9 +38,9 @@ Final artifact identity:
 | Item | Value |
 | --- | --- |
 | DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` |
-| Size | 299,907,587 B (286.01 MiB) |
+| Size | 299,909,342 B (286.02 MiB) |
 | `hdiutil verify` | **VALID** |
-| SHA-256 | `82e72fdf868ed1b894b7b67fb85e6f9a81c9a745e0aaa02aaff20d93e7c0d72a` |
+| SHA-256 | `31bb80dff96e168996191991c8fdcfe7bf444606cef47c3970012fe2388e9792` |
 | Bundle id / version | `com.clipdesk.missions` / `0.1.0` |
 | Signature | `adhoc` (TeamIdentifier not set) — unsigned, not notarised |
 
