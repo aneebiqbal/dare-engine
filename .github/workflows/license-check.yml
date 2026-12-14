@@ -36,6 +36,12 @@ jobs:
           fi
           echo "$files" | while read -r f; do
             [ -f "$f" ] || continue
+            # The guard's own pattern text is not a licence header. Scanning the
+            # workflow (and the checker that defines the allowlist) made the gate
+            # fail on its own source.
+            case "$f" in
+              .github/workflows/license-check.yml|scripts/check_licenses.py) continue ;;
+            esac
             if grep -qiE "SPDX-License-Identifier:.*(AGPL|GPL-2|GPL-3|LGPL-3|SSPL|EPL|CDDL|CC-BY-NC)" "$f"; then
               echo "forbidden licence header in $f"
               exit 1
