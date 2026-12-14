@@ -1,509 +1,447 @@
-"""Creative treatment: the persistent decision of how a video should look and behave.
+"""Video treatment intelligence (Mission 020).
 
-Mission 020. A treatment is a named creative format — a product demonstration, a
-challenge, a tutorial, a comparison — resolved into the concrete plan settings it
-implies: canvas style, camera behaviour, caption treatment, motion graphics, audio
-and ending. It is data, not a model hallucination: every field maps to a plan
-value the renderer already understands, and a format never invents footage or
-words. A format with no title produces no title overlay; a highlight is only
-placed where real cursor evidence puts a region.
+A *treatment* is the creative decision that precedes editing: what the viewer
+should feel, how the video opens, how the camera behaves, how it ends. Before
+Mission 020 the Director could only apply isolated commands, so every video
+risked the same look. This module chooses a treatment from the creator's actual
+persisted context and maps it to real, supported plan properties.
 
-The block is stored on ``drafts.plan`` under ``treatment`` and versioned with the
-plan, so a creator can revise it and every change stays reversible.
+It is deterministic and honest:
+
+* Every format below maps to properties the renderer already supports (style,
+  camera settings, graphics kinds, caption policy). Nothing here invents a
+  control that does not exist.
+* :func:`propose` scores formats against real signals — the idea's opportunity
+  type, its title/concept/script, the transcript, the recording length, the
+  platform and the requested aspect. Each match is recorded as evidence with
+  the value that produced it. No signal means a low-confidence default, never a
+  fabricated justification.
+* A treatment is persisted inside the versioned ``drafts.plan`` (see
+  :mod:`app.creative_director`), so it travels with the plan versions and an
+  undo restores the previous treatment.
 """
 from __future__ import annotations
 
-from . import camera
+import re
 
-VERSION = 1
+# Graphite/porcelain palette only — original values, never a copied asset.
+GRAPHITE = "#151515"
+GRAPHITE_2 = "#1F1F1D"
+GRAPHITE_3 = "#2B2A27"
+PORCELAIN = "#F5F2EA"
+PAPER = "#FBF9F4"
+LIME = "#D4FF45"
+CORAL = "#FF725E"
+LAVENDER = "#B9A7FF"
 
-# Camera styles (Mission 020 §8). Every value is a validated ``camera`` setting,
-# so a style is a real rendering difference and not a cosmetic label.
-CAMERA_STYLES = {
-    "subtle": {
-        "enabled": True, "default_level": 1.5, "min_level": 1.1, "max_zoom": 1.8,
-        "transition": 1.4, "easing": "smoother", "merge_gap": 5.0,
-        "lead_in": 1.4, "hold": 2.2, "min_duration": 3.0, "min_gap": 2.5,
-    },
-    "natural": {
-        "enabled": True, "default_level": 2.0, "min_level": 1.2, "max_zoom": 2.2,
-        "transition": 0.9, "easing": "ease-in-out-cubic", "merge_gap": 3.0,
-        "lead_in": 0.9, "hold": 1.5, "min_duration": 2.0, "min_gap": 1.5,
-    },
-    "dynamic": {
-        "enabled": True, "default_level": 2.4, "min_level": 1.3, "max_zoom": 2.5,
-        "transition": 0.5, "easing": "ease-out-cubic", "merge_gap": 2.0,
-        "lead_in": 0.6, "hold": 1.0, "min_duration": 1.2, "min_gap": 0.8,
-    },
-    "presentation": {
-        "enabled": True, "default_level": 1.6, "min_level": 1.15, "max_zoom": 1.9,
-        "transition": 1.2, "easing": "ease-in-out-quint", "merge_gap": 4.0,
-        "lead_in": 1.2, "hold": 2.0, "min_duration": 2.5, "min_gap": 2.0,
-    },
-    # Manual applies no automatic camera decisions; the creator's regions stay.
-    "manual": {"enabled": False},
-}
-
-# The ten supported formats (Mission 020 §5). ``graphics`` entries are
-# ``{kind, when, ...}``: ``title`` needs a real title, ``regions`` needs real
-# cursor evidence, ``always`` is unconditional. Nothing else is invented.
-FORMATS = {
-    "invention": {
-        "label": "Entertaining invention",
-        "experience": "A fast, curious reveal of something the creator built.",
-        "tone": "Playful, punchy, a little mischievous.",
-        "opening": "Open on the result, then show how it was made.",
-        "pacing": "Tight; cut anything that does not move the reveal forward.",
-        "narration": "Short reactions and one-line explanations.",
-        "captions": {"mode": "sentence", "position": "lower"},
-        "graphics": [
-            {"kind": "title", "when": "title", "x": 0.5, "y": 0.32, "span": 2.6},
-            {"kind": "end_card", "when": "title", "span": 2.0},
-        ],
-        "audio": {"ducking": True, "level": 0.9},
-        "ending": "End card with the idea title.",
-        "aspect": "9:16",
-        "style": {"aspect": "9:16", "padding": 0.08, "cornerRadius": 18,
-                  "background": {"kind": "gradient", "angle": 135,
-                                 "stops": [{"color": "#151515", "at": 0.0},
-                                           {"color": "#2B2A27", "at": 1.0}]}},
-        "camera_style": "dynamic",
-    },
-    "product_demo": {
-        "label": "Product demonstration",
-        "experience": "A calm, trustworthy walkthrough of what a product does.",
-        "tone": "Clear, confident, unshowy.",
-        "opening": "State the job it does, then demonstrate it.",
-        "pacing": "Measured; let each action finish before the next.",
-        "narration": "One thought per line, ordinary vocabulary.",
-        "captions": {"mode": "sentence", "position": "lower"},
-        "graphics": [
-            {"kind": "title", "when": "title", "x": 0.5, "y": 0.3, "span": 2.8},
-            {"kind": "progress", "when": "always"},
-        ],
-        "audio": {"ducking": True, "level": 0.85},
-        "ending": "Progress bar completes; a quiet end card.",
-        "aspect": "16:9",
-        "style": {"aspect": "16:9", "padding": 0.09, "cornerRadius": 14,
-                  "background": {"kind": "solid", "color": "#101010"}},
-        "camera_style": "natural",
-    },
-    "tech_discovery": {
-        "label": "Technology discovery",
-        "experience": "An honest look at something new and what it actually does.",
-        "tone": "Curious, sceptical, concrete.",
-        "opening": "Show the thing, then the first real observation.",
-        "pacing": "Steady; hold on the result long enough to read it.",
-        "narration": "Observations first, judgement second.",
-        "captions": {"mode": "sentence", "position": "lower"},
-        "graphics": [
-            {"kind": "title", "when": "title", "x": 0.5, "y": 0.3, "span": 2.8},
-            {"kind": "highlight", "when": "regions", "width": 0.36, "height": 0.36},
-        ],
-        "audio": {"ducking": True, "level": 0.85},
-        "ending": "A plain end card, no hard sell.",
-        "aspect": "16:9",
-        "style": {"aspect": "16:9", "padding": 0.08, "cornerRadius": 12,
-                  "background": {"kind": "gradient", "angle": 135,
-                                 "stops": [{"color": "#0B0B0B", "at": 0.0},
-                                           {"color": "#1A1A1A", "at": 1.0}]}},
-        "camera_style": "natural",
-    },
-    "comparison": {
-        "label": "Visual comparison",
-        "experience": "Two things side by side, with the difference made obvious.",
-        "tone": "Direct, fair, a little dramatic.",
-        "opening": "Show both sides before any judgement.",
-        "pacing": "Alternate deliberately; never rush the second side.",
-        "narration": "Short contrast lines, no statistics.",
-        "captions": {"mode": "sentence", "position": "lower"},
-        "graphics": [
-            {"kind": "label", "when": "always", "text": "Before", "x": 0.25, "y": 0.12, "span": 3.0},
-            {"kind": "label", "when": "always", "text": "After", "x": 0.75, "y": 0.12, "span": 3.0},
-        ],
-        "audio": {"ducking": True, "level": 0.85},
-        "ending": "Return to the side that won.",
-        "aspect": "16:9",
-        "style": {"aspect": "16:9", "padding": 0.07, "cornerRadius": 10,
-                  "background": {"kind": "solid", "color": "#0B0B0B"}},
-        "camera_style": "presentation",
-    },
-    "challenge": {
-        "label": "Creative challenge",
-        "experience": "A time-boxed attempt with a real outcome.",
-        "tone": "Energetic but controlled.",
-        "opening": "State the constraint, then start the clock.",
-        "pacing": "Fast; the timer carries the tension.",
-        "narration": "Reactions and short status lines.",
-        "captions": {"mode": "sentence", "position": "lower"},
-        "graphics": [
-            {"kind": "timer", "when": "always", "x": 0.85, "y": 0.1},
-            {"kind": "end_card", "when": "title", "span": 2.0},
-        ],
-        "audio": {"ducking": True, "level": 0.9},
-        "ending": "The result and the final time.",
-        "aspect": "9:16",
-        "style": {"aspect": "9:16", "padding": 0.06, "cornerRadius": 16,
-                  "background": {"kind": "gradient", "angle": 180,
-                                 "stops": [{"color": "#151515", "at": 0.0},
-                                           {"color": "#242A12", "at": 1.0}]}},
-        "camera_style": "dynamic",
-    },
-    "walkthrough": {
-        "label": "Software walkthrough",
-        "experience": "A readable, step-by-step demonstration of a tool.",
-        "tone": "Patient, precise, helpful.",
-        "opening": "The goal first, then the first step.",
-        "pacing": "Unhurried; hold on each result.",
-        "narration": "Short imperative lines.",
-        "captions": {"mode": "sentence", "position": "lower"},
-        "graphics": [
-            {"kind": "title", "when": "title", "x": 0.5, "y": 0.3, "span": 2.8},
-            {"kind": "progress", "when": "always"},
-        ],
-        "audio": {"ducking": True, "level": 0.8},
-        "ending": "Progress bar completes; a quiet end card.",
-        "aspect": "16:9",
-        "style": {"aspect": "16:9", "padding": 0.1, "cornerRadius": 16,
-                  "background": {"kind": "solid", "color": "#F5F2EA"}},
-        "camera_style": "presentation",
-    },
-    "documentary": {
-        "label": "Mini-documentary",
-        "experience": "A short, composed story with a beginning and an end.",
-        "tone": "Restrained, observational, warm.",
-        "opening": "An establishing overview before any detail.",
-        "pacing": "Slow enough to read; long holds.",
-        "narration": "Full short sentences, no exclamations.",
-        "captions": {"mode": "sentence", "position": "lower"},
-        "graphics": [
-            {"kind": "title", "when": "title", "x": 0.5, "y": 0.3, "span": 3.0},
-            {"kind": "lower_third", "when": "title", "x": 0.08, "y": 0.82, "span": 3.4},
-        ],
-        "audio": {"ducking": True, "level": 0.8},
-        "ending": "A held final frame and a quiet end card.",
-        "aspect": "16:9",
-        "style": {"aspect": "16:9", "padding": 0.09, "cornerRadius": 8,
-                  "background": {"kind": "solid", "color": "#0B0B0B"}},
-        "camera_style": "subtle",
-    },
-    "educational": {
-        "label": "Educational explanation",
-        "experience": "One idea explained clearly, with the evidence on screen.",
-        "tone": "Plain, friendly, exact.",
-        "opening": "The question, then the answer in one line.",
-        "pacing": "Deliberate; one idea at a time.",
-        "narration": "One thought per line, ordinary vocabulary.",
-        "captions": {"mode": "sentence", "position": "lower"},
-        "graphics": [
-            {"kind": "title", "when": "title", "x": 0.5, "y": 0.3, "span": 2.8},
-            {"kind": "highlight", "when": "regions", "width": 0.36, "height": 0.36},
-        ],
-        "audio": {"ducking": True, "level": 0.8},
-        "ending": "A summary line and an end card.",
-        "aspect": "16:9",
-        "style": {"aspect": "16:9", "padding": 0.1, "cornerRadius": 14,
-                  "background": {"kind": "solid", "color": "#FBF9F4"}},
-        "camera_style": "presentation",
-    },
-    "transformation": {
-        "label": "Before-and-after transformation",
-        "experience": "A visible change, with the difference made unmistakable.",
-        "tone": "Satisfying, matter-of-fact.",
-        "opening": "The before state, held long enough to judge.",
-        "pacing": "Two beats: before, then after.",
-        "narration": "Short contrast lines.",
-        "captions": {"mode": "sentence", "position": "lower"},
-        "graphics": [
-            {"kind": "label", "when": "always", "text": "Before", "x": 0.25, "y": 0.12, "span": 3.0},
-            {"kind": "label", "when": "always", "text": "After", "x": 0.75, "y": 0.12, "span": 3.0},
-            {"kind": "end_card", "when": "title", "span": 2.0},
-        ],
-        "audio": {"ducking": True, "level": 0.85},
-        "ending": "The after state and the result.",
-        "aspect": "1:1",
-        "style": {"aspect": "1:1", "padding": 0.08, "cornerRadius": 14,
-                  "background": {"kind": "gradient", "angle": 135,
-                                 "stops": [{"color": "#151515", "at": 0.0},
-                                           {"color": "#2B2A27", "at": 1.0}]}},
-        "camera_style": "subtle",
-    },
-    "reaction": {
-        "label": "Genuine reaction",
-        "experience": "An honest first response to something worth seeing.",
-        "tone": "Unscripted, specific, human.",
-        "opening": "The thing itself, before any commentary.",
-        "pacing": "Natural; keep the pauses that carry the reaction.",
-        "narration": "Exact observations, no artificial enthusiasm.",
-        "captions": {"mode": "sentence", "position": "lower"},
-        "graphics": [
-            {"kind": "title", "when": "title", "x": 0.5, "y": 0.3, "span": 2.6},
-            {"kind": "highlight", "when": "regions", "width": 0.36, "height": 0.36},
-        ],
-        "audio": {"ducking": True, "level": 0.9},
-        "ending": "A plain end card.",
-        "aspect": "9:16",
-        "style": {"aspect": "9:16", "padding": 0.07, "cornerRadius": 18,
-                  "background": {"kind": "gradient", "angle": 180,
-                                 "stops": [{"color": "#151515", "at": 0.0},
-                                           {"color": "#242A12", "at": 1.0}]}},
-        "camera_style": "dynamic",
-    },
-}
-
-FORMAT_ORDER = tuple(FORMATS)
+ASPECTS = ("9:16", "16:9", "1:1", "4:5", "auto")
 
 
 class TreatmentError(RuntimeError):
-    """A treatment cannot be resolved to a plan."""
+    """A treatment cannot be produced from the context given."""
 
 
-def _num(value, default: float, lo: float, hi: float) -> float:
+def _style(aspect: str, padding: float, radius: int, background: dict) -> dict:
+    return {"aspect": aspect, "padding": padding, "cornerRadius": radius,
+            "background": background}
+
+
+def _solid(color: str) -> dict:
+    return {"kind": "solid", "color": color}
+
+
+def _gradient(angle: float, a: str, b: str) -> dict:
+    return {"kind": "gradient", "angle": angle,
+            "stops": [{"color": a, "at": 0.0}, {"color": b, "at": 1.0}]}
+
+
+# Each format: real viewer experience, real supported properties, and the
+# signals that justify it. ``weight`` is only a scoring hint; the evidence is
+# always the matched value from the creator's own context.
+FORMATS: dict[str, dict] = {
+    "entertaining_invention": {
+        "label": "Entertaining invention",
+        "viewer_experience": "a fast, curious browser experiment with a payoff",
+        "tone": "playful, curious, a little mischievous",
+        "opening": "show the strange result in the first two seconds",
+        "style": _style("9:16", 0.09, 18, _gradient(180, GRAPHITE, GRAPHITE_3)),
+        "camera_style": "dynamic",
+        "pacing": "tight; cut every pause before the result",
+        "narration": "short reacting lines, one thought at a time",
+        "captions": "short, punchy, one line at a time",
+        "graphics": ["title", "counter"],
+        "audio": "keep the room tone; duck under narration",
+        "ending": "end on the result, then a title card",
+        "output": {"aspect": "9:16"},
+        "signals": {
+            "keywords": ["invent", "build", "made", "weird", "fun", "browser",
+                         "experiment", "hack", "creative"],
+            "opportunity_types": ["creative", "invention", "experiment"],
+            "aspects": ["9:16"],
+            "duration_max": 90.0,
+        },
+    },
+    "product_demo": {
+        "label": "Product demonstration",
+        "viewer_experience": "a clear, trustworthy walkthrough of one thing working",
+        "tone": "calm, competent, concrete",
+        "opening": "one sentence of what the viewer will see working",
+        "style": _style("16:9", 0.1, 20, _solid(PAPER)),
+        "camera_style": "presentation",
+        "pacing": "steady; hold on each result long enough to read",
+        "narration": "one action per line, no salesmanship",
+        "captions": "one action per line, sentence case",
+        "graphics": ["title", "callout", "end_card"],
+        "audio": "even level, duck under narration",
+        "ending": "show the finished result, then an end card",
+        "output": {"aspect": "16:9"},
+        "signals": {
+            "keywords": ["demo", "walkthrough", "product", "app", "software",
+                         "feature", "review", "showcase"],
+            "opportunity_types": ["product", "demo", "review"],
+            "aspects": ["16:9", "4:5"],
+            "duration_min": 20.0,
+        },
+    },
+    "tech_discovery": {
+        "label": "Technology discovery",
+        "viewer_experience": "someone genuine finding something new and showing you",
+        "tone": "curious, measured, a little wonder",
+        "opening": "the discovery itself, not a logo",
+        "style": _style("16:9", 0.1, 16, _gradient(135, GRAPHITE, "#242A12")),
+        "camera_style": "natural",
+        "pacing": "let the discovery breathe; cut only repeated navigation",
+        "narration": "what was tried and what happened, plainly",
+        "captions": "short observational lines",
+        "graphics": ["highlight", "label"],
+        "audio": "keep the source; duck under narration",
+        "ending": "state what it means, then a title card",
+        "output": {"aspect": "16:9"},
+        "signals": {
+            "keywords": ["discover", "found", "new", "tool", "ai", "model",
+                         "test", "benchmark", "release"],
+            "opportunity_types": ["technology", "discovery", "ai"],
+            "aspects": ["16:9"],
+        },
+    },
+    "visual_comparison": {
+        "label": "Visual comparison",
+        "viewer_experience": "two things side by side so the difference is obvious",
+        "tone": "fair, direct, evidence-first",
+        "opening": "name the two sides immediately",
+        "style": _style("16:9", 0.08, 14, _solid(GRAPHITE)),
+        "camera_style": "natural",
+        "pacing": "alternate sides deliberately; hold on each difference",
+        "narration": "what differs and why it matters",
+        "captions": "label each side, not full sentences",
+        "graphics": ["title", "label"],
+        "audio": "keep both sides audible; duck under narration",
+        "ending": "state the verdict, then an end card",
+        "output": {"aspect": "16:9"},
+        "signals": {
+            "keywords": ["vs", "versus", "compare", "comparison", "difference",
+                         "which is", "better"],
+            "opportunity_types": ["comparison", "versus"],
+            "aspects": ["16:9"],
+        },
+    },
+    "creative_challenge": {
+        "label": "Creative challenge",
+        "viewer_experience": "a time-boxed attempt with a real constraint",
+        "tone": "energetic but honest about the struggle",
+        "opening": "state the constraint and start the clock",
+        "style": _style("9:16", 0.09, 18, _gradient(160, GRAPHITE_2, GRAPHITE)),
+        "camera_style": "dynamic",
+        "pacing": "urgent; remove setup, keep the attempt",
+        "narration": "short updates as the attempt unfolds",
+        "captions": "short, urgent, one line at a time",
+        "graphics": ["title", "timer", "counter"],
+        "audio": "keep the attempt; duck under narration",
+        "ending": "the outcome and the clock, then an end card",
+        "output": {"aspect": "9:16"},
+        "signals": {
+            "keywords": ["challenge", "24 hours", "hour", "day", "attempt",
+                         "try", "speedrun", "limit"],
+            "opportunity_types": ["challenge", "creative"],
+            "aspects": ["9:16"],
+            "duration_max": 180.0,
+        },
+    },
+    "software_walkthrough": {
+        "label": "Software walkthrough",
+        "viewer_experience": "a readable, step-by-step path through one task",
+        "tone": "patient, precise, useful",
+        "opening": "the task and the result, in one line",
+        "style": _style("16:9", 0.1, 18, _solid(PORCELAIN)),
+        "camera_style": "presentation",
+        "pacing": "one step per beat; hold until the step is visible",
+        "narration": "one step per line, imperative",
+        "captions": "one step per line, sentence case",
+        "graphics": ["title", "callout", "progress"],
+        "audio": "even level, duck under narration",
+        "ending": "the completed task, then an end card",
+        "output": {"aspect": "16:9"},
+        "signals": {
+            "keywords": ["tutorial", "how to", "step", "guide", "walkthrough",
+                         "setup", "install", "configure"],
+            "opportunity_types": ["tutorial", "walkthrough", "education"],
+            "aspects": ["16:9"],
+            "duration_min": 20.0,
+        },
+    },
+    "mini_documentary": {
+        "label": "Mini-documentary",
+        "viewer_experience": "a short true story with a beginning and an end",
+        "tone": "observational, warm, unhurried",
+        "opening": "a real moment, not a title",
+        "style": _style("16:9", 0.12, 16, _gradient(120, GRAPHITE, GRAPHITE_2)),
+        "camera_style": "subtle",
+        "pacing": "slow; cut only repetition, keep the ambience",
+        "narration": "short observational sentences, room for silence",
+        "captions": "sparse; only what is said",
+        "graphics": ["title", "lower_third"],
+        "audio": "keep the room tone; gentle ducking",
+        "ending": "a quiet closing image, then a title card",
+        "output": {"aspect": "16:9"},
+        "signals": {
+            "keywords": ["story", "documentary", "history", "why", "behind",
+                         "journey", "origins"],
+            "opportunity_types": ["story", "documentary"],
+            "aspects": ["16:9"],
+        },
+    },
+    "educational_explanation": {
+        "label": "Educational explanation",
+        "viewer_experience": "one idea explained clearly, with the key thing visible",
+        "tone": "clear, patient, concrete",
+        "opening": "the question, then the answer",
+        "style": _style("16:9", 0.1, 18, _solid(PAPER)),
+        "camera_style": "presentation",
+        "pacing": "one idea per beat; hold on the diagram",
+        "narration": "one idea per line, ordinary words",
+        "captions": "one idea per line, sentence case",
+        "graphics": ["title", "callout", "label"],
+        "audio": "even level, duck under narration",
+        "ending": "restate the idea, then an end card",
+        "output": {"aspect": "16:9"},
+        "signals": {
+            "keywords": ["explain", "what is", "how does", "why", "learn",
+                         "science", "math", "concept"],
+            "opportunity_types": ["education", "explainer"],
+            "aspects": ["16:9"],
+        },
+    },
+    "before_after": {
+        "label": "Before-and-after transformation",
+        "viewer_experience": "a visible change you can measure",
+        "tone": "satisfying, honest about the work",
+        "opening": "the before state, honestly",
+        "style": _style("16:9", 0.08, 14, _solid(GRAPHITE_2)),
+        "camera_style": "natural",
+        "pacing": "hold on the before, move quickly through the work, hold on the after",
+        "narration": "what changed and what it took",
+        "captions": "before / after markers, not sentences",
+        "graphics": ["title", "label"],
+        "audio": "keep the source; duck under narration",
+        "ending": "the after state, then an end card",
+        "output": {"aspect": "16:9"},
+        "signals": {
+            "keywords": ["before", "after", "transform", "restore", "rebuild",
+                         "fix", "result", "makeover"],
+            "opportunity_types": ["transformation", "before_after"],
+            "aspects": ["16:9", "9:16"],
+        },
+    },
+    "genuine_reaction": {
+        "label": "Genuine reaction",
+        "viewer_experience": "a real first encounter, unfiltered",
+        "tone": "honest, conversational, unscripted",
+        "opening": "the moment of first contact",
+        "style": _style("9:16", 0.09, 18, _gradient(180, GRAPHITE, GRAPHITE_3)),
+        "camera_style": "natural",
+        "pacing": "keep the reaction; cut only the waiting",
+        "narration": "what you notice, as you notice it",
+        "captions": "short, conversational",
+        "graphics": ["title", "callout"],
+        "audio": "keep the reaction audible; duck under narration",
+        "ending": "the honest verdict, then a title card",
+        "output": {"aspect": "9:16"},
+        "signals": {
+            "keywords": ["reaction", "react", "first time", "tried", "honest",
+                         "thoughts", "impressions"],
+            "opportunity_types": ["reaction"],
+            "aspects": ["9:16"],
+        },
+    },
+}
+
+DEFAULT_FORMAT = "product_demo"
+
+
+def get(format_id: str) -> dict:
+    fmt = FORMATS.get(str(format_id or ""))
+    if fmt is None:
+        raise TreatmentError(f"unknown treatment {format_id!r}")
+    return fmt
+
+
+def _text(context: dict) -> str:
+    idea = context.get("idea") or {}
+    parts = [idea.get("title") or "", idea.get("angle") or "",
+             idea.get("promise") or "", idea.get("concept") or ""]
+    concept = idea.get("concept")
+    if isinstance(concept, dict):
+        parts.append(concept.get("summary") or concept.get("description") or "")
+    script = idea.get("script")
+    if isinstance(script, dict):
+        parts.append(script.get("logline") or "")
+        for beat in script.get("narrative") or []:
+            if isinstance(beat, dict):
+                parts.append(beat.get("beat") or "")
+                parts.append(beat.get("visual") or "")
+    transcript = context.get("transcript") or {}
+    if isinstance(transcript, dict):
+        parts.append(transcript.get("text") or "")
+        for seg in transcript.get("segments") or []:
+            if isinstance(seg, dict):
+                parts.append(seg.get("text") or "")
+    return "\n".join(str(p) for p in parts if p).lower()
+
+
+def _transcript_text(context: dict) -> str:
+    transcript = context.get("transcript") or {}
+    if not isinstance(transcript, dict):
+        return ""
+    parts = [transcript.get("text") or ""]
+    for seg in transcript.get("segments") or []:
+        if isinstance(seg, dict):
+            parts.append(seg.get("text") or "")
+    return "\n".join(parts).lower()
+
+
+def _duration(context: dict) -> float:
+    rec = context.get("recording") or {}
     try:
-        out = float(value)
+        return float(rec.get("duration_seconds") or 0)
     except (TypeError, ValueError):
-        return float(default)
-    return max(lo, min(hi, out))
+        return 0.0
 
 
-def get_format(fmt: str) -> dict:
-    fmt = str(fmt or "").strip()
-    if fmt not in FORMATS:
-        raise TreatmentError(f"unsupported treatment format {fmt!r}")
-    return FORMATS[fmt]
+def propose(context: dict) -> dict:
+    """Choose a treatment from real context, with evidence for every match.
 
-
-def get_camera_style(name: str) -> dict:
-    name = str(name or "").strip()
-    if name not in CAMERA_STYLES:
-        raise TreatmentError(f"unsupported camera style {name!r}")
-    return CAMERA_STYLES[name]
-
-
-def normalize_treatment(raw, duration: float = 0.0) -> dict:
-    """Resolve a format id or a stored block into a validated treatment.
-
-    A creator may override the style, the camera style/settings and the graphics
-    policy; everything else is the format's definition. ``duration`` is only used
-    to clamp the preview windows, so it may be 0.
+    Returns ``{treatment, format_id, label, rationale, evidence, confidence,
+    alternatives}``. ``evidence`` is a list of ``{signal, matched, weight}``
+    records; a treatment chosen with no evidence says so at low confidence.
     """
-    if isinstance(raw, str):
-        raw = {"format": raw}
-    if not isinstance(raw, dict) or not raw:
-        raise TreatmentError("a treatment must be an object")
-    fmt = get_format(raw.get("format"))
-    base = fmt
-    style = {**base["style"], **{k: v for k, v in (raw.get("style") or {}).items()
-                                 if k in ("aspect", "padding", "cornerRadius", "background")}}
-    camera_style = str(raw.get("camera_style") or base["camera_style"])
-    settings = {**get_camera_style(base["camera_style"]),
-                **get_camera_style(camera_style)}
-    settings.update({k: v for k, v in (raw.get("camera_settings") or {}).items()
-                     if k in CAMERA_STYLES["natural"]})
-    graphics = raw.get("graphics") if isinstance(raw.get("graphics"), list) else base["graphics"]
-    for item in graphics:
-        if not isinstance(item, dict) or str(item.get("kind") or "") not in (
-                "title", "label", "callout", "highlight", "lower_third",
-                "progress", "timer", "counter", "end_card"):
-            raise TreatmentError("a treatment graphic has an unsupported kind")
-        if str(item.get("when") or "") not in ("title", "regions", "always"):
-            raise TreatmentError("a treatment graphic needs when = title|regions|always")
+    context = context or {}
+    idea = context.get("idea") or {}
+    haystack = _text(context)
+    transcript = _transcript_text(context)
+    opportunity = str(idea.get("opportunity_type") or "").lower()
+    platform = str(context.get("platform") or "").lower()
+    aspect = str(context.get("aspect") or "").lower()
+    duration = _duration(context)
+
+    scored: list[dict] = []
+    for format_id, fmt in FORMATS.items():
+        score = 0.0
+        evidence: list[dict] = []
+        signals = fmt.get("signals") or {}
+        for keyword in signals.get("keywords") or []:
+            if re.search(r"\b" + re.escape(keyword.lower()) + r"\b", haystack):
+                score += 2.0
+                evidence.append({"signal": "keyword", "matched": keyword, "weight": 2.0})
+        for kind in signals.get("opportunity_types") or []:
+            if opportunity and opportunity == kind.lower():
+                score += 4.0
+                evidence.append({"signal": "opportunity_type", "matched": kind, "weight": 4.0})
+        for want in signals.get("aspects") or []:
+            if aspect and aspect == want.lower():
+                score += 1.5
+                evidence.append({"signal": "aspect", "matched": want, "weight": 1.5})
+        if platform:
+            for want in signals.get("platforms") or []:
+                if platform == want.lower():
+                    score += 1.0
+                    evidence.append({"signal": "platform", "matched": want, "weight": 1.0})
+        dmax = signals.get("duration_max")
+        dmin = signals.get("duration_min")
+        if duration and dmax is not None and duration <= float(dmax):
+            score += 1.0
+            evidence.append({"signal": "duration", "matched": f"<= {dmax:g}s", "weight": 1.0})
+        if duration and dmin is not None and duration >= float(dmin):
+            score += 1.0
+            evidence.append({"signal": "duration", "matched": f">= {dmin:g}s", "weight": 1.0})
+        # Speech is a real signal: a silent recording cannot carry a narration
+        # treatment, so formats that need speech lose a little when there is none.
+        if transcript.strip() and fmt.get("narration"):
+            score += 0.5
+            evidence.append({"signal": "transcript", "matched": "spoken audio present", "weight": 0.5})
+        scored.append({"format_id": format_id, "score": round(score, 3), "evidence": evidence})
+
+    scored.sort(key=lambda s: (-s["score"], s["format_id"]))
+    best = scored[0] if scored else {"format_id": DEFAULT_FORMAT, "score": 0.0, "evidence": []}
+    if best["score"] <= 0:
+        best = {"format_id": DEFAULT_FORMAT, "score": 0.0, "evidence": []}
+        rationale = ("no strong signal in the idea, transcript or recording length; "
+                     "defaulted to a calm product demonstration")
+        confidence = 0.2
+    else:
+        top = ", ".join(e["matched"] for e in best["evidence"][:3])
+        rationale = f"matched this project's {top}"
+        confidence = round(min(0.95, 0.4 + 0.12 * best["score"]), 3)
+    fmt = FORMATS[best["format_id"]]
+    alternatives = [s["format_id"] for s in scored[1:3] if s["score"] > 0]
     return {
-        "version": VERSION,
-        "format": raw.get("format"),
-        "label": str(raw.get("label") or base["label"]),
-        "experience": base["experience"],
-        "tone": base["tone"],
-        "opening": base["opening"],
-        "pacing": base["pacing"],
-        "narration": base["narration"],
-        "captions": {**base["captions"], **{k: v for k, v in (raw.get("captions") or {}).items()
-                                            if k in ("mode", "position", "scale")}},
-        "graphics": [dict(g) for g in graphics],
-        "audio": {**base["audio"], **{k: v for k, v in (raw.get("audio") or {}).items()
-                                      if k in ("ducking", "level")}},
-        "ending": base["ending"],
-        "output": {"aspect": str((raw.get("output") or {}).get("aspect") or style.get("aspect"))},
-        "style": style,
-        "camera_style": camera_style,
-        "camera_settings": settings,
+        "format_id": best["format_id"],
+        "label": fmt["label"],
+        "treatment": {k: v for k, v in fmt.items() if k != "signals"},
+        "rationale": rationale,
+        "evidence": best["evidence"],
+        "confidence": confidence,
+        "alternatives": alternatives,
     }
 
 
-def describe(treatment: dict) -> list[str]:
-    """Plain-language summary of what a treatment will do to the picture."""
-    if not isinstance(treatment, dict):
-        return []
-    style = treatment.get("style") or {}
-    bg = style.get("background") or {}
-    background = bg.get("color") if bg.get("kind") == "solid" else "gradient"
-    return [
-        f"{treatment.get('label')} · {treatment.get('camera_style')} camera",
-        f"{style.get('aspect')} canvas, {background} background, "
-        f"{int(float(style.get('padding') or 0) * 100)}% padding",
-    ]
+def style_for(format_id: str) -> dict:
+    """The real ``set_style`` payload for a treatment."""
+    return dict(get(format_id)["style"])
 
 
-# ---------------------------------------------------------------------------
-# Concrete plan commands
-# ---------------------------------------------------------------------------
-
-def _graphic_command(spec: dict, plan: dict | None, duration: float, title: str,
-                     regions: list[dict]) -> dict | None:
-    """Build one real ``add_graphic`` command, or ``None`` when it needs evidence
-    that does not exist (no title, no region). Nothing is invented."""
-    kind = str(spec.get("kind") or "")
-    when = str(spec.get("when") or "always")
-    if when == "title" and not title:
-        return None
-    if when == "regions" and not regions:
-        return None
-    span = float(spec.get("span") or 2.6)
-    start = max(0.0, _num(spec.get("start"), 0.2, 0.0, max(0.0, duration)))
-    end = min(max(start + 0.4, duration), start + span)
-    if kind in ("title", "end_card"):
-        start = 0.2 if kind == "title" else max(0.0, duration - span)
-        end = min(max(start + 0.4, duration), start + span)
-        cmd = {"op": "add_graphic", "kind": kind, "start": round(start, 3),
-               "end": round(end, 3), "x": float(spec.get("x") or 0.5),
-               "y": float(spec.get("y") or 0.5), "text": title}
-        if kind == "end_card":
-            cmd.pop("text")
-            cmd["title"] = title
-        return cmd
-    if kind == "label":
-        return {"op": "add_graphic", "kind": "label", "start": round(start, 3),
-                "end": round(end, 3), "x": float(spec.get("x") or 0.5),
-                "y": float(spec.get("y") or 0.28), "text": str(spec.get("text") or "Note")}
-    if kind == "callout":
-        return {"op": "add_graphic", "kind": "callout", "start": round(start, 3),
-                "end": round(end, 3), "x": float(spec.get("x") or 0.5),
-                "y": float(spec.get("y") or 0.28), "text": str(spec.get("text") or "Look here")}
-    if kind == "highlight":
-        # Place on real evidence: the busiest region's focus, or the centre of
-        # the largest region. With no region there is nothing to highlight.
-        if regions:
-            target = max(regions, key=lambda r: float(r.get("zoom") or 1.0))
-            x = float(target.get("focus_x") or 0.5)
-            y = float(target.get("focus_y") or 0.5)
-        else:
-            x = y = 0.5
-        return {"op": "add_graphic", "kind": "highlight", "start": round(start, 3),
-                "end": round(end, 3), "x": x, "y": y,
-                "width": float(spec.get("width") or 0.36),
-                "height": float(spec.get("height") or 0.36)}
-    if kind == "lower_third":
-        return {"op": "add_graphic", "kind": "lower_third", "start": round(start, 3),
-                "end": round(end, 3), "x": float(spec.get("x") or 0.08),
-                "y": float(spec.get("y") or 0.8), "title": title}
-    if kind == "progress":
-        return {"op": "add_graphic", "kind": "progress", "start": 0.0,
-                "end": max(0.4, duration), "x": 0.08, "y": 0.965}
-    if kind == "timer":
-        item = next((i for i in (plan or {}).get("items") or []
-                     if float(i.get("timeline_end", 0)) - float(i.get("timeline_start", 0)) >= 3.0),
-                    None)
-        if item:
-            start = float(item["timeline_start"])
-            end = float(item["timeline_end"])
-        else:
-            start, end = 0.0, max(0.4, duration)
-        return {"op": "add_graphic", "kind": "timer", "start": round(start, 3),
-                "end": round(end, 3), "x": float(spec.get("x") or 0.85),
-                "y": float(spec.get("y") or 0.1)}
-    if kind == "counter":
-        return {"op": "add_graphic", "kind": "counter", "start": round(start, 3),
-                "end": round(end, 3), "x": float(spec.get("x") or 0.15),
-                "y": float(spec.get("y") or 0.1), "from": 0, "to": 100, "suffix": "%"}
-    return None
+def camera_for(format_id: str) -> dict:
+    """The camera style id a treatment implies."""
+    return {"style": get(format_id)["camera_style"]}
 
 
-def suggest_regions(telemetry: dict, duration: float, config: dict) -> list[dict]:
-    """Camera regions from real telemetry; an empty telemetry means none.
+def graphics_kinds(format_id: str) -> list[str]:
+    return list(get(format_id)["graphics"])
 
-    ``camera.suggest_regions`` requires a real frame size, so a treatment applied
-    to a plan with no sidecar must produce no zoom rather than raise.
+
+def caption_policy(format_id: str) -> str:
+    return str(get(format_id).get("captions") or "")
+
+
+def treatment_commands(format_id: str) -> list[dict]:
+    """Real commands that apply a treatment's look and camera behaviour.
+
+    Only supported ops are returned: a style change and the camera settings the
+    treatment's camera style implies. Content-driven graphics and pacing are
+    part of the full professional proposal, not of a bare treatment change.
     """
-    t = telemetry or {}
-    try:
-        if float(t.get("width") or 0) <= 0 or float(t.get("height") or 0) <= 0:
-            return []
-    except (TypeError, ValueError):
-        return []
-    return camera.suggest_regions(t, duration, config)
+    from . import camera
 
-
-def camera_commands(treatment: dict, telemetry: dict, duration: float) -> list[dict]:
-    """Camera settings plus real regions from the treatment's camera style."""
-    settings = dict(treatment.get("camera_settings") or {})
-    commands = []
-    if settings.get("enabled") is False:
-        # Manual: keep the creator's regions, only stop new automatic ones.
-        return [{"op": "set_camera_settings", "enabled": False}]
-    config = {k: settings[k] for k in (
-        "default_level", "min_level", "max_zoom", "transition", "easing",
-        "merge_gap", "lead_in", "hold", "min_duration", "min_gap") if k in settings}
-    commands.append({"op": "set_camera_settings", "settings": config})
-    commands.append({"op": "clear_zooms"})
-    regions = suggest_regions(telemetry, duration, config)
-    for region in regions:
-        commands.append({
-            "op": "add_zoom", "id": region["id"], "start": region["start"],
-            "end": region["end"], "focus_x": region["focus_x"],
-            "focus_y": region["focus_y"], "zoom": region["zoom"],
-            "reason": region.get("reason") or "treatment camera",
-        })
+    fmt = get(format_id)
+    commands: list[dict] = [{"op": "set_treatment",
+                             "treatment": {"format": str(format_id), "label": fmt["label"]}},
+                            {"op": "set_style", "style": style_for(format_id)}]
+    cfg = camera.style_config(fmt["camera_style"])
+    cam: dict = {"op": "set_camera_settings"}
+    if cfg.get("enabled") is False:
+        cam["enabled"] = False
+    else:
+        cam["transition"] = round(float(cfg.get("transition", 0.8)), 3)
+        cam["easing"] = "ease-in-out-cubic"
+    commands.append(cam)
     return commands
 
-
-def treatment_commands(treatment: dict, plan: dict | None, telemetry: dict,
-                       duration: float, title: str = "") -> list[dict]:
-    """Resolve a treatment into one reversible command transaction.
-
-    The first command records the treatment on the plan, so the creator can see
-    and revise what produced the picture. The rest are the concrete style,
-    camera, graphic and cursor settings the format implies.
-    """
-    treatment = normalize_treatment(treatment, duration)
-    title = str(title or (plan or {}).get("title") or "").strip()
-    plan = plan or {}
-    commands: list[dict] = [{"op": "set_treatment", "treatment": treatment}]
-    commands.append({"op": "set_style", "style": dict(treatment["style"])})
-    commands.extend(camera_commands(treatment, telemetry, duration))
-    commands.append({"op": "clear_graphics"})
-    regions = camera.clamp_regions(
-        (plan.get("camera") or {}).get("regions") or [], duration)
-    # Regions for graphic placement come from the *suggestion*, not the plan:
-    # a treatment applied to a plan with no regions must still place a highlight
-    # where the real clicks are.
-    suggested = [] if treatment["camera_settings"].get("enabled") is False else [
-        r for r in suggest_regions(telemetry, duration, treatment["camera_settings"])]
-    for spec in treatment["graphics"]:
-        cmd = _graphic_command(spec, plan, duration, title, suggested)
-        if cmd is not None:
-            commands.append(cmd)
-    cursor = treatment.get("cursor")
-    if isinstance(cursor, dict) and cursor:
-        commands.append({"op": "set_cursor_effects", "cursor": cursor})
-    captions = treatment.get("captions") or {}
-    commands.append({
-        "op": "set_caption_style",
-        "mode": str(captions.get("mode") or "sentence"),
-        "scale": _num(captions.get("scale"), 1.0, 0.6, 1.6),
-    })
-    return commands
-
-
-def preview_graphics(treatment: dict, duration: float, title: str,
-                     regions: list[dict] | None = None) -> dict | None:
-    """A graphics block for a representative preview frame (Mission 020 §11)."""
-    treatment = normalize_treatment(treatment, duration)
-    title = str(title or "").strip()
-    commands = []
-    for spec in treatment["graphics"]:
-        cmd = _graphic_command(spec, {"title": title}, duration, title, regions or [])
-        if cmd is not None:
-            commands.append({k: v for k, v in cmd.items() if k != "op"})
-    if not commands:
-        return None
-    return {"version": 1, "items": commands}

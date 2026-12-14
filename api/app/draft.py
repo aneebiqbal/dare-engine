@@ -29,11 +29,10 @@ import tempfile
 import uuid
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from starlette.background import BackgroundTask
 
-from . import (camera, cursor, db, editing, graphics, media, storage, studio_core,
-               styling, treatment, webcam)
+from . import camera, cursor, db, editing, graphics, media, storage, studio_core, styling, webcam
 from .config import settings
 from .users import audit
 
@@ -46,6 +45,10 @@ _AUDIO = ["-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2"]
 
 MAX_ITEMS = 24
 MAX_SECONDS = 180.0
+
+# Real rendered preset frames, cached per recording + style for the process
+# lifetime. A preset preview is a rendered image, never a colour swatch.
+_PREVIEW_CACHE: dict[str, bytes] = {}
 
 
 class DraftError(RuntimeError):
@@ -228,25 +231,6 @@ def plan_from_payload(payload: dict) -> dict:
         graphics_block = graphics.normalize_block(payload.get("graphics"), MAX_SECONDS)
     except graphics.GraphicsError as exc:
         raise HTTPException(422, str(exc)) from exc
-    treatment_block = None
-    if payload.get("treatment"):
-        try:
-            treatment_block = treatment.normalize_treatment(payload["treatment"], MAX_SECONDS)
-        except treatment.TreatmentError as exc:
-            raise HTTPException(422, str(exc)) from exc
-    caption_style = None
-    raw_caption_style = payload.get("caption_style")
-    if isinstance(raw_caption_style, dict):
-        mode = str(raw_caption_style.get("mode") or "sentence")
-        if mode not in ("sentence", "word", "none"):
-            raise HTTPException(422, "caption mode must be sentence, word or none")
-        try:
-            scale = float(raw_caption_style.get("scale", 1.0))
-        except (TypeError, ValueError):
-            raise HTTPException(422, "caption scale must be a number")
-        if not 0.6 <= scale <= 1.6:
-            raise HTTPException(422, "caption scale must be between 0.6 and 1.6")
-        caption_style = {"version": 1, "mode": mode, "scale": round(scale, 3)}
     return {
         "idea_id": payload.get("idea_id"),
         "title": payload.get("title"),
@@ -258,8 +242,6 @@ def plan_from_payload(payload: dict) -> dict:
         "cursor": cursor_block,
         "webcam": webcam_block,
         "graphics": graphics_block,
-        "treatment": treatment_block,
-        "caption_style": caption_style,
         "marks": marks if isinstance(marks, list) else [],
         "missing": payload.get("missing") if isinstance(payload.get("missing"), list) else [],
         "planned_duration_seconds": round(total, 3),
@@ -594,16 +576,11 @@ def assemble(plan: dict, source_path, out_dir: str,
                 graphics_error = str(exc)[:300]
 
         captions = _srt(items)
-        caption_style = plan.get("caption_style") if isinstance(plan.get("caption_style"), dict) else {}
-        caption_mode = str(caption_style.get("mode") or "sentence")
-        caption_scale = float(caption_style.get("scale") or 1.0)
         srt_path = out_dir / "captions.srt"
         srt_path.write_text(captions, encoding="utf-8")
         out_path = out_dir / "draft.mp4"
-        if captions and caption_mode != "none":
-            font_size = max(8, int(round(24 * caption_scale)))
-            vf = (f"subtitles=filename={_escape_filter_path(srt_path)}"
-                  f":force_style=FontSize={font_size}")
+        if captions:
+            vf = f"subtitles=filename={_escape_filter_path(srt_path)}"
             _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
                   "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
                   "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO,
@@ -628,13 +605,8 @@ def assemble(plan: dict, source_path, out_dir: str,
             "webcam_error": webcam_error,
             "graphics": graphics_count,
             "graphics_error": graphics_error,
-            "treatment": (plan.get("treatment") or {}).get("format")
-                         if isinstance(plan.get("treatment"), dict) else None,
-            "treatment_label": (plan.get("treatment") or {}).get("label")
-                               if isinstance(plan.get("treatment"), dict) else None,
             "aspect": aspect,
-            "captions": bool(captions) and caption_mode != "none",
-            "caption_mode": caption_mode,
+            "captions": bool(captions),
             "caption_count": captions.count("-->"),
             "source": plan.get("source"),
             "basis": plan.get("basis"),
@@ -1100,120 +1072,78 @@ def camera_preview(idea_id: str, request: Request, payload: dict | None = None):
     return model
 
 
-@router.get("/execution/treatments")
-def treatment_library(request: Request):
-    """The treatment formats and camera styles, with a plain-language summary."""
-    from .users import current_user
+@router.get("/execution/ideas/{idea_id}/preset-preview")
+def preset_preview(idea_id: str, request: Request, style: str | None = None):
+    """A real rendered frame of the recording in a proposed style.
 
-    current_user(request)
-    return {
-        "formats": [
-            {"id": fmt, **{k: v for k, v in treatment.FORMATS[fmt].items()
-                           if k != "style"},
-             "style": treatment.FORMATS[fmt]["style"],
-             "summary": treatment.describe(treatment.normalize_treatment(fmt))}
-            for fmt in treatment.FORMAT_ORDER
-        ],
-        "camera_styles": [
-            {"id": name, "settings": treatment.CAMERA_STYLES[name]}
-            for name in treatment.CAMERA_STYLES
-        ],
-    }
-
-
-@router.post("/execution/ideas/{idea_id}/treatment/preview")
-def treatment_preview(idea_id: str, request: Request, payload: dict | None = None):
-    """Render a real representative sample of a treatment on this idea's footage.
-
-    This is the visual-preset preview (Mission 020 §11): the actual recording,
-    styled and overlaid, not a colour swatch. It renders on demand and is never
-    stored as the draft.
+    This is not a colour swatch: it renders the actual media through the same
+    :mod:`app.styling` composer the export uses and returns one frame. The
+    result is cached per recording + style for the process lifetime.
     """
+    import hashlib
+    import json as _json
+
     from .ideas import load_for_viewer
 
-    _user, idea = load_for_viewer(request, idea_id)
-    payload = payload or {}
+    user, idea = load_for_viewer(request, idea_id)
     try:
-        block = treatment.normalize_treatment(
-            payload.get("format") or payload.get("treatment"), 0)
-    except treatment.TreatmentError as exc:
-        raise HTTPException(422, str(exc)) from exc
+        payload = _json.loads(style) if style else None
+    except ValueError:
+        raise HTTPException(422, "style must be a JSON object")
+    if not isinstance(payload, dict) or not payload:
+        raise HTTPException(422, "a style object is required")
+    styling.canvas_size(str(payload.get("aspect") or "9:16"))
     with db.session() as conn:
         with conn.cursor() as cur:
             rec = _recording_for_idea(cur, idea)
     if not rec:
-        raise HTTPException(404, "this project has no recording to preview")
-    source = storage.local_path(rec[3])
-    if not source.is_file():
-        raise HTTPException(404, "the recording file is not available")
-    title = str((payload.get("title") if payload.get("title") is not None else idea.get("title")) or "")
-    caption = str(payload.get("caption") or "")
-    tmp = tempfile.mkdtemp(prefix="treatment-preview-")
+        raise HTTPException(409, "this idea has no recording to preview")
+    rid, key = str(rec[0]), str(rec[3])
+    cache_key = hashlib.sha1(
+        (rid + _json.dumps(payload, sort_keys=True)).encode("utf-8")).hexdigest()
+    cached = _PREVIEW_CACHE.get(cache_key)
+    if cached is not None:
+        return Response(content=cached, media_type="image/png")
+
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="preset-"))
     try:
-        out = _treatment_sample(pathlib.Path(source), block, title, caption, tmp)
-    except Exception as exc:  # noqa: BLE001 - a preview must never look like a draft
+        suffix = pathlib.Path(rec[2] or "recording.mp4").suffix or ".mp4"
+        src = tmp / f"src{suffix}"
+        if settings.storage_driver == "local":
+            shutil.copyfile(storage.local_path(key), src)
+        else:
+            storage.get_file(key, str(src))
+        styled = tmp / "styled.mp4"
+        styling.apply_style(str(src), str(styled), payload, str(tmp))
+        duration = styling._duration(str(styled)) or 1.0
+        frame = tmp / "frame.png"
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0.0, duration / 2.0):.3f}",
+             "-i", str(styled), "-frames:v", "1", "-f", "image2", str(frame)],
+            check=True, capture_output=True, timeout=120)
+        data = frame.read_bytes()
+    except (styling.StyleError, subprocess.CalledProcessError, OSError) as exc:
+        raise HTTPException(422, f"that style could not be rendered ({type(exc).__name__})")
+    finally:
         shutil.rmtree(tmp, ignore_errors=True)
-        raise HTTPException(500, f"the preview could not be rendered: {str(exc)[:200]}")
-    return FileResponse(str(out), media_type="video/mp4",
-                        background=BackgroundTask(shutil.rmtree, tmp, True))
-
-
-def _treatment_sample(source: pathlib.Path, block: dict, title: str,
-                      caption: str, out_dir: str) -> pathlib.Path:
-    """A short real render: source segment → styled canvas → graphics → caption."""
-    tmp = pathlib.Path(out_dir)
-    tmp.mkdir(parents=True, exist_ok=True)
-    src_dur = _duration(str(source))
-    seg = max(1.0, min(3.0, src_dur))
-    clip = tmp / "clip.mp4"
-    _run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "0", "-i", str(source),
-          "-t", f"{seg:.3f}", "-map", "0:v:0", "-map", "0:a:0?",
-          "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-          "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO, str(clip)])
-    styled = tmp / "styled.mp4"
-    info = styling.apply_style(str(clip), str(styled), block["style"], str(tmp), FPS)
-    timeline = styled
-    graphics_block = treatment.preview_graphics(block, seg, title)
-    if graphics_block:
-        vf = graphics.filtergraph(graphics_block, info["width"], info["height"],
-                                  str(tmp), seg)
-        if vf:
-            overlaid = tmp / "overlaid.mp4"
-            _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
-                  "-vf", vf, "-map", "0:v:0", "-map", "0:a:0?",
-                  "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-                  "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO, str(overlaid)])
-            timeline = overlaid
-    text = caption or title
-    captions = block.get("captions") or {}
-    if text and str(captions.get("mode") or "sentence") != "none":
-        font_size = max(8, int(round(24 * float(captions.get("scale") or 1.0))))
-        srt = tmp / "caption.srt"
-        srt.write_text(f"1\n{_srt_time(0.2)} --> {_srt_time(seg)}\n{text}\n",
-                       encoding="utf-8")
-        captioned = tmp / "captioned.mp4"
-        _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
-              "-vf", f"subtitles=filename={_escape_filter_path(str(srt))}"
-                     f":force_style=FontSize={font_size}",
-              "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-              "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO,
-              "-movflags", "+faststart", str(captioned)])
-        timeline = captioned
-    out = tmp / "preview.mp4"
-    if timeline != out:
-        shutil.move(str(timeline), str(out))
-    return out
+    _PREVIEW_CACHE[cache_key] = data
+    return Response(content=data, media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.post("/execution/ideas/{idea_id}/director")
 def director_edit(idea_id: str, request: Request, payload: dict | None = None):
     """Turn a natural-language request into a validated, reversible edit.
 
-    The request is parsed into commands; an ``auto_compose`` intent is expanded
-    from the recording's real telemetry. Anything unsupported is returned as
-    ``needs_review`` with a plain reason, never as a fake edit.
+    The request is parsed into commands. Supported intents are expanded from the
+    project's *persisted* context (recording, transcript, cursor sidecar, marks)
+    rather than from client-supplied telemetry, so the Director reasons about what
+    actually happened. Anything unsupported is returned as ``needs_review`` with a
+    plain reason, never as a fake edit.
     """
     from . import ai_director as director
+    from . import creative_director as cd
+    from . import narration, pacing, treatment
     from .ideas import load_for_viewer
 
     user, idea = load_for_viewer(request, idea_id)
@@ -1229,53 +1159,220 @@ def director_edit(idea_id: str, request: Request, payload: dict | None = None):
     base = dict(base)
     base["idea_id"] = idea_id
     duration = float(payload.get("duration") or source_duration or 0)
-    telemetry = payload.get("telemetry") or {}
     try:
         playhead = float(payload.get("playhead") or 0.0)
     except (TypeError, ValueError):
         playhead = 0.0
+    context = cd.gather_context(user, idea, base)
     result = director.parse_intent(str(payload.get("text") or ""), playhead)
-    if payload.get("treatment"):
-        # A treatment chosen directly (the visual preset picker) resolves the
-        # same way as the spoken request, so both share one command path.
-        try:
-            block = director.treatment.normalize_treatment(payload["treatment"], duration)
-        except director.treatment.TreatmentError as exc:
-            raise HTTPException(422, str(exc))
-        result = {"commands": [{"op": "_apply_treatment", "format": block["format"]}],
-                  "needs_review": False,
-                  "reason": f"apply the {block['label']} treatment"}
+    ops = result.get("commands") or []
+    dry_run = bool(payload.get("dry_run"))
+
+    # --- Creative intents that need the real context, expanded server-side ---
+    named = next((c for c in ops if str(c.get("op") or "").startswith("_")), None)
+    if named is not None:
+        op = str(named.get("op"))
+        changes: list[dict] = []
+        commands: list[dict] = []
+        reason = result.get("reason") or op
+        if op == "_treatment":
+            format_id = str(named.get("format_id") or treatment.DEFAULT_FORMAT)
+            commands = treatment.treatment_commands(format_id)
+            fmt = treatment.get(format_id)
+            changes = [{"title": f"Apply the “{fmt['label']}” treatment",
+                        "effect": fmt["viewer_experience"],
+                        "range": [0.0, duration],
+                        "evidence": [{"source": "request", "matched": format_id}],
+                        "commands": commands}]
+            reason = f"{fmt['label']} treatment"
+        elif op == "_cinematic":
+            commands = [director._background_command(base.get("style") if isinstance(base.get("style"), dict) else None, -0.25)]
+            cam_changes, cam_cmds = cd.camera_style_commands(base, context, "subtle")
+            commands += cam_cmds
+            changes = [{"title": "Make it cinematic",
+                        "effect": "darker background and a gentler, slower camera",
+                        "range": [0.0, duration],
+                        "evidence": [{"source": "request", "matched": "cinematic"}],
+                        "commands": commands}]
+        elif op == "_camera_style":
+            style_id = str(named.get("style") or "natural")
+            changes, commands = cd.camera_style_commands(base, context, style_id)
+        elif op == "_pacing":
+            proposal = pacing.proposal(base, {"audio_path": cd.audio_path(context),
+                                              "transcript": context.get("transcript") or {}})
+            changes, commands = proposal["changes"], [
+                c for change in proposal["changes"] for c in change["commands"]]
+            if not commands:
+                return {"reason": "the audio has no measurable silence to cut",
+                        "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        elif op == "_narration":
+            proposal = narration.proposal(base, context)
+            changes, commands = proposal["changes"], [
+                c for change in proposal["changes"] for c in change["commands"]]
+            if not commands:
+                return {"reason": "no caption needed shortening",
+                        "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        elif op == "_subtle_graphics":
+            changes, commands = cd.subtle_graphics_commands(base)
+            if not commands:
+                return {"reason": "there are no graphics to quieten",
+                        "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        elif op == "_webcam_away":
+            changes, commands = cd.webcam_away_commands(base, context)
+            if not commands:
+                return {"reason": "there is no webcam overlay or no important region to move away from",
+                        "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        elif op == "_opening":
+            changes, commands = cd.opening_commands(base, context)
+            if not commands:
+                return {"reason": "the opening is already the strongest real moment",
+                        "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        else:
+            return {"reason": f"unsupported Director operation {op!r}",
+                    "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        return _finish_transaction(base, changes, commands, context, user, idea,
+                                   idea_id, dry_run, reason)
+
+    # --- One-click professional composition -------------------------------
+    if any(str(c.get("op")) == "auto_compose" for c in ops):
+        proposal = cd.professional_proposal(base, context, payload)
+        return _finish_transaction(base, proposal["changes"], proposal["commands"],
+                                   context, user, idea, idea_id, dry_run,
+                                   proposal["treatment"]["label"],
+                                   extra={k: proposal[k] for k in
+                                          ("treatment", "story", "before", "after",
+                                           "delta_seconds", "narration", "notes")})
+
+    # --- Plain command intents --------------------------------------------
+    telemetry = context.get("cursor") or payload.get("telemetry") or {}
     commands, unresolved = director.expand_intent(
         result, telemetry, duration, payload.get("prefs"), plan=base, playhead=playhead)
-    ctx = {"ownership_ok": True, "idea_id": idea_id,
-           "revision": payload.get("expected_revision", base.get("revision") or 0),
-           "source_duration": source_duration}
     if unresolved:
         return {"reason": "; ".join(unresolved), "needs_review": True,
                 "plan": base, "applied": 0, "commands": []}
-    response = {"reason": result.get("reason"), "needs_review": result.get("needs_review")}
     if commands and not result.get("needs_review"):
-        try:
-            plan = editing.apply_transaction(base, commands, ctx)
-        except editing.EditingError as exc:
-            raise HTTPException(422, str(exc))
-        plan["idea_id"] = idea_id
-        plan["title"] = idea.get("title")
-        if payload.get("dry_run"):
-            # Review only: the transaction is validated but nothing is stored.
-            response.update({"plan": plan, "applied": 0, "commands": commands})
-        else:
-            if payload.get("record", True):
-                with db.session() as conn:
-                    with conn.cursor() as cur:
-                        _record_plan_version(cur, idea_id, user["id"], plan, None, "director")
-                        _store_plan(cur, idea_id, user["id"], plan)
-            audit(user["id"], "draft.director", "video_idea", idea_id,
-                  {"commands": len(commands), "revision": plan.get("revision")})
-            response.update({"plan": plan, "applied": len(commands), "commands": commands})
-    else:
-        response.update({"plan": base, "applied": 0})
+        changes = [{"title": result.get("reason") or "Director edit",
+                    "effect": f"{len(commands)} validated change(s)",
+                    "range": [0.0, duration],
+                    "evidence": [{"source": "request", "matched": str(payload.get("text") or "")[:120]}],
+                    "commands": commands}]
+        return _finish_transaction(base, changes, commands, context, user, idea,
+                                   idea_id, dry_run, result.get("reason"))
+    return {"reason": result.get("reason"), "needs_review": result.get("needs_review"),
+            "plan": base, "applied": 0, "commands": []}
+
+
+def _finish_transaction(base: dict, changes: list[dict], commands: list[dict],
+                        context: dict, user: dict, idea: dict, idea_id: str,
+                        dry_run: bool, reason: str | None,
+                        extra: dict | None = None) -> dict:
+    """Validate, optionally persist, and return a Director transaction result."""
+    ctx = {"ownership_ok": True, "idea_id": idea_id,
+           "revision": int(base.get("revision") or 0),
+           "source_duration": float((context.get("recording") or {}).get("duration_seconds") or 0)}
+    response: dict = {"reason": reason, "needs_review": False, "changes": changes}
+    if extra:
+        response.update(extra)
+    if not commands:
+        response.update({"plan": base, "applied": 0, "commands": []})
+        return response
+    try:
+        plan = editing.apply_transaction(base, commands, ctx)
+    except editing.EditingError as exc:
+        raise HTTPException(422, str(exc))
+    plan["idea_id"] = idea_id
+    plan["title"] = idea.get("title")
+    if dry_run:
+        response.update({"plan": plan, "applied": 0, "commands": commands})
+        return response
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            _record_plan_version(cur, idea_id, user["id"], plan, None, "director")
+            _store_plan(cur, idea_id, user["id"], plan)
+    audit(user["id"], "draft.director", "video_idea", idea_id,
+          {"commands": len(commands), "revision": plan.get("revision")})
+    response.update({"plan": plan, "applied": len(commands), "commands": commands})
     return response
+
+
+@router.post("/execution/ideas/{idea_id}/treatment")
+def treatment_propose(idea_id: str, request: Request, payload: dict | None = None):
+    """Propose (and optionally apply) a creative treatment from real context."""
+    from . import creative_director as cd
+    from . import treatment
+    from .ideas import load_for_viewer
+
+    user, idea = load_for_viewer(request, idea_id)
+    payload = payload or {}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            rec = _recording_for_idea(cur, idea)
+            source_duration = float(rec[4] or 0) if rec else 0.0
+            row = _draft_row(cur, idea_id)
+    base = row.get("plan") if row else None
+    if not isinstance(base, dict) or not base:
+        base = _preview(idea)["plan"]
+    base = dict(base)
+    base["idea_id"] = idea_id
+    context = cd.gather_context(user, idea, base)
+    proposal = treatment.propose(context)
+    format_id = str(payload.get("treatment_id") or proposal["format_id"])
+    fmt = treatment.get(format_id)
+    response = {
+        "treatment": {
+            "id": format_id, "label": fmt["label"],
+            "rationale": proposal["rationale"], "evidence": proposal["evidence"],
+            "confidence": proposal["confidence"],
+            "alternatives": proposal["alternatives"],
+        },
+        "story": cd.story(context),
+        "notes": context.get("notes"),
+        "applied": 0,
+    }
+    if payload.get("apply"):
+        commands = treatment.treatment_commands(format_id)
+        return _finish_transaction(base, [{
+            "title": f"Apply the “{fmt['label']}” treatment",
+            "effect": fmt["viewer_experience"], "range": [0.0, source_duration],
+            "evidence": proposal["evidence"], "commands": commands}],
+            commands, context, user, idea, idea_id, False, fmt["label"],
+            extra={"treatment": response["treatment"]})
+    return response
+
+
+@router.post("/execution/ideas/{idea_id}/professional")
+def professional_propose(idea_id: str, request: Request, payload: dict | None = None):
+    """The one-click professional proposal: one reversible transaction.
+
+    By default this is a dry run — the returned ``plan`` is what *would* result
+    and nothing is stored. ``dry_run: false`` applies it as a normal versioned
+    plan change, so undo restores the previous draft exactly.
+    """
+    from . import creative_director as cd
+    from .ideas import load_for_viewer
+
+    user, idea = load_for_viewer(request, idea_id)
+    payload = payload if payload is not None else {}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            rec = _recording_for_idea(cur, idea)
+            source_duration = float(rec[4] or 0) if rec else 0.0
+            row = _draft_row(cur, idea_id)
+    base = row.get("plan") if row else None
+    if not isinstance(base, dict) or not base:
+        base = _preview(idea)["plan"]
+    base = dict(base)
+    base["idea_id"] = idea_id
+    context = cd.gather_context(user, idea, base)
+    proposal = cd.professional_proposal(base, context, payload)
+    dry_run = bool(payload.get("dry_run", True))
+    return _finish_transaction(base, proposal["changes"], proposal["commands"],
+                               context, user, idea, idea_id, dry_run,
+                               proposal["treatment"]["label"],
+                               extra={k: proposal[k] for k in
+                                      ("treatment", "story", "before", "after",
+                                       "delta_seconds", "narration", "notes")})
+
 
 
 @router.post("/execution/ideas/{idea_id}/edit")

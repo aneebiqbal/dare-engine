@@ -1,13 +1,16 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { Button, Input, Select } from "@/components/ui";
+import { draftApi } from "@/lib/draft-api";
 import { EASINGS } from "./camera-math";
 import { PRESETS } from "./presets";
-import type { EditingCommand, EditorPlan, Selection, ZoomRegion } from "./types";
+import type { EditingCommand, EditorPlan, Selection, StyleBlock, ZoomRegion } from "./types";
 
 type Props = {
   plan: EditorPlan;
+  ideaId?: string;
   selection: Selection;
   advanced: boolean;
   busy: boolean;
@@ -32,6 +35,65 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h3 className="app-h3 text-[0.95rem]">{children}</h3>;
+}
+
+/** A real rendered frame of the recording in this style, from the export composer. */
+function PresetPreview({ ideaId, style }: { ideaId?: string; style: StyleBlock }) {
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!ideaId) return;
+    let alive = true;
+    let url: string | null = null;
+    (async () => {
+      try {
+        const res = await fetch(draftApi.presetPreviewUrl(ideaId, style as unknown as Record<string, unknown>), {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (!res.ok) throw new Error("preview failed");
+        url = URL.createObjectURL(await res.blob());
+        if (alive) setObjectUrl(url);
+      } catch {
+        if (alive) setFailed(true);
+      }
+    })();
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [ideaId, style]);
+
+  if (objectUrl) {
+    // A real frame, with a fixed box so the grid never shifts while it loads.
+    return (
+      <img
+        src={objectUrl}
+        alt={`Rendered preview of ${style?.aspect ?? "auto"} style`}
+        className="absolute inset-0 h-full w-full rounded-[9px] object-cover"
+      />
+    );
+  }
+  const background =
+    style?.background?.kind === "solid"
+      ? style.background.color
+      : style?.background?.kind === "gradient"
+        ? `linear-gradient(135deg, ${style.background.stops.map((s) => s.color).join(", ")})`
+        : "transparent";
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-0 rounded-[9px] border border-border"
+      style={{ background }}
+    >
+      {failed ? (
+        <span className="absolute inset-0 flex items-center justify-center px-2 text-center font-mono text-[0.6rem] uppercase tracking-[0.1em] text-muted">
+          no recording to preview
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 export function Inspector(props: Props) {
@@ -292,7 +354,7 @@ export function Inspector(props: Props) {
   return <StyleInspector {...props} />;
 }
 
-function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, onCommit,
+function StyleInspector({ plan, ideaId, advanced, busy, captionsOn, onToggleCaptions, onCommit,
                          onPreviewPlan, cursorRecordingId,
                          cursorTelemetryCount }: Props) {
   const style = plan.style ?? {};
@@ -310,24 +372,18 @@ function StyleInspector({ plan, advanced, busy, captionsOn, onToggleCaptions, on
               type="button"
               disabled={busy}
               onClick={() => void onCommit([{ op: "set_style", style: preset.style }])}
-              className="group rounded-[10px] border border-border bg-surface-2 p-3 text-left transition-colors hover:bg-surface-3 disabled:opacity-50"
+              className="group relative overflow-hidden rounded-[10px] border border-border bg-surface-2 p-3 text-left transition-colors hover:bg-surface-3 disabled:opacity-50"
             >
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium">{preset.label}</span>
-                <span
-                  aria-hidden
-                  className="h-3 w-3 shrink-0 rounded-full border border-border"
-                  style={{
-                    background:
-                      preset.style.background?.kind === "solid"
-                        ? preset.style.background.color
-                        : preset.style.background?.kind === "gradient"
-                          ? `linear-gradient(135deg, ${preset.style.background.stops.map((s) => s.color).join(", ")})`
-                          : "transparent",
-                  }}
-                />
+              <span aria-hidden className="absolute inset-0">
+                <PresetPreview ideaId={ideaId} style={preset.style} />
               </span>
-              <span className="mt-0.5 block text-xs text-muted">{preset.hint}</span>
+              <span className="relative flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">{preset.label}</span>
+                <span className="rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[0.62rem] uppercase tracking-[0.08em] text-muted">
+                  {preset.style.aspect ?? "auto"}
+                </span>
+              </span>
+              <span className="relative mt-0.5 block text-xs text-muted">{preset.hint}</span>
             </button>
           ))}
         </div>

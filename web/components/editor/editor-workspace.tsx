@@ -14,15 +14,13 @@ import { Inspector } from "./inspector";
 import { DirectorPanel } from "./director-panel";
 import { AudioPanel } from "./audio-panel";
 import { GraphicsPanel } from "./graphics-panel";
-import { TreatmentPanel } from "./treatment-panel";
 import { PermissionsPanel } from "./permissions-panel";
 import type { EditorItem, EditorPlan, EditingCommand, Selection } from "./types";
 
-type Tab = "edit" | "treat" | "style" | "graphics" | "audio" | "director" | "permissions";
+type Tab = "edit" | "style" | "graphics" | "audio" | "director" | "permissions";
 
 const TOOLS: { id: Tab; label: string; icon: string }[] = [
   { id: "edit", label: "Select", icon: "arrow" },
-  { id: "treat", label: "Treat", icon: "film" },
   { id: "style", label: "Style", icon: "spark" },
   { id: "graphics", label: "Graphics", icon: "layers" },
   { id: "audio", label: "Audio", icon: "radio" },
@@ -546,6 +544,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
                 {tab === "edit" || tab === "style" ? (
                   <Inspector
                     plan={plan}
+                    ideaId={ideaId}
                     selection={selection}
                     advanced={advanced}
                     busy={editor.busy}
@@ -557,16 +556,6 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
                     onCommit={commit}
                     onPreviewPlan={editor.preview}
                     getPlayhead={getPlayhead}
-                  />
-                ) : null}
-                {tab === "treat" ? (
-                  <TreatmentPanel
-                    ideaId={ideaId}
-                    plan={plan}
-                    getPlayhead={getPlayhead}
-                    busy={editor.busy}
-                    onCommit={commit}
-                    onApplied={editor.reload}
                   />
                 ) : null}
                 {tab === "graphics" ? (
@@ -618,6 +607,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               {tab === "edit" || tab === "style" ? (
                 <Inspector
                   plan={plan}
+                  ideaId={ideaId}
                   selection={selection}
                   advanced={advanced}
                   busy={editor.busy}

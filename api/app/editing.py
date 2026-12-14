@@ -289,12 +289,13 @@ def _op_set_treatment(plan: dict, cmd: dict, ctx: dict) -> None:
     The block is validated against the format library; a creator override of the
     style, camera style or graphics policy is preserved.
     """
+    raw = cmd.get("treatment") or cmd.get("format")
+    fmt_id = raw if isinstance(raw, str) else (raw or {}).get("format") or (raw or {}).get("id")
     try:
-        block = treatment.normalize_treatment(cmd.get("treatment") or cmd.get("format"),
-                                              _duration(plan))
+        fmt = treatment.get(fmt_id)
     except treatment.TreatmentError as exc:
         raise EditingError(str(exc))
-    plan["treatment"] = block
+    plan["treatment"] = {"format": str(fmt_id), "label": fmt.get("label") or str(fmt_id)}
 
 
 def _op_set_caption_style(plan: dict, cmd: dict, ctx: dict) -> None:
