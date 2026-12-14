@@ -218,9 +218,9 @@ else
   "$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -loglevel error -y \
     -f lavfi -i testsrc2=duration=1:size=320x240:rate=20 \
     -c:v libx264 -preset veryfast -f mp4 "$WORK/ffcheck.mp4"
+  FILTERS="$("$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -filters 2>/dev/null)"
   for filter_name in drawtext subtitles ass; do
-    if ! "$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -filters 2>/dev/null \
-         | grep -qw "$filter_name"; then
+    if ! printf '%s' "$FILTERS" | grep -w "$filter_name" >/dev/null; then
       echo "Intel ffmpeg is missing the '$filter_name' filter" >&2
       exit 1
     fi

@@ -12,6 +12,40 @@ by this audit, so not detached).
 
 ---
 
+## 0. Rebuild addendum (2026-12-14, later this mission)
+
+The FFmpeg runtime was replaced and the package rebuilt. The size tables below
+describe the **older** ffmpeg 9.1 build; the deltas are:
+
+| Item | Old (ffmpeg 9.1 bottle) | New (source build 7.1.1) |
+|---|---|---|
+| DMG | 315,610,503 B (301.0 MiB) | **299,907,587 B (286.0 MiB)** |
+| `Clipdesk.app` inside | 433.9 MiB | ~419 MiB |
+| `runtime-ffmpeg.tar.gz` | 30,376 KiB (29.7 MiB) | **15,290,816 B (14.6 MiB)** |
+| `ffmpeg/` extracted | 78,104 KiB (76.3 MiB) | **35 MiB** |
+| ffmpeg dylibs | 34 | 34 (different set) |
+| Text filters | none (`drawtext`/`subtitles`/`ass` absent) | **all present** |
+
+The new FFmpeg is built from source by `scripts/build-ffmpeg-runtime.sh`
+(version 7.1.1, SHA-256 pinned), enabling only libx264, libx265, libvpx,
+libopus, libdav1d, libass, freetype, fontconfig, harfbuzz and fribidi. Its
+largest members are `libavcodec.61.19.101.dylib`, `libx265.215.dylib`,
+`libavfilter.10.4.100.dylib`, `libavformat.61.7.100.dylib`, `libvpx.11.dylib`,
+`libharfbuzz.0.dylib`, `libx264.164.dylib` and `libdav1d.7.dylib`.
+
+Final artifact identity:
+
+| Item | Value |
+| --- | --- |
+| DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` |
+| Size | 299,907,587 B (286.01 MiB) |
+| `hdiutil verify` | **VALID** |
+| SHA-256 | `82e72fdf868ed1b894b7b67fb85e6f9a81c9a745e0aaa02aaff20d93e7c0d72a` |
+| Bundle id / version | `com.clipdesk.missions` / `0.1.0` |
+| Signature | `adhoc` (TeamIdentifier not set) — unsigned, not notarised |
+
+---
+
 ## 1. The DMG
 
 | Item | Value |

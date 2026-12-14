@@ -220,7 +220,7 @@ not performed; the review is sampled-frame and labelled as such.
 | Q. Caption quality | PARTIALLY VERIFIED | Urdu caption render verified end-to-end; per-line font control not added |
 | R. Completion-first Brain | PARTIALLY VERIFIED | Existing Brain; no new completion-first projection |
 | S. Native application performance | PARTIALLY VERIFIED | Launch and stack start measured; no full perf suite |
-| T. Actual application package | VERIFIED | DMG, sha256, `hdiutil verify` VALID |
+| T. Actual application package | VERIFIED | Rebuilt DMG, 286.0 MiB, sha256 + `hdiutil verify` VALID; text-capable FFmpeg inside |
 | U. Signing and notarization classified | VERIFIED | ad-hoc, unsigned, documented |
 | V. Open-source installation documentation | VERIFIED | README + verified fixes |
 | W. Three original exported videos | PARTIALLY VERIFIED | 018.6's three + the 019 demo; three new ones not produced |
@@ -349,7 +349,21 @@ Two more fixes:
 
 ### 9.3 Rebuilt package (measured)
 
-<!-- PACKAGING-RESULT -->
+| Item | Value |
+| --- | --- |
+| DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` |
+| Size | **299,907,587 B (286.01 MiB)** (was 301.0 MiB) |
+| `hdiutil verify` | **VALID** |
+| SHA-256 | `82e72fdf868ed1b894b7b67fb85e6f9a81c9a745e0aaa02aaff20d93e7c0d72a` |
+| `runtime-ffmpeg.tar.gz` | 15,290,816 B (14.6 MiB), 34 dylibs, no SDL2 |
+| Text filters in the bundled binary | `drawtext`, `subtitles`, `ass`, `overlay`, `drawbox` — all present |
+
+Verified on the real package, not assumed: the DMG mounts, the app launches,
+extracts the new runtime, serves `/desktop` and `/api/health`, and the extracted
+FFmpeg renders a real draft with a caption and two graphics through
+`draft.assemble` (`graphics: 2`, `captions: true`, no error). The
+`docs/mission-019/packaging-audit.md` addendum records the same identity and the
+size deltas.
 
 
 

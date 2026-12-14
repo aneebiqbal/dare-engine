@@ -35,7 +35,7 @@ if [ ! -x "$DIST/runtime/ffmpeg/bin/ffmpeg" ]; then
   echo "$SHA256  ${SRC}.tar.xz" | shasum -a 256 -c -
   rm -rf "$SRC" && tar xf "${SRC}.tar.xz"
   cd "$SRC"
-  log "configuring (minimal: x264, x265, vpx, opus, svt-av1, dav1d, libass, freetype)"
+  log "configuring (minimal: x264, x265, vpx, opus, dav1d, libass, freetype)"
   PKG_CONFIG_PATH="$PKG_CONFIG_PATH" ./configure \
     --prefix="$DIST/runtime/ffmpeg" \
     --enable-gpl --enable-version3 --enable-pthreads \
@@ -45,7 +45,7 @@ if [ ! -x "$DIST/runtime/ffmpeg/bin/ffmpeg" ]; then
     --enable-libass --enable-libfreetype --enable-fontconfig \
     --enable-libharfbuzz --enable-libfribidi \
     --enable-videotoolbox --enable-audiotoolbox \
-    --disable-libxcb --disable-xlib --disable-frei0r \
+    --disable-libxcb --disable-xlib --disable-frei0r --disable-sdl2 \
     --disable-libbluray --disable-gnutls --disable-libssh --disable-librist \
     --disable-libwebp --disable-libtesseract --disable-libaribb24 \
     --disable-libjxl --disable-libzmq --disable-libzimg --disable-libvmaf \
@@ -71,9 +71,11 @@ log "verifying the bundled binary"
   -of csv=p=0 "$WORK/ffcheck.mp4" | grep -q .
 # Captions and motion graphics are text. Fail here rather than ship a package
 # whose exports silently lose every caption.
+# Captured once: `grep -q` on a pipe would exit early, SIGPIPE ffmpeg, and
+# `pipefail` would turn a present filter into a false "missing".
+FILTERS="$("$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -filters 2>/dev/null)"
 for filter_name in drawtext subtitles ass overlay drawbox; do
-  if ! "$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -filters 2>/dev/null \
-       | grep -qw "$filter_name"; then
+  if ! printf '%s' "$FILTERS" | grep -w "$filter_name" >/dev/null; then
     echo "bundled ffmpeg is missing the '$filter_name' filter" >&2
     exit 1
   fi
