@@ -7,9 +7,9 @@ export read the same geometry.
 
 Text is rendered with FFmpeg's ``ass`` filter (libass), the same engine the
 caption path uses, so Latin and Urdu shape identically and a mixed line is
-correct. Rectangles (highlights, progress bars, lower-third rules) use
-``drawbox``. Nothing here invents footage: an overlay only ever sits on top of
-the recorded media.
+correct. Rectangles (highlights, progress bars, callout markers) use ``drawbox``.
+Nothing here invents footage: an overlay only ever sits on top of the recorded
+media.
 """
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def is_rtl(text: str) -> bool:
 def _hex_to_ass(color: str) -> str:
     """``#RRGGBB`` → ASS ``&H00BBGGRR`` (opaque)."""
     c = str(color or "").lstrip("#")
-    if len(c) != 6:
+    if len(c) != 6 or any(ch not in "0123456789abcdefABCDEF" for ch in c):
         raise GraphicsError(f"a colour must be #RRGGBB, got {color!r}")
     r, g, b = (c[i:i + 2] for i in (0, 2, 4))
     return f"&H00{b}{g}{r}"
@@ -110,11 +110,16 @@ def normalize_item(raw: dict, duration: float) -> dict:
     if item["animation"] not in ANIMATIONS:
         item["animation"] = "fade"
 
+    def colour(key: str, default: str) -> str:
+        value = str(raw.get(key) or default)
+        _hex_to_ass(value)  # fail fast on a malformed colour
+        return value
+
     if kind in ("title", "label", "callout"):
         item["text"] = str(raw.get("text") or "")[:200]
         item["font_size"] = round(_clamp(_num(raw.get("font_size"), d["font_size"]),
                                         0.01, 0.4), 4)
-        item["color"] = str(raw.get("color") or d["color"])
+        item["color"] = colour("color", d["color"])
         item["bold"] = bool(raw.get("bold", d["bold"]))
         if kind == "callout":
             item["target_x"] = round(_clamp(_num(raw.get("target_x"), item["x"]), 0, 1), 4)
@@ -122,7 +127,7 @@ def normalize_item(raw: dict, duration: float) -> dict:
     elif kind == "highlight":
         item["width"] = round(_clamp(_num(raw.get("width"), 0.3), 0.02, 1.0), 4)
         item["height"] = round(_clamp(_num(raw.get("height"), 0.3), 0.02, 1.0), 4)
-        item["color"] = str(raw.get("color") or d["color"])
+        item["color"] = colour("color", d["color"])
         item["thickness"] = round(_clamp(_num(raw.get("thickness"), d["thickness"]),
                                          0.001, 0.05), 4)
     elif kind == "lower_third":
@@ -132,11 +137,11 @@ def normalize_item(raw: dict, duration: float) -> dict:
                                           0.01, 0.4), 4)
         item["subtitle_size"] = round(_clamp(_num(raw.get("subtitle_size"), d["subtitle_size"]),
                                              0.01, 0.4), 4)
-        item["color"] = str(raw.get("color") or d["color"])
-        item["accent"] = str(raw.get("accent") or d["accent"])
+        item["color"] = colour("color", d["color"])
+        item["accent"] = colour("accent", d["accent"])
     elif kind == "progress":
-        item["color"] = str(raw.get("color") or d["color"])
-        item["track"] = str(raw.get("track") or d["track"])
+        item["color"] = colour("color", d["color"])
+        item["track"] = colour("track", d["track"])
         item["height"] = round(_clamp(_num(raw.get("height"), d["height"]), 0.002, 0.1), 4)
         item["width"] = round(_clamp(_num(raw.get("width"), d["width"]), 0.02, 1.0), 4)
         item["x"] = round(_clamp(_num(raw.get("x"), d["x"]), 0.0, 1.0), 4)
@@ -144,13 +149,13 @@ def normalize_item(raw: dict, duration: float) -> dict:
     elif kind == "timer":
         item["font_size"] = round(_clamp(_num(raw.get("font_size"), d["font_size"]),
                                         0.01, 0.4), 4)
-        item["color"] = str(raw.get("color") or d["color"])
+        item["color"] = colour("color", d["color"])
         item["format"] = str(raw.get("format") or d["format"])
         item["since"] = round(_num(raw.get("since"), 0.0), 3)
     elif kind == "counter":
         item["font_size"] = round(_clamp(_num(raw.get("font_size"), d["font_size"]),
                                         0.01, 0.4), 4)
-        item["color"] = str(raw.get("color") or d["color"])
+        item["color"] = colour("color", d["color"])
         item["from"] = _num(raw.get("from"), d["from"])
         item["to"] = _num(raw.get("to"), d["to"])
         item["prefix"] = str(raw.get("prefix") or d["prefix"])[:20]
@@ -162,7 +167,7 @@ def normalize_item(raw: dict, duration: float) -> dict:
                                          0.01, 0.4), 4)
         item["subtitle_size"] = round(_clamp(_num(raw.get("subtitle_size"), d["subtitle_size"]),
                                              0.01, 0.4), 4)
-        item["color"] = str(raw.get("color") or d["color"])
+        item["color"] = colour("color", d["color"])
     return item
 
 
@@ -190,8 +195,7 @@ def clamp_items(items: list[dict], duration: float) -> list[dict]:
         start = _clamp(_num(item.get("start"), 0.0), 0.0, max(0.0, duration - 0.2))
         end = _clamp(_num(item.get("end"), start + 0.2), start + 0.2,
                      max(start + 0.2, duration))
-        merged = {**item, "start": round(start, 3), "end": round(end, 3)}
-        out.append(merged)
+        out.append({**item, "start": round(start, 3), "end": round(end, 3)})
     return out
 
 
@@ -229,49 +233,54 @@ def _align(x: float, y: float) -> int:
     }[(row, col)]
 
 
-def _animation_tags(item: dict) -> str:
+def _font_size(item: dict, height: int) -> int:
+    key = "title_size" if item["kind"] == "lower_third" else "font_size"
+    return max(1, int(round(float(item.get(key) or 0.05) * height)))
+
+
+def _animation_tags(item: dict, width: int, height: int) -> str:
     anim = item.get("animation") or "none"
     fi = int(round(float(item.get("fade_in") or 0.0) * 1000))
     fo = int(round(float(item.get("fade_out") or 0.0) * 1000))
-    tags = []
-    if anim == "fade" and (fi or fo):
-        tags.append(f"\\fad({fi},{fo})")
-    elif anim == "rise":
-        if fi or fo:
-            tags.append(f"\\fad({fi},{fo})")
-        tags.append(f"\\move({item['x']:.1f},{item['y']:.1f},{item['x']:.1f},"
-                    f"{item['y']:.1f},0,{max(150, fi)})")
-    elif anim == "pop":
-        tags.append(f"\\fad({fi},{fo})")
-        tags.append("\\t(0,220,\\fscx118\\fscy118)\\t(220,380,\\fscx100\\fscy100)")
-    return "".join(tags)
+    x = item["x"] * width
+    y = item["y"] * height
+    an = _align(item["x"], item["y"])
+    if anim == "rise":
+        dy = 0.05 * height
+        return (f"{{\\an{an}\\move({x:.1f},{y + dy:.1f},{x:.1f},{y:.1f},0,{max(150, fi)})"
+                f"\\fad({fi},{fo})}}")
+    if anim == "pop":
+        return (f"{{\\an{an}\\pos({x:.1f},{y:.1f})\\fad({fi},{fo})"
+                f"\\t(0,220,\\fscx118\\fscy118)\\t(220,380,\\fscx100\\fscy100)}}")
+    return f"{{\\an{an}\\pos({x:.1f},{y:.1f})\\fad({fi},{fo})}}"
 
 
-def _style_line(name: str, item: dict, width: int, height: int) -> str:
+def _style_line(name: str, item: dict, height: int) -> str:
     text = item.get("text") or item.get("title") or ""
     font = FONT_RTL if is_rtl(text) else FONT_LATIN
-    size = int(round(float(item.get("font_size") or 0.05) * height))
+    bold = "-1" if (item.get("bold", True) if item["kind"] != "lower_third" else True) else "0"
     return (
-        f"Style: {name},{font},{size},{_hex_to_ass(item.get('color') or WHITE)},"
-        f"&H000000FF,&H00000000,&H00000000,{'-1' if item.get('bold', True) else '0'},"
+        f"Style: {name},{font},{_font_size(item, height)},"
+        f"{_hex_to_ass(item.get('color') or WHITE)},"
+        f"&H000000FF,&H00000000,&H00000000,{bold},"
         f"0,0,0,100,100,0,0,1,2,1,{_align(item['x'], item['y'])},12,12,12,1"
     )
 
 
 def _dialogue(layer: int, start: float, end: float, style: str, text: str,
-              item: dict | None = None) -> str:
-    tags = _animation_tags(item) if item else ""
-    body = f"{tags}{text}" if tags else text
+              item: dict, width: int, height: int, animate: bool = True) -> str:
+    tags = _animation_tags(item, width, height) if animate else (
+        f"{{\\an{_align(item['x'], item['y'])}\\pos({item['x'] * width:.1f},"
+        f"{item['y'] * height:.1f})}}")
     return (f"Dialogue: {layer},{_ass_time(start)},{_ass_time(end)},{style},,"
-            f"0,0,0,,{body}\n")
+            f"0,0,0,,{tags}{text}\n")
 
 
 def _text_for(item: dict, at: float) -> str:
     kind = item["kind"]
     if kind == "timer":
         elapsed = max(0.0, at - float(item.get("since") or 0.0))
-        fmt = str(item.get("format") or "mm:ss")
-        if fmt == "ss":
+        if str(item.get("format")) == "ss":
             return f"{elapsed:.1f}s"
         total = int(elapsed)
         return f"{total // 60:02d}:{total % 60:02d}"
@@ -288,7 +297,7 @@ def _text_for(item: dict, at: float) -> str:
     if kind == "lower_third":
         title = _ass_text(item.get("title") or "", is_rtl(item.get("title") or ""))
         subtitle = _ass_text(item.get("subtitle") or "", is_rtl(item.get("subtitle") or ""))
-        return f"{title}\\N{{\\b1}}{subtitle}{{\\b0}}" if subtitle else title
+        return f"{{\\b1}}{title}{{\\b0}}\\N{subtitle}" if subtitle else f"{{\\b1}}{title}{{\\b0}}"
     if kind == "end_card":
         title = _ass_text(item.get("title") or "", is_rtl(item.get("title") or ""))
         subtitle = _ass_text(item.get("subtitle") or "", is_rtl(item.get("subtitle") or ""))
@@ -296,13 +305,11 @@ def _text_for(item: dict, at: float) -> str:
     return _ass_text(item.get("text") or "", is_rtl(item.get("text") or ""))
 
 
-def _tick_events(item: dict, style: str) -> list[tuple[float, float, str]]:
+def _tick_events(item: dict) -> list[tuple[float, float, float]]:
     """Per-tick windows for a timer/counter so the number really changes."""
     start, end = item["start"], item["end"]
     if item["kind"] == "timer":
-        step = 1.0
-        if end - start <= 5.0:
-            step = 0.5
+        step = 1.0 if end - start > 5.0 else 0.5
     else:
         step = 0.2
         if (end - start) / step > 120:
@@ -314,13 +321,12 @@ def _tick_events(item: dict, style: str) -> list[tuple[float, float, str]]:
         # The last tick shows the final value, so a counter really reaches its
         # ``to`` and a timer its last whole second.
         at = nxt if nxt >= end - 1e-6 else t
-        out.append((t, nxt, _text_for(item, at)))
+        out.append((t, nxt, at))
         t = nxt
     return out
 
 
-def write_ass(items: list[dict], width: int, height: int, path: pathlib.Path,
-              fonts_dir: pathlib.Path) -> pathlib.Path:
+def write_ass(items: list[dict], width: int, height: int, path: pathlib.Path) -> pathlib.Path:
     lines = [
         "[Script Info]",
         "Title: Clipdesk motion graphics",
@@ -339,16 +345,15 @@ def write_ass(items: list[dict], width: int, height: int, path: pathlib.Path,
     events: list[str] = []
     for n, item in enumerate(items):
         style = f"G{n}"
-        lines.append(_style_line(style, item, width, height))
+        lines.append(_style_line(style, item, height))
         if item["kind"] in ("timer", "counter"):
-            for s, e, text in _tick_events(item, style):
-                events.append(_dialogue(0, s, e, style, text, item))
-        elif item["kind"] == "lower_third":
-            events.append(_dialogue(0, item["start"], item["end"], style,
-                                    _text_for(item, item["start"]), item))
+            for s, e, at in _tick_events(item):
+                events.append(_dialogue(0, s, e, style, _text_for(item, at), item,
+                                        width, height, animate=False))
         else:
             events.append(_dialogue(0, item["start"], item["end"], style,
-                                    _text_for(item, item["start"]), item))
+                                    _text_for(item, item["start"]), item,
+                                    width, height))
     lines.append("")
     lines.append("[Events]")
     lines.append("Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
@@ -390,6 +395,16 @@ def _rect_filter(item: dict, width: int, height: int) -> str:
     return f"{track},{fill}"
 
 
+def _callout_marker(item: dict, width: int, height: int) -> str:
+    """A small square on the detail a callout points at."""
+    size = max(3, int(round(0.012 * height)))
+    x = item["target_x"] * width - size / 2
+    y = item["target_y"] * height - size / 2
+    enable = f"enable='between(t,{item['start']:.3f},{item['end']:.3f})'"
+    return (f"drawbox=x={x:.1f}:y={y:.1f}:w={size}:h={size}:"
+            f"color={item.get('color') or WHITE}@0.95:t=fill:{enable}")
+
+
 # ---------------------------------------------------------------------------
 # Filtergraph
 # ---------------------------------------------------------------------------
@@ -410,9 +425,12 @@ def filtergraph(block: dict, width: int, height: int, tmp_dir,
         return None
     parts: list[str] = []
     rects = [i for i in items if i["kind"] in RECT_KINDS]
+    callouts = [i for i in items if i["kind"] == "callout"]
     texts = [i for i in items if i["kind"] in TEXT_KINDS]
     for item in rects:
         parts.append(_rect_filter(item, width, height))
+    for item in callouts:
+        parts.append(_callout_marker(item, width, height))
     if texts:
         tmp = pathlib.Path(tmp_dir)
         tmp.mkdir(parents=True, exist_ok=True)
@@ -425,6 +443,6 @@ def filtergraph(block: dict, width: int, height: int, tmp_dir,
             dst = fonts / src.name
             if not dst.exists():
                 dst.write_bytes(src.read_bytes())
-        ass = write_ass(texts, width, height, tmp / "graphics.ass", fonts)
+        ass = write_ass(texts, width, height, tmp / "graphics.ass")
         parts.append(f"ass={_escape(str(ass))}:fontsdir={_escape(str(fonts))}")
     return ",".join(parts)

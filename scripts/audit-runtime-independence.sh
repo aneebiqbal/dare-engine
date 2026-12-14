@@ -32,6 +32,18 @@ echo "== functional checks =="
   && echo "ffmpeg transcode: ok"
 "${ENV[@]}" "$RUNTIME/ffmpeg/bin/ffprobe" -v error -show_entries format=duration \
   -of csv=p=0 "$TMP/check.mp4"
+# Captions and motion graphics are text. A runtime without libass/freetype can
+# transcode but cannot render them, so certify that explicitly.
+printf '1\n00:00:00,000 --> 00:00:01,000\nclipdesk\n' > "$TMP/cap.srt"
+if "${ENV[@]}" "$RUNTIME/ffmpeg/bin/ffmpeg" -hide_banner -loglevel error \
+     -i "$TMP/check.mp4" -vf "subtitles=filename=$TMP/cap.srt" -y "$TMP/cap.mp4" 2>/dev/null \
+   && "${ENV[@]}" "$RUNTIME/ffmpeg/bin/ffmpeg" -hide_banner -loglevel error \
+     -i "$TMP/check.mp4" -vf "drawtext=text=clipdesk" -y "$TMP/draw.mp4" 2>/dev/null; then
+  echo "text rendering (libass + drawtext): ok"
+else
+  echo "text rendering: MISSING (pin an ffmpeg with libass + freetype)" >&2
+  exit 1
+fi
 "${ENV[@]}" LC_ALL=C "$RUNTIME/postgres/bin/initdb" -D "$TMP/pg" --auth=trust -U clipdesk \
   >/dev/null && echo "postgres initdb: ok"
 

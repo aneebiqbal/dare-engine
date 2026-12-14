@@ -32,7 +32,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from . import camera, cursor, db, editing, graphics, storage, studio_core, styling, webcam
+from . import camera, cursor, db, editing, graphics, media, storage, studio_core, styling, webcam
 from .config import settings
 from .users import audit
 

@@ -16,7 +16,7 @@ import math
 import pathlib
 import subprocess
 
-from . import camera, cursor_assets
+from . import camera, cursor_assets, media
 
 HOTSPOT = cursor_assets.hotspot()
 

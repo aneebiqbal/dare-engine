@@ -150,6 +150,17 @@ def test_timer_and_counter_advance(tmp_path):
     assert "0%" in text and "100%" in text
 
 
+def test_urdu_caption_renders(tmp_path):
+    src = tmp_path / "take.mp4"
+    _make_video(src, 2.0)
+    plan = _plan(None)
+    plan["items"][0]["caption"] = "یہ اردو ہے"
+    meta = draft.assemble(plan, str(src), str(tmp_path / "out"))
+    assert meta["captions"] is True
+    srt = (tmp_path / "out" / "captions.srt").read_text(encoding="utf-8")
+    assert "یہ اردو ہے" in srt
+
+
 def test_editing_add_modify_remove_graphic():
     plan = {"idea_id": "i", "revision": 1, "planned_duration_seconds": 5.0,
             "items": [{"index": 1, "source_start": 0, "source_end": 5,
@@ -182,3 +193,14 @@ def test_plan_from_payload_normalises_graphics():
             "idea_id": "i", "items": [{"source_start": 0, "source_end": 3}],
             "graphics": {"version": 1, "items": [{"kind": "nope"}]},
         })
+
+
+def test_bundled_media_tools_are_resolved_from_the_environment(monkeypatch, tmp_path):
+    import os
+    from app import media
+    tool = tmp_path / "ffmpeg"
+    tool.write_text("#!/bin/sh\n")
+    monkeypatch.setenv("CLIPDESK_FFMPEG", str(tool))
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    media.ensure_tools()
+    assert os.environ["PATH"].split(os.pathsep)[0] == str(tmp_path)

@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import pathlib
 
-from . import storage
+from . import media, storage
 
 ASPECTS = {
     "9:16": (9, 16),

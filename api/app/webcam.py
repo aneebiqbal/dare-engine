@@ -15,7 +15,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, Request
 
-from . import db, storage
+from . import db, media, storage
 from .recordings import _owned_recording
 
 router = APIRouter(tags=["webcam"])

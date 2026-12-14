@@ -140,6 +140,21 @@ def main() -> int:
         "webcam": None, "marks": [], "missing": [],
         "planned_duration_seconds": duration,
         "captions": bool(captions), "basis": "real captured screens",
+        "graphics": {
+            "version": 1,
+            "items": [
+                {"kind": "title", "start": 0.2, "end": min(duration, 2.8),
+                 "x": 0.5, "y": 0.3, "text": "Clipdesk",
+                 "animation": "rise"},
+                {"kind": "progress", "start": 0.0, "end": duration},
+                {"kind": "timer", "start": 0.0, "end": duration,
+                 "x": 0.9, "y": 0.08, "format": "mm:ss"},
+                {"kind": "end_card", "start": max(0.0, duration - 2.0),
+                 "end": max(0.4, duration), "x": 0.5, "y": 0.5,
+                 "title": "Record it. Edit it. Ship it.", "subtitle": "clipdesk",
+                 "animation": "fade"},
+            ],
+        },
     }
 
     cues = None

@@ -28,7 +28,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from . import db, storage
+from . import db, media, storage
 from .config import settings
 from .users import audit, current_user
 from .worker_protocol import current_device

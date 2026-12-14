@@ -13,7 +13,7 @@ import tempfile
 
 import numpy as np
 
-from . import db, storage
+from . import db, media, storage
 
 
 def _audio_peaks(path: str, buckets: int = 240) -> list[float]:
