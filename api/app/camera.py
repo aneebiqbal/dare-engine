@@ -43,9 +43,91 @@ DEFAULTS = {
     "min_gap": 1.5,
 }
 
+# Camera styles (Mission 020). Each is a *real* configuration, not a label:
+# the values change how many regions are produced, how strong they are, how
+# long the camera holds and how fast it moves. ``manual`` disables automatic
+# decisions entirely, so a creator who frames every shot keeps full control.
+CAMERA_STYLES: dict[str, dict] = {
+    "subtle": {
+        "label": "Subtle",
+        "default_level": 1.5, "min_level": 1.15, "max_zoom": 1.8,
+        "transition": 1.3, "merge_gap": 6.0, "lead_in": 1.2, "hold": 2.2,
+        "min_duration": 3.0, "min_gap": 2.5,
+    },
+    "natural": {
+        "label": "Natural",
+        "default_level": 2.0, "min_level": 1.25, "max_zoom": MAX_ZOOM,
+        "transition": 0.8, "merge_gap": 3.0, "lead_in": 0.9, "hold": 1.5,
+        "min_duration": 2.0, "min_gap": 1.5,
+    },
+    "dynamic": {
+        "label": "Dynamic",
+        "default_level": 2.2, "min_level": 1.4, "max_zoom": MAX_ZOOM,
+        "transition": 0.5, "merge_gap": 1.5, "lead_in": 0.5, "hold": 0.8,
+        "min_duration": 1.2, "min_gap": 0.8,
+    },
+    "presentation": {
+        "label": "Presentation",
+        "default_level": 1.7, "min_level": 1.2, "max_zoom": 2.0,
+        "transition": 1.0, "merge_gap": 5.0, "lead_in": 1.0, "hold": 2.0,
+        "min_duration": 2.5, "min_gap": 2.0,
+    },
+    "manual": {
+        "label": "Manual",
+        "enabled": False,
+    },
+}
+
+CAMERA_STYLE_IDS = tuple(CAMERA_STYLES)
+
 
 class CameraError(RuntimeError):
     """A camera decision cannot be produced from the telemetry given."""
+
+
+def style_config(style_id: str) -> dict:
+    """The real configuration for a named camera style.
+
+    ``manual`` returns ``{"enabled": False}``: the caller must not generate any
+    automatic region. An unknown style is an error, never a silent default.
+    """
+    key = str(style_id or "natural")
+    if key not in CAMERA_STYLES:
+        raise CameraError(f"unknown camera style {style_id!r}")
+    return dict(CAMERA_STYLES[key])
+
+
+def telemetry_from_cursor(cursor: dict | None) -> dict:
+    """Convert a stored cursor sidecar into the raw-telemetry shape.
+
+    The sidecar stores samples normalised to the recorded frame (0..1) and a
+    separate click list. This returns ``{width: 1, height: 1, events}`` so the
+    normaliser passes the coordinates through unchanged and clicks are attached
+    to the nearest sample (or added as their own event).
+    """
+    cursor = cursor or {}
+    samples = cursor.get("samples") if isinstance(cursor.get("samples"), list) else []
+    clicks = cursor.get("clicks") if isinstance(cursor.get("clicks"), list) else []
+    events: list[dict] = []
+    for s in samples:
+        try:
+            events.append({"t": float(s.get("t")), "x": float(s.get("x")),
+                           "y": float(s.get("y")), "click": False})
+        except (TypeError, ValueError):
+            continue
+    events.sort(key=lambda e: e["t"])
+    for c in clicks:
+        try:
+            ct, cx, cy = float(c.get("t")), float(c.get("x")), float(c.get("y"))
+        except (TypeError, ValueError):
+            continue
+        near = min(events, key=lambda e: abs(e["t"] - ct)) if events else None
+        if near is not None and abs(near["t"] - ct) <= 0.1:
+            near["click"] = True
+        else:
+            events.append({"t": ct, "x": cx, "y": cy, "click": True})
+    events.sort(key=lambda e: e["t"])
+    return {"width": 1.0, "height": 1.0, "events": events}
 
 
 # ---------------------------------------------------------------------------
@@ -86,7 +168,8 @@ def normalize_events(events, width: float, height: float, *,
 # Suggestions
 # ---------------------------------------------------------------------------
 
-def suggest_regions(telemetry: dict, duration: float, config: dict | None = None) -> list[dict]:
+def suggest_regions(telemetry: dict, duration: float, config: dict | None = None,
+                    style: str | None = None) -> list[dict]:
     """Produce structured camera decisions from cursor telemetry.
 
     ``telemetry`` is ``{width, height, events:[{t,x,y,click}], scale?,
@@ -94,14 +177,25 @@ def suggest_regions(telemetry: dict, duration: float, config: dict | None = None
     regions with reason, confidence and evidence; an empty list means "no
     zoom is warranted", which is a valid, honest answer.
 
+    ``style`` selects a named :data:`CAMERA_STYLES` configuration; an explicit
+    ``config`` still wins key by key. ``style="manual"`` produces nothing.
+
     The segment model is Glide's (click clustering, lead-in/hold, span-fitted
     level), adapted in :mod:`app.studio_core`.
     """
-    cfg = {**DEFAULTS, **(config or {})}
+    if style is not None:
+        cfg = {**style_config(style), **(config or {})}
+    else:
+        cfg = {**DEFAULTS, **(config or {})}
+    if cfg.get("enabled") is False:
+        return []
     if duration <= 0:
         return []
     width = float((telemetry or {}).get("width") or 0)
     height = float((telemetry or {}).get("height") or 0)
+    if width <= 0 or height <= 0:
+        # No recorded frame to normalise against: no region can be safe.
+        return []
     events = normalize_events(
         (telemetry or {}).get("events"), width, height,
         scale=float(telemetry.get("scale") or 1.0),
@@ -198,6 +292,77 @@ def clamp_regions(regions: list[dict], duration: float) -> list[dict]:
         })
     out.sort(key=lambda r: r["start"])
     return out
+
+
+# ---------------------------------------------------------------------------
+# Sequencing
+# ---------------------------------------------------------------------------
+
+def _focus_distance(a: dict, b: dict) -> float:
+    try:
+        return ((float(a["focus_x"]) - float(b["focus_x"])) ** 2
+                + (float(a["focus_y"]) - float(b["focus_y"])) ** 2) ** 0.5
+    except (KeyError, TypeError, ValueError):
+        return 1.0
+
+
+def sequence_regions(regions: list[dict], duration: float, style: str | None = None,
+                     max_regions: int | None = None) -> list[dict]:
+    """Order and prune camera decisions so they support a story.
+
+    The camera engine produces independent regions; this is the layer above it
+    that keeps the sequence readable:
+
+    * regions that zoom into nearly the same place at nearly the same time are
+      merged, so the camera does not chase one interaction;
+    * at most ``max_regions`` survive (the style's own limit by default), the
+      lowest-confidence ones dropped;
+    * the first region is delayed to the style's lead-in so the video opens on
+      an establishing overview instead of an immediate zoom;
+    * a region that ends exactly when the next begins is nudged apart so the
+      camera never cuts between unrelated areas with no hold.
+    """
+    cfg = style_config(style) if style is not None else dict(DEFAULTS)
+    if cfg.get("enabled") is False:
+        return []
+    limits = {"subtle": 3, "presentation": 4, "natural": 5, "dynamic": 8}
+    limit = int(max_regions or limits.get(str(style or "natural"), 5))
+    ordered = sorted(clamp_regions(regions or [], duration), key=lambda r: r["start"])
+    if not ordered:
+        return []
+
+    merged: list[dict] = []
+    for region in ordered:
+        if merged:
+            last = merged[-1]
+            gap = float(region["start"]) - float(last["end"])
+            if (_focus_distance(last, region) < 0.18
+                    and gap < float(cfg.get("merge_gap", 3.0))):
+                last["end"] = max(float(last["end"]), float(region["end"]))
+                last["zoom"] = max(float(last["zoom"]), float(region["zoom"]))
+                last["reason"] = (str(last.get("reason") or "") + " and "
+                                  + str(region.get("reason") or "")).strip(" and")
+                last["confidence"] = round(max(float(last.get("confidence") or 0),
+                                               float(region.get("confidence") or 0)), 3)
+                last.setdefault("evidence", {})
+                last["evidence"]["merged"] = int(last["evidence"].get("merged", 0)) + 1
+                continue
+        merged.append(dict(region))
+
+    if len(merged) > limit:
+        merged.sort(key=lambda r: (-(float(r.get("confidence") or 0) * float(r["zoom"])),
+                                   float(r["start"])))
+        merged = sorted(merged[:limit], key=lambda r: r["start"])
+
+    lead = float(cfg.get("lead_in", 0.9))
+    first = merged[0]
+    if float(first["start"]) < lead and float(first["end"]) - lead >= MIN_REGION_SECONDS:
+        first["start"] = round(lead, 3)
+    for prev, nxt in zip(merged, merged[1:]):
+        if float(nxt["start"]) - float(prev["end"]) < 0.4:
+            nxt["start"] = round(min(float(prev["end"]) + 0.4,
+                                     max(float(prev["end"]) + 0.4, float(nxt["end"]) - MIN_REGION_SECONDS)), 3)
+    return clamp_regions(merged, duration)
 
 
 # ---------------------------------------------------------------------------

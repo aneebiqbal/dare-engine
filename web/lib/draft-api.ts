@@ -92,6 +92,49 @@ export type DirectorResult = {
   needs_review: boolean;
   plan: DraftPlan & Record<string, unknown>;
   applied: number;
+  commands?: Record<string, unknown>[];
+  changes?: DirectorChange[];
+  treatment?: Treatment;
+  story?: { beats: { role: string; at: number; text: string }[]; missing: { shot: string; why: string }[]; note?: string };
+  before?: number;
+  after?: number;
+  delta_seconds?: number;
+  narration?: { index: number; original: string; suggested: string; talking_points: string[] }[];
+  notes?: string[];
+};
+
+export type DirectorChange = {
+  title: string;
+  effect: string;
+  range: [number, number];
+  evidence: Record<string, unknown>[];
+  commands: Record<string, unknown>[];
+};
+
+export type Treatment = {
+  id: string;
+  label: string;
+  rationale?: string;
+  evidence?: Record<string, unknown>[];
+  confidence?: number;
+  alternatives?: string[];
+  camera_style?: string;
+};
+
+export type ProfessionalProposal = {
+  reason: string | null;
+  needs_review: boolean;
+  treatment: Treatment;
+  changes: DirectorChange[];
+  commands: Record<string, unknown>[];
+  plan: DraftPlan & Record<string, unknown>;
+  applied: number;
+  story: { beats: { role: string; at: number; text: string }[]; missing: { shot: string; why: string }[]; note?: string };
+  before: number;
+  after: number;
+  delta_seconds: number;
+  narration: { index: number; original: string; suggested: string; talking_points: string[] }[];
+  notes: string[];
 };
 
 export const draftApi = {
@@ -104,6 +147,12 @@ export const draftApi = {
     }),
   director: (ideaId: string, body: Record<string, unknown>) =>
     request<DirectorResult>("POST", `/execution/ideas/${ideaId}/director`, body),
+  treatment: (ideaId: string, body: Record<string, unknown> = {}) =>
+    request<DirectorResult>("POST", `/execution/ideas/${ideaId}/treatment`, body),
+  professional: (ideaId: string, body: Record<string, unknown> = {}) =>
+    request<ProfessionalProposal>("POST", `/execution/ideas/${ideaId}/professional`, body),
+  presetPreviewUrl: (ideaId: string, style: Record<string, unknown>) =>
+    `/api/execution/ideas/${ideaId}/preset-preview?style=${encodeURIComponent(JSON.stringify(style))}`,
   cameraSuggest: (ideaId: string, body: Record<string, unknown>) =>
     request<{ regions: Record<string, unknown>[] }>(
       "POST", `/execution/ideas/${ideaId}/camera/suggest`, body),

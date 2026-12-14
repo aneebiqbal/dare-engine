@@ -29,7 +29,7 @@ import tempfile
 import uuid
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from starlette.background import BackgroundTask
 
 from . import camera, cursor, db, editing, graphics, media, storage, studio_core, styling, webcam
@@ -45,6 +45,10 @@ _AUDIO = ["-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2"]
 
 MAX_ITEMS = 24
 MAX_SECONDS = 180.0
+
+# Real rendered preset frames, cached per recording + style for the process
+# lifetime. A preset preview is a rendered image, never a colour swatch.
+_PREVIEW_CACHE: dict[str, bytes] = {}
 
 
 class DraftError(RuntimeError):
@@ -1068,15 +1072,78 @@ def camera_preview(idea_id: str, request: Request, payload: dict | None = None):
     return model
 
 
+@router.get("/execution/ideas/{idea_id}/preset-preview")
+def preset_preview(idea_id: str, request: Request, style: str | None = None):
+    """A real rendered frame of the recording in a proposed style.
+
+    This is not a colour swatch: it renders the actual media through the same
+    :mod:`app.styling` composer the export uses and returns one frame. The
+    result is cached per recording + style for the process lifetime.
+    """
+    import hashlib
+    import json as _json
+
+    from .ideas import load_for_viewer
+
+    user, idea = load_for_viewer(request, idea_id)
+    try:
+        payload = _json.loads(style) if style else None
+    except ValueError:
+        raise HTTPException(422, "style must be a JSON object")
+    if not isinstance(payload, dict) or not payload:
+        raise HTTPException(422, "a style object is required")
+    styling.canvas_size(str(payload.get("aspect") or "9:16"))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            rec = _recording_for_idea(cur, idea)
+    if not rec:
+        raise HTTPException(409, "this idea has no recording to preview")
+    rid, key = str(rec[0]), str(rec[3])
+    cache_key = hashlib.sha1(
+        (rid + _json.dumps(payload, sort_keys=True)).encode("utf-8")).hexdigest()
+    cached = _PREVIEW_CACHE.get(cache_key)
+    if cached is not None:
+        return Response(content=cached, media_type="image/png")
+
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="preset-"))
+    try:
+        suffix = pathlib.Path(rec[2] or "recording.mp4").suffix or ".mp4"
+        src = tmp / f"src{suffix}"
+        if settings.storage_driver == "local":
+            shutil.copyfile(storage.local_path(key), src)
+        else:
+            storage.get_file(key, str(src))
+        styled = tmp / "styled.mp4"
+        styling.apply_style(str(src), str(styled), payload, str(tmp))
+        duration = styling._duration(str(styled)) or 1.0
+        frame = tmp / "frame.png"
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0.0, duration / 2.0):.3f}",
+             "-i", str(styled), "-frames:v", "1", "-f", "image2", str(frame)],
+            check=True, capture_output=True, timeout=120)
+        data = frame.read_bytes()
+    except (styling.StyleError, subprocess.CalledProcessError, OSError) as exc:
+        raise HTTPException(422, f"that style could not be rendered ({type(exc).__name__})")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    _PREVIEW_CACHE[cache_key] = data
+    return Response(content=data, media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=3600"})
+
+
 @router.post("/execution/ideas/{idea_id}/director")
 def director_edit(idea_id: str, request: Request, payload: dict | None = None):
     """Turn a natural-language request into a validated, reversible edit.
 
-    The request is parsed into commands; an ``auto_compose`` intent is expanded
-    from the recording's real telemetry. Anything unsupported is returned as
-    ``needs_review`` with a plain reason, never as a fake edit.
+    The request is parsed into commands. Supported intents are expanded from the
+    project's *persisted* context (recording, transcript, cursor sidecar, marks)
+    rather than from client-supplied telemetry, so the Director reasons about what
+    actually happened. Anything unsupported is returned as ``needs_review`` with a
+    plain reason, never as a fake edit.
     """
     from . import ai_director as director
+    from . import creative_director as cd
+    from . import narration, pacing, treatment
     from .ideas import load_for_viewer
 
     user, idea = load_for_viewer(request, idea_id)
@@ -1092,43 +1159,220 @@ def director_edit(idea_id: str, request: Request, payload: dict | None = None):
     base = dict(base)
     base["idea_id"] = idea_id
     duration = float(payload.get("duration") or source_duration or 0)
-    telemetry = payload.get("telemetry") or {}
     try:
         playhead = float(payload.get("playhead") or 0.0)
     except (TypeError, ValueError):
         playhead = 0.0
+    context = cd.gather_context(user, idea, base)
     result = director.parse_intent(str(payload.get("text") or ""), playhead)
+    ops = result.get("commands") or []
+    dry_run = bool(payload.get("dry_run"))
+
+    # --- Creative intents that need the real context, expanded server-side ---
+    named = next((c for c in ops if str(c.get("op") or "").startswith("_")), None)
+    if named is not None:
+        op = str(named.get("op"))
+        changes: list[dict] = []
+        commands: list[dict] = []
+        reason = result.get("reason") or op
+        if op == "_treatment":
+            format_id = str(named.get("format_id") or treatment.DEFAULT_FORMAT)
+            commands = treatment.treatment_commands(format_id)
+            fmt = treatment.get(format_id)
+            changes = [{"title": f"Apply the “{fmt['label']}” treatment",
+                        "effect": fmt["viewer_experience"],
+                        "range": [0.0, duration],
+                        "evidence": [{"source": "request", "matched": format_id}],
+                        "commands": commands}]
+            reason = f"{fmt['label']} treatment"
+        elif op == "_cinematic":
+            commands = [director._background_command(base.get("style") if isinstance(base.get("style"), dict) else None, -0.25)]
+            cam_changes, cam_cmds = cd.camera_style_commands(base, context, "subtle")
+            commands += cam_cmds
+            changes = [{"title": "Make it cinematic",
+                        "effect": "darker background and a gentler, slower camera",
+                        "range": [0.0, duration],
+                        "evidence": [{"source": "request", "matched": "cinematic"}],
+                        "commands": commands}]
+        elif op == "_camera_style":
+            style_id = str(named.get("style") or "natural")
+            changes, commands = cd.camera_style_commands(base, context, style_id)
+        elif op == "_pacing":
+            proposal = pacing.proposal(base, {"audio_path": cd.audio_path(context),
+                                              "transcript": context.get("transcript") or {}})
+            changes, commands = proposal["changes"], [
+                c for change in proposal["changes"] for c in change["commands"]]
+            if not commands:
+                return {"reason": "the audio has no measurable silence to cut",
+                        "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        elif op == "_narration":
+            proposal = narration.proposal(base, context)
+            changes, commands = proposal["changes"], [
+                c for change in proposal["changes"] for c in change["commands"]]
+            if not commands:
+                return {"reason": "no caption needed shortening",
+                        "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        elif op == "_subtle_graphics":
+            changes, commands = cd.subtle_graphics_commands(base)
+            if not commands:
+                return {"reason": "there are no graphics to quieten",
+                        "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        elif op == "_webcam_away":
+            changes, commands = cd.webcam_away_commands(base, context)
+            if not commands:
+                return {"reason": "there is no webcam overlay or no important region to move away from",
+                        "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        elif op == "_opening":
+            changes, commands = cd.opening_commands(base, context)
+            if not commands:
+                return {"reason": "the opening is already the strongest real moment",
+                        "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        else:
+            return {"reason": f"unsupported Director operation {op!r}",
+                    "needs_review": True, "plan": base, "applied": 0, "commands": []}
+        return _finish_transaction(base, changes, commands, context, user, idea,
+                                   idea_id, dry_run, reason)
+
+    # --- One-click professional composition -------------------------------
+    if any(str(c.get("op")) == "auto_compose" for c in ops):
+        proposal = cd.professional_proposal(base, context, payload)
+        return _finish_transaction(base, proposal["changes"], proposal["commands"],
+                                   context, user, idea, idea_id, dry_run,
+                                   proposal["treatment"]["label"],
+                                   extra={k: proposal[k] for k in
+                                          ("treatment", "story", "before", "after",
+                                           "delta_seconds", "narration", "notes")})
+
+    # --- Plain command intents --------------------------------------------
+    telemetry = context.get("cursor") or payload.get("telemetry") or {}
     commands, unresolved = director.expand_intent(
         result, telemetry, duration, payload.get("prefs"), plan=base, playhead=playhead)
-    ctx = {"ownership_ok": True, "idea_id": idea_id,
-           "revision": payload.get("expected_revision", base.get("revision") or 0),
-           "source_duration": source_duration}
     if unresolved:
         return {"reason": "; ".join(unresolved), "needs_review": True,
                 "plan": base, "applied": 0, "commands": []}
-    response = {"reason": result.get("reason"), "needs_review": result.get("needs_review")}
     if commands and not result.get("needs_review"):
-        try:
-            plan = editing.apply_transaction(base, commands, ctx)
-        except editing.EditingError as exc:
-            raise HTTPException(422, str(exc))
-        plan["idea_id"] = idea_id
-        plan["title"] = idea.get("title")
-        if payload.get("dry_run"):
-            # Review only: the transaction is validated but nothing is stored.
-            response.update({"plan": plan, "applied": 0, "commands": commands})
-        else:
-            if payload.get("record", True):
-                with db.session() as conn:
-                    with conn.cursor() as cur:
-                        _record_plan_version(cur, idea_id, user["id"], plan, None, "director")
-                        _store_plan(cur, idea_id, user["id"], plan)
-            audit(user["id"], "draft.director", "video_idea", idea_id,
-                  {"commands": len(commands), "revision": plan.get("revision")})
-            response.update({"plan": plan, "applied": len(commands), "commands": commands})
-    else:
-        response.update({"plan": base, "applied": 0})
+        changes = [{"title": result.get("reason") or "Director edit",
+                    "effect": f"{len(commands)} validated change(s)",
+                    "range": [0.0, duration],
+                    "evidence": [{"source": "request", "matched": str(payload.get("text") or "")[:120]}],
+                    "commands": commands}]
+        return _finish_transaction(base, changes, commands, context, user, idea,
+                                   idea_id, dry_run, result.get("reason"))
+    return {"reason": result.get("reason"), "needs_review": result.get("needs_review"),
+            "plan": base, "applied": 0, "commands": []}
+
+
+def _finish_transaction(base: dict, changes: list[dict], commands: list[dict],
+                        context: dict, user: dict, idea: dict, idea_id: str,
+                        dry_run: bool, reason: str | None,
+                        extra: dict | None = None) -> dict:
+    """Validate, optionally persist, and return a Director transaction result."""
+    ctx = {"ownership_ok": True, "idea_id": idea_id,
+           "revision": int(base.get("revision") or 0),
+           "source_duration": float((context.get("recording") or {}).get("duration_seconds") or 0)}
+    response: dict = {"reason": reason, "needs_review": False, "changes": changes}
+    if extra:
+        response.update(extra)
+    if not commands:
+        response.update({"plan": base, "applied": 0, "commands": []})
+        return response
+    try:
+        plan = editing.apply_transaction(base, commands, ctx)
+    except editing.EditingError as exc:
+        raise HTTPException(422, str(exc))
+    plan["idea_id"] = idea_id
+    plan["title"] = idea.get("title")
+    if dry_run:
+        response.update({"plan": plan, "applied": 0, "commands": commands})
+        return response
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            _record_plan_version(cur, idea_id, user["id"], plan, None, "director")
+            _store_plan(cur, idea_id, user["id"], plan)
+    audit(user["id"], "draft.director", "video_idea", idea_id,
+          {"commands": len(commands), "revision": plan.get("revision")})
+    response.update({"plan": plan, "applied": len(commands), "commands": commands})
     return response
+
+
+@router.post("/execution/ideas/{idea_id}/treatment")
+def treatment_propose(idea_id: str, request: Request, payload: dict | None = None):
+    """Propose (and optionally apply) a creative treatment from real context."""
+    from . import creative_director as cd
+    from . import treatment
+    from .ideas import load_for_viewer
+
+    user, idea = load_for_viewer(request, idea_id)
+    payload = payload or {}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            rec = _recording_for_idea(cur, idea)
+            source_duration = float(rec[4] or 0) if rec else 0.0
+            row = _draft_row(cur, idea_id)
+    base = row.get("plan") if row else None
+    if not isinstance(base, dict) or not base:
+        base = _preview(idea)["plan"]
+    base = dict(base)
+    base["idea_id"] = idea_id
+    context = cd.gather_context(user, idea, base)
+    proposal = treatment.propose(context)
+    format_id = str(payload.get("treatment_id") or proposal["format_id"])
+    fmt = treatment.get(format_id)
+    response = {
+        "treatment": {
+            "id": format_id, "label": fmt["label"],
+            "rationale": proposal["rationale"], "evidence": proposal["evidence"],
+            "confidence": proposal["confidence"],
+            "alternatives": proposal["alternatives"],
+        },
+        "story": cd.story(context),
+        "notes": context.get("notes"),
+        "applied": 0,
+    }
+    if payload.get("apply"):
+        commands = treatment.treatment_commands(format_id)
+        return _finish_transaction(base, [{
+            "title": f"Apply the “{fmt['label']}” treatment",
+            "effect": fmt["viewer_experience"], "range": [0.0, source_duration],
+            "evidence": proposal["evidence"], "commands": commands}],
+            commands, context, user, idea, idea_id, False, fmt["label"],
+            extra={"treatment": response["treatment"]})
+    return response
+
+
+@router.post("/execution/ideas/{idea_id}/professional")
+def professional_propose(idea_id: str, request: Request, payload: dict | None = None):
+    """The one-click professional proposal: one reversible transaction.
+
+    By default this is a dry run — the returned ``plan`` is what *would* result
+    and nothing is stored. ``dry_run: false`` applies it as a normal versioned
+    plan change, so undo restores the previous draft exactly.
+    """
+    from . import creative_director as cd
+    from .ideas import load_for_viewer
+
+    user, idea = load_for_viewer(request, idea_id)
+    payload = payload if payload is not None else {}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            rec = _recording_for_idea(cur, idea)
+            source_duration = float(rec[4] or 0) if rec else 0.0
+            row = _draft_row(cur, idea_id)
+    base = row.get("plan") if row else None
+    if not isinstance(base, dict) or not base:
+        base = _preview(idea)["plan"]
+    base = dict(base)
+    base["idea_id"] = idea_id
+    context = cd.gather_context(user, idea, base)
+    proposal = cd.professional_proposal(base, context, payload)
+    dry_run = bool(payload.get("dry_run", True))
+    return _finish_transaction(base, proposal["changes"], proposal["commands"],
+                               context, user, idea, idea_id, dry_run,
+                               proposal["treatment"]["label"],
+                               extra={k: proposal[k] for k in
+                                      ("treatment", "story", "before", "after",
+                                       "delta_seconds", "narration", "notes")})
+
 
 
 @router.post("/execution/ideas/{idea_id}/edit")

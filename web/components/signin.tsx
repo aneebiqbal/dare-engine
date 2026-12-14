@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Button, Eyebrow, Field, Input, PageState, useToast } from "@/components/ui";
 import { ArrowLink } from "./auth/animated";
+import { enterApp } from "./auth/enter-app";
 
 const DEV = process.env.NEXT_PUBLIC_DEV_AUTH === "1";
 const DEV_USERS = ["Alice", "Bob", "Admin"];
 
 export function SignIn() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,7 +27,7 @@ export function SignIn() {
     setError(null);
     try {
       await api.signIn(email, password);
-      router.push("/");
+      enterApp();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Sign-in failed");
     } finally {
@@ -41,7 +40,7 @@ export function SignIn() {
     setError(null);
     try {
       await api.devSignIn(name);
-      router.push("/");
+      enterApp();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Sign-in failed");
     } finally {

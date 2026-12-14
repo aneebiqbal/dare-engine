@@ -1,13 +1,13 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Button, Field, Input, PageState } from "@/components/ui";
 import { ArrowLink } from "./auth/animated";
+import { enterApp } from "./auth/enter-app";
 
 function SignUpForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -25,7 +25,7 @@ function SignUpForm() {
     setError(null);
     try {
       await api.signUp(email, password, name, code || undefined);
-      router.push("/");
+      enterApp();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Sign-up failed");
     } finally {

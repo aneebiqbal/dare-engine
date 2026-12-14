@@ -267,6 +267,48 @@ def parse_intent(text: str, playhead: float = 0.0) -> dict:
         # Expanded server-side by the caller, which has the telemetry.
         return {"commands": [{"op": "auto_compose"}], "needs_review": False,
                 "reason": "one-click composition"}
+    # Creative treatments (Mission 020): a format chosen from the real context.
+    if re.search(r"\b(product launch|launch look|keynote|product demo)\b", text):
+        return {"commands": [{"op": "_treatment", "format_id": "product_demo"}],
+                "needs_review": False, "reason": "product demonstration treatment"}
+    if re.search(r"\bdocumentary\b", text):
+        return {"commands": [{"op": "_treatment", "format_id": "mini_documentary"}],
+                "needs_review": False, "reason": "mini-documentary treatment"}
+    if re.search(r"\b(cinematic|film look|movie look)\b", text):
+        return {"commands": [{"op": "_cinematic"}], "needs_review": False,
+                "reason": "cinematic treatment"}
+    # Camera styles: a real configuration, not a cosmetic label.
+    style_patterns = (
+        (r"\b(subtle|gentle|calm) (?:camera|movement|zooms?)\b", "subtle"),
+        (r"\bnatural (?:camera|movement|zooms?)\b", "natural"),
+        (r"\b(dynamic|energetic|fast) (?:camera|movement|zooms?)\b", "dynamic"),
+        (r"\b(presentation|stable|readable) (?:camera|movement|zooms?)\b", "presentation"),
+        (r"\b(manual|no) (?:camera|automatic|auto) (?:movement|zooms?|zoom)\b|"
+         r"\bno automatic zooms?\b|\bturn off (?:the )?(?:auto[- ]?)?zoom\b", "manual"),
+    )
+    for pattern, style in style_patterns:
+        if re.search(pattern, text):
+            return {"commands": [{"op": "_camera_style", "style": style}],
+                    "needs_review": False, "reason": f"{style} camera"}
+    if re.search(r"\b(remove|cut|trim) (?:this|that) (?:boring|slow|long|dead|dull) (?:section|part|bit|bit)\b"
+                 r"|\bboring section\b|\btoo long\b|\b pacing\b", text):
+        return {"commands": [{"op": "_pacing"}], "needs_review": False,
+                "reason": "tighten the pacing from the real audio"}
+    if re.search(r"\b(captions?|subtitles?) (simpler|simplify|shorter|plainer|less)\b"
+                 r"|\bsimpler captions\b|\bshorter captions\b", text):
+        return {"commands": [{"op": "_narration"}], "needs_review": False,
+                "reason": "simplify the captions"}
+    if re.search(r"\b(graphics?|overlays?|titles?) (subtler|subtle|quieter|smaller|less)\b"
+                 r"|\bmore subtle\b", text):
+        return {"commands": [{"op": "_subtle_graphics"}], "needs_review": False,
+                "reason": "quieten the graphics"}
+    if re.search(r"\bwebcam\b", text) and re.search(r"\b(away|out of the way|opposite|far corner)\b", text):
+        return {"commands": [{"op": "_webcam_away"}], "needs_review": False,
+                "reason": "move the webcam away from the important part"}
+    if re.search(r"\b(opening|intro|open) (more interesting|stronger|better|hook)\b"
+                 r"|\bstronger opening\b|\bbetter opening\b|\bhooks?\b", text):
+        return {"commands": [{"op": "_opening"}], "needs_review": False,
+                "reason": "open on the strongest real moment"}
     if re.search(r"\b(smoother|smooth(?:er)? (?:camera|movement|transitions?)|ease)\b", text):
         return {"commands": [{"op": "set_camera_settings", "transition": 1.2,
                               "easing": "ease-in-out-cubic"}],

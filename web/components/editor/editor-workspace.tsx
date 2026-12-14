@@ -544,6 +544,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
                 {tab === "edit" || tab === "style" ? (
                   <Inspector
                     plan={plan}
+                    ideaId={ideaId}
                     selection={selection}
                     advanced={advanced}
                     busy={editor.busy}
@@ -606,6 +607,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               {tab === "edit" || tab === "style" ? (
                 <Inspector
                   plan={plan}
+                  ideaId={ideaId}
                   selection={selection}
                   advanced={advanced}
                   busy={editor.busy}
