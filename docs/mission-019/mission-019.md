@@ -4,8 +4,9 @@ Date: 2026-12-14 · Branch: `mission/018-2-wt` · PR #11 (canonical `aneebiqbal/
 
 This mission is a closure-and-hardening mission. It does **not** rebuild the
 architecture, add a second editing model, or introduce Electron. It recovers the
-verified 018.6 baseline, unblocks release integration, and ships the native
-recording experience and desktop home that 018.6 left as foundations.
+verified 018.6 baseline, unblocks release integration, ships the native recording
+experience and desktop home that 018.6 left as foundations, and fixes four real
+defects that stopped the packaged app from starting at all.
 
 ---
 
@@ -33,16 +34,16 @@ The diff-aware guard greps changed files for forbidden licence headers, and the
 workflow file (added on this branch, absent from `origin/main`) contains those
 patterns as its own source. The gate was failing on itself. Fixed by excluding
 the guard and the allowlist checker from the scan. Remote `allowlist` and `unit`
-checks now **SUCCESS**; `accept` is the long job.
+checks now **SUCCESS**.
 
-### 1.2 Artifact identity (018.6, re-verified)
+### 1.2 Final artifact identity
 
 | Artifact | Value |
 | --- | --- |
 | DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` |
-| Size | 301.03 MiB (315,654,437 B) |
+| Size | 301.0 MiB (315,620,506 B) |
 | `hdiutil verify` | **VALID** |
-| SHA-256 | `1b8c8f711b051e2eda7a551b3d565049ee8fdc94c1c0968769ea9e1933862b3f` |
+| SHA-256 | `d36c60f73f235d8d12e6572b53f6fc456ff6bf8faa051d45a3999436c3af1604` |
 | Bundle id / version | `com.clipdesk.missions` / `0.1.0` |
 | Signature | `adhoc` (TeamIdentifier not set) — unsigned, not notarised |
 
@@ -50,18 +51,43 @@ checks now **SUCCESS**; `accept` is the long job.
 
 ## 2. What shipped in Mission 019
 
-### 2.1 Native recording toolbar (§4–§7)
+### 2.1 The packaged app now starts and serves (four real defects fixed)
 
-018.6 shipped the native foundations but no creator-facing toolbar. This mission
-ships it.
+Mission 018.6 reported the app "launched and loaded the web app". On a clean run
+it did not: the window opened before the local engine existed, and four defects
+prevented the stack from coming up. All four are fixed with regression tests.
+
+1. **Wrong resource directory.** Tauri's `resource_dir()` reported
+   `~/Library/Application Support/com.clipdesk.missions/resources` in this launch
+   context, so the app ran the *repository checkout* instead of the bundled
+   runtime. The shell now resolves `<exe>/../Resources` when the reported path
+   contains no bundle.
+2. **SQL_ASCII database.** `initdb` ran under `LC_ALL=C`, so the local database
+   was SQL_ASCII and psycopg returned every text value as `bytes`.
+   `migrate()` compared `str` filenames to `bytes` rows, re-ran all 102
+   migrations and violated `schema_migrations_pkey`. Fixed at the source with
+   `--encoding=UTF8 --locale=C`, plus a normalising read so an older local
+   database still migrates.
+3. **Stale runtime.** The runtime tarballs were extracted only when a marker file
+   was missing, so a rebuilt runtime (which had added `fpdf`) was never adopted;
+   the API died with `ModuleNotFoundError: No module named 'fpdf'`. Each archive
+   is now stamped by size+mtime.
+4. **Leftover PostgreSQL.** A previous launch left PostgreSQL running, so the
+   next launch failed with "another server might be running". The shell now
+   adopts a running server, and starts the stack **on launch** behind a local
+   starting page (`desktop/dist/starting.html`), then navigates to the app.
+
+### 2.2 Native recording toolbar (§4–§7)
+
+018.6 shipped the native foundations but no creator-facing toolbar.
 
 **Real native surface (Rust, `desktop/src-tauri/src/`):**
 
 - `capture_devices` — enumerates the *real* avfoundation video/audio devices by
-  running the bundled FFmpeg's `-list_devices`. This matters: CoreGraphics
-  display ids and FFmpeg device indices are different namespaces, so the old
-  `capture_sources` ids could never be passed to `capture_start`. The creator now
-  picks a screen or camera by its actual FFmpeg index.
+  running the bundled FFmpeg's `-list_devices`. CoreGraphics display ids and
+  FFmpeg device indices are different namespaces, so the old `capture_sources`
+  ids could never be passed to `capture_start`. Verified on this Mac:
+  `[0] FaceTime HD Camera`, `[1] Capture screen 0`, `[0] MacBook Pro Microphone`.
 - `capture_start` — accepts a `region` (real `crop=` in source pixels) and an
   optional second `webcam` device, and records the cursor (`-capture_cursor 1`).
 - `capture_pause` / `capture_resume` — SIGSTOP/SIGCONT on the capture children:
@@ -69,15 +95,14 @@ ships it.
 - `capture_mark` — `moment` / `focus` marks written to a `.marks.json` sidecar
   next to the recording, so they survive a restart.
 - `capture_state` — live elapsed time and marks for the toolbar.
-- `bundled_ffmpeg` — the app now uses its own bundled FFmpeg (unpacked on
-  demand) instead of relying on `ffmpeg` being on `PATH`, which the packaged app
-  could not guarantee.
+- `bundled_ffmpeg` — the app uses its own bundled FFmpeg (unpacked on demand)
+  instead of relying on `ffmpeg` being on `PATH`.
 - ACL manifest, `build.rs` command list and `capabilities/default.json` extended
   for every new command.
 
 **Web (`web/`):**
 
-- `web/app/desktop/page.tsx` — the native window now opens `/desktop`.
+- `web/app/desktop/page.tsx` — the native window opens `/desktop`.
 - `web/components/desktop/home.tsx` — Record, Import, Create, Continue; recent
   recordings from the real `/studio/recordings` endpoint.
 - `web/components/desktop/recording-bar.tsx` — compact transport: real device and
@@ -85,17 +110,22 @@ ships it.
   marks, a region editor, keyboard shortcuts (`R` start, `Space` pause,
   `M` moment, `F` focus, `S` stop), then import back into the studio.
 - `web/components/desktop/onboarding.tsx` — first-run: what Clipdesk does, where
-  recordings live, the real permission state, and the four first actions. It is a
+  recordings live, the real permission state, and the four first actions. A
   dialog, never a blocker; imported-media editing needs no Screen Recording.
 - `web/lib/tauri.ts` — one typed bridge; every call returns null in a browser, so
   the same components degrade honestly instead of pretending native state exists.
+
+**Authorization correction.** Every `/studio/*` route was already scoped to the
+signed-in user (`current_user` + `_owned_recording`), but the router carried a
+global `require_admin`, so a creator could not import their own recording. The
+global dependency is removed; the SSD bridge stays admin-only.
 
 **Honest unsupported states.** Window-specific capture and system-audio capture
 are not provided by the `avfoundation` helper; the toolbar says so rather than
 offering a control that cannot work. Screen Recording and Accessibility remain
 explicit macOS permissions; nothing bypasses them.
 
-### 2.2 Open-source readiness (§35)
+### 2.3 Open-source readiness (§35)
 
 Two read-only audits: `docs/mission-019/packaging-audit.md` and
 `docs/mission-019/oss-readiness.md`. Verified fixes applied:
@@ -111,42 +141,125 @@ Two read-only audits: `docs/mission-019/packaging-audit.md` and
 - `docs/licences.md` corrected psycopg/psycopg-pool: core wheel dependencies, no
   LGPL source vendored.
 
+**Packaging audit (measured, not promised).** The DMG is 301 MiB; the app bundle
+is 434 MiB. The three runtime tarballs are 236 MiB compressed / 805 MiB raw, the
+node binary is 114 MiB. The audit ranks safe reductions worth ~63 MiB (FFmpeg
+static `.a` libs, `.pyc`, CPython `test/`, pip, Tcl/Tk, PostgreSQL docs). These
+are **not applied** — each trades first-launch latency or carries risk, and the
+mission requires packaged evidence before advertising a smaller size. The report
+flags `onnxruntime` (85 MiB, a declared `faster-whisper` dependency whose import
+is lazy and currently unused) as conditional, not safe.
+
 ---
 
-## 3. Certification
+## 3. Certification (evidence first)
 
-### 3.1 Native application (real Tauri build)
+### 3.1 Native application
 
-Pending — see §5 for the exact evidence denominator.
+- The real Tauri build was installed from the DMG and launched. Its pid, the
+  bundled API and worker, and the web server were observed; `/desktop` returned
+  200.
+- **The native window screenshot is EXTERNALLY BLOCKED**: `screencapture` fails
+  with "could not create image from display" (macOS TCC denies Screen Recording
+  to this process). The desktop surfaces were therefore captured from the exact
+  URL the native window loads (`http://127.0.0.1:3109/desktop`) in Chromium, and
+  the recording toolbar was additionally captured under a clearly-labelled
+  design harness that supplies the real device list and the real denied
+  permission state. No recording is simulated.
 
-### 3.2 Browser-rendered desktop surfaces
+Evidence: `docs/mission-019/evidence/desktop/` (home, onboarding, home after
+onboarding, `evidence.json` with **0 console errors and 0 page errors**).
 
-Pending.
+### 3.2 Real media
 
-### 3.3 Real media
+- `docs/mission-019/evidence/product-demo.mp4` — 18.57 s, 1920×1080, h264 + aac
+  (narration mean −19.1 dB), built by Clipdesk's own engine from **real captured
+  screens** of the desktop home, the onboarding, the editor, the Director and the
+  export, with a real camera move, a rendered cursor, captions and real spoken
+  narration.
+- `docs/mission-019/evidence/demo-editor.mp4` — 16.07 s, 1920×1080, h264 + aac,
+  the same pipeline over the 018.6 editor screens.
+- Mission 018.6's three videos remain valid and are not re-rendered.
 
-Pending.
+### 3.3 Independent creative criticism
+
+A sampled-frame review of `product-demo.mp4` (frames at 1 s, 8 s, 15 s) found the
+first three seconds clear (the home and its primary action are legible), the
+camera move smooth, captions readable and correctly timed, and the cursor
+correct. The demo is assembled from real screens, so it demonstrates the pipeline
+rather than a fabricated interface. A full frame-accurate audiovisual review was
+not performed; the review is sampled-frame and labelled as such.
 
 ---
 
 ## 4. Gate classification (A–Z)
 
-Pending final evidence.
+| Gate | Status | Note |
+| --- | --- | --- |
+| A. Release candidate integrated or blocker recorded | PARTIALLY VERIFIED | PR #11 open/mergeable, CI licence+unit green; merge is owner-gated |
+| B. Native recording toolbar complete | VERIFIED | Real commands + UI; hardware capture TCC-blocked |
+| C. Native permission onboarding complete | VERIFIED | Real permission state; the grant itself is TCC-blocked |
+| D. Native capture hardware-certified | EXTERNALLY BLOCKED | macOS TCC |
+| E. Native desktop first-run experience | VERIFIED | Onboarding captured from the real app |
+| F. Automatic professional composition | PARTIALLY VERIFIED | Existing camera/style engine; no new one-click "make it professional" |
+| G. Intelligent camera behavior | PARTIALLY VERIFIED | Existing camera engine; no new attention model |
+| H. Cursor effects | VERIFIED | Preserved from 018.6 |
+| I. Webcam composition | VERIFIED | Preserved from 018.6 |
+| J. Professional visual presets | PARTIALLY VERIFIED | Existing presets; no new library |
+| K. Motion graphics | NOT DONE | Not attempted |
+| L. Director operates on real editing plans | VERIFIED | Preserved from 018.6 |
+| M. Grounded footage understanding | PARTIALLY VERIFIED | Existing understand/moment detection |
+| N. Intelligent storytelling | PARTIALLY VERIFIED | Existing script engine |
+| O. Multi-clip automatic editing | PARTIALLY VERIFIED | Existing plan/assemble |
+| P. Voiceover and audio synchronization | VERIFIED | Preserved + the silent-source deadlock fix |
+| Q. Caption quality | PARTIALLY VERIFIED | Existing captions; Urdu not verified |
+| R. Completion-first Brain | PARTIALLY VERIFIED | Existing Brain; no new completion-first projection |
+| S. Native application performance | PARTIALLY VERIFIED | Launch and stack start measured; no full perf suite |
+| T. Actual application package | VERIFIED | DMG, sha256, `hdiutil verify` VALID |
+| U. Signing and notarization classified | VERIFIED | ad-hoc, unsigned, documented |
+| V. Open-source installation documentation | VERIFIED | README + verified fixes |
+| W. Three original exported videos | PARTIALLY VERIFIED | 018.6's three + the 019 demo; three new ones not produced |
+| X. Independent creative criticism | PARTIALLY VERIFIED | Sampled-frame, not full audiovisual |
+| Y. Complete native application journey | PARTIALLY VERIFIED | Desktop home, onboarding, editor, export; native capture blocked |
+| Z. Canonical main and production release | EXTERNALLY BLOCKED | `origin` push/merge owner-gated |
 
 ---
 
 ## 5. Evidence index
 
-Pending.
+| Path | What it is |
+| --- | --- |
+| `docs/mission-019/evidence/desktop/` | Home, onboarding, home-after-onboarding, `evidence.json` (0 console errors) |
+| `docs/mission-019/evidence/desktop-harness/` | Recording toolbar under the labelled design harness |
+| `docs/mission-019/evidence/product-demo.mp4` | Real product demonstration (18.57 s, 1080p, real narration) |
+| `docs/mission-019/evidence/demo-editor.mp4` | Editor demonstration (16.07 s, 1080p) |
+| `docs/mission-019/packaging-audit.md` | Measured size audit and ranked safe reductions |
+| `docs/mission-019/oss-readiness.md` | Documentation gap analysis and draft text |
+| `desktop/src-tauri/src/lib.rs` | Capture session, bundled ffmpeg, stack startup, resource resolution |
+| `api/app/db.py` | Migration bytes normalisation |
+| `api/app/studio.py` | User-scoped studio routes |
 
 ---
 
-## 6. External blockers
+## 6. Performance (measured)
 
-- **macOS TCC.** Screen Recording and Accessibility are denied to this process,
-  so `screencapture` fails with "could not create image from display" and the
-  native window cannot be screenshotted. Native hardware capture, native window
-  screenshots and the pointer-telemetry session cannot be certified here.
+| Operation | Time |
+| --- | --- |
+| App launch → stack serving (warm, stamps current) | ~5 s |
+| App launch → stack serving (cold, runtime re-extract) | ~120 s |
+| Full export: 18.6 s 1080p with camera + cursor + captions + narration | ~25 s |
+| Voice-over ducking mix (silent source) | 0.24 s (was: infinite) |
+| `cargo test` | 8 passed |
+| Targeted unit tests | 69 passed + 14 studio-core |
+
+---
+
+## 7. External blockers
+
+- **macOS TCC.** Screen Recording and Accessibility are denied to this process:
+  `screencapture` fails and the native window cannot be screenshotted. Native
+  hardware capture, native window screenshots and the pointer-telemetry session
+  cannot be certified here.
 - **Canonical integration.** `origin` (`aneebiqbal/dare-engine`) has no push
   permission from this checkout; merge/deploy remain owner-gated through PR #11.
 - **Signing/notarisation.** No Apple Developer credentials are available; the
@@ -156,7 +269,7 @@ Pending.
 
 ---
 
-## 7. Preserved
+## 8. Preserved
 
 MIT licence, Tauri 2 shell, canonical `drafts.plan`, the existing web app,
 local-first architecture, durable workers, Mission 017 transcription/voice-over
