@@ -1185,13 +1185,16 @@ def _treatment_sample(source: pathlib.Path, block: dict, title: str,
                   "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO, str(overlaid)])
             timeline = overlaid
     text = caption or title
-    if text:
+    captions = block.get("captions") or {}
+    if text and str(captions.get("mode") or "sentence") != "none":
+        font_size = max(8, int(round(24 * float(captions.get("scale") or 1.0))))
         srt = tmp / "caption.srt"
         srt.write_text(f"1\n{_srt_time(0.2)} --> {_srt_time(seg)}\n{text}\n",
                        encoding="utf-8")
         captioned = tmp / "captioned.mp4"
         _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
-              "-vf", f"subtitles=filename={_escape_filter_path(str(srt))}",
+              "-vf", f"subtitles=filename={_escape_filter_path(str(srt))}"
+                     f":force_style=FontSize={font_size}",
               "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
               "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO,
               "-movflags", "+faststart", str(captioned)])
