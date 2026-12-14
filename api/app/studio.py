@@ -14,7 +14,7 @@ import tempfile
 import time
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
@@ -22,9 +22,12 @@ from . import db, storage
 from .config import settings
 from .clips import _create_clips
 from .projects import create_for_recording
-from .users import current_user, require_admin
+from .users import current_user
 
-router = APIRouter(dependencies=[Depends(require_admin)])
+# Every route below is scoped to the signed-in user (`current_user` plus the
+# `_owned_recording` ownership check), so the desktop app can record and import
+# as the creator rather than only as an admin. The SSD bridge stays admin-only.
+router = APIRouter()
 
 CHUNK_SIZE = 1024 * 1024
 

@@ -63,7 +63,9 @@ def shot(page, out: pathlib.Path, name: str) -> str:
     return str(path)
 
 
-def dev_sign_in(context, web: str, name: str) -> None:
+def sign_in(context, web: str, name: str, invite: str = "cert019-invite") -> str:
+    """Sign in through the real provider: dev auth when enabled, otherwise a
+    real email/password account created with an invite code."""
     req = context.request
     csrf = req.get(f"{web}/api/auth/csrf").json()["csrf"]
     res = req.post(
@@ -71,8 +73,30 @@ def dev_sign_in(context, web: str, name: str) -> None:
         data={"display_name": name},
         headers={"X-CSRF-Token": csrf},
     )
+    if res.ok:
+        return "dev"
+    email = "cert019@example.com"
+    password = "clipdesk-cert-019"
+    csrf = req.get(f"{web}/api/auth/csrf").json()["csrf"]
+    res = req.post(
+        f"{web}/api/auth/sign-up",
+        data={"email": email, "password": password, "display_name": name,
+              "invite_code": invite},
+        headers={"X-CSRF-Token": csrf},
+    )
+    # 409 (account exists) and 403 (invite already used) both mean the account
+    # is there; fall through to a real sign-in.
+    if res.status not in (200, 201, 403, 409):
+        raise SystemExit(f"sign-up failed: {res.status} {res.text()}")
+    csrf = req.get(f"{web}/api/auth/csrf").json()["csrf"]
+    res = req.post(
+        f"{web}/api/auth/sign-in",
+        data={"email": email, "password": password},
+        headers={"X-CSRF-Token": csrf},
+    )
     if not res.ok:
-        raise SystemExit(f"dev sign-in failed: {res.status} {res.text()}")
+        raise SystemExit(f"sign-in failed: {res.status} {res.text()}")
+    return "email"
 
 
 HARNESS = """
@@ -112,7 +136,7 @@ def main() -> int:
             viewport={"width": args.width, "height": args.height},
             color_scheme=args.theme,
         )
-        dev_sign_in(context, args.web, args.user)
+        provider = sign_in(context, args.web, args.user)
         if args.harness:
             context.add_init_script(HARNESS)
         page = context.new_page()
@@ -139,6 +163,7 @@ def main() -> int:
             "theme": args.theme,
             "viewport": [args.width, args.height],
             "harness": args.harness,
+            "auth_provider": provider,
             "real_devices": REAL_DEVICES,
             "console_errors": [c for c in CONSOLE if c["type"] == "error"],
             "page_errors": ERRORS,

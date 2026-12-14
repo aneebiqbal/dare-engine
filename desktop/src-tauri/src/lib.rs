@@ -557,15 +557,27 @@ fn ensure_unpacked(paths: &Paths) -> Result<(), String> {
         ("runtime-ffmpeg.tar.gz", "ffmpeg/bin/ffmpeg"),
     ];
     let dest = paths.data.join("runtime");
+    std::fs::create_dir_all(&dest).map_err(|e| e.to_string())?;
     for (archive, marker) in ARCHIVES {
-        if dest.join(marker).is_file() {
-            continue;
-        }
         let source = paths.resources.join(archive);
         if !source.is_file() {
             return Err(format!("bundled runtime archive missing: {}", source.display()));
         }
-        std::fs::create_dir_all(&dest).map_err(|e| e.to_string())?;
+        // The runtime tarballs carry more than the marker file (the Python one
+        // also carries site-packages), so a missing marker is not enough to know
+        // the extraction is current. Stamp each archive by its size and mtime.
+        let meta = std::fs::metadata(&source).map_err(|e| e.to_string())?;
+        let mtime = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let stamp = dest.join(format!(".stamp-{}", archive.replace(['/', '.'], "_")));
+        let current = format!("{}:{}", meta.len(), mtime);
+        if dest.join(marker).is_file() && std::fs::read_to_string(&stamp).ok().as_deref() == Some(current.as_str()) {
+            continue;
+        }
         let status = Command::new("/usr/bin/tar")
             .arg("-xzf")
             .arg(&source)
@@ -576,6 +588,7 @@ fn ensure_unpacked(paths: &Paths) -> Result<(), String> {
         if !status.success() {
             return Err(format!("extracting {} failed", archive));
         }
+        let _ = std::fs::write(&stamp, current);
     }
     Ok(())
 }
@@ -585,6 +598,10 @@ fn ensure_unpacked(paths: &Paths) -> Result<(), String> {
 /// name. Returns a clear error if a required runtime is absent.
 #[tauri::command]
 fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, String> {
+    start_stack_inner(&paths, &stack)
+}
+
+fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
     {
         let children = stack.children.lock().map_err(|_| "stack state poisoned".to_string())?;
         if !children.is_empty() {
@@ -595,7 +612,7 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
     // Packaged layout: resources/app holds the code; the interpreters are
     // extracted into per-user storage from bundled tarballs. A source build
     // falls back to CLIPDESK_HOME / the repo.
-    ensure_unpacked(&paths)?;
+    ensure_unpacked(paths)?;
     let packaged_root = paths.resources.join("app");
     let root = if packaged_root.join("api").is_dir() {
         packaged_root
@@ -612,20 +629,20 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
 
     let python = runtime_tool(
         "CLIPDESK_PYTHON",
-        &paths,
+        paths,
         "python/bin/python3",
         "python3",
     );
-    let node = runtime_tool("CLIPDESK_NODE", &paths, "node/bin/node", "node");
+    let node = runtime_tool("CLIPDESK_NODE", paths, "node/bin/node", "node");
     let ffmpeg = runtime_tool(
         "CLIPDESK_FFMPEG",
-        &paths,
+        paths,
         "ffmpeg/bin/ffmpeg",
         "ffmpeg",
     );
     let ffprobe = runtime_tool(
         "CLIPDESK_FFPROBE",
-        &paths,
+        paths,
         "ffmpeg/bin/ffprobe",
         "ffprobe",
     );
@@ -654,7 +671,18 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
     let marker = db_dir.join("PG_VERSION");
     if !marker.is_file() {
         let status = Command::new(&initdb)
-            .args(["-D", &db_dir.to_string_lossy(), "-U", "clipdesk", "--auth=trust"])
+            .args([
+                "-D",
+                &db_dir.to_string_lossy(),
+                "-U",
+                "clipdesk",
+                "--auth=trust",
+                // LC_ALL=C below would make initdb choose SQL_ASCII, and a
+                // SQL_ASCII database hands text back to psycopg as bytes. Pin
+                // UTF8 explicitly; C locale keeps sort order stable.
+                "--encoding=UTF8",
+                "--locale=C",
+            ])
             .current_dir(&root)
             .env("LC_ALL", "C")
             .stdout(Stdio::null())
@@ -667,30 +695,34 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
     }
 
     let port = std::env::var("CLIPDESK_DB_PORT").unwrap_or_else(|_| "55432".into());
-    // Quote the socket directory: app-data paths can contain spaces.
-    let socket_arg = format!(
-        "-p {port} -k '{}'",
-        socket_dir.to_string_lossy().replace('\'', "'\\''")
-    );
-    let mut pg = Command::new(&pg_ctl);
-    pg.args([
-        "-D",
-        &db_dir.to_string_lossy(),
-        "-o",
-        &socket_arg,
-        "-l",
-        &log_path.to_string_lossy(),
-        "start",
-    ]);
-    let status = pg
-        .current_dir(&root)
-        .env("LC_ALL", "C")
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .output()
-        .map_err(|e| format!("could not start PostgreSQL (not bundled?): {e}"))?;
-    if !status.status.success() {
-        return Err(String::from_utf8_lossy(&status.stderr).trim().to_string());
+    // A previous launch may have left PostgreSQL running (the app does not get a
+    // clean shutdown callback on every exit path). Adopt it instead of failing.
+    if !port_accepts(&port) {
+        // Quote the socket directory: app-data paths can contain spaces.
+        let socket_arg = format!(
+            "-p {port} -k '{}'",
+            socket_dir.to_string_lossy().replace('\'', "'\\''")
+        );
+        let mut pg = Command::new(&pg_ctl);
+        pg.args([
+            "-D",
+            &db_dir.to_string_lossy(),
+            "-o",
+            &socket_arg,
+            "-l",
+            &log_path.to_string_lossy(),
+            "start",
+        ]);
+        let status = pg
+            .current_dir(&root)
+            .env("LC_ALL", "C")
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .output()
+            .map_err(|e| format!("could not start PostgreSQL (not bundled?): {e}"))?;
+        if !status.status.success() {
+            return Err(String::from_utf8_lossy(&status.stderr).trim().to_string());
+        }
     }
 
     // First run only: create the application database. An "already exists"
@@ -922,6 +954,17 @@ fn stop_stack(stack: State<Stack>) -> Result<String, String> {
     Ok(format!("stopped {stopped} managed processes and PostgreSQL"))
 }
 
+/// Whether a local TCP port is already accepting connections.
+fn port_accepts(port: &str) -> bool {
+    use std::net::{TcpStream, ToSocketAddrs};
+    let Ok(addrs) = ("127.0.0.1", port.parse::<u16>().unwrap_or(0)).to_socket_addrs() else {
+        return false;
+    };
+    addrs
+        .into_iter()
+        .any(|addr| TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(400)).is_ok())
+}
+
 fn repo_root() -> PathBuf {
     // CARGO_MANIFEST_DIR is <repo>/desktop/src-tauri in a source build.
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -1013,26 +1056,59 @@ pub fn run() {
             let recordings = data.join("recordings");
             std::fs::create_dir_all(&recordings).map_err(|e| e.to_string())?;
             let recordings = std::fs::canonicalize(&recordings).map_err(|e| e.to_string())?;
-            let resources = app
+            let mut resources = app
                 .path()
                 .resource_dir()
                 .unwrap_or_else(|_| data.join("resources"));
+            // Some launch contexts report the app-data directory instead of the
+            // bundle's Resources. The bundled layout is the source of truth, so
+            // fall back to <exe>/../Resources when the reported path has no
+            // bundled app or web runtime.
+            let has_bundle = resources.join("app").join("api").is_dir()
+                || resources.join("web-standalone").is_dir();
+            if !has_bundle {
+                if let Ok(exe) = std::env::current_exe() {
+                    if let Some(candidate) = exe.parent().and_then(Path::parent).map(|p| p.join("Resources")) {
+                        if candidate.join("app").join("api").is_dir()
+                            || candidate.join("web-standalone").is_dir()
+                        {
+                            resources = candidate;
+                        }
+                    }
+                }
+            }
             app.manage(Paths {
                 data: data.clone(),
                 recordings,
                 resources,
             });
+
+            // The window opens on a local starting page, then navigates to the
+            // app once the local engine is actually serving. Starting the engine
+            // on launch is what makes the first run one click instead of a
+            // manual "start the stack" step.
+            let window = tauri::WebviewWindowBuilder::new(
+                app,
+                "app",
+                tauri::WebviewUrl::App("starting.html".into()),
+            )
+            .title("Clipdesk")
+            .inner_size(1440.0, 900.0)
+            .build()?;
+
             let url = app_url();
-            if let Ok(parsed) = url.parse::<tauri::Url>() {
-                let _ = tauri::WebviewWindowBuilder::new(
-                    app,
-                    "app",
-                    tauri::WebviewUrl::External(parsed),
-                )
-                .title("Clipdesk")
-                .inner_size(1440.0, 900.0)
-                .build();
-            }
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                let paths: tauri::State<Paths> = handle.state();
+                let stack: tauri::State<Stack> = handle.state();
+                if let Err(e) = start_stack_inner(paths.inner(), stack.inner()) {
+                    // The app shows its own engine error; still open it.
+                    eprintln!("local engine did not start: {e}");
+                }
+                if let Ok(parsed) = url.parse::<tauri::Url>() {
+                    let _ = window.navigate(parsed);
+                }
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

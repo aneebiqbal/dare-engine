@@ -111,7 +111,13 @@ def migrate() -> None:
                 "name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())"
             )
             cur.execute("SELECT name FROM schema_migrations")
-            applied = {r[0] for r in cur.fetchall()}
+            # A database created with SQL_ASCII returns text as bytes; normalise
+            # so an older local database still migrates instead of re-running
+            # every file and violating the primary key.
+            applied = {
+                r[0].decode() if isinstance(r[0], bytes) else r[0]
+                for r in cur.fetchall()
+            }
             for name in sorted(os.listdir(MIGRATIONS)):
                 if not name.endswith(".sql") or name in applied:
                     continue

@@ -40,11 +40,15 @@ def build_source(shots: list[pathlib.Path], durs: list[float], work: pathlib.Pat
             check=True)
         segments.append(out)
     listfile = work / "concat.txt"
-    listfile.write_text("".join(f"file '{s}'\n" for s in segments))
+    # The concat demuxer resolves relative paths against the list file's folder,
+    # so the entries must be absolute.
+    listfile.write_text("".join(f"file '{s.resolve()}'\n" for s in segments))
     source = work / "source.mp4"
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
-         "-i", str(listfile), "-c", "copy", str(source)],
+         "-i", str(listfile),
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+         "-pix_fmt", "yuv420p", "-r", "30", str(source)],
         check=True)
     return source
 

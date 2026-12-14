@@ -1,0 +1,35 @@
+{
+  "web": "http://127.0.0.1:3109",
+  "theme": "light",
+  "viewport": [
+    1440,
+    900
+  ],
+  "harness": false,
+  "auth_provider": "email",
+  "real_devices": {
+    "video": [
+      {
+        "id": "0",
+        "name": "FaceTime HD Camera"
+      },
+      {
+        "id": "1",
+        "name": "Capture screen 0"
+      }
+    ],
+    "audio": [
+      {
+        "id": "0",
+        "name": "MacBook Pro Microphone"
+      },
+      {
+        "id": "1",
+        "name": "Microsoft Teams Audio"
+      }
+    ]
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "console_count": 0
+}
