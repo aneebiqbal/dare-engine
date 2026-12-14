@@ -94,6 +94,29 @@ export type DirectorResult = {
   applied: number;
 };
 
+export type TreatmentFormat = {
+  id: string;
+  label: string;
+  experience: string;
+  tone: string;
+  opening: string;
+  pacing: string;
+  narration: string;
+  captions: { treatment: string; position: string };
+  graphics: { kind: string; when: string; [key: string]: unknown }[];
+  audio: { ducking: boolean; level: number };
+  ending: string;
+  aspect: string;
+  style: Record<string, unknown>;
+  camera_style: string;
+  summary: string[];
+};
+
+export type TreatmentLibrary = {
+  formats: TreatmentFormat[];
+  camera_styles: { id: string; settings: Record<string, unknown> }[];
+};
+
 export const draftApi = {
   status: (ideaId: string) => request<DraftStatus>("GET", `/execution/ideas/${ideaId}/draft`),
   /** Apply a validated editing transaction and persist it as the current plan. */
@@ -107,6 +130,21 @@ export const draftApi = {
   cameraSuggest: (ideaId: string, body: Record<string, unknown>) =>
     request<{ regions: Record<string, unknown>[] }>(
       "POST", `/execution/ideas/${ideaId}/camera/suggest`, body),
+  treatments: () => request<TreatmentLibrary>("GET", "/execution/treatments"),
+  /** A real rendered sample of a treatment on this project's own footage. */
+  treatmentPreview: async (ideaId: string, format: string): Promise<Blob> => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const csrf = csrfToken();
+    if (csrf) headers["X-CSRF-Token"] = csrf;
+    const res = await fetch(`/api/execution/ideas/${ideaId}/treatment/preview`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ format }),
+      cache: "no-store",
+    });
+    if (!res.ok) throw new ApiError(res.status, res.statusText);
+    return res.blob();
+  },
   cameraPreview: (ideaId: string, body: Record<string, unknown>) =>
     request<{ rate: number; camera: number[][]; cursor: number[][]; clicks: Record<string, unknown>[] }>(
       "POST", `/execution/ideas/${ideaId}/camera/preview`, body),

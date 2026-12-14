@@ -32,7 +32,8 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from . import camera, cursor, db, editing, graphics, media, storage, studio_core, styling, webcam
+from . import (camera, cursor, db, editing, graphics, media, storage, studio_core,
+               styling, treatment, webcam)
 from .config import settings
 from .users import audit
 
@@ -227,6 +228,25 @@ def plan_from_payload(payload: dict) -> dict:
         graphics_block = graphics.normalize_block(payload.get("graphics"), MAX_SECONDS)
     except graphics.GraphicsError as exc:
         raise HTTPException(422, str(exc)) from exc
+    treatment_block = None
+    if payload.get("treatment"):
+        try:
+            treatment_block = treatment.normalize_treatment(payload["treatment"], MAX_SECONDS)
+        except treatment.TreatmentError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    caption_style = None
+    raw_caption_style = payload.get("caption_style")
+    if isinstance(raw_caption_style, dict):
+        mode = str(raw_caption_style.get("mode") or "sentence")
+        if mode not in ("sentence", "word", "none"):
+            raise HTTPException(422, "caption mode must be sentence, word or none")
+        try:
+            scale = float(raw_caption_style.get("scale", 1.0))
+        except (TypeError, ValueError):
+            raise HTTPException(422, "caption scale must be a number")
+        if not 0.6 <= scale <= 1.6:
+            raise HTTPException(422, "caption scale must be between 0.6 and 1.6")
+        caption_style = {"version": 1, "mode": mode, "scale": round(scale, 3)}
     return {
         "idea_id": payload.get("idea_id"),
         "title": payload.get("title"),
@@ -238,6 +258,8 @@ def plan_from_payload(payload: dict) -> dict:
         "cursor": cursor_block,
         "webcam": webcam_block,
         "graphics": graphics_block,
+        "treatment": treatment_block,
+        "caption_style": caption_style,
         "marks": marks if isinstance(marks, list) else [],
         "missing": payload.get("missing") if isinstance(payload.get("missing"), list) else [],
         "planned_duration_seconds": round(total, 3),
@@ -572,11 +594,16 @@ def assemble(plan: dict, source_path, out_dir: str,
                 graphics_error = str(exc)[:300]
 
         captions = _srt(items)
+        caption_style = plan.get("caption_style") if isinstance(plan.get("caption_style"), dict) else {}
+        caption_mode = str(caption_style.get("mode") or "sentence")
+        caption_scale = float(caption_style.get("scale") or 1.0)
         srt_path = out_dir / "captions.srt"
         srt_path.write_text(captions, encoding="utf-8")
         out_path = out_dir / "draft.mp4"
-        if captions:
-            vf = f"subtitles=filename={_escape_filter_path(srt_path)}"
+        if captions and caption_mode != "none":
+            font_size = max(8, int(round(24 * caption_scale)))
+            vf = (f"subtitles=filename={_escape_filter_path(srt_path)}"
+                  f":force_style=FontSize={font_size}")
             _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
                   "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
                   "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO,
@@ -601,8 +628,13 @@ def assemble(plan: dict, source_path, out_dir: str,
             "webcam_error": webcam_error,
             "graphics": graphics_count,
             "graphics_error": graphics_error,
+            "treatment": (plan.get("treatment") or {}).get("format")
+                         if isinstance(plan.get("treatment"), dict) else None,
+            "treatment_label": (plan.get("treatment") or {}).get("label")
+                               if isinstance(plan.get("treatment"), dict) else None,
             "aspect": aspect,
-            "captions": bool(captions),
+            "captions": bool(captions) and caption_mode != "none",
+            "caption_mode": caption_mode,
             "caption_count": captions.count("-->"),
             "source": plan.get("source"),
             "basis": plan.get("basis"),
@@ -1068,6 +1100,108 @@ def camera_preview(idea_id: str, request: Request, payload: dict | None = None):
     return model
 
 
+@router.get("/execution/treatments")
+def treatment_library(request: Request):
+    """The treatment formats and camera styles, with a plain-language summary."""
+    from .users import current_user
+
+    current_user(request)
+    return {
+        "formats": [
+            {"id": fmt, **{k: v for k, v in treatment.FORMATS[fmt].items()
+                           if k != "style"},
+             "style": treatment.FORMATS[fmt]["style"],
+             "summary": treatment.describe(treatment.normalize_treatment(fmt))}
+            for fmt in treatment.FORMAT_ORDER
+        ],
+        "camera_styles": [
+            {"id": name, "settings": treatment.CAMERA_STYLES[name]}
+            for name in treatment.CAMERA_STYLES
+        ],
+    }
+
+
+@router.post("/execution/ideas/{idea_id}/treatment/preview")
+def treatment_preview(idea_id: str, request: Request, payload: dict | None = None):
+    """Render a real representative sample of a treatment on this idea's footage.
+
+    This is the visual-preset preview (Mission 020 §11): the actual recording,
+    styled and overlaid, not a colour swatch. It renders on demand and is never
+    stored as the draft.
+    """
+    from .ideas import load_for_viewer
+
+    _user, idea = load_for_viewer(request, idea_id)
+    payload = payload or {}
+    try:
+        block = treatment.normalize_treatment(
+            payload.get("format") or payload.get("treatment"), 0)
+    except treatment.TreatmentError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            rec = _recording_for_idea(cur, idea)
+    if not rec:
+        raise HTTPException(404, "this project has no recording to preview")
+    source = storage.local_path(rec[3])
+    if not source.is_file():
+        raise HTTPException(404, "the recording file is not available")
+    title = str((payload.get("title") if payload.get("title") is not None else idea.get("title")) or "")
+    caption = str(payload.get("caption") or "")
+    tmp = tempfile.mkdtemp(prefix="treatment-preview-")
+    try:
+        out = _treatment_sample(pathlib.Path(source), block, title, caption, tmp)
+    except Exception as exc:  # noqa: BLE001 - a preview must never look like a draft
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise HTTPException(500, f"the preview could not be rendered: {str(exc)[:200]}")
+    return FileResponse(str(out), media_type="video/mp4",
+                        background=BackgroundTask(shutil.rmtree, tmp, True))
+
+
+def _treatment_sample(source: pathlib.Path, block: dict, title: str,
+                      caption: str, out_dir: str) -> pathlib.Path:
+    """A short real render: source segment → styled canvas → graphics → caption."""
+    tmp = pathlib.Path(out_dir)
+    tmp.mkdir(parents=True, exist_ok=True)
+    src_dur = _duration(str(source))
+    seg = max(1.0, min(3.0, src_dur))
+    clip = tmp / "clip.mp4"
+    _run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "0", "-i", str(source),
+          "-t", f"{seg:.3f}", "-map", "0:v:0", "-map", "0:a:0?",
+          "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+          "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO, str(clip)])
+    styled = tmp / "styled.mp4"
+    info = styling.apply_style(str(clip), str(styled), block["style"], str(tmp), FPS)
+    timeline = styled
+    graphics_block = treatment.preview_graphics(block, seg, title)
+    if graphics_block:
+        vf = graphics.filtergraph(graphics_block, info["width"], info["height"],
+                                  str(tmp), seg)
+        if vf:
+            overlaid = tmp / "overlaid.mp4"
+            _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
+                  "-vf", vf, "-map", "0:v:0", "-map", "0:a:0?",
+                  "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+                  "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO, str(overlaid)])
+            timeline = overlaid
+    text = caption or title
+    if text:
+        srt = tmp / "caption.srt"
+        srt.write_text(f"1\n{_srt_time(0.2)} --> {_srt_time(seg)}\n{text}\n",
+                       encoding="utf-8")
+        captioned = tmp / "captioned.mp4"
+        _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
+              "-vf", f"subtitles=filename={_escape_filter_path(str(srt))}",
+              "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+              "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO,
+              "-movflags", "+faststart", str(captioned)])
+        timeline = captioned
+    out = tmp / "preview.mp4"
+    if timeline != out:
+        shutil.move(str(timeline), str(out))
+    return out
+
+
 @router.post("/execution/ideas/{idea_id}/director")
 def director_edit(idea_id: str, request: Request, payload: dict | None = None):
     """Turn a natural-language request into a validated, reversible edit.
@@ -1098,6 +1232,16 @@ def director_edit(idea_id: str, request: Request, payload: dict | None = None):
     except (TypeError, ValueError):
         playhead = 0.0
     result = director.parse_intent(str(payload.get("text") or ""), playhead)
+    if payload.get("treatment"):
+        # A treatment chosen directly (the visual preset picker) resolves the
+        # same way as the spoken request, so both share one command path.
+        try:
+            block = director.treatment.normalize_treatment(payload["treatment"], duration)
+        except director.treatment.TreatmentError as exc:
+            raise HTTPException(422, str(exc))
+        result = {"commands": [{"op": "_apply_treatment", "format": block["format"]}],
+                  "needs_review": False,
+                  "reason": f"apply the {block['label']} treatment"}
     commands, unresolved = director.expand_intent(
         result, telemetry, duration, payload.get("prefs"), plan=base, playhead=playhead)
     ctx = {"ownership_ok": True, "idea_id": idea_id,

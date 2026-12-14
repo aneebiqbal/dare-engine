@@ -1518,4 +1518,64 @@ that follows the tokens but violates Part 11 is not done.
   directory on `PATH` for every child, and the API resolves `CLIPDESK_FFMPEG` /
   `CLIPDESK_FFPROBE`. Never assume a host ffmpeg is installed.
 
+---
+
+# Part 12 — Creative treatment intelligence (skill v10, 2026-12-14)
+
+Parts 1–11 govern the interface. Part 12 governs the creative-intelligence layer
+that decides how a video looks and behaves. A treatment that only sounds
+intelligent — a label, a chat reply, a swatch — is not done.
+
+## AW. A treatment is a persisted decision, not a suggestion
+
+- A treatment is stored on the canonical plan (`drafts.plan.treatment`) and
+  versioned with it, so undo/redo, reload and export all agree. Never keep it in
+  component state or a chat transcript.
+- A format resolves to **concrete validated settings**: canvas style, camera
+  behaviour, graphics policy, caption mode and ending. A format that only
+  changes a label is a defect.
+- A creator may override the style, the camera style/settings and the graphics
+  policy. The override is validated and stored; it is never silently dropped.
+
+## AX. Camera styles are real configurations
+
+- Subtle, natural, dynamic, presentation and manual are different validated
+  `camera` settings (level, transition, easing, merge gap, lead-in, hold), not
+  cosmetic names. Verify the rendered difference, not just the label.
+- Manual means no automatic decisions: the creator's regions are kept.
+
+## AY. Graphics are placed on real evidence
+
+- A title or end card uses the idea's own title; no title means no invented
+  words. A highlight is placed where real cursor telemetry clusters; no
+  telemetry means no highlight. A timer or counter shows a real changing value.
+- Selection follows the content: a comparison gets before/after labels, a
+  challenge gets a timer, a tutorial gets a callout. Never add an overlay because
+  one is available.
+
+## AZ. Previews are real renders
+
+- A treatment preview is a real short render of the project's own recording
+  through the treatment's style, graphics and caption — never a colour swatch or
+  a generic thumbnail. If the project has no recording, say so.
+- Every supported effect renders in both the preview and the export. A control
+  that works only in the development preview is a defect.
+
+## BA. One reversible transaction, reviewed before it applies
+
+- Applying a treatment is one validated transaction (`set_treatment`, style,
+  camera, graphics, caption mode) with ownership and revision checks identical to
+  any other edit. The creator sees the exact changes and approves them; nothing
+  is applied silently and manual work is never overwritten without an undo path.
+- A request that needs evidence the recording does not have (a zoom with no
+  cursor telemetry, a caption mode with no transcript) is reported as needing
+  review with a plain reason, never as a fake edit.
+
+## BB. Caption treatment is real
+
+- Caption mode (`sentence`, `word`, `none`) and the font scale are plan values
+  the renderer honours; `none` really omits the caption pass. Word-level timing
+  needs word timestamps — without them the render falls back to sentence lines
+  and says so, rather than inventing timing.
+
 

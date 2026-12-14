@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import copy
 
-from . import camera, graphics, styling
+from . import camera, graphics, styling, treatment
 
 SCHEMA = "clipdesk.editing/v1"
 MIN_SPEED = 0.25
@@ -234,26 +234,82 @@ def _op_set_corner_radius(plan: dict, cmd: dict, ctx: dict) -> None:
     _style(plan)["cornerRadius"] = radius
 
 
+_CAMERA_NUMERIC = {
+    "default_level": (1.0, 4.0),
+    "min_level": (1.0, 4.0),
+    "max_zoom": (1.0, camera.MAX_ZOOM),
+    "transition": (0.05, 3.0),
+    "merge_gap": (0.0, 10.0),
+    "lead_in": (0.0, 3.0),
+    "hold": (0.0, 6.0),
+    "min_duration": (0.4, 10.0),
+    "min_gap": (0.0, 10.0),
+}
+_CAMERA_EASINGS = ("linear", "ease-in-out-cubic", "ease-in-out-quint",
+                   "ease-out-cubic", "smoother")
+
+
 def _op_set_camera_settings(plan: dict, cmd: dict, ctx: dict) -> None:
+    """Merge validated camera settings, from a single key or a ``settings`` map.
+
+    A treatment carries a whole validated camera style, so the command accepts a
+    map as well as the individual keys the Director has always used.
+    """
     settings = copy.deepcopy(plan.get("camera") or {})
     if not isinstance(settings, dict):
         settings = {}
-    if "transition" in cmd:
-        transition = float(cmd["transition"])
-        _require(0.05 <= transition <= 3.0, "transition must be between 0.05 and 3.0")
-        settings["transition"] = transition
-    if "easing" in cmd:
-        easing = str(cmd["easing"])
-        _require(easing in (
-            "linear", "ease-in-out-cubic", "ease-in-out-quint",
-            "ease-out-cubic", "smoother"), "unknown easing")
-        settings["easing"] = easing
-    if "enabled" in cmd:
-        settings["enabled"] = bool(cmd["enabled"])
+    patch = {k: v for k, v in (cmd.get("settings") or {}).items()
+             if k in _CAMERA_NUMERIC or k in _CAMERA_EASINGS or k == "enabled"}
+    patch.update({k: v for k, v in cmd.items() if k in _CAMERA_NUMERIC
+                  or k in _CAMERA_EASINGS or k == "enabled"})
+    for key, value in patch.items():
+        if key == "enabled":
+            settings["enabled"] = bool(value)
+        elif key == "easing":
+            easing = str(value)
+            _require(easing in _CAMERA_EASINGS, "unknown easing")
+            settings["easing"] = easing
+        else:
+            lo, hi = _CAMERA_NUMERIC[key]
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                raise EditingError(f"{key} must be a number")
+            _require(lo <= number <= hi, f"{key} must be between {lo} and {hi}")
+            settings[key] = round(number, 4)
     regions = settings.get("regions")
     if not isinstance(regions, list):
         settings["regions"] = []
     plan["camera"] = settings
+
+
+def _op_set_treatment(plan: dict, cmd: dict, ctx: dict) -> None:
+    """Record the creative treatment that produced this plan.
+
+    The block is validated against the format library; a creator override of the
+    style, camera style or graphics policy is preserved.
+    """
+    try:
+        block = treatment.normalize_treatment(cmd.get("treatment") or cmd.get("format"),
+                                              _duration(plan))
+    except treatment.TreatmentError as exc:
+        raise EditingError(str(exc))
+    plan["treatment"] = block
+
+
+def _op_set_caption_style(plan: dict, cmd: dict, ctx: dict) -> None:
+    """Store the caption treatment: sentence lines, or no captions at all.
+
+    ``scale`` is a real font-size multiplier the renderer honours; it is not a
+    cosmetic label. ``word``-level timing needs word timestamps, so a plan that
+    asks for them without a transcript falls back to sentence lines at render
+    time and says so, rather than inventing timing.
+    """
+    mode = str(cmd.get("mode") or "sentence")
+    _require(mode in ("sentence", "word", "none"), "caption mode must be sentence, word or none")
+    scale = float(cmd.get("scale", 1.0))
+    _require(0.6 <= scale <= 1.6, "caption scale must be between 0.6 and 1.6")
+    plan["caption_style"] = {"version": 1, "mode": mode, "scale": round(scale, 3)}
 
 
 def _op_set_cursor_effects(plan: dict, cmd: dict, ctx: dict) -> None:
@@ -356,6 +412,8 @@ OPS = {
     "set_padding": _op_set_padding,
     "set_corner_radius": _op_set_corner_radius,
     "set_camera_settings": _op_set_camera_settings,
+    "set_treatment": _op_set_treatment,
+    "set_caption_style": _op_set_caption_style,
     "set_cursor_effects": _op_set_cursor_effects,
     "set_webcam": _op_set_webcam,
     "add_graphic": _op_add_graphic,

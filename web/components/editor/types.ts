@@ -139,6 +139,7 @@ export type EditorPlan = {
   cursor?: CursorEffects;
   webcam?: WebcamBlock;
   graphics?: { version: number; items: Graphic[] } | null;
+  treatment?: Record<string, unknown> | null;
   marks?: { t: number; label: string }[];
   captions?: boolean;
 };

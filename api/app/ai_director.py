@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from . import camera, editing
+from . import camera, editing, treatment
 
 # A calm graphite gradient (the Clipdesk palette), not a copied asset.
 DEFAULT_STYLE = {
@@ -40,6 +40,13 @@ def auto_compose(telemetry: dict, duration: float, prefs: dict | None = None) ->
     style command — no invented zooms.
     """
     prefs = prefs or {}
+    title = str(prefs.get("title") or "").strip()
+    treatment_block = prefs.get("treatment")
+    if treatment_block:
+        # Mission 020: a named treatment resolves the whole picture — style,
+        # camera behaviour, graphics and ending — in one reversible transaction.
+        return treatment.treatment_commands(treatment_block, {"title": title},
+                                           telemetry, duration, title)
     style = {**DEFAULT_STYLE, **{k: v for k, v in prefs.items()
                                  if k in ("aspect", "padding", "cornerRadius")}}
     if prefs.get("background"):
@@ -58,7 +65,6 @@ def auto_compose(telemetry: dict, duration: float, prefs: dict | None = None) ->
         })
     # A professional finish opens with the idea's own title and closes on an end
     # card. No title means no invented words: the overlay is simply omitted.
-    title = str((prefs or {}).get("title") or "").strip()
     if title and duration > 1.0:
         commands.append({"op": "add_graphic", "kind": "title",
                          "start": 0.2, "end": min(duration, 2.8),
@@ -203,6 +209,44 @@ def expand_intent(result: dict, telemetry: dict, duration: float,
                                                 float(command.get("delta", -0.25))))
         elif op == "_add_graphic":
             commands.append(_graphic_command(command, plan, playhead, duration))
+        elif op == "_apply_treatment":
+            fmt = str(command.get("format") or "product_demo")
+            try:
+                block = treatment.normalize_treatment(fmt, duration)
+            except treatment.TreatmentError as exc:
+                unresolved.append(str(exc))
+                continue
+            prefs = {**(prefs or {}), "title": (plan or {}).get("title"),
+                     "treatment": block}
+            commands.extend(auto_compose(telemetry, duration, prefs))
+        elif op == "_subtle_graphics":
+            # Keep only the title and the end card; drop every other overlay.
+            commands.append({"op": "clear_graphics"})
+            title = str((plan or {}).get("title") or "").strip()
+            if title:
+                commands.append({"op": "add_graphic", "kind": "title",
+                                 "start": 0.2, "end": min(duration, 2.8),
+                                 "x": 0.5, "y": 0.34, "text": title})
+                commands.append({"op": "add_graphic", "kind": "end_card",
+                                 "start": max(0.0, duration - 2.0),
+                                 "end": max(0.4, duration), "x": 0.5, "y": 0.5,
+                                 "title": title})
+        elif op == "_captions_simple":
+            commands.append({"op": "set_caption_style", "mode": "sentence", "scale": 0.9})
+        elif op == "_zoom_result":
+            # The busiest real region, not the playhead: the result is where the
+            # most clicks cluster. No telemetry means no honest zoom.
+            regions = treatment.suggest_regions(telemetry, duration, camera.DEFAULTS)
+            if not regions:
+                unresolved.append("the recording has no cursor evidence to find the result")
+                continue
+            best = max(regions, key=lambda r: int((r.get("evidence") or {}).get("clicks") or 0))
+            commands.append({
+                "op": "add_zoom", "id": best["id"], "start": best["start"],
+                "end": best["end"], "focus_x": best["focus_x"],
+                "focus_y": best["focus_y"], "zoom": best["zoom"],
+                "reason": best.get("reason") or "the important result",
+            })
         elif op in ("_active_speed", "_trim_active_end", "_remove_active"):
             item = _active_item(plan, playhead)
             if item is None:
@@ -231,6 +275,27 @@ _ASPECT_PATTERNS = (
     (re.compile(r"\b(horizontal|16:9|wide|landscape|youtube)\b"), "16:9"),
     (re.compile(r"\b(square|1:1|instagram)\b"), "1:1"),
     (re.compile(r"\b4:5\b"), "4:5"),
+)
+
+# A spoken format resolves to a real treatment (Mission 020 §5). These are
+# matched before the generic "professional" catch-all so "make this a product
+# demo" does not collapse to the default composition.
+_TREATMENT_INTENT = re.compile(
+    r"\b(make|turn|transform|want|give|as|this is|it is|look like|like a|into a|into an)\b")
+
+_TREATMENT_PATTERNS = (
+    (re.compile(r"\b(product|app|software)\s+(demo|demonstration|launch|walkthrough)\b|"
+                r"\bproduct launch\b"), "product_demo"),
+    (re.compile(r"\b(tutorial|walkthrough|how[- ]to|step[- ]by[- ]step)\b"), "walkthrough"),
+    (re.compile(r"\b(challenge|time[- ]?box|speedrun)\b"), "challenge"),
+    (re.compile(r"\b(comparison|compare|versus|\bvs\b|side[- ]by[- ]side)\b"), "comparison"),
+    (re.compile(r"\b(before[- ]and[- ]after|transformation|transform|makeover)\b"), "transformation"),
+    (re.compile(r"\b(documentary|mini[- ]?doc|story|narrative)\b"), "documentary"),
+    (re.compile(r"\b(educational|explain|explanation|lesson|teach)\b"), "educational"),
+    (re.compile(r"\b(reaction|react|first impressions?)\b"), "reaction"),
+    (re.compile(r"\b(invention|invented|i built|something i made)\b"), "invention"),
+    (re.compile(r"\b(discovery|discovered|found this|technology)\b"), "tech_discovery"),
+    (re.compile(r"\b(cinematic|more cinematic|movie[- ]like)\b"), "invention"),
 )
 
 
@@ -263,6 +328,29 @@ def parse_intent(text: str, playhead: float = 0.0) -> dict:
         if pattern.search(text):
             return {"commands": [{"op": "set_aspect", "aspect": aspect}],
                     "needs_review": False, "reason": f"set aspect {aspect}"}
+    for pattern, fmt in _TREATMENT_PATTERNS:
+        # A format word alone is not a treatment request: "add a timer for this
+        # challenge" is a graphic edit, not a request to re-treat the video.
+        if pattern.search(text) and _TREATMENT_INTENT.search(text):
+            return {"commands": [{"op": "_apply_treatment", "format": fmt}],
+                    "needs_review": False,
+                    "reason": f"apply the {fmt.replace('_', ' ')} treatment"}
+    if re.search(r"\b(simpler|subtle|subtler|less|fewer|toned?[- ]?down)\b.*"
+                 r"\b(graphic|graphics|overlay|overlays)\b|"
+                 r"\b(graphic|graphics|overlay|overlays)\b.*"
+                 r"\b(subtle|subtler|simpler|less|fewer)\b", text):
+        return {"commands": [{"op": "_subtle_graphics"}],
+                "needs_review": False, "reason": "reduce the overlays to a title and an end card"}
+    if re.search(r"\b(simpler|subtle|subtler|less|fewer|smaller|shorter)\b.*"
+                 r"\b(caption|captions)\b|"
+                 r"\b(caption|captions)\b.*"
+                 r"\b(simpler|subtle|subtler|less|fewer|smaller|shorter)\b", text):
+        return {"commands": [{"op": "_captions_simple"}],
+                "needs_review": False, "reason": "simpler captions: one sentence line, slightly smaller"}
+    if re.search(r"\b(important|key|main)\b.*\b(result|moment|part|bit)\b.*\b(zoom|magnif|focus)\b|"
+                 r"\bzoom\b.*\b(important|key|main)\b.*\b(result|moment|part|bit)\b", text):
+        return {"commands": [{"op": "_zoom_result"}],
+                "needs_review": False, "reason": "zoom into the busiest real moment"}
     if re.search(r"\b(professional|premium|polish|look better|looks? (?:more )?professional|styled)\b", text):
         # Expanded server-side by the caller, which has the telemetry.
         return {"commands": [{"op": "auto_compose"}], "needs_review": False,

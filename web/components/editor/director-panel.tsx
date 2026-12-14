@@ -23,6 +23,11 @@ const SUGGESTIONS = [
   "Make the camera movement smoother",
   "Remove the zoom",
   "Make this look professional",
+  "Make this a product demo",
+  "Turn this into a tutorial",
+  "Make this more cinematic",
+  "Make the graphics more subtle",
+  "Zoom into the important result",
 ];
 
 function summarise(commands: EditingCommand[]): string[] {
@@ -57,7 +62,15 @@ function summarise(commands: EditingCommand[]): string[] {
       case "set_corner_radius":
         return `Set corner radius to ${String(c.cornerRadius)}px`;
       case "set_camera_settings":
-        return c.enabled === false ? "Disable automatic zoom" : "Smooth the camera motion";
+        return c.enabled === false
+          ? "Disable automatic zoom"
+          : c.settings
+            ? "Set the camera behaviour for this treatment"
+            : "Smooth the camera motion";
+      case "set_treatment":
+        return `Creative treatment → ${String(
+          (c.treatment as Record<string, unknown>)?.label ?? "chosen format",
+        )}`;
       case "add_graphic":
         return `Add a ${String(c.kind ?? "graphic").replace(/_/g, " ")} overlay`;
       case "modify_graphic":
