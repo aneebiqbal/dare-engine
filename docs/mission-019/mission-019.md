@@ -335,7 +335,7 @@ The fix is a **minimal FFmpeg built from source**
 the libraries Clipdesk uses: libx264, libx265, libvpx, libopus, libdav1d,
 libass, freetype, fontconfig, harfbuzz, fribidi. It keeps ``drawtext``,
 ``subtitles`` and ``ass`` and drops the ~75 other libraries the full bottle pulls
-in. The bundled result is 35 dylibs and runs.
+in. The bundled result is 34 dylibs and runs.
 
 Why not the **ffmpeg@7** bottle (which does carry libass/freetype)? Its full
 dependency tree — X11, GLib, gnutls, tesseract, frei0r, … — hangs dyld on this
