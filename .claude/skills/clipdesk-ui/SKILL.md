@@ -1495,4 +1495,27 @@ that follows the tokens but violates Part 11 is not done.
   permissions) rather than a repository checkout. A `SQL_ASCII` local database
   returns text as bytes and breaks every string comparison; pin UTF8.
 
+## AU. Motion graphics overlays
+
+- An overlay is a real plan object with a timeline window and a normalised
+  position on the exported canvas; it is never a decorative mock. The preview
+  and the export read the same geometry, so scrubbing matches the render.
+- Text is rendered by the same engine as captions (libass), so Latin and Urdu
+  shape identically; rectangles use `drawbox`. The preview uses the same anchors
+  and animation timing as the export.
+- A graphic that cannot be rendered (a missing filter, a bad colour) is reported
+  in the draft metadata and never silently dropped. A timer or counter shows a
+  real changing value, not a static label.
+
+## AV. Packaged media truth
+
+- The packaged runtime must ship an FFmpeg that can render text. Homebrew's
+  default ffmpeg (9.x) omits libass/freetype, so captions and graphics would
+  silently fail in the shipped app while working in the repo. The build pins a
+  minimal source-built FFmpeg and the preflight fails if `drawtext`,
+  `subtitles` or `ass` is missing.
+- A GUI-launched app has a minimal `PATH`; the shell puts the bundled tool
+  directory on `PATH` for every child, and the API resolves `CLIPDESK_FFMPEG` /
+  `CLIPDESK_FFPROBE`. Never assume a host ffmpeg is installed.
+
 
