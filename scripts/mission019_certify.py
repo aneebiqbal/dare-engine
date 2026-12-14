@@ -139,6 +139,10 @@ def main() -> int:
         provider = sign_in(context, args.web, args.user)
         if args.harness:
             context.add_init_script(HARNESS)
+            # The harness changes the initial client render, so the first load
+            # carries a React hydration notice. Dismiss the onboarding up front
+            # so the toolbar itself is what the capture shows.
+            context.add_init_script("localStorage.setItem('clipdesk.onboarding.v1','1');")
         page = context.new_page()
         watch(page)
 

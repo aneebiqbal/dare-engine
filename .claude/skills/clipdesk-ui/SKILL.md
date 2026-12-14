@@ -1406,6 +1406,93 @@ below apply whenever the task is an editor, timeline, canvas or inspector.
   (focus mode, workspace anatomy, media truth, density/feedback, preview/export
   fidelity, creative evidence). Parts 1–9 remain in force. Triggered by
   Mission 018.5.
-- Current version: **8.0.0**.
+- v9.0.0 (2026-12-14): added Part 11 — the native desktop surface (window
+  composition, the compact recording transport, permission states, first run,
+  media import, render/export progress, recovery). Parts 1–10 remain in force.
+  Triggered by Mission 019.
+- Current version: **9.0.0**.
+
+---
+
+# Part 11 — The native desktop surface (skill v9, 2026-12-14)
+
+Parts 1–10 govern the web app. The Tauri desktop app embeds that same app, so
+every token, type role, radius, easing and component rule above still applies.
+Part 11 adds the rules that are specific to the native window. A desktop change
+that follows the tokens but violates Part 11 is not done.
+
+## AO. One product, one window
+
+- The desktop window opens the **desktop home**, not a dashboard. The primary
+  workflow is Record → Import → Create → Continue. Research, channels and
+  persona stay one tap away in the same sidebar; they are never the first thing
+  a returning creator sees.
+- The native shell owns what a browser cannot do: starting the local engine and
+  recording. Everything else is the same web app, the same API and the same
+  database. Never fork a second editing model or a second navigation.
+- The local engine starts **on launch**, behind a local starting page, and the
+  window navigates to the app when it is actually serving. A window that opens
+  on a connection error is a defect.
+
+## AP. The recording transport
+
+- One compact card, one primary action per state: **Start recording** when idle,
+  **Stop** while recording. Pause, resume, mark and cancel are secondary.
+- Every value is real: the source list comes from the capture helper, the
+  permission state comes from macOS, the timer and marks come from the live
+  session. A browser shows an honest "available in the desktop app" state rather
+  than a disabled fake.
+- Device selection uses the **capture tool's own device indices**. Do not pass a
+  window/server display id to a capture tool that numbers its devices
+  differently; enumerate the tool's devices and let the creator pick from those.
+- Transport: countdown, start, pause, resume, stop, cancel, **mark moment** and
+  **mark focus**. Marks are a sidecar next to the recording so they survive a
+  restart. Pause stops the capture process, so the paused interval is genuinely
+  not recorded.
+- Keyboard shortcuts are shown on the control (`R` start, `Space` pause,
+  `M` moment, `F` focus, `S` stop) and never fire while the creator is typing.
+- A capability the helper cannot provide (window-specific capture, system audio
+  on `avfoundation`) is labelled unsupported, not offered as a dead control.
+
+## AQ. Permissions
+
+- Show the **real** state of Screen Recording, Accessibility, microphone and
+  camera. Never guess, never claim a permission the process does not have.
+- Explain what each permission is for and what works without it. Editing an
+  imported video needs no Screen Recording; say so.
+- Requesting a permission opens the system prompt; the owner still confirms.
+  Provide a retry. Never bypass macOS security, and never move an ownership or
+  permission check into the browser.
+
+## AR. First run
+
+- One dialog, never a blocking wizard: what Clipdesk does, where recordings
+  live, the real permission state, and four actions — Record my screen, Make a
+  creative video, Import an existing video, Connect my channel.
+- Dismissal persists locally. The creator can always leave and come back.
+- No account setup is required for local recording and editing when the
+  architecture already supports a local user.
+
+## AS. Media truth, import and recovery
+
+- A recording is stored locally in the app container and imported by the
+  creator's own user scope. It is never uploaded silently.
+- Show real imported recordings from the server's own list. An empty state is
+  one honest sentence and one action, never fabricated rows.
+- Import and render progress are the real job state. A failed import says what
+  failed, what was preserved and how to retry.
+- A leftover engine process from a previous launch is adopted or cleaned up, not
+  allowed to break the next launch.
+
+## AT. Desktop evidence discipline
+
+- The native window cannot always be screenshotted (macOS TCC). When it cannot,
+  say so and capture the exact URL the window loads; label any design harness
+  clearly, and never claim a native screenshot you did not take.
+- A hydration notice caused by an injected bridge is a harness artifact, not an
+  app defect — record it as such rather than hiding it.
+- Certify the real stack (bundled runtimes, real database encoding, real
+  permissions) rather than a repository checkout. A `SQL_ASCII` local database
+  returns text as bytes and breaks every string comparison; pin UTF8.
 
 

@@ -162,10 +162,15 @@ is lazy and currently unused) as conditional, not safe.
 - **The native window screenshot is EXTERNALLY BLOCKED**: `screencapture` fails
   with "could not create image from display" (macOS TCC denies Screen Recording
   to this process). The desktop surfaces were therefore captured from the exact
-  URL the native window loads (`http://127.0.0.1:3109/desktop`) in Chromium, and
-  the recording toolbar was additionally captured under a clearly-labelled
-  design harness that supplies the real device list and the real denied
-  permission state. No recording is simulated.
+  URL the native window loads (`http://127.0.0.1:3109/desktop`) in Chromium
+  (**0 console errors, 0 page errors**), and the recording toolbar was
+  additionally captured under a clearly-labelled design harness that supplies
+  the real device list and the real denied permission state. No recording is
+  simulated.
+- The harness capture carries a React hydration notice (#418) **caused by the
+  harness itself**: injecting `__TAURI_INTERNALS__` changes the initial client
+  render away from the server HTML. It is recorded as a harness artifact, not an
+  app defect; the non-harness capture of the same route is clean.
 
 Evidence: `docs/mission-019/evidence/desktop/` (home, onboarding, home after
 onboarding, `evidence.json` with **0 console errors and 0 page errors**).
@@ -230,7 +235,7 @@ not performed; the review is sampled-frame and labelled as such.
 | Path | What it is |
 | --- | --- |
 | `docs/mission-019/evidence/desktop/` | Home, onboarding, home-after-onboarding, `evidence.json` (0 console errors) |
-| `docs/mission-019/evidence/desktop-harness/` | Recording toolbar under the labelled design harness |
+| `docs/mission-019/evidence/desktop-harness/` | Recording toolbar under the labelled design harness (hydration notice is a harness artifact) |
 | `docs/mission-019/evidence/product-demo.mp4` | Real product demonstration (18.57 s, 1080p, real narration) |
 | `docs/mission-019/evidence/demo-editor.mp4` | Editor demonstration (16.07 s, 1080p) |
 | `docs/mission-019/packaging-audit.md` | Measured size audit and ranked safe reductions |
