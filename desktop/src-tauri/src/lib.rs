@@ -14,7 +14,9 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
+use std::time::Instant;
 
+use serde::{Deserialize, Serialize};
 use tauri::{Manager, State};
 
 mod capture;
@@ -47,7 +49,7 @@ fn app_url() -> String {
     std::env::var("CLIPDESK_APP_URL")
         .ok()
         .filter(|u| is_loopback_url(u))
-        .unwrap_or_else(|| "http://127.0.0.1:3100".into())
+        .unwrap_or_else(|| "http://127.0.0.1:3100/desktop".into())
 }
 
 fn is_loopback_url(url: &str) -> bool {
@@ -152,6 +154,165 @@ fn safe_device(device: &str) -> Result<String, String> {
     }
 }
 
+/// A recording region in source pixels. The web layer converts display points
+/// through the real scale reported by `capture_sources`.
+#[derive(Clone, Deserialize)]
+struct Region {
+    x: i64,
+    y: i64,
+    width: u64,
+    height: u64,
+}
+
+#[derive(Clone, Serialize)]
+struct Mark {
+    t: f64,
+    kind: String,
+}
+
+/// One recording session: the screen stream, an optional webcam stream, and the
+/// creator's marks. The screen and webcam are separate files so the editor can
+/// compose them; the marks are a sidecar next to the screen file.
+struct CaptureSession {
+    screen: Option<Child>,
+    webcam: Option<Child>,
+    started: Instant,
+    paused: bool,
+    marks: Vec<Mark>,
+    path: PathBuf,
+    webcam_path: Option<PathBuf>,
+}
+
+impl CaptureSession {
+    fn elapsed(&self) -> f64 {
+        self.started.elapsed().as_secs_f64()
+    }
+}
+
+struct Capture(Mutex<Option<CaptureSession>>);
+
+/// The FFmpeg that ships with the app, unpacked on demand. Falls back to PATH
+/// only when the bundle has no runtime (a source checkout), so a packaged app
+/// never depends on the user's shell.
+fn bundled_ffmpeg(paths: &Paths) -> PathBuf {
+    let unpacked = paths.data.join("runtime/ffmpeg/bin/ffmpeg");
+    if unpacked.is_file() {
+        return unpacked;
+    }
+    let source = paths.resources.join("runtime-ffmpeg.tar.gz");
+    if source.is_file() {
+        let dest = paths.data.join("runtime");
+        if std::fs::create_dir_all(&dest).is_ok() {
+            let ok = Command::new("/usr/bin/tar")
+                .arg("-xzf")
+                .arg(&source)
+                .arg("-C")
+                .arg(&dest)
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false);
+            if ok && unpacked.is_file() {
+                return unpacked;
+            }
+        }
+    }
+    PathBuf::from("ffmpeg")
+}
+
+fn spawn_capture(ffmpeg: &Path, args: Vec<String>) -> Result<Child, String> {
+    Command::new(ffmpeg)
+        .args(&args)
+        .stdin(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("could not start ffmpeg: {e}"))
+}
+
+/// The real avfoundation devices. CoreGraphics display ids and FFmpeg device
+/// indices are different namespaces, so the creator picks from this list and
+/// the toolbar passes the index straight through.
+fn parse_device_list(text: &str) -> (Vec<serde_json::Value>, Vec<serde_json::Value>) {
+    let mut video: Vec<serde_json::Value> = Vec::new();
+    let mut audio: Vec<serde_json::Value> = Vec::new();
+    let mut section = "video";
+    for line in text.lines() {
+        if line.contains("AVFoundation video devices") {
+            section = "video";
+            continue;
+        }
+        if line.contains("AVFoundation audio devices") {
+            section = "audio";
+            continue;
+        }
+        let Some(idx) = line.find("] [") else {
+            continue;
+        };
+        let rest = &line[idx + 3..];
+        let Some(end) = rest.find(']') else {
+            continue;
+        };
+        let entry = serde_json::json!({ "id": rest[..end].trim(), "name": rest[end + 1..].trim() });
+        if section == "audio" {
+            audio.push(entry);
+        } else {
+            video.push(entry);
+        }
+    }
+    (video, audio)
+}
+
+#[tauri::command]
+fn capture_devices(paths: State<Paths>) -> serde_json::Value {
+    let ffmpeg = bundled_ffmpeg(&paths);
+    let listed = Command::new(&ffmpeg)
+        .args([
+            "-hide_banner",
+            "-f",
+            "avfoundation",
+            "-list_devices",
+            "true",
+            "-i",
+            "",
+        ])
+        .output();
+    let (video, audio) = match listed {
+        Ok(output) => parse_device_list(&format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        )),
+        Err(_) => (Vec::new(), Vec::new()),
+    };
+    serde_json::json!({ "video": video, "audio": audio })
+}
+
+fn write_marks(session: &CaptureSession) -> Result<(), String> {
+    let sidecar = PathBuf::from(format!("{}.marks.json", session.path.to_string_lossy()));
+    let body = serde_json::to_string(&session.marks).map_err(|e| e.to_string())?;
+    std::fs::write(sidecar, body).map_err(|e| e.to_string())
+}
+
+fn signal(screen: &mut Option<Child>, webcam: &mut Option<Child>, signal: &str) {
+    for child in [screen, webcam].into_iter().flatten() {
+        let pid = child.id();
+        let _ = Command::new("kill").args([signal, &pid.to_string()]).status();
+    }
+}
+
+fn stop_children(screen: &mut Option<Child>, webcam: &mut Option<Child>) {
+    signal(screen, webcam, "-INT");
+    for child in [screen, webcam].into_iter().flatten() {
+        for _ in 0..50 {
+            match child.try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+                Err(_) => break,
+            }
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
 /// Record the screen with FFmpeg (avfoundation). The output path is generated
 /// by the app inside the recordings directory; a caller-supplied path is
 /// deliberately ignored so the write stays confined.
@@ -159,61 +320,153 @@ fn safe_device(device: &str) -> Result<String, String> {
 fn capture_start(
     _requested_path: Option<String>,
     device: Option<String>,
+    region: Option<Region>,
+    webcam: Option<String>,
     paths: State<Paths>,
     capture: State<Capture>,
-) -> Result<String, String> {
+) -> Result<serde_json::Value, String> {
     let mut guard = capture.0.lock().map_err(|_| "capture state poisoned".to_string())?;
     if guard.is_some() {
         return Err("already recording".into());
     }
     let device = safe_device(&device.unwrap_or_else(|| "1:0".into()))?;
-    let name = format!(
-        "clipdesk-{}.mp4",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0)
-    );
-    let out = paths.recordings.join(name);
+    if let Some(r) = &region {
+        if r.width == 0 || r.height == 0 {
+            return Err("the recording region is empty".into());
+        }
+    }
+    let millis = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
     std::fs::create_dir_all(&paths.recordings).map_err(|e| e.to_string())?;
-    let child = Command::new("ffmpeg")
-        .args([
-            "-hide_banner",
-            "-f",
-            "avfoundation",
-            "-i",
-            &device,
-            "-y",
-            &out.to_string_lossy(),
-        ])
-        .stdin(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("could not start ffmpeg: {e}"))?;
+    let out = paths.recordings.join(format!("clipdesk-{millis}.mp4"));
+    let ffmpeg = bundled_ffmpeg(&paths);
+
+    let mut args: Vec<String> = vec![
+        "-hide_banner".into(),
+        "-y".into(),
+        "-f".into(),
+        "avfoundation".into(),
+        "-capture_cursor".into(),
+        "1".into(),
+        "-i".into(),
+        device,
+    ];
+    if let Some(r) = &region {
+        args.push("-vf".into());
+        args.push(format!("crop={}:{}:{}:{}", r.width, r.height, r.x, r.y));
+    }
+    args.push("-pix_fmt".into());
+    args.push("yuv420p".into());
+    args.push(out.to_string_lossy().into_owned());
+    let screen = spawn_capture(&ffmpeg, args)?;
+
+    let mut webcam_child = None;
+    let mut webcam_path = None;
+    if let Some(web) = webcam {
+        let web = safe_device(&web)?;
+        let wout = paths.recordings.join(format!("clipdesk-{millis}-webcam.mp4"));
+        let wargs: Vec<String> = vec![
+            "-hide_banner".into(),
+            "-y".into(),
+            "-f".into(),
+            "avfoundation".into(),
+            "-i".into(),
+            web,
+            "-pix_fmt".into(),
+            "yuv420p".into(),
+            wout.to_string_lossy().into_owned(),
+        ];
+        webcam_child = Some(spawn_capture(&ffmpeg, wargs)?);
+        webcam_path = Some(wout);
+    }
+
     let path = out.to_string_lossy().into_owned();
-    *guard = Some(child);
-    Ok(path)
+    *guard = Some(CaptureSession {
+        screen: Some(screen),
+        webcam: webcam_child,
+        started: Instant::now(),
+        paused: false,
+        marks: Vec::new(),
+        path: out,
+        webcam_path,
+    });
+    Ok(serde_json::json!({ "path": path }))
+}
+
+/// Pause the capture. FFmpeg is stopped with SIGSTOP, so no frames are read and
+/// the paused interval is not part of the recording; SIGCONT resumes it.
+#[tauri::command]
+fn capture_pause(capture: State<Capture>) -> Result<serde_json::Value, String> {
+    let mut guard = capture.0.lock().map_err(|_| "capture state poisoned".to_string())?;
+    let session = guard.as_mut().ok_or_else(|| "not recording".to_string())?;
+    if !session.paused {
+        signal(&mut session.screen, &mut session.webcam, "-STOP");
+        session.paused = true;
+    }
+    Ok(serde_json::json!({ "paused": true }))
+}
+
+/// Resume a paused capture.
+#[tauri::command]
+fn capture_resume(capture: State<Capture>) -> Result<serde_json::Value, String> {
+    let mut guard = capture.0.lock().map_err(|_| "capture state poisoned".to_string())?;
+    let session = guard.as_mut().ok_or_else(|| "not recording".to_string())?;
+    if session.paused {
+        signal(&mut session.screen, &mut session.webcam, "-CONT");
+        session.paused = false;
+    }
+    Ok(serde_json::json!({ "paused": false }))
+}
+
+/// Mark an interesting moment. The mark is stored in the session and written to
+/// a sidecar next to the recording, so it survives a restart.
+#[tauri::command]
+fn capture_mark(kind: Option<String>, capture: State<Capture>) -> Result<serde_json::Value, String> {
+    let mut guard = capture.0.lock().map_err(|_| "capture state poisoned".to_string())?;
+    let session = guard.as_mut().ok_or_else(|| "not recording".to_string())?;
+    let kind = kind.unwrap_or_else(|| "moment".into());
+    if kind.len() > 32 || !kind.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err("invalid mark kind".into());
+    }
+    let t = session.elapsed();
+    session.marks.push(Mark { t, kind: kind.clone() });
+    write_marks(session)?;
+    Ok(serde_json::json!({ "t": t, "kind": kind }))
+}
+
+/// The live session state, so the toolbar can show real elapsed time and marks.
+#[tauri::command]
+fn capture_state(capture: State<Capture>) -> serde_json::Value {
+    let Ok(guard) = capture.0.lock() else {
+        return serde_json::json!({ "recording": false, "paused": false, "seconds": 0, "marks": [] });
+    };
+    match guard.as_ref() {
+        None => serde_json::json!({ "recording": false, "paused": false, "seconds": 0, "marks": [] }),
+        Some(session) => serde_json::json!({
+            "recording": true,
+            "paused": session.paused,
+            "seconds": session.elapsed(),
+            "marks": session.marks,
+        }),
+    }
 }
 
 /// Stop the recording with SIGINT so FFmpeg finalises the MP4 cleanly.
 #[tauri::command]
-fn capture_stop(capture: State<Capture>) -> Result<String, String> {
+fn capture_stop(capture: State<Capture>) -> Result<serde_json::Value, String> {
     let mut guard = capture.0.lock().map_err(|_| "capture state poisoned".to_string())?;
-    let mut child = guard.take().ok_or_else(|| "not recording".to_string())?;
-    let pid = child.id();
-    let _ = Command::new("kill").args(["-INT", &pid.to_string()]).status();
-    for _ in 0..50 {
-        match child.try_wait() {
-            Ok(Some(_)) => return Ok("stopped".into()),
-            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
-            Err(_) => break,
-        }
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-    Ok("stopped".into())
+    let mut session = guard.take().ok_or_else(|| "not recording".to_string())?;
+    stop_children(&mut session.screen, &mut session.webcam);
+    let _ = write_marks(&session);
+    Ok(serde_json::json!({
+        "path": session.path.to_string_lossy(),
+        "webcam_path": session.webcam_path.as_ref().map(|p| p.to_string_lossy().into_owned()),
+        "marks": session.marks,
+        "seconds": session.elapsed(),
+    }))
 }
-
-struct Capture(Mutex<Option<Child>>);
 
 /// The online displays a creator can record, with real bounds and scale.
 #[tauri::command]
@@ -711,8 +964,35 @@ mod tests {
     #[test]
     fn capture_device_is_validated() {
         assert_eq!(safe_device("1:0").unwrap(), "1:0");
+        assert_eq!(safe_device("0:").unwrap(), "0:");
         assert!(safe_device("1:0; rm -rf /").is_err());
         assert!(safe_device("-f").is_err());
+    }
+
+    #[test]
+    fn avfoundation_device_list_is_parsed() {
+        let text = "\
+[AVFoundation indev @ 0x1] AVFoundation video devices:
+[AVFoundation indev @ 0x1] [0] FaceTime HD Camera
+[AVFoundation indev @ 0x1] [1] Capture screen 0
+[AVFoundation indev @ 0x1] AVFoundation audio devices:
+[AVFoundation indev @ 0x1] [0] MacBook Pro Microphone
+";
+        let (video, audio) = parse_device_list(text);
+        let ids: Vec<&str> = video.iter().filter_map(|v| v["id"].as_str()).collect();
+        assert_eq!(ids, vec!["0", "1"]);
+        assert_eq!(video[1]["name"], "Capture screen 0");
+        assert_eq!(audio.len(), 1);
+        assert_eq!(audio[0]["name"], "MacBook Pro Microphone");
+    }
+
+    #[test]
+    fn region_comes_from_the_web_layer() {
+        let r: Region = serde_json::from_value(serde_json::json!(
+            { "x": 10, "y": 20, "width": 1280, "height": 720 }
+        ))
+        .expect("region deserialises");
+        assert_eq!((r.x, r.y, r.width, r.height), (10, 20, 1280, 720));
     }
 }
 
@@ -762,6 +1042,11 @@ pub fn run() {
             stop_stack,
             capture_start,
             capture_stop,
+            capture_pause,
+            capture_resume,
+            capture_mark,
+            capture_state,
+            capture_devices,
             capture_sources,
             capture_permissions,
             request_screen_recording,
