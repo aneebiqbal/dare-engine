@@ -106,7 +106,7 @@ Verify the licence of any model you switch to.
 | `playwright` 1.65.2 | Apache-2.0 | page flows |
 | `argon2-cffi` | MIT | auth tests |
 | `pydantic-settings`, `fastapi`, `python-multipart` | MIT / Apache-2.0 | API unit tests import the API app |
-| `psycopg[binary]`, `psycopg-pool` | LGPL-3.0 | test env only (unpinned in `tests/requirements.txt`) |
+| `psycopg[binary]`, `psycopg-pool` | LGPL-3.0 | core dependency, installed from a wheel and linked by the API; no LGPL source is vendored |
 | `tests/screenshots/lib/axe.min.js` | MPL-2.0 | axe-core 4.14.1, vendored; dev/test only, never copied into an image |
 
 ## Optional add-on — voice-over (not in the default build)
@@ -127,8 +127,9 @@ monetisation.
    installed only by `make voice`. `tests/licence_check.py` fails if
    `piper-tts` appears in a core requirements file or if the optional file is
    missing.
-2. **LGPL (weak copyleft):** `psycopg` and `psycopg-pool` (LGPL-3.0). Used as
-   a client over a socket; no linking into a distributed binary. Lower risk
+2. **LGPL (weak copyleft):** `psycopg` and `psycopg-pool` (LGPL-3.0) are core
+   dependencies installed from wheels; no LGPL source is copied into the
+   repository, and nothing LGPL is linked into a distributed binary. Lower risk
    than GPL, noted for the legal review.
 3. **FFmpeg** may be a GPL build; see `docs/decisions.md`. Legal review before
    any commercial launch.

@@ -19,8 +19,8 @@ TEST_ENV := DEV_AUTH_ENABLED=true NEXT_PUBLIC_DEV_AUTH=1 LLM_PROVIDER=recorded \
 # The Python environment the dev stack and the tests expect. The repository
 # symlinks .venv to the shared checkout on this machine; a fresh clone has its
 # own. `scripts/dev_stack.sh` and `scripts/native_test_stack.sh` point here.
-venv:
-	$(VENV)/bin/python -m pip install -r requirements.txt
+venv: $(VENV)/bin/python
+	$(VENV)/bin/python -m pip install -q -r api/requirements.txt
 
 # Local device worker (macOS LaunchAgent); see docs/worker-mac.md
 WORKER_API ?= http://127.0.0.1:8000

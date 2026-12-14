@@ -189,10 +189,34 @@
           "markdownDescription": "Enables the app_url command without any pre-configured scope."
         },
         {
+          "description": "Enables the capture_devices command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-capture-devices",
+          "markdownDescription": "Enables the capture_devices command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the capture_mark command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-capture-mark",
+          "markdownDescription": "Enables the capture_mark command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the capture_pause command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-capture-pause",
+          "markdownDescription": "Enables the capture_pause command without any pre-configured scope."
+        },
+        {
           "description": "Enables the capture_permissions command without any pre-configured scope.",
           "type": "string",
           "const": "allow-capture-permissions",
           "markdownDescription": "Enables the capture_permissions command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the capture_resume command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-capture-resume",
+          "markdownDescription": "Enables the capture_resume command without any pre-configured scope."
         },
         {
           "description": "Enables the capture_sources command without any pre-configured scope.",
@@ -205,6 +229,12 @@
           "type": "string",
           "const": "allow-capture-start",
           "markdownDescription": "Enables the capture_start command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the capture_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-capture-state",
+          "markdownDescription": "Enables the capture_state command without any pre-configured scope."
         },
         {
           "description": "Enables the capture_stop command without any pre-configured scope.",
@@ -267,10 +297,34 @@
           "markdownDescription": "Denies the app_url command without any pre-configured scope."
         },
         {
+          "description": "Denies the capture_devices command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-capture-devices",
+          "markdownDescription": "Denies the capture_devices command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the capture_mark command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-capture-mark",
+          "markdownDescription": "Denies the capture_mark command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the capture_pause command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-capture-pause",
+          "markdownDescription": "Denies the capture_pause command without any pre-configured scope."
+        },
+        {
           "description": "Denies the capture_permissions command without any pre-configured scope.",
           "type": "string",
           "const": "deny-capture-permissions",
           "markdownDescription": "Denies the capture_permissions command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the capture_resume command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-capture-resume",
+          "markdownDescription": "Denies the capture_resume command without any pre-configured scope."
         },
         {
           "description": "Denies the capture_sources command without any pre-configured scope.",
@@ -283,6 +337,12 @@
           "type": "string",
           "const": "deny-capture-start",
           "markdownDescription": "Denies the capture_start command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the capture_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-capture-state",
+          "markdownDescription": "Denies the capture_state command without any pre-configured scope."
         },
         {
           "description": "Denies the capture_stop command without any pre-configured scope.",

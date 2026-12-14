@@ -89,7 +89,7 @@ You need Docker, and for local AI an Apple Silicon Mac with
 git clone https://github.com/aneebiqbal/dare-engine.git
 cd dare-engine
 cp .env.example .env   # local defaults; .env is gitignored
-make up                # database, API, worker, web
+make up                # database, API, worker, web, relay
 make create-admin      # prompts for an email and password
 ```
 
@@ -132,6 +132,47 @@ read.
    python3 local/worker_client.py connect --api http://localhost:8000 --code <code>
    python3 local/worker_client.py run --api http://localhost:8000 --loop
    ```
+
+## Supported platforms
+
+| Surface | Supported | Notes |
+| --- | --- | --- |
+| Server (API, web, worker, relay, PostgreSQL) | Linux or macOS host with Docker Engine + Compose v2 | The default `make up` runs everything in containers. A non-Docker path is documented in `docs/deploy-web.md`. |
+| Browser app | Any current Chromium, Firefox or Safari | The UI is the same build the desktop app embeds. |
+| Local AI worker | macOS with Ollama; Apple Silicon for MLX transcription and vision | Pair from **Settings → Devices**. The certified path is Apple Silicon. |
+| Desktop app | macOS 13+, Apple Silicon (preview) | Unsigned and not notarised. An Intel macOS build exists with a documented limitation. |
+| Windows | Not built | Capture is macOS `avfoundation`; see `docs/desktop-app.md`. |
+| Cloud/hosted service | Not provided | Clipdesk is self-hosted; there is no hosted tier. |
+
+Ollama also runs on Linux, but the Linux local-AI path is neither documented nor
+certified here; do not rely on it.
+
+## System requirements
+
+**Server.** Docker Engine with the Compose v2 plugin, and enough RAM for
+PostgreSQL plus the web, API and worker containers. The stack itself is small;
+the model is not. You also need disk for the database volume and for
+`STORAGE_LOCAL_DIR` (recordings are never stored in PostgreSQL).
+
+**Local AI model.** Model memory is the real requirement. Measured footprints
+on the certification machine (Apple Silicon M3 Max, 36 GB unified memory) are
+recorded in `docs/model-registry-2026-12-05.md`:
+
+| Model | Footprint | Use |
+| --- | --- | --- |
+| `qwen3:4b` | ~2.5 GB | fast, mechanical tasks |
+| `qwen2.5-coder:14b` | ~9 GB | coding/balanced |
+| `qwen3.8:27b-mlx` | ~18 GB | creative, reasoning, vision |
+| `qwen3.6:35b-mlx` | ~23 GB | primary creative model |
+| `qwen2.5vl:7b` | ~6 GB | vision |
+
+Set `MODEL_AVAILABLE_GB` to the memory you can actually give a model (default
+`36` in `.env.example`). A model that does not fit is not loaded; the router
+reports the reason instead of silently substituting.
+
+**Desktop.** macOS 13+ on Apple Silicon. The self-contained build bundles
+Python, Node, PostgreSQL and FFmpeg and extracts them on first launch, so allow
+several GB of disk in addition to the installer.
 
 ## Your first video
 
@@ -196,6 +237,34 @@ Clipdesk is an early engineering beta. This table is the honest version.
 | macOS desktop app | 🟠 Preview, unsigned and not notarized |
 | Windows, automatic publishing, thumbnail image generation | ⚪ Not built |
 
+## Desktop app (macOS preview)
+
+The desktop app is a Tauri shell around the same web app. It adds the two
+things a browser cannot do: starting the local stack and recording the screen.
+It talks to the same API and database as the browser.
+
+**Status: preview.** The build is **unsigned and not notarised**; macOS will ask
+you to confirm the first open. There is no public download yet — build it from
+source.
+
+```sh
+scripts/package-desktop.sh   # downloads Node, Python, PostgreSQL and FFmpeg, then builds the DMG
+```
+
+The script prints the `.dmg` path, verifies it with `hdiutil verify`, and writes
+`desktop/runtime-dist/runtime-manifest.json`. To build only the Tauri shell (no
+bundled runtimes), use `make desktop`.
+
+**Install.** Open the DMG and drag **Clipdesk** to Applications. The first
+launch extracts the bundled runtimes into your application-data directory and
+starts the local engine.
+
+**Platform limits.** Apple Silicon, macOS 13+. `CLIPDESK_PACKAGE_ARCH=x86_64`
+builds an Intel bundle, but `faster-whisper` has no Intel macOS wheel, so the
+CPU transcription fallback is unavailable there and local Whisper relies on the
+Apple Silicon MLX bridge. Screen capture uses macOS `avfoundation`. Windows is
+not built. See `docs/desktop-app.md`.
+
 **Measured, not promised.** A mission targets a complete, readable script in
 3–5 minutes and a full production package in 5–8 minutes on an idle M3 Max.
 Real numbers depend on the model, the research sources and whether other work
@@ -227,8 +296,8 @@ audience analysis and writing all run on your local model.
 
 - **Leaves:** search queries, to the research sources you enable.
 - **Stays:** model inference, recordings and transcripts.
-- **Your choice:** self-host and the database lives on your computer. On the
-  hosted beta, plans and scripts are stored on its server.
+- **Your choice:** Clipdesk is self-hosted, so the database lives on your
+  computer. There is no hosted tier.
 
 ## Architecture
 
@@ -255,6 +324,7 @@ Launch page ledger: [`docs/landing/EXECUTION_LEDGER.md`](docs/landing/EXECUTION_
 ## Development
 
 ```sh
+make venv        # creates .venv and installs the API requirements
 make doctor      # environment and connection checks
 make check       # mock-leak and licence gates
 .venv/bin/python -m pytest tests/unit -q -p no:cacheprovider

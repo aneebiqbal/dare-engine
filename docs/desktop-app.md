@@ -7,8 +7,9 @@ the website. See `docs/architecture.md` for why the split exists.
 ## What it is
 
 A [Tauri](https://tauri.app) shell (Rust + the system web view), not Electron.
-The released macOS build is **~2.4 MB**, against Electron's ~150 MB, and it uses
-the Mac's own web view. The window loads the app — the cloud URL, or a locally
+The Tauri shell itself is **~8 MB**, against Electron's ~150 MB, and it uses the
+Mac's own web view. The self-contained DMG, which also bundles Node, Python,
+PostgreSQL and FFmpeg, is **~301 MB**. The window loads the app — the locally
 started stack — so the existing web UI is reused rather than rewritten.
 
 ## Build it (macOS, Apple Silicon)
@@ -23,10 +24,10 @@ npm run tauri build
 Artifact:
 
 ```
-desktop/src-tauri/target/release/bundle/dmg/Clipdesk Missions_0.1.0_aarch64.dmg
+desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg
 ```
 
-Open the `.dmg` and drag **Clipdesk Missions** to Applications. The build is
+Open the `.dmg` and drag **Clipdesk** to Applications. The build is
 unsigned; macOS will ask you to confirm the first open. A released build needs an
 Apple Developer certificate for signing and notarisation — see below.
 
@@ -36,7 +37,7 @@ Apple Developer certificate for signing and notarisation — see below.
 
 | Command | What it does |
 | --- | --- |
-| `app_url` | The URL the window opens. `CLIPDESK_APP_URL`, default `http://localhost:3100`. |
+| `app_url` | The URL the window opens. `CLIPDESK_APP_URL`, default `http://127.0.0.1:3100/desktop`. |
 | `start_stack` | `docker compose up -d --wait --build` in `CLIPDESK_HOME` (or the repo it was built from). |
 | `capture_start` / `capture_stop` | Records the screen with FFmpeg (`avfoundation`). Stop sends SIGINT so the MP4 finalises cleanly. |
 | `read_file_b64` | Reads a recording back to the web UI so it can be uploaded to the studio. |
@@ -101,8 +102,8 @@ npm run tauri build
 Artifact:
 
 ```
-desktop\src-tauri\target\release\bundle\nsis\Clipdesk Missions_0.1.0_x64_en-US.msi
-desktop\src-tauri\target\release\bundle\msix\Clipdesk Missions_0.1.0_x64.msix
+desktop\src-tauri\target\release\bundle\nsis\Clipdesk_0.1.0_x64_en-US.msi
+desktop\src-tauri\target\release\bundle\msix\Clipdesk_0.1.0_x64.msix
 ```
 
 ### Capture on Windows
@@ -122,7 +123,7 @@ certificate (OV or EV) and sign both artifacts:
 
 ```powershell
 signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
-  "desktop\src-tauri\target\release\bundle\nsis\Clipdesk Missions_0.1.0_x64_en-US.msi"
+  "desktop\src-tauri\target\release\bundle\nsis\Clipdesk_0.1.0_x64_en-US.msi"
 ```
 
 EV certificates give immediate SmartScreen reputation; OV needs reputation to
