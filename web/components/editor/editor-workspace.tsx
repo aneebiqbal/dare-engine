@@ -13,14 +13,16 @@ import { Timeline } from "./timeline";
 import { Inspector } from "./inspector";
 import { DirectorPanel } from "./director-panel";
 import { AudioPanel } from "./audio-panel";
+import { GraphicsPanel } from "./graphics-panel";
 import { PermissionsPanel } from "./permissions-panel";
 import type { EditorItem, EditorPlan, EditingCommand, Selection } from "./types";
 
-type Tab = "edit" | "style" | "audio" | "director" | "permissions";
+type Tab = "edit" | "style" | "graphics" | "audio" | "director" | "permissions";
 
 const TOOLS: { id: Tab; label: string; icon: string }[] = [
   { id: "edit", label: "Select", icon: "arrow" },
   { id: "style", label: "Style", icon: "spark" },
+  { id: "graphics", label: "Graphics", icon: "layers" },
   { id: "audio", label: "Audio", icon: "radio" },
   { id: "director", label: "Director", icon: "target" },
   { id: "permissions", label: "Permissions", icon: "gear" },
@@ -397,6 +399,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
               onVolume={setVolume}
               onToggleMute={() => setMuted((m) => !m)}
               onTick={onTick}
+              time={time}
               onPlayingChange={setPlaying}
               fallbackAspect={
                 load.recording?.width && load.recording?.height
@@ -554,6 +557,14 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
                     getPlayhead={getPlayhead}
                   />
                 ) : null}
+                {tab === "graphics" ? (
+                  <GraphicsPanel
+                    plan={plan}
+                    getPlayhead={getPlayhead}
+                    busy={editor.busy}
+                    onCommit={commit}
+                  />
+                ) : null}
                 {tab === "audio" ? (
                   <AudioPanel ideaId={ideaId} plan={plan} voiceovers={load.voiceovers} onReload={editor.reload} />
                 ) : null}
@@ -606,6 +617,14 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
                   onCommit={commit}
                   onPreviewPlan={editor.preview}
                   getPlayhead={getPlayhead}
+                />
+              ) : null}
+              {tab === "graphics" ? (
+                <GraphicsPanel
+                  plan={plan}
+                  getPlayhead={getPlayhead}
+                  busy={editor.busy}
+                  onCommit={commit}
                 />
               ) : null}
               {tab === "audio" ? (

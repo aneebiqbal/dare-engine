@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import copy
 
-from . import camera, styling
+from . import camera, graphics, styling
 
 SCHEMA = "clipdesk.editing/v1"
 MIN_SPEED = 0.25
@@ -270,6 +270,50 @@ def _op_set_webcam(plan: dict, cmd: dict, ctx: dict) -> None:
     plan["webcam"] = block
 
 
+def _graphics(plan: dict) -> list[dict]:
+    """The plan's actual graphic list (mutations must reach ``plan``)."""
+    block = plan.get("graphics")
+    if not isinstance(block, dict):
+        block = {}
+        plan["graphics"] = block
+    items = block.get("items")
+    if not isinstance(items, list):
+        items = []
+    block["items"] = items
+    return items
+
+
+def _op_add_graphic(plan: dict, cmd: dict, ctx: dict) -> None:
+    item = graphics.normalize_item(cmd, _duration(plan))
+    item["id"] = str(cmd.get("id") or f"{item['kind']}-{len(_graphics(plan)) + 1}")
+    _graphics(plan).append(item)
+
+
+def _op_modify_graphic(plan: dict, cmd: dict, ctx: dict) -> None:
+    items = _graphics(plan)
+    graphic_id = str(cmd.get("id") or "")
+    match = next((g for g in items if str(g.get("id")) == graphic_id), None)
+    _require(match is not None, f"no graphic {graphic_id!r}")
+    patch = {k: v for k, v in cmd.items() if k not in ("op", "id")}
+    items[items.index(match)] = graphics.normalize_item({**match, **patch}, _duration(plan))
+
+
+def _op_remove_graphic(plan: dict, cmd: dict, ctx: dict) -> None:
+    items = _graphics(plan)
+    graphic_id = str(cmd.get("id") or "")
+    _require(any(str(g.get("id")) == graphic_id for g in items), f"no graphic {graphic_id!r}")
+    plan["graphics"]["items"] = [g for g in items if str(g.get("id")) != graphic_id]
+
+
+def _op_clear_graphics(plan: dict, cmd: dict, ctx: dict) -> None:
+    _graphics(plan).clear()
+
+
+def _op_set_graphics(plan: dict, cmd: dict, ctx: dict) -> None:
+    block = graphics.normalize_block(cmd.get("block") or cmd.get("graphics"), _duration(plan))
+    plan["graphics"] = block or {}
+
+
 def _op_add_mark(plan: dict, cmd: dict, ctx: dict) -> None:
     t = float(cmd.get("t"))
     _require(t >= 0, "a mark needs a non-negative time")
@@ -314,6 +358,11 @@ OPS = {
     "set_camera_settings": _op_set_camera_settings,
     "set_cursor_effects": _op_set_cursor_effects,
     "set_webcam": _op_set_webcam,
+    "add_graphic": _op_add_graphic,
+    "modify_graphic": _op_modify_graphic,
+    "remove_graphic": _op_remove_graphic,
+    "clear_graphics": _op_clear_graphics,
+    "set_graphics": _op_set_graphics,
     "add_mark": _op_add_mark,
     "create_draft": _op_create_draft,
     "export": _op_export,

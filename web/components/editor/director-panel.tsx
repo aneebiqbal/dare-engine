@@ -58,6 +58,14 @@ function summarise(commands: EditingCommand[]): string[] {
         return `Set corner radius to ${String(c.cornerRadius)}px`;
       case "set_camera_settings":
         return c.enabled === false ? "Disable automatic zoom" : "Smooth the camera motion";
+      case "add_graphic":
+        return `Add a ${String(c.kind ?? "graphic").replace(/_/g, " ")} overlay`;
+      case "modify_graphic":
+        return `Adjust the ${String(c.kind ?? "graphic").replace(/_/g, " ")} overlay`;
+      case "remove_graphic":
+        return "Remove a graphic overlay";
+      case "clear_graphics":
+        return "Clear every graphic overlay";
       default:
         return String(c.op);
     }

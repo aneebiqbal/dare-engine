@@ -155,3 +155,50 @@ def test_intent_cursor_and_webcam_edits_are_supported():
     assert corner["commands"][0]["webcam"] == {"x": 0.84, "y": 0.16}
     hide = director.parse_intent("hide the webcam")
     assert hide["commands"][0]["webcam"]["visible"] is False
+
+
+def test_intent_adds_graphics_over_real_windows():
+    plan = _plan()
+    plan["title"] = "The build"
+    for text, kind in [("add a title", "title"), ("highlight the button", "highlight"),
+                       ("add a timer for this challenge", "timer"),
+                       ("show a counter", "counter"),
+                       ("add a progress bar", "progress"),
+                       ("add a lower third", "lower_third"),
+                       ("add an end card", "end_card")]:
+        result = director.parse_intent(text, playhead=1.0)
+        assert not result["needs_review"], text
+        commands, unresolved = director.expand_intent(
+            result, {}, 6.0, plan=plan, playhead=1.0)
+        assert unresolved == [], text
+        assert commands[0]["op"] == "add_graphic", text
+        assert commands[0]["kind"] == kind, text
+        assert 0.0 <= commands[0]["start"] < commands[0]["end"] <= 6.0, text
+
+
+def test_timer_and_counter_cover_the_clip_under_the_playhead():
+    plan = _plan()
+    timer, _ = director.expand_intent(
+        director.parse_intent("add a timer", playhead=2.0), {}, 6.0, plan=plan, playhead=2.0)
+    assert (timer[0]["start"], timer[0]["end"]) == (0.0, 6.0)
+
+
+def test_title_overlay_uses_the_ideas_own_title():
+    plan = _plan()
+    plan["title"] = "My invention"
+    commands, _ = director.expand_intent(
+        director.parse_intent("add a title"), {}, 6.0, plan=plan, playhead=0.5)
+    assert commands[0]["text"] == "My invention"
+
+
+def test_professional_compose_adds_a_title_and_end_card():
+    commands = director.auto_compose({"width": 1080, "height": 1920, "events": []},
+                                     6.0, {"title": "My invention"})
+    graphics = [c for c in commands if c["op"] == "add_graphic"]
+    assert [g["kind"] for g in graphics] == ["title", "end_card"]
+    assert graphics[0]["text"] == "My invention"
+    assert graphics[1]["end"] == 6.0
+
+
+def test_caption_request_is_still_honest():
+    assert director.parse_intent("make the captions easier to read")["needs_review"]

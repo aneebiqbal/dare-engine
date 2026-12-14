@@ -12,6 +12,7 @@ import {
 import { Icon } from "@/components/icons";
 import type { CursorTelemetry } from "@/lib/execution-api";
 import { cameraAt, cursorAt, regionsForContent, timelineWindows, type CameraFrame } from "./camera-math";
+import { GraphicsLayer } from "./graphics-layer";
 import type { EditorItem, EditorPlan, Selection, StyleBlock, ZoomRegion } from "./types";
 
 const CURSOR_ARROW = "14,4 14,74 30,60 42,88 56,79 44,54 68,54";
@@ -41,6 +42,8 @@ type Props = {
   onVolume: (v: number) => void;
   onToggleMute: () => void;
   onTick: (t: number) => void;
+  /** Playhead (seconds), already throttled by the workspace. */
+  time?: number;
   onPlayingChange?: (playing: boolean) => void;
   /** Aspect used when the plan has no style: the recording's own frame. */
   fallbackAspect?: number;
@@ -79,6 +82,7 @@ function backgroundCss(style: StyleBlock): string | null {
 
 export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(props, ref) {
   const { plan, sourceUrl, selection, onSelect, captionsOn, volume, muted, onTick, compareUrl } = props;
+  const time = props.time ?? 0;
   const { onVolume } = props;
   const outerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -676,6 +680,14 @@ export const VideoCanvas = forwardRef<PlayerHandle, Props>(function VideoCanvas(
           ) : null}
         </div>
       </div>
+
+      {/* Motion graphics: the same normalised coordinates, windows and timing
+          the exporter renders, drawn on the canvas under the captions. */}
+      {plan.graphics?.items?.length ? (
+        <div className="absolute" style={{ left: canvas.x, top: canvas.y, width: canvas.cw, height: canvas.ch }}>
+          <GraphicsLayer items={plan.graphics.items} time={time} width={canvas.cw} height={canvas.ch} />
+        </div>
+      ) : null}
 
       {/* The exporter burns captions onto the full canvas after styling, so the
           preview draws them on the canvas too — one shared placement. */}

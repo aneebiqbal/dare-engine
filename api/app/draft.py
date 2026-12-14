@@ -32,7 +32,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from . import camera, cursor, db, editing, storage, studio_core, styling, webcam
+from . import camera, cursor, db, editing, graphics, storage, studio_core, styling, webcam
 from .config import settings
 from .users import audit
 
@@ -223,6 +223,10 @@ def plan_from_payload(payload: dict) -> dict:
         webcam_block = webcam.webcam_block(payload.get("webcam"))
     except webcam.WebcamError as exc:
         raise HTTPException(422, str(exc)) from exc
+    try:
+        graphics_block = graphics.normalize_block(payload.get("graphics"), MAX_SECONDS)
+    except graphics.GraphicsError as exc:
+        raise HTTPException(422, str(exc)) from exc
     return {
         "idea_id": payload.get("idea_id"),
         "title": payload.get("title"),
@@ -233,6 +237,7 @@ def plan_from_payload(payload: dict) -> dict:
         "style": style,
         "cursor": cursor_block,
         "webcam": webcam_block,
+        "graphics": graphics_block,
         "marks": marks if isinstance(marks, list) else [],
         "missing": payload.get("missing") if isinstance(payload.get("missing"), list) else [],
         "planned_duration_seconds": round(total, 3),
@@ -544,6 +549,28 @@ def assemble(plan: dict, source_path, out_dir: str,
             styled_size = [info["width"], info["height"]]
             timeline = styled
 
+        # Motion graphics (Mission 019): real overlays on the styled canvas,
+        # under the captions. A graphics failure must not kill the export, so
+        # the reason is recorded and the draft is still produced.
+        graphics_block = plan.get("graphics") if isinstance(plan.get("graphics"), dict) else None
+        graphics_error = None
+        graphics_count = 0
+        if graphics_block:
+            try:
+                vf = graphics.filtergraph(graphics_block, styled_size[0], styled_size[1],
+                                          str(tmp), _duration(str(timeline)))
+                if vf:
+                    graphics_count = len(graphics.clamp_items(
+                        graphics_block.get("items") or [], _duration(str(timeline))))
+                    graphicsed = tmp / "graphics.mp4"
+                    _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(timeline),
+                          "-vf", vf, "-map", "0:v:0", "-map", "0:a:0?",
+                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                          "-pix_fmt", "yuv420p", "-r", str(FPS), *_AUDIO, str(graphicsed)])
+                    timeline = graphicsed
+            except Exception as exc:  # noqa: BLE001 - overlays must not kill the export
+                graphics_error = str(exc)[:300]
+
         captions = _srt(items)
         srt_path = out_dir / "captions.srt"
         srt_path.write_text(captions, encoding="utf-8")
@@ -572,6 +599,8 @@ def assemble(plan: dict, source_path, out_dir: str,
             "webcam": bool(webcam_block and webcam_block.get("visible")
                            and webcam_error is None),
             "webcam_error": webcam_error,
+            "graphics": graphics_count,
+            "graphics_error": graphics_error,
             "aspect": aspect,
             "captions": bool(captions),
             "caption_count": captions.count("-->"),

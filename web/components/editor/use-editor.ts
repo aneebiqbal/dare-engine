@@ -43,6 +43,7 @@ function asPlan(raw: DraftPlan & Record<string, unknown>): EditorPlan {
     camera: { ...camera, regions: Array.isArray(camera?.regions) ? camera.regions : [] },
     style: (raw.style as EditorPlan["style"]) ?? null,
     cursor: (raw.cursor as EditorPlan["cursor"]) ?? null,
+    graphics: (raw.graphics as EditorPlan["graphics"]) ?? null,
     marks: Array.isArray(raw.marks) ? raw.marks : [],
   };
 }

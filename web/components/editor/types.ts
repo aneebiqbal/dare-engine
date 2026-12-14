@@ -82,6 +82,52 @@ export type EditorItem = {
   clamped?: boolean;
 };
 
+export type GraphicKind =
+  | "title"
+  | "label"
+  | "callout"
+  | "highlight"
+  | "lower_third"
+  | "progress"
+  | "timer"
+  | "counter"
+  | "end_card";
+
+/** One motion-graphics overlay (``plan.graphics.items``). */
+export type Graphic = {
+  id: string;
+  kind: GraphicKind;
+  start: number;
+  end: number;
+  x: number;
+  y: number;
+  animation?: string;
+  fade_in?: number;
+  fade_out?: number;
+  visible?: boolean;
+  text?: string;
+  font_size?: number;
+  color?: string;
+  bold?: boolean;
+  target_x?: number;
+  target_y?: number;
+  width?: number;
+  height?: number;
+  thickness?: number;
+  title?: string;
+  subtitle?: string;
+  title_size?: number;
+  subtitle_size?: number;
+  accent?: string;
+  track?: string;
+  format?: string;
+  since?: number;
+  from?: number;
+  to?: number;
+  prefix?: string;
+  suffix?: string;
+};
+
 export type EditorPlan = {
   idea_id?: string;
   title?: string | null;
@@ -92,6 +138,7 @@ export type EditorPlan = {
   style: StyleBlock;
   cursor?: CursorEffects;
   webcam?: WebcamBlock;
+  graphics?: { version: number; items: Graphic[] } | null;
   marks?: { t: number; label: string }[];
   captions?: boolean;
 };

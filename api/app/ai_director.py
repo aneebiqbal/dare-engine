@@ -56,6 +56,16 @@ def auto_compose(telemetry: dict, duration: float, prefs: dict | None = None) ->
             "zoom": region["zoom"],
             "reason": region.get("reason") or "AI zoom",
         })
+    # A professional finish opens with the idea's own title and closes on an end
+    # card. No title means no invented words: the overlay is simply omitted.
+    title = str((prefs or {}).get("title") or "").strip()
+    if title and duration > 1.0:
+        commands.append({"op": "add_graphic", "kind": "title",
+                         "start": 0.2, "end": min(duration, 2.8),
+                         "x": 0.5, "y": 0.34, "text": title})
+        commands.append({"op": "add_graphic", "kind": "end_card",
+                         "start": max(0.0, duration - 2.0), "end": max(0.4, duration),
+                         "x": 0.5, "y": 0.5, "text": title})
     return commands
 
 
@@ -73,6 +83,64 @@ def _active_item(plan: dict | None, t: float) -> dict | None:
         except (KeyError, TypeError, ValueError):
             continue
     return None
+
+
+# Graphics defaults: where each overlay sits when the request does not say.
+_GRAPHIC_DEFAULTS = {
+    "title": {"x": 0.5, "y": 0.34, "span": 2.6},
+    "label": {"x": 0.5, "y": 0.28, "span": 2.4},
+    "callout": {"x": 0.5, "y": 0.28, "span": 2.6},
+    "highlight": {"x": 0.5, "y": 0.5, "span": 3.0, "width": 0.36, "height": 0.36},
+    "lower_third": {"x": 0.08, "y": 0.8, "span": 3.2},
+    "timer": {"x": 0.85, "y": 0.1, "span": None},
+    "counter": {"x": 0.15, "y": 0.1, "span": None},
+    "progress": {"x": 0.08, "y": 0.965, "span": None},
+    "end_card": {"x": 0.5, "y": 0.5, "span": 2.0},
+}
+
+
+def _graphic_command(command: dict, plan: dict | None, playhead: float,
+                      duration: float) -> dict:
+    """Build a real ``add_graphic`` command from a spoken request.
+
+    The window is bounded by the recording: a timer or counter covers the clip
+    under the playhead, a progress bar covers the whole draft, and an end card
+    sits at the end. Nothing is placed outside the media.
+    """
+    kind = str(command.get("kind") or "")
+    d = _GRAPHIC_DEFAULTS.get(kind, {"x": 0.5, "y": 0.5, "span": 2.5})
+    title = str((plan or {}).get("title") or "").strip()
+    item = _active_item(plan, playhead)
+    if kind in ("timer", "counter") and item is not None:
+        start = float(item["timeline_start"])
+        end = float(item["timeline_end"])
+    elif kind == "progress":
+        start, end = 0.0, max(0.4, duration)
+    elif kind == "end_card":
+        start, end = max(0.0, duration - float(d["span"])), max(0.4, duration)
+    else:
+        start = max(0.0, playhead - 0.2)
+        end = min(max(0.4, duration), start + float(d["span"]))
+    cmd: dict = {"op": "add_graphic", "kind": kind,
+                 "start": round(start, 3), "end": round(max(start + 0.4, end), 3),
+                 "x": d["x"], "y": d["y"]}
+    if kind in ("title", "end_card"):
+        cmd["text"] = title or "Clipdesk"
+    elif kind == "label":
+        cmd["text"] = str(command.get("text") or "Note")
+    elif kind == "callout":
+        cmd["text"] = str(command.get("text") or "Look here")
+    elif kind == "lower_third":
+        cmd["title"] = title or "Clipdesk"
+        cmd["subtitle"] = str(command.get("subtitle") or "record → edit → export")
+    elif kind == "highlight":
+        cmd["width"] = float(d["width"])
+        cmd["height"] = float(d["height"])
+    elif kind == "counter":
+        cmd["from"] = 0
+        cmd["to"] = 100
+        cmd["suffix"] = "%"
+    return cmd
 
 
 def _shade(color: str, delta: float) -> str:
@@ -127,11 +195,14 @@ def expand_intent(result: dict, telemetry: dict, duration: float,
     for command in result.get("commands") or []:
         op = command.get("op")
         if op == "auto_compose":
+            prefs = {**(prefs or {}), "title": (plan or {}).get("title")}
             commands.extend(auto_compose(telemetry, duration, prefs))
         elif op == "_background":
             style = (plan or {}).get("style")
             commands.append(_background_command(style if isinstance(style, dict) else None,
                                                 float(command.get("delta", -0.25))))
+        elif op == "_add_graphic":
+            commands.append(_graphic_command(command, plan, playhead, duration))
         elif op in ("_active_speed", "_trim_active_end", "_remove_active"):
             item = _active_item(plan, playhead)
             if item is None:
@@ -266,6 +337,21 @@ def parse_intent(text: str, playhead: float = 0.0) -> dict:
                     "needs_review": False, "reason": "smaller webcam"}
         return {"commands": [], "needs_review": True,
                 "reason": "supported webcam edits: move to a corner, bigger, smaller, hide"}
+    graphic_patterns = (
+        (r"\b(title|headline|intro text|opening text|text overlay)\b", "title"),
+        (r"\b(label|annotate|annotation|call ?out|point (?:at|out))\b", "callout"),
+        (r"\bhighlight\b", "highlight"),
+        (r"\blower[- ]?third\b", "lower_third"),
+        (r"\b(timer|countdown|elapsed)\b", "timer"),
+        (r"\b(counter|counting up|running total)\b", "counter"),
+        (r"\bprogress (?:bar|indicator)\b", "progress"),
+        (r"\b(end card|outro|closing card)\b", "end_card"),
+    )
+    for pattern, kind in graphic_patterns:
+        if re.search(pattern, text):
+            return {"commands": [{"op": "_add_graphic", "kind": kind}],
+                    "needs_review": False,
+                    "reason": f"add a {kind.replace('_', ' ')} overlay"}
     unsupported = (
         (r"\bcaption", "caption restyling is not implemented yet"),
         (r"\b(opening|intro|result first|waiting|silence|boring)\b",
@@ -275,4 +361,4 @@ def parse_intent(text: str, playhead: float = 0.0) -> dict:
         if re.search(pattern, text):
             return {"commands": [], "needs_review": True, "reason": reason}
     return {"commands": [], "needs_review": True,
-            "reason": "no supported edit matched; ask for an aspect, a zoom, frame padding, speed, a background change, smoother camera or a professional look"}
+            "reason": "no supported edit matched; ask for an aspect, a zoom, frame padding, speed, a background change, smoother camera, a title, a highlight, a timer or a professional look"}
