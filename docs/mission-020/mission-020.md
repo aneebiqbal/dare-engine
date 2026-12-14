@@ -101,6 +101,23 @@ The treatment is stored on `drafts.plan` under `treatment` and versioned with th
 plan, so it survives undo/redo and is re-attached by `plan_from_payload`. The
 draft metadata reports `treatment` and `treatment_label`.
 
+### 2.6 Packaged artifact (rebuilt)
+
+The desktop runtime was rebuilt with the treatment layer inside it.
+
+| Item | Value |
+| --- | --- |
+| DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` |
+| Size | 299,890,045 B (286.00 MiB) |
+| `hdiutil verify` | **VALID** |
+| SHA-256 | `3a0880531e54ce7b8f21a0bdb4c9095e4a84b56a5b3c744729da2678eabda377` |
+| Bundled code | `Clipdesk.app/Contents/Resources/app/api/app/treatment.py` present |
+
+The DMG bundling step needs `CI=true` on this machine: the create-dmg
+AppleScript/Finder step holds the interstitial volume and `hdiutil detach` fails
+with `Resource busy`. Under `CI=true` Tauri passes `--skip-jenkins`, which skips
+the Finder cosmetic step and bundles cleanly.
+
 ---
 
 ## 3. Certification
@@ -136,6 +153,21 @@ owns a real recording:
 | `POST /director {"treatment":"walkthrough"}` (apply) | 8 changes persisted; `plan.treatment.format == "walkthrough"`, `caption_style` stored, camera settings applied |
 | `POST /treatment/preview {"format":"product_demo"}` | real 3.005 s 1920×1080 MP4 of the project's own recording; a frame at 1 s has 5 581 white title pixels |
 
+### 3.1b Packaged application (the real DMG)
+
+The rebuilt DMG was mounted and launched (ports 3109 / 3111 / 3112, clean runtime
+extraction). It served `/desktop` (307) and `/api/health` (200). A real account
+was created in the app's own local database and the shipped API was called:
+
+| Check | Result |
+| --- | --- |
+| `GET /api/execution/treatments` | 200 — 10 formats, 5 camera styles |
+| `POST /api/execution/ideas/{id}/director {"treatment":"challenge","dry_run":true}` | 200 — full treatment plan: `set_treatment`, style, camera settings, `clear_zooms`, `clear_graphics`, `timer`, `end_card`, `set_caption_style` |
+| `POST …/director {"text":"make this a product demo","dry_run":true}` | 200 — product-demo treatment with title + progress |
+
+The packaged `Clipdesk.app/Contents/Resources/app/api/app/treatment.py` is present
+in the bundle.
+
 ### 3.2 What was not certified here
 
 - **No native-window screenshot.** macOS TCC still denies Screen Recording, and
@@ -143,8 +175,6 @@ owns a real recording:
   captured at 1440×900 / 390×844 in light and dark. The component follows the
   skill tokens and the existing editor patterns; it is **not** claimed as a
   certified surface.
-- **No packaged-app rebuild.** The treatment layer is verified against the
-  repository pipeline and a real render, not yet inside a rebuilt DMG.
 - **No full audiovisual critique** of a treated export.
 
 ---
@@ -166,7 +196,7 @@ owns a real recording:
 | K. Typography / caption treatment | PARTIALLY VERIFIED | real caption mode + scale; per-line fonts and the worker font path still open |
 | L. Pacing, narration comfort, record-first workflow | NOT DONE | out of this session's slice |
 | M. Brain as production manager | NOT DONE | out of this session's slice |
-| N. Packaged-runtime certification | PARTIALLY VERIFIED | no rebuild this session |
+| N. Packaged-runtime certification | VERIFIED | rebuilt DMG, `hdiutil verify` VALID, treatment endpoints 200 inside the launched app |
 
 ---
 
