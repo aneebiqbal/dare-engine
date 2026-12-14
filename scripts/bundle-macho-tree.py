@@ -114,6 +114,10 @@ def main() -> int:
                         continue
                 elif dep.startswith("@executable_path/../lib/"):
                     rest = dep[len("@executable_path/../lib/"):]
+                elif dep.startswith("@rpath/"):
+                    # Some bottles (libwebp → libsharpyuv) reference a sibling
+                    # through an rpath instead of a loader path.
+                    rest = dep[len("@rpath/"):]
                 elif dep.startswith("/opt/homebrew/") or dep.startswith("/usr/local/"):
                     # absolute reference from a copied dependency
                     base = pathlib.PurePosixPath(dep).name
@@ -181,7 +185,9 @@ def main() -> int:
             for dep in deps(real):
                 base = pathlib.PurePosixPath(dep).name
                 new = None
-                if dep.startswith(PREFIX_PLACEHOLDER) or dep.startswith(CELLAR_PLACEHOLDER):
+                if (dep.startswith(PREFIX_PLACEHOLDER) or dep.startswith(CELLAR_PLACEHOLDER)
+                        or dep.startswith("@rpath/")):
+                    base = pathlib.PurePosixPath(dep).name
                     sub = ""
                     if not (root / "lib" / base).exists() and (root / "lib" / "postgresql" / base).exists():
                         sub = "postgresql/"
@@ -314,7 +320,7 @@ def main() -> int:
             break
 
     leftovers = [d for f in files for d in deps(f.resolve())
-                 if d.startswith("@@") or d.startswith("/Library/Frameworks")]
+                 if d.startswith(("@@", "/Library/Frameworks", "@rpath/"))]
     print("unresolved refs:", len(leftovers))
 
     for path in files:

@@ -174,14 +174,14 @@ sleep 2
 # --- 6. ffmpeg --------------------------------------------------------------
 log "bundling ffmpeg ($ARCH)"
 mkdir -p "$DIST/runtime/ffmpeg/bin" "$DIST/runtime/ffmpeg/lib"
-if [ ! -x "$DIST/runtime/ffmpeg/bin/ffmpeg" ]; then
-  if [ "$ARCH" = "arm64" ]; then
-    brew fetch --bottle-tag="$TAG" ffmpeg >/dev/null 2>&1
-    BOTTLE=$(ls -t "$HOME/Library/Caches/Homebrew/downloads/"*ffmpeg*"$TAG".bottle*.tar.gz 2>/dev/null | head -1)
-    [ -n "$BOTTLE" ] || { echo "no ffmpeg bottle found" >&2; exit 1; }
-    (cd "$DIST/runtime/ffmpeg" && tar xzf "$BOTTLE" --strip-components=2)
-  else
-    # Intel ffmpeg build (x86_64, system-framework linked).
+if [ "$ARCH" = "arm64" ]; then
+  # Built from source with only the libraries Clipdesk uses. Homebrew's default
+  # ffmpeg (9.x) omits libass/freetype (no captions or graphics), and the full
+  # ffmpeg@7 dependency tree hangs dyld here. See scripts/build-ffmpeg-runtime.sh.
+  bash "$ROOT/scripts/build-ffmpeg-runtime.sh" "$DIST" "$WORK" arm64
+else
+  # Intel ffmpeg build (x86_64, system-framework linked).
+  if [ ! -x "$DIST/runtime/ffmpeg/bin/ffmpeg" ]; then
     if [ ! -f "$WORK/ffmpeg80intel.zip" ]; then
       curl -fsSL --retry 5 --retry-all-errors -m 300 -A "Mozilla/5.0" \
         -o "$WORK/ffmpeg80intel.zip" "$FFMPEG_INTEL_URL"
@@ -198,29 +198,34 @@ if [ ! -x "$DIST/runtime/ffmpeg/bin/ffmpeg" ]; then
     unzip -o -q "$WORK/ffprobe-intel.zip" -d "$WORK/ffprobeintel"
     cp "$WORK/ffprobeintel/ffprobe" "$DIST/runtime/ffmpeg/bin/ffprobe"
   fi
+  # Fetch any dependency bottles referenced by the ffmpeg binaries.
+  for round in 1 2 3; do
+    PKGS=$(otool -L "$DIST/runtime/ffmpeg/bin/ffmpeg" "$DIST/runtime/ffmpeg"/lib/*.dylib 2>/dev/null \
+          | grep -o "@@HOMEBREW_PREFIX@@/opt/[^/]*" | sed 's|.*/||' | sort -u || true)
+    [ -z "$PKGS" ] && break
+    for pkg in $PKGS; do
+      brew fetch --bottle-tag="$TAG" "$pkg" >/dev/null 2>&1 || \
+        brew fetch --bottle-tag="$TAG" "${pkg}-compat" >/dev/null 2>&1 || true
+    done
+    EXTRACT="$WORK/ffdeps"; rm -rf "$EXTRACT"; mkdir -p "$EXTRACT"
+    for tgz in "$HOME/Library/Caches/Homebrew/downloads/"*"$TAG".bottle*.tar.gz; do
+      [ -f "$tgz" ] || continue
+      tar xzf "$tgz" -C "$EXTRACT" 2>/dev/null || true
+    done
+    python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/ffmpeg" --dep-tree "$EXTRACT"
+    python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/ffmpeg" --dep-tree "$EXTRACT"
+  done
+  "$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -loglevel error -y \
+    -f lavfi -i testsrc2=duration=1:size=320x240:rate=20 \
+    -c:v libx264 -preset veryfast -f mp4 "$WORK/ffcheck.mp4"
+  for filter_name in drawtext subtitles ass; do
+    if ! "$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -filters 2>/dev/null \
+         | grep -qw "$filter_name"; then
+      echo "Intel ffmpeg is missing the '$filter_name' filter" >&2
+      exit 1
+    fi
+  done
 fi
-# Fetch any dependency bottles referenced by the ffmpeg binaries.
-for round in 1 2 3; do
-  PKGS=$(otool -L "$DIST/runtime/ffmpeg/bin/ffmpeg" "$DIST/runtime/ffmpeg"/lib/*.dylib 2>/dev/null \
-        | grep -o "@@HOMEBREW_PREFIX@@/opt/[^/]*" | sed 's|.*/||' | sort -u || true)
-  [ -z "$PKGS" ] && break
-  for pkg in $PKGS; do
-    brew fetch --bottle-tag="$TAG" "$pkg" >/dev/null 2>&1 || \
-      brew fetch --bottle-tag="$TAG" "${pkg}-compat" >/dev/null 2>&1 || true
-  done
-  EXTRACT="$WORK/ffdeps"; rm -rf "$EXTRACT"; mkdir -p "$EXTRACT"
-  for tgz in "$HOME/Library/Caches/Homebrew/downloads/"*"$TAG".bottle*.tar.gz; do
-    [ -f "$tgz" ] || continue
-    tar xzf "$tgz" -C "$EXTRACT" 2>/dev/null || true
-  done
-  python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/ffmpeg" --dep-tree "$EXTRACT"
-  python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/ffmpeg" --dep-tree "$EXTRACT"
-done
-"$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -loglevel error -y \
-  -f lavfi -i testsrc2=duration=1:size=320x240:rate=20 \
-  -c:v libx264 -preset veryfast -f mp4 "$WORK/ffcheck.mp4"
-"$DIST/runtime/ffmpeg/bin/ffprobe" -v error -show_entries format=duration \
-  -of csv=p=0 "$WORK/ffcheck.mp4" | grep -q .
 
 # --- 7. manifest + tauri resources -----------------------------------------
 log "writing runtime manifest"
@@ -238,7 +243,7 @@ cat > "$DIST/runtime-manifest.json" <<EOF
     "node": {"version": "$NODE_VER", "source": "nodejs.org", "license": "MIT"},
     "python": {"version": "$PY_VER", "source": "python.org", "license": "PSF-2.0"},
     "postgresql": {"version": "$POSTGRES_VERSION", "source": "Homebrew bottle (PostgreSQL)", "license": "PostgreSQL"},
-    "ffmpeg": {"version": "$FFMPEG_VERSION", "source": "Homebrew bottle (FFmpeg)", "license": "LGPL-2.1-or-later / GPL-2.0 components"}
+    "ffmpeg": {"version": "$FFMPEG_VERSION", "source": "$([ "$ARCH" = "arm64" ] && echo "source build (minimal: libass, freetype, x264, x265, vpx, opus, dav1d)" || echo "osxexperts / evermeet static build")", "license": "LGPL-2.1-or-later / GPL-2.0 components"}
   },
   "notes": "Binaries relinked to bundle-relative load paths and ad-hoc signed.",
   "limitations": "$([ "$ARCH" = "x86_64" ] && echo "Intel macOS: faster-whisper is unavailable (onnxruntime has no Intel macOS wheel); local transcription relies on the Apple Silicon MLX bridge, so it is not available on this build." || echo "")"

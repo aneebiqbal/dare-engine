@@ -206,18 +206,18 @@ not performed; the review is sampled-frame and labelled as such.
 | C. Native permission onboarding complete | VERIFIED | Real permission state; the grant itself is TCC-blocked |
 | D. Native capture hardware-certified | EXTERNALLY BLOCKED | macOS TCC |
 | E. Native desktop first-run experience | VERIFIED | Onboarding captured from the real app |
-| F. Automatic professional composition | PARTIALLY VERIFIED | Existing camera/style engine; no new one-click "make it professional" |
+| F. Automatic professional composition | PARTIALLY VERIFIED | One-click composition now also opens/closes with the idea's own title; no new attention model |
 | G. Intelligent camera behavior | PARTIALLY VERIFIED | Existing camera engine; no new attention model |
 | H. Cursor effects | VERIFIED | Preserved from 018.6 |
 | I. Webcam composition | VERIFIED | Preserved from 018.6 |
 | J. Professional visual presets | PARTIALLY VERIFIED | Existing presets; no new library |
-| K. Motion graphics | NOT DONE | Not attempted |
+| K. Motion graphics | VERIFIED | Real overlays on the canonical plan; preview + export share one geometry; rendered demo |
 | L. Director operates on real editing plans | VERIFIED | Preserved from 018.6 |
 | M. Grounded footage understanding | PARTIALLY VERIFIED | Existing understand/moment detection |
 | N. Intelligent storytelling | PARTIALLY VERIFIED | Existing script engine |
 | O. Multi-clip automatic editing | PARTIALLY VERIFIED | Existing plan/assemble |
 | P. Voiceover and audio synchronization | VERIFIED | Preserved + the silent-source deadlock fix |
-| Q. Caption quality | PARTIALLY VERIFIED | Existing captions; Urdu not verified |
+| Q. Caption quality | PARTIALLY VERIFIED | Urdu caption render verified end-to-end; per-line font control not added |
 | R. Completion-first Brain | PARTIALLY VERIFIED | Existing Brain; no new completion-first projection |
 | S. Native application performance | PARTIALLY VERIFIED | Launch and stack start measured; no full perf suite |
 | T. Actual application package | VERIFIED | DMG, sha256, `hdiutil verify` VALID |
@@ -238,6 +238,7 @@ not performed; the review is sampled-frame and labelled as such.
 | `docs/mission-019/evidence/desktop-harness/` | Recording toolbar under the labelled design harness (hydration notice is a harness artifact) |
 | `docs/mission-019/evidence/product-demo.mp4` | Real product demonstration (18.57 s, 1080p, real narration) |
 | `docs/mission-019/evidence/demo-editor.mp4` | Editor demonstration (16.07 s, 1080p) |
+| `docs/mission-019/evidence/graphics-demo.mp4` | Motion-graphics demonstration (10.98 s, 1080p, four rendered overlays, real narration) |
 | `docs/mission-019/packaging-audit.md` | Measured size audit and ranked safe reductions |
 | `docs/mission-019/oss-readiness.md` | Documentation gap analysis and draft text |
 | `desktop/src-tauri/src/lib.rs` | Capture session, bundled ffmpeg, stack startup, resource resolution |
@@ -281,3 +282,74 @@ local-first architecture, durable workers, Mission 017 transcription/voice-over
 sync, plan versions/undo, and the 018.6 camera/cursor/webcam/voice-over engine.
 `cargo test` 8 passed, `tsc --noEmit` clean, 69 targeted unit tests, licence gate
 ok.
+
+---
+
+## 9. Continuation: motion graphics and the packaged media pipeline
+
+### 9.1 Motion graphics (gate K)
+
+A plan may now carry a ``graphics`` block: a list of overlays, each with a real
+timeline window, a normalised position on the exported canvas and editable
+properties. Kinds: ``title``, ``label``, ``callout``, ``highlight``,
+``lower_third``, ``progress``, ``timer``, ``counter``, ``end_card``.
+
+* **Export** (`api/app/graphics.py`): text is rendered with FFmpeg's ``ass``
+  filter (libass — the same engine the caption path uses, so Urdu shapes
+  correctly) and rectangles with ``drawbox``. The renderer is a pure function of
+  the block, and it is applied to the styled canvas under the captions.
+* **Preview** (`web/components/editor/graphics-layer.tsx`): the same normalised
+  coordinates, windows and animation timing, drawn on the canvas. What the
+  creator scrubs is what the draft renders.
+* **Editing**: ``add_graphic`` / ``modify_graphic`` / ``remove_graphic`` /
+  ``clear_graphics`` / ``set_graphics`` in the validated command layer, so every
+  change is a reversible plan revision.
+* **Director**: "add a title/highlight/timer/counter/progress bar/lower third/end
+  card" resolve to real overlays bounded by the recording — a timer or counter
+  covers the clip under the playhead, a progress bar the whole draft, an end card
+  the last two seconds. The one-click "make it professional" composition now
+  opens and closes with the idea's own title (and invents no words when there is
+  no title).
+
+Evidence: `docs/mission-019/evidence/graphics-demo.mp4` (10.98 s, 1920×1080,
+four rendered overlays, real narration) and `tests/unit/test_graphics.py`, which
+renders real MP4s and asserts pixels, windows, Urdu shaping and the timer/counter
+advance.
+
+### 9.2 A packaged-app defect: the bundled FFmpeg could not render text
+
+The packaged runtime bundled Homebrew's default **ffmpeg 9.1** bottle. That
+formula is built **without libass and freetype**, so it has no ``drawtext``,
+``subtitles`` or ``ass`` filters. The packaged app therefore could not burn
+captions or graphics at all — every export with a caption would fail. The
+in-repo renders used the host's ffmpeg (which does have them), so the defect was
+invisible to the repository tests.
+
+The fix is a **minimal FFmpeg built from source**
+(`scripts/build-ffmpeg-runtime.sh`), pinned by version and SHA-256, enabling only
+the libraries Clipdesk uses: libx264, libx265, libvpx, libopus, libdav1d,
+libass, freetype, fontconfig, harfbuzz, fribidi. It keeps ``drawtext``,
+``subtitles`` and ``ass`` and drops the ~75 other libraries the full bottle pulls
+in. The bundled result is 35 dylibs and runs.
+
+Why not the **ffmpeg@7** bottle (which does carry libass/freetype)? Its full
+dependency tree — X11, GLib, gnutls, tesseract, frei0r, … — hangs dyld on this
+machine: the bundled binary loads every library and then never reaches ``main``.
+The minimal build avoids that closure entirely. (The bundler also learned to
+rebase ``@rpath`` references, which the full tree exposed.)
+
+Two more fixes:
+
+* The API resolves `CLIPDESK_FFMPEG` / `CLIPDESK_FFPROBE` and prepends them to
+  `PATH` (`api/app/media.py`), so a GUI-launched app uses its own runtime instead
+  of a host build or none at all.
+* `scripts/audit-runtime-independence.sh` now certifies text rendering
+  (`subtitles` + `drawtext`), not just transcoding, and `package-desktop.sh`
+  fails the build if the bundled binary is missing a text filter.
+
+### 9.3 Rebuilt package (measured)
+
+<!-- PACKAGING-RESULT -->
+
+
+
