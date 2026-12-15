@@ -1,7 +1,7 @@
 # Mission 021 — The Creative Operating System
 
 Date: 2026-12-15 · Branch `mission/021-creative-os` (cut from `mission/018-2-wt`
-`5c0011b`) @ `5dd3a08` (pushed to `fizza04/dare-engine`) · canonical
+`5c0011b`) @ `ee3003b` (pushed to `fizza04/dare-engine`) · canonical
 `aneebiqbal/dare-engine` · PR #11 still open, base `main`, head
 `fizza04/dare-engine:mission/018-2-wt`.
 
