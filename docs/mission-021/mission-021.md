@@ -1,8 +1,9 @@
 # Mission 021 — The Creative Operating System
 
 Date: 2026-12-15 · Branch `mission/021-creative-os` (cut from `mission/018-2-wt`
-`5c0011b`) · Fork `fizza04/dare-engine` · canonical `aneebiqbal/dare-engine` ·
-PR #11 still open, base `main`, head `fizza04/dare-engine:mission/018-2-wt`.
+`5c0011b`) @ `b040daf` (pushed to `fizza04/dare-engine`) · canonical
+`aneebiqbal/dare-engine` · PR #11 still open, base `main`, head
+`fizza04/dare-engine:mission/018-2-wt`.
 
 This mission did **not** add another intelligence layer. It fixed real defects in
 the packaged runtime, closed the one camera gate Mission 020 left open, made the
