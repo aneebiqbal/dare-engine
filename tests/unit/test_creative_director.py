@@ -88,6 +88,11 @@ def test_treatment_matches_real_signals_with_evidence():
     assert out["evidence"]
     assert any(e["signal"] == "opportunity_type" for e in out["evidence"])
     assert 0.0 < out["confidence"] <= 1.0
+    # The rationale is a sentence a creator can read, not a raw joined list.
+    assert out["rationale"].startswith("because ")
+    assert "matched this project" not in out["rationale"]
+    assert "opportunity_type" not in out["rationale"]
+
 
 
 def test_treatment_without_signals_is_an_honest_default():
@@ -403,6 +408,40 @@ def test_proposal_preserves_manual_regions_and_existing_graphics():
     applied = editing.apply_transaction(plan, out["commands"], _ctx())
     assert any(r.get("id") == "m" for r in applied["camera"]["regions"])
     assert any(g.get("id") == "g1" for g in applied["graphics"]["items"])
+
+
+def test_title_moves_off_an_occupied_content_band():
+    # The source's own heading sits at y=0.34 during the title window.
+    regions = [{"start": 0.0, "end": 3.0, "focus_x": 0.5, "focus_y": 0.34,
+                "zoom": 2.0, "confidence": 0.8, "evidence": {"source": "click"}}]
+    y, avoided = creative_director.choose_title_y(regions, None, 0.2, 2.8)
+    assert y != 0.34
+    assert avoided == [0.34]
+    # With no evidence the default stays put.
+    assert creative_director.choose_title_y([], None, 0.2, 2.8) == (0.34, [])
+
+
+def test_visual_observation_counts_as_content_evidence():
+    vision = [{"start": 0.0, "end": 2.0, "region": {"focus_x": 0.5, "focus_y": 0.16},
+               "observation": "a heading at the top"}]
+    y, avoided = creative_director.choose_title_y([], vision, 0.2, 2.8)
+    assert y != 0.16
+    assert avoided == [0.16]
+
+
+def test_proposal_title_avoids_the_source_heading():
+    plan = _plan(6.0)
+    plan["title"] = "How to set up the editor"
+    plan["camera"]["regions"] = [{"id": "m", "start": 0.0, "end": 3.0,
+                                  "focus_x": 0.5, "focus_y": 0.34, "zoom": 2.0,
+                                  "confidence": 0.9, "evidence": {"auto": False}}]
+    context = {"idea": {"title": "How to set up the editor", "opportunity_type": "tutorial"},
+               "recording": {"duration_seconds": 6.0}, "transcript": {"segments": []},
+               "cursor": None, "marks": [], "aspect": "16:9"}
+    out = creative_director.professional_proposal(plan, context)
+    applied = editing.apply_transaction(plan, out["commands"], _ctx())
+    title = next(g for g in applied["graphics"]["items"] if g["kind"] == "title")
+    assert title["y"] != 0.34
 
 
 def test_proposal_without_evidence_still_applies_a_treatment():

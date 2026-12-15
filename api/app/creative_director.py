@@ -280,13 +280,75 @@ def _segment_at(context: dict, t: float, window: float = 1.0) -> dict | None:
     return None
 
 
+# Candidate vertical centres for an automatic title, in preference order.
+_TITLE_Y_CANDIDATES = (0.34, 0.16, 0.52, 0.78)
+
+
+def _occupied_vertical_bands(regions: list[dict], vision: list[dict] | None,
+                             start: float, end: float) -> list[float]:
+    """Source-content vertical centres that are actually on screen in a window.
+
+    Only real evidence counts: a camera region (pointer rest, click, creator
+    mark, spoken cue or visual observation) and a visual observation with a
+    region. Nothing is guessed from the title or the concept.
+    """
+    bands: list[float] = []
+    for r in regions or []:
+        if not isinstance(r, dict):
+            continue
+        try:
+            r_start, r_end = float(r.get("start") or 0), float(r.get("end") or 0)
+            y = float(r.get("focus_y", 0.5))
+        except (TypeError, ValueError):
+            continue
+        if r_end >= start and r_start <= end:
+            bands.append(min(1.0, max(0.0, y)))
+    for obs in vision or []:
+        if not isinstance(obs, dict):
+            continue
+        region = obs.get("region")
+        if not isinstance(region, dict):
+            continue
+        try:
+            o_start = float(obs.get("start") or 0)
+            o_end = float(obs.get("end") or o_start + 1.5)
+            y = float(region.get("focus_y", region.get("y", 0.5)))
+        except (TypeError, ValueError):
+            continue
+        if o_end >= start and o_start <= end:
+            bands.append(min(1.0, max(0.0, y)))
+    return bands
+
+
+def choose_title_y(regions: list[dict], vision: list[dict] | None,
+                   start: float, end: float) -> tuple[float, list[float]]:
+    """Pick a title centre that does not sit on the source's own content.
+
+    The default is ``0.34``; when a real region or visual observation occupies
+    that band during the title window, the farthest candidate wins. Returns the
+    chosen ``y`` and the bands that were avoided, so the proposal can say why.
+    """
+    bands = _occupied_vertical_bands(regions, vision, start, end)
+    if not bands:
+        return _TITLE_Y_CANDIDATES[0], []
+    # Prefer the default; otherwise the candidate farthest from every occupied
+    # band. The first maximum wins, so ties keep the earlier (more neutral) pick.
+    best_y, best_gap = _TITLE_Y_CANDIDATES[0], -1.0
+    for y in _TITLE_Y_CANDIDATES:
+        gap = min(abs(y - band) for band in bands)
+        if gap > best_gap:
+            best_y, best_gap = y, gap
+    return best_y, bands
+
+
 def graphics_commands(fmt: dict, plan: dict, context: dict,
                       regions: list[dict]) -> list[dict]:
     """Real overlay commands, chosen from the content and the treatment.
 
     A graphic is added only when the footage supports it: a timer only for a
     timed challenge, before/after labels only when the creator actually says
-    those words, a counter only when a real number is spoken.
+    those words, a counter only when a real number is spoken. The title is
+    placed away from real on-screen content, never blindly at a fixed height.
     """
     duration = float((plan or {}).get("planned_duration_seconds") or 0)
     if duration <= 0:
@@ -306,10 +368,14 @@ def graphics_commands(fmt: dict, plan: dict, context: dict,
         ratio = 16.0 / 9.0
     title_size = round(0.056 * ratio, 4)
     if "title" in kinds and title:
+        t_start, t_end = 0.2, min(duration, 2.8)
+        t_y, avoided = choose_title_y(regions, context.get("vision"),
+                                      t_start, t_end)
         commands.append({"op": "add_graphic", "kind": "title",
-                         "start": 0.2, "end": min(duration, 2.8),
-                         "x": 0.5, "y": 0.34, "text": title,
-                         "font_size": title_size})
+                         "start": t_start, "end": t_end,
+                         "x": 0.5, "y": t_y, "text": title,
+                         "font_size": title_size,
+                         "avoided_content": avoided})
     if "end_card" in kinds and title:
         commands.append({"op": "add_graphic", "kind": "end_card",
                          "start": max(0.0, duration - 2.0), "end": max(0.4, duration),

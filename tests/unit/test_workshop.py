@@ -1,0 +1,92 @@
+"""The Workshop generator/validator contract and its bounded repair loop.
+
+The mismatch this pins down: the validator requires a real ``<button``/``<input``
+and a result element whose id/class carries a result word, while the prompt only
+asked for "a control" and "a visible result". A page that used a ``<div>`` or
+named its result ``#reels`` was rejected for reasons the model could not see.
+"""
+from __future__ import annotations
+
+import pytest
+
+from app import ai, workshop
+
+GOOD = """<html><body>
+<button id="clipdesk-control">Spin</button>
+<div id="clipdesk-result">0</div>
+<script>document.getElementById('clipdesk-control').onclick = () => {
+  document.getElementById('clipdesk-result').textContent = '7';</script>
+</body></html>"""
+
+# A real-looking demo that breaks the contract two ways: a div control and a
+# result element named after the concept rather than a result word.
+BAD = """<html><body>
+<div class="spin" onclick="go()">Spin</div>
+<div id="reels">0</div>
+<script>function go(){ document.getElementById('reels').textContent = '7'; }</script>
+</body></html>"""
+
+
+def test_prompt_states_the_exact_markup_contract():
+    prompt = workshop.prompt_for({"title": "T", "premise": "P",
+                                  "demonstration": "D", "visible_result": "V"})
+    assert '<button id="clipdesk-control">' in prompt
+    assert 'id or class containing one of these words' in prompt
+    assert "result, out, status, count, log, message" in prompt
+
+
+def test_validator_rejects_a_div_control_and_a_non_result_name():
+    assert workshop.validate_demo(BAD) == ["no_control", "no_visible_result"]
+
+
+def test_validator_accepts_the_contract_page():
+    assert workshop.validate_demo(GOOD) == []
+
+
+def test_repair_prompt_names_the_failed_gates():
+    prompt = workshop.repair_prompt("BASE", BAD, ["no_control", "no_visible_result"])
+    assert prompt.startswith("BASE")
+    assert "no_control, no_visible_result" in prompt
+    assert '<button id="clipdesk-control">' in prompt
+    assert "previous attempt" in prompt
+
+
+def test_generate_repairs_a_first_failure_and_reports_it(monkeypatch):
+    calls = []
+
+    def fake_run_ai(user, page, kind, system, prompt, **kwargs):
+        calls.append(prompt)
+        return (BAD if len(calls) == 1 else GOOD), False
+
+    monkeypatch.setattr(ai, "run_ai", fake_run_ai)
+    html, meta = workshop.generate({"id": "u"}, {"title": "T"})
+    assert html == GOOD
+    assert meta == {"attempts": 2, "repaired": True, "gates": []}
+    assert len(calls) == 2
+    assert "no_control" in calls[1]
+
+
+def test_generate_preserves_the_original_failure_after_bounded_attempts(monkeypatch):
+    def fake_run_ai(*args, **kwargs):
+        return BAD, False
+
+    monkeypatch.setattr(ai, "run_ai", fake_run_ai)
+    with pytest.raises(Exception) as exc:
+        workshop.generate({"id": "u"}, {"title": "T"})
+    message = str(exc.value)
+    assert "no_control" in message and "no_visible_result" in message
+    assert "first attempt" in message
+    assert "after 3 attempts" in message
+
+
+def test_generate_does_not_exceed_the_attempt_budget(monkeypatch):
+    calls = []
+
+    def fake_run_ai(*args, **kwargs):
+        calls.append(1)
+        return BAD, False
+
+    monkeypatch.setattr(ai, "run_ai", fake_run_ai)
+    with pytest.raises(Exception):
+        workshop.generate({"id": "u"}, {"title": "T"}, max_attempts=2)
+    assert len(calls) == 2

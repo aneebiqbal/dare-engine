@@ -190,6 +190,17 @@ def test_pick_of_the_day_one_plus_two_and_never_impractical_when_filmable():
     assert out["future_projects"] >= 1
 
 
+def test_pick_breaks_a_filmability_tie_on_the_editorial_score():
+    low = idea(id="low", title="Same plug, weaker edit", production_effort="low",
+               _editorial_score=2.0)
+    high = idea(id="high", title="Same plug, stronger edit", production_effort="low",
+                _editorial_score=8.0)
+    out = ce.pick_of_the_day([low, high], None)
+    assert out["pick"]["id"] == "high"
+    assert [row["id"] for row in out["alternatives"]] == ["low"]
+
+
+
 def test_format_library_covers_the_full_a_to_h_set():
     library = ce.format_library()
     assert [f["letter"] for f in library] == list("ABCDEFGH")

@@ -327,6 +327,25 @@ def _duration(context: dict) -> float:
         return 0.0
 
 
+def _rationale_phrase(evidence: dict) -> str:
+    """One readable clause per piece of evidence, in the creator's language."""
+    signal = str(evidence.get("signal") or "")
+    matched = str(evidence.get("matched") or "")
+    if signal == "keyword":
+        return f"the idea says “{matched}”"
+    if signal == "opportunity_type":
+        return f"it is a {matched}"
+    if signal == "aspect":
+        return f"you asked for {matched}"
+    if signal == "platform":
+        return f"it is for {matched}"
+    if signal == "duration":
+        return f"the recording is {matched}"
+    if signal == "transcript":
+        return "there is speech to carry the narration"
+    return matched
+
+
 def propose(context: dict) -> dict:
     """Choose a treatment from real context, with evidence for every match.
 
@@ -388,8 +407,9 @@ def propose(context: dict) -> dict:
                      "defaulted to a calm product demonstration")
         confidence = 0.2
     else:
-        top = ", ".join(e["matched"] for e in best["evidence"][:3])
-        rationale = f"matched this project's {top}"
+        rationale = "because " + "; ".join(
+            _rationale_phrase(e) for e in best["evidence"][:3]
+        )
         confidence = round(min(0.95, 0.4 + 0.12 * best["score"]), 3)
     fmt = FORMATS[best["format_id"]]
     alternatives = [s["format_id"] for s in scored[1:3] if s["score"] > 0]

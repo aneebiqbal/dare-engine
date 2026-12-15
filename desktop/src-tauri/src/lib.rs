@@ -56,6 +56,26 @@ impl Default for Ports {
     }
 }
 
+/// One engine child this app started, recorded so a later launch can reap it
+/// after an unexpected exit. Ownership is verified two ways before anything is
+/// killed: the pid must still run the exact command line we spawned, and it
+/// must no longer be a child of the app instance that started it. A pid that
+/// was reused by an unrelated process, or a child still owned by a live app, is
+/// left alone.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct ChildRecord {
+    label: String,
+    pid: u32,
+    command: String,
+}
+
+/// The engine children left by one app instance, plus that instance's pid.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct ChildrenFile {
+    owner_pid: u32,
+    children: Vec<ChildRecord>,
+}
+
 /// Directories the app is allowed to touch. Created once at startup.
 #[derive(Clone)]
 struct Paths {
@@ -642,6 +662,13 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         }
     }
 
+    // A previous instance that was killed (or crashed) cannot run its own
+    // shutdown, so its engine children would keep the old ports forever. Reap
+    // only children we can prove are ours and that are no longer parented by a
+    // live Clipdesk. This runs before the port block is chosen, so an orphan
+    // API cannot make a fresh launch look like a second instance.
+    reap_orphans(paths);
+
     // A second application instance shares this data directory. If a previous
     // instance already owns the local engine, say so instead of starting a
     // rival stack that would fight it for the same ports.
@@ -841,9 +868,10 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         _ => tool_dir.clone(),
     };
 
-    let spawn = |label: &str, program: &Path, args: &[String], cwd: &Path| -> Result<Child, String> {
+    let spawn = |label: &str, program: &Path, args: &[String], cwd: &Path| -> Result<(Child, String), String> {
+        let command = format!("{} {}", program.display(), args.join(" "));
         let mut log = log_file.try_clone().map_err(|e| e.to_string())?;
-        writeln!(log, "$ {} {}", program.display(), args.join(" "))
+        writeln!(log, "$ {}", command)
             .map_err(|e| e.to_string())?;
         let out = std::fs::OpenOptions::new()
             .create(true)
@@ -871,10 +899,12 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             .stdout(Stdio::from(out))
             .stderr(Stdio::from(err))
             .spawn()
+            .map(|child| (child, command))
             .map_err(|e| format!("could not start {}: {e}", program.display()))
     };
+    let mut records: Vec<ChildRecord> = Vec::new();
 
-    let api = spawn(
+    let (api, api_command) = spawn(
         "api",
         &python,
         &[
@@ -890,6 +920,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         ],
         &root,
     )?;
+    records.push(ChildRecord { label: "api".into(), pid: api.id(), command: api_command });
     children.push(api);
 
     // Dependency order: migrations run in the API lifespan, so the worker must
@@ -923,7 +954,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         }
     }
 
-    let worker = spawn(
+    let (worker, worker_command) = spawn(
         "worker",
         &python,
         &[
@@ -939,6 +970,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         ],
         &root,
     )?;
+    records.push(ChildRecord { label: "worker".into(), pid: worker.id(), command: worker_command });
     children.push(worker);
 
     if web_root.is_dir() {
@@ -962,9 +994,14 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             .stderr(Stdio::from(web_err))
             .spawn()
             .map_err(|e| format!("could not start {}: {e}", node.display()))?;
+        records.push(ChildRecord {
+            label: "web".into(), pid: web.id(),
+            command: format!("{} server.js", node.display()),
+        });
         children.push(web);
     }
 
+    write_children(paths, &records)?;
     *stack.children.lock().map_err(|_| "stack state poisoned".to_string())? = children;
     Ok(format!("http://127.0.0.1:{}/desktop", web_port))
 }
@@ -1003,6 +1040,125 @@ fn terminate_children(children: &mut Vec<Child>) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Application-owned child lifecycle
+// ---------------------------------------------------------------------------
+
+/// The parent pid of a process, or `None` when it is gone.
+fn process_ppid(pid: u32) -> Option<u32> {
+    let out = Command::new("ps")
+        .args(["-p", &pid.to_string(), "-o", "ppid="])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    String::from_utf8_lossy(&out.stdout).trim().parse::<u32>().ok()
+}
+
+/// The full command line of a process, or `None` when it is gone.
+fn process_command(pid: u32) -> Option<String> {
+    let out = Command::new("ps")
+        .args(["-p", &pid.to_string(), "-o", "command="])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let command = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if command.is_empty() {
+        None
+    } else {
+        Some(command)
+    }
+}
+
+/// Whether a recorded child is an orphan this launch may reap.
+///
+/// `child_command` is the command line currently running under the recorded
+/// pid and `ppid` its current parent. Both come from `ps`; `None` means the
+/// process is gone. The decision is pure so it can be tested without a process
+/// table.
+fn orphan_decision(owner_pid: u32, child: &ChildRecord,
+                   child_command: Option<&str>, ppid: Option<u32>) -> bool {
+    let command = match child_command {
+        Some(command) => command,
+        None => return false, // already gone
+    };
+    if command != child.command && !command.starts_with(&child.command) {
+        return false; // the pid was reused by an unrelated process
+    }
+    // A child still parented by the instance that started it is owned by a live
+    // app, not an orphan. Anything else (reparented to launchd, or an owner that
+    // is gone) is ours to reap.
+    ppid != Some(owner_pid)
+}
+
+fn is_orphan(owner_pid: u32, child: &ChildRecord) -> bool {
+    orphan_decision(owner_pid, child, process_command(child.pid).as_deref(),
+                     process_ppid(child.pid))
+}
+
+/// Terminate one pid this app owns: SIGTERM, a bounded wait, then SIGKILL.
+fn terminate_pid(pid: u32) {
+    let _ = Command::new("kill").args(["-TERM", &pid.to_string()]).status();
+    for _ in 0..30 {
+        let alive = Command::new("kill")
+            .args(["-0", &pid.to_string()])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if !alive {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let _ = Command::new("kill").args(["-KILL", &pid.to_string()]).status();
+}
+
+fn children_path(paths: &Paths) -> PathBuf {
+    paths.data.join("runtime").join("children.json")
+}
+
+/// Reap engine children left behind by an app instance that is no longer alive.
+/// Returns how many were terminated. Nothing is killed unless the recorded
+/// command line still matches and the child is no longer parented by its owner.
+fn reap_orphans(paths: &Paths) -> usize {
+    let path = children_path(paths);
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return 0;
+    };
+    let Ok(file) = serde_json::from_str::<ChildrenFile>(&text) else {
+        return 0;
+    };
+    let mut reaped = 0;
+    for child in &file.children {
+        if is_orphan(file.owner_pid, child) {
+            terminate_pid(child.pid);
+            reaped += 1;
+        }
+    }
+    // A record belonging to a live instance is left in place: that instance
+    // still owns its children, and deleting the record would strand them if it
+    // were later killed. Only a dead owner's record is forgotten.
+    if process_ppid(file.owner_pid).is_none() {
+        let _ = std::fs::remove_file(&path);
+    }
+    reaped
+}
+
+fn write_children(paths: &Paths, children: &[ChildRecord]) -> Result<(), String> {
+    let runtime_dir = paths.data.join("runtime");
+    std::fs::create_dir_all(&runtime_dir)
+        .map_err(|e| format!("could not create the runtime directory: {e}"))?;
+    let file = ChildrenFile {
+        owner_pid: std::process::id(),
+        children: children.to_vec(),
+    };
+    std::fs::write(children_path(paths), serde_json::to_string(&file).unwrap_or_default())
+        .map_err(|e| format!("could not record the engine children: {e}"))
+}
+
 #[allow(dead_code)]
 fn ureq_health(url: &str) -> std::io::Result<()> {
     use std::io::{Read, Write};
@@ -1020,7 +1176,16 @@ fn ureq_health(url: &str) -> std::io::Result<()> {
 /// Stop only the children this app started. SIGTERM first, then SIGKILL after a
 /// bounded wait. Never touches unrelated processes.
 #[tauri::command]
-fn stop_stack(stack: State<Stack>) -> Result<String, String> {
+fn stop_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, String> {
+    let message = stop_stack_state(&stack)?;
+    // A clean stop means the next launch must not reap live processes.
+    let _ = std::fs::remove_file(children_path(&paths));
+    Ok(message)
+}
+
+/// The shutdown half of the engine lifecycle, callable from the window-close
+/// path and from the Tauri exit event.
+fn stop_stack_state(stack: &Stack) -> Result<String, String> {
     let mut children = stack.children.lock().map_err(|_| "stack state poisoned".to_string())?;
     let mut stopped = 0;
     for mut child in children.drain(..) {
@@ -1269,6 +1434,39 @@ mod tests {
         ))
         .expect("region deserialises");
         assert_eq!((r.x, r.y, r.width, r.height), (10, 20, 1280, 720));
+    }
+
+    #[test]
+    fn only_reparented_children_with_a_matching_command_are_reaped() {
+        let owner = 4242;
+        let child = ChildRecord {
+            label: "api".into(),
+            pid: 99,
+            command: "/runtime/python -m uvicorn --app-dir /app/api".into(),
+        };
+        // Still parented by the live owner: not an orphan.
+        assert!(!orphan_decision(owner, &child, Some(&child.command), Some(owner)));
+        // Reparented to launchd after the owner died: orphan.
+        assert!(orphan_decision(owner, &child, Some(&child.command), Some(1)));
+        // The pid was reused by an unrelated process: never killed.
+        assert!(!orphan_decision(owner, &child, Some("/usr/bin/other"), Some(1)));
+        // Already gone: nothing to do.
+        assert!(!orphan_decision(owner, &child, None, None));
+        // A command line that extends the recorded one (ps shows more args) is
+        // still the same child.
+        assert!(orphan_decision(
+            owner,
+            &child,
+            Some("/runtime/python -m uvicorn --app-dir /app/api --port 3121"),
+            Some(1)
+        ));
+        // A different command that merely starts with the same binary is not.
+        assert!(!orphan_decision(
+            owner,
+            &child,
+            Some("/runtime/python -m http.server"),
+            Some(1)
+        ));
     }
 }
 
