@@ -20,7 +20,7 @@ the updated desktop application.
 | Earlier reported tip `969aa68` | an **ancestor** of `6efa1c7` (`969aa68` → `d182a56` → … → `6efa1c7`); the branch moved legitimately forward, nothing was overwritten |
 | `mission/022-primary` | `4c31bc9` → merge `6711a64` → `df33a6c` → `d7e6305` |
 | `mission/022-creative-excellence` (sibling) | local `42493d3`, fork `2bfb67d` (local one commit ahead, plus uncommitted `lib.rs`/`evidence/desktop`) |
-| PR #11 | OPEN, `MERGEABLE`, head `6efa1c7`, base `d7c8294` |
+| PR #11 | OPEN, `MERGEABLE`, base `d7c8294`; head fast-forwarded `6efa1c7 → 4061f99` (this consolidated branch) |
 | Installed app | `/Applications/Clipdesk.app`, `com.clipdesk.missions` 0.1.0, digest `259ef05c…` (Mission 021 build) |
 | Production `/api/health` | `release d7c8294`, `in_sync: true` |
 
@@ -271,7 +271,7 @@ unchanged. No credentials were printed.
 | W. Independent video criticism | VERIFIED | frame-level review; corrections applied and re-rendered |
 | X. Complete installed application journey | PARTIALLY VERIFIED | updated app installed and running; the 23-step journey needs the isolated test creator |
 | Y. Updated installed desktop package | VERIFIED | DMG built, installed, new source digest `632d10a3…`, 420 paths |
-| Z. Canonical integration and deployment | EXTERNALLY BLOCKED | PR #11 merge is owner-gated |
+| Z. Canonical integration and deployment | EXTERNALLY BLOCKED | PR #11 now carries `4061f99` and is `MERGEABLE`; the canonical merge is owner-gated |
 
 ---
 
