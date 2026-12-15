@@ -295,10 +295,21 @@ def graphics_commands(fmt: dict, plan: dict, context: dict,
     commands: list[dict] = []
     kinds = set(fmt.get("graphics") or [])
     first = _first_clip(plan)
+    # The renderer sizes text as a fraction of the canvas *height*, so a
+    # vertical canvas made the same title several times larger relative to its
+    # width and it collided with the footage. Scale the title with the width.
+    aspect = str(((plan or {}).get("style") or {}).get("aspect") or "16:9")
+    try:
+        aw, ah = (float(part) for part in aspect.split(":"))
+        ratio = aw / ah if ah else 1.0
+    except (ValueError, ZeroDivisionError):
+        ratio = 16.0 / 9.0
+    title_size = round(0.056 * ratio, 4)
     if "title" in kinds and title:
         commands.append({"op": "add_graphic", "kind": "title",
                          "start": 0.2, "end": min(duration, 2.8),
-                         "x": 0.5, "y": 0.34, "text": title})
+                         "x": 0.5, "y": 0.34, "text": title,
+                         "font_size": title_size})
     if "end_card" in kinds and title:
         commands.append({"op": "add_graphic", "kind": "end_card",
                          "start": max(0.0, duration - 2.0), "end": max(0.4, duration),

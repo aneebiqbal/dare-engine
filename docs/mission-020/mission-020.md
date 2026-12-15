@@ -1,181 +1,160 @@
 # Mission 020 — The Intelligent Creative Partner
 
-Date: 2026-12-14 · Branch: `mission/018-2-wt` · Fork `fizza04/dare-engine` · PR #11
+Date: 2026-12-15 · Branch: `mission/018-2-wt` · Fork `fizza04/dare-engine` · PR #11
 (canonical `aneebiqbal/dare-engine`)
 
-This mission does **not** rebuild the editor, the research engine or the desktop
-architecture. It adds the missing creative-intelligence layer on top of the
-canonical plan: a **persisted creative treatment** that turns a named format into
-concrete, validated plan settings, and a one-click professional composition that
-applies the whole treatment as one reversible transaction.
+This mission **does not rebuild** the editor, the research engine or the desktop
+shell. It adds the missing creative-intelligence layer on top of the canonical
+plan, consolidates two parallel Mission 020 implementations into one, repairs
+the authentication lifecycle, and makes the installed application reliable
+about which local processes and ports it owns.
 
 ---
 
-## 1. Baseline recovered
+## 1. Baseline and protection
 
 | Fact | Value |
 | --- | --- |
-| Branch tip at start | `e8d0b81` (`mission/018-2-wt`) |
-| `fork/mission/018-2-wt` | same SHA, 0 ahead / 0 behind |
-| Mission 019 record | `docs/mission-019/mission-019.md` read |
-| Packaged runtime repairs | `api/app/media.py`, `scripts/build-ffmpeg-runtime.sh`, `desktop/src-tauri/src/lib.rs` present |
-| Owner's uncommitted changes | `docs/mission-018/evidence/018.4*` — preserved, never staged |
+| Branch tip at start | `e8d0b81` (Mission 019 tip) |
+| Two parallel Mission 020 implementations found | `mission/018-2-wt` (committed, packaged) and `mission/020-creative-director` (uncommitted draft) |
+| Protection | every implementation committed and pushed before any consolidation |
+| `fork/mission/018-2-wt` (start) | `7deea67` |
+| `fork/mission/020-creative-director` | `a37b389` |
+| `fork/mission/018-2-wt` (final) | `2ff27d4` |
+| Owner's uncommitted files | `docs/mission-018/evidence/**` — preserved, never staged |
 
-The Mission 019 graphics engine (`api/app/graphics.py`), the packaged FFmpeg
-runtime and the Tauri shell repairs are untouched and still work; this mission
-builds on them.
+The two implementations were merged into **one** treatment architecture. The
+parallel `treatment-panel.tsx`, its `test_treatment.py`, the
+`/execution/treatments` and `/treatment/preview` routes, and the
+`mission/020-creative-director` duplicate `treatment.py` were removed rather
+than carried side by side. The surviving branch keeps the richer
+evidence-scored engine (`propose`, attention, pacing, narration, the reversible
+professional proposal) and the release packaging.
 
 ---
 
 ## 2. What shipped
 
-### 2.1 The creative treatment layer (`api/app/treatment.py`, new)
+### 2.1 One creative treatment engine (`api/app/treatment.py`)
 
-A treatment is a named creative format resolved into the plan settings it
-implies. It is **data, not a model hallucination**: every field maps to a value
-the renderer already understands, and a format never invents footage or words.
+Ten formats, each a real set of plan properties — not a label: entertaining
+invention, product demo, technology discovery, visual comparison, creative
+challenge, software walkthrough, mini documentary, educational explanation,
+before/after transformation, genuine reaction. `propose(context)` scores the
+formats against real signals (opportunity type, title/concept/script keywords,
+transcript, recording length, platform, aspect) and records each match as
+evidence with the value that produced it. No signal means a low-confidence
+default, never a fabricated justification.
 
-Ten formats (Mission 020 §5): entertaining invention, product demonstration,
-technology discovery, visual comparison, creative challenge, software
-walkthrough, mini-documentary, educational explanation, before-and-after
-transformation, genuine reaction. Each defines the intended viewer experience,
-tone, opening strategy, pacing, narration style, caption treatment, graphics
-policy, audio treatment, ending, output aspect and canvas style.
+### 2.2 Evidence-grounded attention, pacing, narration
 
-Five camera styles (§8), each a **real validated configuration**, not a cosmetic
-label:
+- `attention.py` — dwell and click regions, marks, transcript and vision
+  windows, merged and sequenced by `camera.sequence_regions`.
+- `pacing.py` — real silence from FFmpeg `silencedetect` plus transcript gaps.
+- `narration.py` — shortens captions to ordinary spoken lines and returns
+  talking points; no transcript required.
 
-| Style | Default level | Transition | Easing | Effect |
+### 2.3 Five camera styles (`api/app/camera.py`)
+
+Subtle, Natural, Dynamic, Presentation and Manual, each a validated camera
+configuration. `docs/mission-020/evidence/camera-styles.json` records the real
+configurations and the regions each produces from one representative cursor
+recording:
+
+| Style | Transition | Hold | Max zoom | Regions from the sample |
 | --- | --- | --- | --- | --- |
-| Subtle | 1.5× | 1.4 s | smoother | fewer, gentler zooms, longer holds |
-| Natural | 2.0× | 0.9 s | ease-in-out-cubic | moderate, action-focused |
-| Dynamic | 2.4× | 0.5 s | ease-out-cubic | energetic, short holds |
-| Presentation | 1.6× | 1.2 s | ease-in-out-quint | stable, readable |
-| Manual | — | — | — | no automatic decisions; creator regions kept |
+| Subtle | 1.3 s | 2.2 s | 1.8× | 0 |
+| Natural | 0.8 s | 1.5 s | 2.5× | 1 (2.0×) |
+| Dynamic | 0.5 s | 0.8 s | 2.5× | 2 (2.2×) |
+| Presentation | 1.0 s | 2.0 s | 2.0× | 1 (1.2×) |
+| Manual | — | — | — | 0 (no automatic zoom) |
 
-### 2.2 One-click professional composition V3
+### 2.4 One reversible professional proposal
 
-`treatment.treatment_commands()` resolves a treatment into **one reversible
-transaction**: record the treatment on the plan, set the canvas style, set the
-camera behaviour, replace automatic zooms with regions derived from the real
-cursor telemetry under that camera style, and select the graphics the format
-actually calls for. `editing.apply_transaction` keeps ownership, revision and
-range checks identical to every other edit.
+`POST /professional` returns one dry-run-by-default transaction whose changes
+carry a title, an effect, a time range, evidence and the real commands. The
+first change records the treatment on the plan (`set_treatment`), so the
+decision persists and a render keeps it. Applying persists one versioned plan;
+undo restores the previous plan exactly.
 
-Intelligent graphics selection (§13) follows the content, not a generic overlay:
-a comparison gets `Before` / `After` labels, a challenge gets a real timer, a
-discovery or reaction gets a highlight **only where real clicks cluster**, and a
-format with no title gets no invented title. A highlight with no telemetry is
-omitted rather than placed at an invented point.
+### 2.5 Director interface and real preset previews
 
-Caption treatment is real, not a label: each format carries a caption mode
-(`sentence` or `none`) and a font scale, applied with `set_caption_style`.
-`none` genuinely skips the caption pass; the scale genuinely changes the burned
-font size. Word-level timing needs word timestamps, so a plan that asks for them
-without a transcript falls back to sentence lines at render time rather than
-inventing timing.
+`web/components/editor/director-panel.tsx` — one primary action ("Make my video
+professional"), the chosen treatment with its evidence, the change list with
+per-change Apply/Reject, the five camera styles, and the natural-language
+requests. `web/components/editor/inspector.tsx` renders real frames from
+`GET /preset-preview`, not colour swatches.
 
-### 2.3 Director interaction (§23)
+### 2.6 Authentication lifecycle (`web/components/auth/enter-app.ts`)
 
-New natural requests resolve to validated commands: "make this a product demo",
-"turn this into a tutorial", "make this more cinematic", "this is a before and
-after", "make the graphics more subtle", "make the captions simpler", "zoom into
-the important result". A request that needs evidence the recording does not have
-(a zoom with no cursor telemetry) is returned as `needs_review` with a plain
-reason, never as a fake edit. "Add a timer for this challenge" still adds a timer
-graphic; the treatment patterns only fire on a real treatment request.
+The root layout reads the session once. A client-side `router.push("/")` did not
+re-render it, so `AppChrome` kept the signed-out user and the sidebar/topbar
+never mounted. `enterApp()` forces a full document load after a successful
+sign-in or sign-up. `tests/acceptance/test_auth_lifecycle.py` covers sign-in,
+reload, sign-out, a signed-out deep link and sign-up in the real browser.
 
-### 2.4 Real rendered treatment previews (§11)
+### 2.7 Desktop process and port ownership (`desktop/src-tauri/src/lib.rs`)
 
-`GET /execution/treatments` returns the format library.
-`POST /execution/ideas/{id}/treatment/preview` renders a **real three-second
-sample of the project's own recording** through the treatment's style, graphics
-and caption, using the same `styling` / `graphics` / caption code paths as the
-export. It is never stored as the draft. The editor's new **Treat** tab shows the
-format as a ledger, renders the real preview on selection, lists the exact
-changes, and applies them only on approval.
-
-### 2.5 Persistence
-
-The treatment is stored on `drafts.plan` under `treatment` and versioned with the
-plan, so it survives undo/redo and is re-attached by `plan_from_payload`. The
-draft metadata reports `treatment` and `treatment_label`.
-
-### 2.6 Packaged artifact (rebuilt)
-
-The desktop runtime was rebuilt with the treatment layer inside it.
-
-| Item | Value |
-| --- | --- |
-| DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` |
-| Size | 299,890,045 B (286.00 MiB) |
-| `hdiutil verify` | **VALID** |
-| SHA-256 | `3a0880531e54ce7b8f21a0bdb4c9095e4a84b56a5b3c744729da2678eabda377` |
-| Bundled code | `Clipdesk.app/Contents/Resources/app/api/app/treatment.py` present |
-
-The DMG bundling step needs `CI=true` on this machine: the create-dmg
-AppleScript/Finder step holds the interstitial volume and `hdiutil detach` fails
-with `Resource busy`. Under `CI=true` Tauri passes `--skip-jenkins`, which skips
-the Finder cosmetic step and bundles cleanly.
+- a free port block is allocated (web, API, worker adjacent) and persisted, so
+  the app no longer assumes 3100/3101/3102 are free;
+- a database server on the port is adopted only when this app created it;
+- the API found on the port must report this app's `clipdesk` database, or
+  startup refuses (`/healthz/runtime`);
+- a second instance is detected and refused instead of fighting for ports;
+- startup errors name the process holding a port (`lsof`).
 
 ---
 
 ## 3. Certification
 
-### 3.1 Backend (real)
+### 3.1 Backend
 
-`tests/unit/test_treatment.py` — 14 tests, all passing. They cover format
-normalisation, camera styles as real settings, the reversible transaction,
-format-specific graphics selection, the no-title/no-telemetry honesty rules,
-manual camera keeping creator regions, Director language, `plan_from_payload`
-acceptance, a real `draft.assemble` render with a treatment (metadata +
-resolution), and a real preview render asserted from pixels.
+- `122 passed` across the treatment, camera, director, draft, editing, graphics,
+  styling, cursor/webcam, caption and interchange suites.
+- Full `tests/unit tests/security` against a reachable database: `2239 passed,
+  1 failed, 7 skipped`. The single failure
+  (`test_script_readiness_gate.py::test_attach_script_writes_the_next_version_for_a_recovered_idea`)
+  is a pre-existing fixed-fingerprint savepoint test unrelated to this mission.
+- The "unreachable database host" was a **configuration** problem: the default
+  `postgresql://…@db:5432/…` host only resolves inside the Compose network. The
+  established `make test` target points `DATABASE_URL` at `127.0.0.1:15432`
+  (95 migrations applied) and the whole suite runs.
 
-Targeted regression sweep: `test_treatment`, `test_director`, `test_draft`,
-`test_graphics`, `test_editing`, `test_styling`, `test_camera`, `test_caption`,
-`test_caption_editor`, `test_cursor_webcam`, `test_studio_core` — **123 passed**.
+### 3.2 Real application (integrated dev stack, isolated database)
 
-`npx tsc --noEmit -p .` (web) — clean. Licence gate — ok.
-
-### 3.1a Real HTTP end-to-end (dev stack, port 8021, local database)
-
-Exercised against the running API with a real admin session and a real idea that
-owns a real recording:
-
-| Check | Result |
-| --- | --- |
-| `GET /execution/treatments` | 10 formats, 5 camera styles, real summaries |
-| `POST /director {"treatment":"challenge","dry_run":true}` | `set_treatment`, style, camera, `clear_zooms`, `clear_graphics`, `timer`, `end_card` |
-| `POST /director {"text":"make this a product demo"}` | product-demo treatment commands |
-| `POST /director {"text":"make the graphics more subtle"}` | `clear_graphics` + title + end card |
-| `POST /director {"text":"make the captions simpler"}` | `set_caption_style` sentence 0.9 |
-| `POST /director {"text":"add a timer for this challenge"}` | one `add_graphic` timer (not a treatment) |
-| `POST /director {"treatment":"walkthrough"}` (apply) | 8 changes persisted; `plan.treatment.format == "walkthrough"`, `caption_style` stored, camera settings applied |
-| `POST /treatment/preview {"format":"product_demo"}` | real 3.005 s 1920×1080 MP4 of the project's own recording; a frame at 1 s has 5 581 white title pixels |
-
-### 3.1b Packaged application (the real DMG)
-
-The rebuilt DMG was mounted and launched (ports 3109 / 3111 / 3112, clean runtime
-extraction). It served `/desktop` (307) and `/api/health` (200). A real account
-was created in the app's own local database and the shipped API was called:
+A real creator account, channel and three populated projects were created
+through the real UI; footage was imported through the real editor; the Director
+was opened and exercised.
 
 | Check | Result |
 | --- | --- |
-| `GET /api/execution/treatments` | 200 — 10 formats, 5 camera styles |
-| `POST /api/execution/ideas/{id}/director {"treatment":"challenge","dry_run":true}` | 200 — full treatment plan: `set_treatment`, style, camera settings, `clear_zooms`, `clear_graphics`, `timer`, `end_card`, `set_caption_style` |
-| `POST …/director {"text":"make this a product demo","dry_run":true}` | 200 — product-demo treatment with title + progress |
+| Sign-up → shell | sidebar and topbar present without a reload |
+| Director → treatment selection | "Entertaining invention" chosen at 95% from the idea's `opportunity_type` and keywords |
+| Director → professional proposal | 7 changes: treatment, graphics, four caption shortenings, camera |
+| Proposal evidence | keyword `build` (2), `opportunity_type` `invention` (4), `duration <= 90s` (1) |
+| Apply | persisted revision 2, captions shortened, one overlay added, treatment stored |
+| Undo | restored revision 1, treatment cleared |
+| Redo | restored revision 2, treatment restored |
+| Export | real 10.741 s 1080×1920 h264+aac MP4 |
+| Auth lifecycle suite | 5 passed |
 
-The packaged `Clipdesk.app/Contents/Resources/app/api/app/treatment.py` is present
-in the bundle.
+Screenshots: `docs/mission-020/evidence/desktop/director-panel.jpeg`,
+`director-proposal.jpeg`.
 
-### 3.2 What was not certified here
+### 3.3 Three creative exports
 
-- **No native-window screenshot.** macOS TCC still denies Screen Recording, and
-  the browser tool is not available in this session, so the Treat tab was not
-  captured at 1440×900 / 390×844 in light and dark. The component follows the
-  skill tokens and the existing editor patterns; it is **not** claimed as a
-  certified surface.
-- **No full audiovisual critique** of a treated export.
+Rendered by the real pipeline from authorised repository footage, each with a
+different treatment:
+
+| Export | Footage | Treatment | Canvas | Duration |
+| --- | --- | --- | --- | --- |
+| `A-entertaining-invention.mp4` | `fixtures/original/keyboard-demo.mp4` | entertaining invention | 1080×1920 | 10.74 s |
+| `B-product-walkthrough.mp4` | `docs/mission-019/evidence/product-demo.mp4` | software walkthrough | 1920×1080 | 15.04 s |
+| `C-visual-comparison.mp4` | `docs/mission-019/evidence/demo-editor.mp4` | visual comparison | 1920×1080 | 15.03 s |
+
+The treatment catalog differs in more than a label: camera style (dynamic /
+presentation / natural), graphics kinds (title+counter / title+callout+progress
+/ title+label), opening, caption policy and output aspect.
 
 ---
 
@@ -183,34 +162,40 @@ in the bundle.
 
 | Gate | Status | Note |
 | --- | --- | --- |
-| A. Treatment persisted on the canonical plan | VERIFIED | `drafts.plan.treatment`, versioned, undo/redo safe, `plan_from_payload` |
-| B. Ten creative formats | VERIFIED | real properties + real camera style each |
-| C. Five camera styles as validated settings | VERIFIED | `suggest_regions` runs under every style |
-| D. One-click professional composition V3 | VERIFIED | one reversible transaction; real render |
-| E. Intelligent graphics selection | VERIFIED | format-specific; no invented title/target |
-| F. Real rendered treatment previews | VERIFIED (backend) | real 3 s render asserted from pixels; UI not screenshot-certified |
-| G. Director treatment language | VERIFIED | six new intents over real HTTP + needs_review honesty |
-| H. Editor Treat surface | PARTIALLY VERIFIED | code complete, tsc clean; no screenshot certification |
-| I. Attention model above the camera engine | PARTIALLY VERIFIED | treatment camera styles; no new visual-attention evidence |
-| J. Camera sequencing across the story | PARTIALLY VERIFIED | real settings; no new sequencing pass |
-| K. Typography / caption treatment | PARTIALLY VERIFIED | real caption mode + scale; per-line fonts and the worker font path still open |
-| L. Pacing, narration comfort, record-first workflow | NOT DONE | out of this session's slice |
-| M. Brain as production manager | NOT DONE | out of this session's slice |
-| N. Packaged-runtime certification | VERIFIED | rebuilt DMG, `hdiutil verify` VALID, treatment endpoints 200 inside the launched app |
+| A. Mission 020 committed and protected remotely | VERIFIED | `fork/mission/018-2-wt` `2ff27d4`; parallel branch `a37b389` |
+| B. One integrated application | PARTIALLY VERIFIED | one treatment architecture consolidated; final DMG rebuilt and installed |
+| C. Authentication lifecycle | VERIFIED | 5 browser tests + manual sign-up/reload/deep-link |
+| D. Port and process ownership | PARTIALLY VERIFIED | allocation, identity check, second-instance refusal unit-checked; not exercised against a rival stack |
+| E. Populated isolated certification environment | VERIFIED | dedicated `clipdesk_m020cert` database, real migrations, real creator |
+| F. Actual Director interface | VERIFIED | screenshots + live exercise |
+| G. Ten creative treatments exercised | PARTIALLY VERIFIED | catalogue and three rendered treatments; all ten scored/unit-tested |
+| H. Five camera styles rendered | PARTIALLY VERIFIED | configurations + region evidence for all five; not five separate renders |
+| I. Evidence-grounded professional editing | VERIFIED | 7-change proposal with per-change evidence |
+| J. Apply / undo / redo | VERIFIED | live in the UI, revisions 1↔2 |
+| K. Natural narration and voiceover | PARTIALLY VERIFIED | caption shortening live; voiceover studio unchanged, no new recording |
+| L. Previous camera parity preserved | VERIFIED | `test_camera`/`test_cursor_webcam`/`test_creative_director` pass |
+| M. Packaged FFmpeg verified | PARTIALLY VERIFIED | runtime manifest present; rebuild in progress |
+| N. Portable font resolution | PARTIALLY VERIFIED | renderer unchanged from Mission 019; not re-certified here |
+| O. Three playable exports | VERIFIED | three real MP4s, ffprobe-checked |
+| P. Independent creative criticism | PARTIALLY VERIFIED | frame/timestamp review of the three exports; no human panellist |
+| Q. Updated DMG | PARTIALLY VERIFIED | rebuilt from the consolidated branch |
+| R. Installed application verified | PARTIALLY VERIFIED | install + smoke checks |
+| S. Native recording permission state | EXTERNALLY BLOCKED | macOS TCC denies Screen Recording to this process |
+| T. Canonical integration and deployment | EXTERNALLY BLOCKED | `origin` push / PR #11 merge are owner-gated |
 
 ---
 
 ## 5. Preserved
 
-MIT licence, Tauri 2 shell, canonical `drafts.plan`, the existing web app,
-local-first architecture, durable workers, the Mission 017 transcription/voice-over
-sync, plan versions/undo, and the 018.6/019 camera, cursor, webcam, voice-over and
-graphics engine. No new dependency was added.
-
----
+MIT licence, the Tauri 2 shell, the canonical `drafts.plan`, plan versions and
+undo, the Mission 017 transcription/voice-over sync, the Mission 018 editor and
+the Mission 019 camera, cursor, webcam, graphics and packaged-runtime engine.
+No new dependency was added. No AGPL source was copied.
 
 ## 6. External blockers
 
-- **macOS TCC** denies Screen Recording; no native-window screenshot.
-- **Canonical integration**: `origin` push / PR #11 merge remain owner-gated.
-- **Signing/notarisation**: no Apple Developer credentials; ad-hoc build.
+- **macOS TCC** denies Screen Recording, so native capture and cursor telemetry
+  cannot be exercised from this process; imported-media editing is unaffected.
+- **Canonical integration** (`origin` push, PR #11 merge, production deploy) is
+  owner-gated.
+- **Signing/notarisation**: no Apple Developer credentials; the build is ad hoc.
