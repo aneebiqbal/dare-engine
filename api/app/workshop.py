@@ -37,14 +37,37 @@ THE VIEWER SHOULD SEE: {visible_result}
 
 Hard requirements:
 - Exactly one HTML file. NO external scripts, styles, fonts, images, CDNs or network calls. Inline CSS and inline JavaScript only.
-- ONE large control the presenter presses on camera, and ONE large visible result that changes when it is pressed.
+- ONE large control the presenter presses on camera. It MUST be a real <button id="clipdesk-control"> ... </button> (or <input id="clipdesk-control">). Do NOT use a <div> or an onclick attribute as the main control.
+- ONE large visible result that changes when the control is pressed. Its element MUST carry an id or class containing one of these words: result, out, status, count, log, message. Use exactly <div id="clipdesk-result"> ... </div> unless the concept needs a different result element.
 - The result must be COMPUTED by the page. If the concept says the reels spin, they spin; if it says a counter counts, it counts; if it says the cursor jitters, it jitters. Never fake a result with static text.
+- HONESTY: if the concept measures, compares or judges the creator's own input or actions, every number MUST be computed from that real input or event. Never use Math.random() or a pre-written value to stand in for a result, a count or a measurement. Randomness is allowed only for genuine chance (a slot machine, a shuffle), never to fake something the page claims to have measured.
+- The visible result MUST be the exact payoff the concept describes, reachable by the control and observable on screen. Do not wipe an accumulating result on a later press, and do not leave the promised payoff unreachable.
 - The page must work when opened straight from disk with no internet.
 - Dark background #151515, high-contrast accent #D4ff45, system sans-serif, large readable type for a phone screen.
 - Under 200 lines.
 - A visible counter or status that proves something happened.
 
 Return the HTML only, no markdown fences, no commentary."""
+
+# The gates a repair attempt is allowed. Validation itself is never relaxed:
+# a repair may only ask the model to satisfy the same contract more literally.
+REPAIR_ATTEMPTS = 3
+
+
+def repair_prompt(base_prompt: str, failed_html: str, gates: list[str]) -> str:
+    """A bounded repair request that names the exact contract the page broke."""
+    reasons = ", ".join(gates)
+    return (
+        base_prompt
+        + "\n\nThe previous attempt failed validation for these reasons: "
+        + reasons
+        + ".\nFix ONLY those problems and return the FULL corrected HTML. Keep the same "
+          "concept, the same one-file/no-network rule and the same computed-result rule.\n"
+          "Remember: the control must be <button id=\"clipdesk-control\"> and the visible "
+          "result element must have an id or class containing result, out, status, count, "
+          "log or message."
+          + ("\n\nHere is the previous attempt:\n" + failed_html if failed_html else "")
+    )
 
 
 def prompt_for(concept: dict) -> str:
@@ -135,22 +158,39 @@ def build_prompt(concept: dict, instruction: str | None = None,
 
 
 def generate(user: dict, concept: dict, instruction: str | None = None,
-             previous_html: str | None = None) -> str:
-    """Call the authorized model and return a validated demonstration."""
+             previous_html: str | None = None, max_attempts: int = REPAIR_ATTEMPTS):
+    """Call the authorized model, validate, and repair a bounded number of times.
+
+    Returns ``(html, meta)``. The first attempt's failure reasons are preserved
+    verbatim in the raised error, so a creator can see what the model actually
+    broke instead of a generic "invalid" message. Validation is never relaxed.
+    """
     from .ai import run_ai
 
     system = ("You write tiny, self-contained, entertaining web demonstrations. "
               "Return HTML only, no markdown.")
-    result, fallback = run_ai(user, "workshop", "workshop_demo", system,
-                              build_prompt(concept, instruction, previous_html),
-                              model=settings.creative_model)
-    if fallback or not result:
-        raise HTTPException(503, "the creative model was unavailable; nothing was generated")
-    html = strip_markdown(str(result))
-    gates = validate_demo(html)
-    if gates:
-        raise HTTPException(422, f"the generated demonstration failed validation: {', '.join(gates)}")
-    return html
+    base = build_prompt(concept, instruction, previous_html)
+    first_gates: list[str] = []
+    last_gates: list[str] = []
+    html = ""
+    attempts = 0
+    for attempt in range(1, max(1, int(max_attempts)) + 1):
+        attempts = attempt
+        prompt = base if attempt == 1 else repair_prompt(base, html, last_gates)
+        result, fallback = run_ai(user, "workshop", "workshop_demo", system,
+                                  prompt, model=settings.creative_model)
+        if fallback or not result:
+            raise HTTPException(503, "the creative model was unavailable; nothing was generated")
+        html = strip_markdown(str(result))
+        last_gates = validate_demo(html)
+        if not last_gates:
+            return html, {"attempts": attempts, "repaired": attempts > 1, "gates": []}
+        if not first_gates:
+            first_gates = list(last_gates)
+    raise HTTPException(422, (
+        f"the generated demonstration failed validation: {', '.join(first_gates)} "
+        f"(first attempt; after {attempts} attempts the last failure was: "
+        f"{', '.join(last_gates) or 'invalid output'})"))
 
 
 def _store(cur, idea_id: str, user_id: str, html: str,
@@ -210,15 +250,16 @@ def workshop_generate(idea_id: str, request: Request, payload: dict | None = Non
                         "ORDER BY created_at DESC LIMIT 1", (idea_id,))
             row = cur.fetchone()
             previous = row[0] if row else None
-    html = generate(user, _concept_of(idea), instruction, previous)
+    html, meta = generate(user, _concept_of(idea), instruction, previous)
     with db.session() as conn:
         with conn.cursor() as cur:
             version = _store(cur, idea_id, user["id"], html, instruction,
                              "revise" if instruction else "generate")
     audit(user["id"], "workshop.generate", "video_idea", idea_id,
-          {"version_id": version["id"], "revise": bool(instruction)})
+          {"version_id": version["id"], "revise": bool(instruction),
+           "attempts": meta["attempts"], "repaired": meta["repaired"]})
     return {"idea_id": idea_id, "version": version,
-            "gates": [], "revision": bool(instruction)}
+            "gates": [], "revision": bool(instruction), **meta}
 
 
 def _approve_version(idea_id: str, user: dict, version_id: str, action: str) -> dict:

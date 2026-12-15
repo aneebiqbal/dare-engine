@@ -1,0 +1,157 @@
+[
+  {
+    "key": "meeting_multiplier",
+    "title": "The Button That Turns Your Email Into a Meeting",
+    "category": "A. entertaining software invention",
+    "premise": "A fake \u201cSend email\u201d button that, instead of sending anything, schedules a calendar meeting \u2014 and every attendee replies by scheduling a smaller meeting about the meeting.",
+    "demonstration": "Press SEND. A calendar invite appears. Press it again and each attendee spawns a follow-up meeting, recursively, until the calendar grid is full of meetings about meetings.",
+    "visible_result": "A calendar grid that fills with nested meeting cards and a counter of how many meetings one email created.",
+    "why_it_interests": "Everyone has lived the meeting-about-a-meeting absurdity; the joke lands instantly and escalates on screen.",
+    "payoff": "The calendar is completely full of meetings about meetings.",
+    "filmable": true,
+    "face_camera": false,
+    "narration": "minimal",
+    "ok": true,
+    "attempts_used": 1,
+    "repaired": false,
+    "first_gates": [],
+    "final_gates": [],
+    "bytes": 3773,
+    "attempts": [
+      {
+        "attempt": 1,
+        "gates": [],
+        "prompt_sha256": "6838e5a1249ad0b4b68f10d9a20975edd1d9fc86e0bb19b5cb8d73e9a08f7ec1",
+        "latency_seconds": 63.75,
+        "model": "qwen3.6:35b-mlx",
+        "done_reason": "stop",
+        "prompt_eval_count": 582,
+        "eval_count": 1228
+      }
+    ]
+  },
+  {
+    "key": "ghost_keys",
+    "title": "The Keys You Thought You Pressed",
+    "category": "B. surprising technology discovery",
+    "premise": "A live typing visualiser that shows two rows of keys: the keys you intended to press and the keys the computer actually registered, so you can watch your own dropped and duplicated keystrokes happen.",
+    "demonstration": "Type the sentence on screen. The intended row lights up as you type; the registered row lights up only when the browser really receives the key, and a ghost counter counts the differences.",
+    "visible_result": "Two rows of key caps with a live ghost counter and a replay of the exact moment a key was lost.",
+    "why_it_interests": "It makes an invisible everyday failure visible; the viewer starts checking their own typing.",
+    "payoff": "A real, personal ghost count for a sentence the creator typed.",
+    "filmable": true,
+    "face_camera": false,
+    "narration": "minimal",
+    "ok": true,
+    "attempts_used": 1,
+    "repaired": false,
+    "first_gates": [],
+    "final_gates": [],
+    "bytes": 7661,
+    "attempts": [
+      {
+        "attempt": 1,
+        "gates": [],
+        "prompt_sha256": "b9fada8b24fb2a247e632714902a603d2f8bfa5822214587aa1dc0b533ba2ad9",
+        "latency_seconds": 38.83,
+        "model": "qwen3.6:35b-mlx",
+        "done_reason": "stop",
+        "prompt_eval_count": 593,
+        "eval_count": 2150
+      }
+    ]
+  },
+  {
+    "key": "colour_outlier",
+    "title": "The Colour That Should Not Exist",
+    "category": "C. visual challenge",
+    "premise": "A grid of tiles that all look identical except one, which is a slightly different shade. Find it before the timer runs out.",
+    "demonstration": "Press Start. A 12x12 grid of near-identical colours appears with a 15-second timer. Click the one tile that differs; the grid generates a harder round after each success.",
+    "visible_result": "A visible timer, a round counter, a misses counter, and a clear win or lose state with the odd tile revealed.",
+    "why_it_interests": "Instant, universal, competitive; the viewer plays along at home and wants to beat the creator.",
+    "payoff": "A genuine win or a genuine miss with the odd tile revealed.",
+    "filmable": true,
+    "face_camera": false,
+    "narration": "none",
+    "ok": true,
+    "attempts_used": 1,
+    "repaired": false,
+    "first_gates": [],
+    "final_gates": [],
+    "bytes": 5832,
+    "attempts": [
+      {
+        "attempt": 1,
+        "gates": [],
+        "prompt_sha256": "c4ef619aa0bcc0d38c21563b5554d799cd1c42f73c21df9d7fca885427ef29f2",
+        "latency_seconds": 33.07,
+        "model": "qwen3.6:35b-mlx",
+        "done_reason": "stop",
+        "prompt_eval_count": 588,
+        "eval_count": 1810
+      }
+    ]
+  },
+  {
+    "key": "tab_hunt",
+    "title": "How Many Browser Tabs Can You Actually Search?",
+    "category": "D. useful experiment",
+    "premise": "A fake browser tab bar that measures how long it takes to find one specific tab, then repeats with more tabs and plots the real curve.",
+    "demonstration": "Press Start. A row of fake tabs appears; one is named as the target. Click it as fast as you can. The page adds more tabs each round and draws a live time-versus-tabs graph.",
+    "visible_result": "A measured time per round and a line graph of search time against tab count, with the creator's own best and worst.",
+    "why_it_interests": "It turns a universal annoyance into a real measurement with a payoff graph.",
+    "payoff": "A real graph showing the creator's search time getting worse.",
+    "filmable": true,
+    "face_camera": false,
+    "narration": "minimal",
+    "ok": true,
+    "attempts_used": 1,
+    "repaired": false,
+    "first_gates": [],
+    "final_gates": [],
+    "bytes": 4877,
+    "attempts": [
+      {
+        "attempt": 1,
+        "gates": [],
+        "prompt_sha256": "99983fced8f98af79b18610304ca0f595195a4f6f0dcd0d6fb0f559cddde31fb",
+        "latency_seconds": 29.12,
+        "model": "qwen3.6:35b-mlx",
+        "done_reason": "stop",
+        "prompt_eval_count": 592,
+        "eval_count": 1614
+      }
+    ]
+  },
+  {
+    "key": "run_on_surgeon",
+    "title": "The Run-On Sentence Surgeon",
+    "category": "E. satisfying transformation",
+    "premise": "A wall of run-on text, with no spaces or punctuation, that a machine cuts into clean sentences and paragraphs while you watch.",
+    "demonstration": "Press Operate. The page scans the run-on text and, one cut at a time, splits it into sentences and paragraphs, counting every cut and showing a before/after.",
+    "visible_result": "The text visibly reflowing into clean paragraphs, a live cut counter, and a before/after toggle.",
+    "why_it_interests": "Order from chaos; the transformation is legible and immediately satisfying.",
+    "payoff": "An unreadable wall of text becomes a clean, readable page.",
+    "filmable": true,
+    "face_camera": false,
+    "narration": "minimal",
+    "ok": true,
+    "attempts_used": 1,
+    "repaired": false,
+    "first_gates": [],
+    "final_gates": [],
+    "bytes": 7032,
+    "attempts": [
+      {
+        "attempt": 1,
+        "gates": [],
+        "prompt_sha256": "632fe44ccee0eb929a01876ee571ece13500c63454c4c5223a326f794d80137f",
+        "latency_seconds": 35.12,
+        "model": "qwen3.6:35b-mlx",
+        "done_reason": "stop",
+        "prompt_eval_count": 578,
+        "eval_count": 2161
+      }
+    ]
+  }
+]

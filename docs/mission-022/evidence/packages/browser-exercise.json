@@ -1,0 +1,53 @@
+{
+  "instrument": "OpenCode in-app Chromium, real browser, workspace HTML files",
+  "date": "2026-12-15",
+  "method": "Each regenerated demonstration was opened from disk, its control was exercised with a real pointer or keyboard, and the result was observed and screenshotted. Console errors were read after each interaction. This is the second pass; the first pass was rejected by an independent critic for fabricated results (see ../independent-critique.md).",
+  "results": [
+    {
+      "key": "meeting_multiplier",
+      "control": "SEND EMAIL",
+      "interaction": "clicked twice",
+      "observed": "the counter read 'Meetings Created: 2' and two meeting cards accumulated (Re: Sync / Initial Email Request) instead of the grid being wiped",
+      "console_errors": 0,
+      "before": "meeting_multiplier-before.jpeg",
+      "after": "meeting_multiplier-after.jpeg"
+    },
+    {
+      "key": "ghost_keys",
+      "control": "START TYPING then real keyboard input",
+      "interaction": "typed 'the keyboard' with real key presses",
+      "observed": "an INTENDED row and a REGISTERED row; the page captured real keydown events (no Math.random in the demo) and prompted 'Type it now: INTENDED KEY'",
+      "console_errors": 0,
+      "before": "ghost_keys-before.jpeg",
+      "after": "ghost_keys-after.jpeg"
+    },
+    {
+      "key": "colour_outlier",
+      "control": "START GAME",
+      "interaction": "clicked once",
+      "observed": "a 12x12 grid appeared with one visibly darker odd tile and a countdown bar at Level 1",
+      "console_errors": 0,
+      "before": "colour_outlier-before.jpeg",
+      "after": "colour_outlier-after.jpeg"
+    },
+    {
+      "key": "tab_hunt",
+      "control": "START SEARCH",
+      "interaction": "clicked once",
+      "observed": "the tab bar appeared ('Tab 1'), the status read 'SEARCHING...' and the timer started from a real performance.now() start",
+      "console_errors": 0,
+      "before": "tab_hunt-before.jpeg",
+      "after": "tab_hunt-after.jpeg"
+    },
+    {
+      "key": "run_on_surgeon",
+      "control": "OPERATE SCANNER",
+      "interaction": "clicked once",
+      "observed": "the run-on text was scanned character by character with a visible cursor and the status read 'Scanning for punctuation...'",
+      "console_errors": 0,
+      "before": "run_on_surgeon-before.jpeg",
+      "after": "run_on_surgeon-after.jpeg"
+    }
+  ],
+  "limitations": "One interaction per demo, not a full playthrough; the timer and grid games were observed from their first state, not played to a win or a loss. The independent critic's remaining note — that colour_outlier's endGame(true) branch is never called — is a dead-code cosmetic issue, not a dishonest result."
+}

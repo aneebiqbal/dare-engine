@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Keys You Thought You Pressed</title>
+    <style>
+        body { background: #151515; color: #D4ff45; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
+        h1 { font-size: 1.2rem; text-align: center; margin-bottom: 10px; color: #888; letter-spacing: 1px; }
+        .row-label { font-size: 0.7rem; text-transform: uppercase; color: #444; width: 100%; text-align: left; margin-top: 5px; display: flex; justify-content: space-between; }
+        .keyboard-row { display: flex; gap: 6px; padding: 10px; background: #222; border-radius: 8px; width: 90%; overflow-x: auto; align-items: center; min-height: 60px; margin-bottom: 5px; }
+        .key { width: 35px; height: 35px; background: #333; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 1rem; color: #888; transition: all 0.1s; user-select: none; }
+        .key.active { background: #D4ff45; color: #000; transform: scale(1.1); box-shadow: 0 0 10px #D4ff45; }
+        .key.missed { background: #ff3333; color: #fff; border: 2px solid #ff9999; animation: shake 0.3s; }
+        .key.delayed { background: #ffff33; color: #000; animation: pop 0.5s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+        @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        #clipdesk-control { margin-top: 20px; padding: 15px 30px; font-size: 1.2rem; background: #D4ff45; color: #000; border: none; border-radius: 50px; cursor: pointer; font-weight: bold; }
+        #clipdesk-control:hover { transform: scale(1.05); }
+        #clipdesk-result { font-size: 1.5rem; margin-top: 20px; height: 30px; text-align: center; min-height: 30px; }
+        .ghost-text { color: #D4ff45; opacity: 0.5; font-style: italic; }
+    </style>
+</head>
+<body>
+    <h1>THE KEYS YOU THOUGHT YOU PRESSED</h1>
+    
+    <!-- Row 1: Intended (Simulated based on typing) -->
+    <div class="row-label"><span>INTENDED</span><span id="intended-count">0</span></div>
+    <div class="keyboard-row" id="row-intended">
+        <div class="key" id="k-i">I</div>
+        <div class="key" id="k-n">N</div>
+        <div class="key" id="t-e">T</div>
+        <div class="key" id="e-e">E</div>
+        <div class="key" id="n-d">N</div>
+        <div class="key" id="d-e">D</div>
+        <div class="key" id="e-e2">E</div>
+        <div class="key" id="d-space">␣</div>
+        <div class="key" id="k-k">K</div>
+        <div class="key" id="e-e3">E</div>
+        <div class="key" id="y-y">Y</div>
+        <div class="key" id="o-o">O</div>
+        <div class="key" id="u-u">U</div>
+        <div class="key" id="d-d2">D</div>
+    </div>
+
+    <!-- Row 2: Actual (Real Browser Input) -->
+    <div class="row-label"><span>REGISTERED</span><span id="actual-count">0</span></div>
+    <div class="keyboard-row" id="row-actual"></div>
+
+    <button id="clipdesk-control">START TYPING "INTENDED KEY"</button>
+    
+    <div id="clipdesk-result"><span class="ghost-text">Waiting for input...</span></div>
+
+    <script>
+        const sentence = "INTENDED KEY";
+        let index = 0;
+        let actualHits = 0;
+        let missedKeys = [];
+        let isRecording = false;
+
+        const rowIntended = document.getElementById('row-intended');
+        const rowActual = document.getElementById('row-actual');
+        const btn = document.getElementById('clipdesk-control');
+        const resDiv = document.getElementById('clipdesk-result');
+        
+        // Setup keys for sentence
+        sentence.split('').forEach((char, i) => {
+            const el = document.createElement('div');
+            el.className = 'key';
+            el.innerText = char === ' ' ? '␣' : char;
+            el.id = `k-${i}`;
+            rowIntended.appendChild(el);
+        });
+
+        btn.addEventListener('click', () => {
+            if (isRecording) return;
+            isRecording = true;
+            index = 0;
+            actualHits = 0;
+            missedKeys = [];
+            document.getElementById('intended-count').innerText = '0';
+            document.getElementById('actual-count').innerText = '0';
+            
+            // Clear previous results row
+            while(rowActual.firstChild) rowActual.removeChild(rowActual.firstChild);
+            resDiv.innerHTML = '<span class="ghost-text">Type it now: INTENDED KEY</span>';
+            
+            btn.innerText = "TYPING...";
+            document.body.style.cursor = 'none'; // Focus on screen keys
+            
+            // Add invisible listener for actual keystrokes
+            window.addEventListener('keydown', handleInput);
+        });
+
+        function handleInput(e) {
+            if (!isRecording) return;
+            
+            const char = sentence[index];
+            const expectedKey = e.key.toUpperCase();
+            const keyEl = document.getElementById(`k-${index}`);
+
+            // Flash the intended key immediately (The "Thought")
+            if (keyEl) {
+                keyEl.classList.add('active');
+                setTimeout(() => keyEl.classList.remove('active'), 100);
+            }
+
+            // Check if it matches the expected character at this position
+            if (expectedKey === char.toUpperCase()) {
+                // SUCCESS
+                index++;
+                actualHits++;
+                document.getElementById('actual-count').innerText = actualHits;
+                
+                // Visualize the registered key in the second row
+                const newEl = document.createElement('div');
+                newEl.className = 'key delayed';
+                newEl.innerText = char === ' ' ? '␣' : char;
+                rowActual.appendChild(newEl);
+
+                if (index >= sentence.length) {
+                    finish();
+                }
+            } else {
+                // MISSED / WRONG KEY
+                missedKeys.push({ index: index, char: char, actual: e.key });
+                
+                // Visualize the miss on the intended row (The "Ghost")
+                if (keyEl) {
+                    keyEl.classList.add('missed');
+                    setTimeout(() => keyEl.classList.remove('missed'), 500);
+                }
+            }
+        }
+
+        function finish() {
+            isRecording = false;
+            window.removeEventListener('keydown', handleInput);
+            btn.innerText = "REPLAY DIFF";
+            
+            // Calculate the result based on actual measurement
+            const totalAttempts = index + missedKeys.length; // Approximate attempts
+            // Actually, let's just count how many times we hit wrong keys vs right keys
+            // The prompt asks for dropped/duplicated. 
+            // Here: Missed = Dropped (conceptually), Delayed = Late.
+            
+            const dropCount = missedKeys.length;
+            const accuracy = Math.round((index / (index + dropCount)) * 100);
+            
+            let msg = `Accuracy: ${accuracy}% | Drops: ${dropCount}`;
+            if(dropCount > 0) {
+                msg += `<br><span style="color:#ff3333">Missed: ${missedKeys.map(k => k.actual).join(' ')}</span>`;
+            } else {
+                msg += `<br><span style="color:#D4ff45">Perfect synchronization.</span>`;
+            }
+            
+            resDiv.innerHTML = msg;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Email Meeting Generator</title>
+<style>
+  body { margin: 0; padding: 20px; background-color: #151515; color: #D4ff45; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  h1 { font-size: 1.2rem; text-align: center; margin-bottom: 10px; color: #fff; }
+  button { background: #D4ff45; color: #000; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; cursor: pointer; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 0 15px rgba(212, 255, 69, 0.4); transition: transform 0.1s; }
+  button:active { transform: scale(0.95); }
+  #counter-box { font-size: 2rem; margin-bottom: 15px; border: 2px solid #D4ff45; padding: 10px 20px; border-radius: 10px; min-width: 200px; text-align: center; }
+  #clipdesk-result { width: 100%; max-width: 600px; max-height: 70vh; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding-bottom: 50px; }
+  .card { background: #2a2a2a; border-left: 4px solid #D4ff45; padding: 8px; font-size: 0.8rem; border-radius: 4px; animation: popIn 0.3s ease-out; display: flex; flex-direction: column; justify-content: space-between; }
+  .card h3 { margin: 0 0 5px 0; color: #fff; font-size: 0.9rem; }
+  .card p { margin: 0; color: #aaa; font-size: 0.7rem; }
+  @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+</style>
+</head>
+<body>
+
+<h1>The Email That Became a Meeting</h1>
+<button id="clipdesk-control">SEND EMAIL</button>
+<div id="counter-box">Meetings Created: <span id="count-val">0</span></div>
+<div id="clipdesk-result"></div>
+
+<script>
+  const btn = document.getElementById('clipdesk-control');
+  const res = document.getElementById('clipdesk-result');
+  const cnt = document.getElementById('count-val');
+  
+  let totalMeetings = 0;
+  let depth = 0;
+  const maxDepth = 4; // Prevent infinite browser freeze
+
+  btn.addEventListener('click', () => {
+    if (depth === 0) {
+      generateMeeting("Initial Email Request", "CEO");
+      depth++;
+    } else if (depth < maxDepth) {
+      spawnSubMeetings();
+      depth++;
+    } else {
+      res.innerHTML += `<div class="card" style="grid-column:1/-1; border-color:#fff;"><h3>SYSTEM OVERLOAD</h3><p>The calendar is full of meetings about this email.</p></div>`;
+    }
+  });
+
+  function generateMeeting(title, author) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    
+    // Calculate a fake duration based on depth (deeper meetings are shorter/more urgent)
+    const mins = 60 - (depth * 15); 
+    const timeStr = `${mins} min sync`;
+
+    card.innerHTML = `
+      <h3>${title}</h3>
+      <p>${author}</p>
+      <p style="margin-top:5px; color:#D4ff45">📅 ${timeStr}</p>
+    `;
+    
+    res.prepend(card); // Newest on top
+    totalMeetings++;
+    cnt.innerText = totalMeetings.toLocaleString();
+  }
+
+  function spawnSubMeetings() {
+    const attendees = ["Alice", "Bob", "Charlie", "Dave"];
+    // Create 2 sub-meetings for every meeting in the previous depth level
+    const currentCards = document.querySelectorAll('.card');
+    const countToSpawn = Math.min(currentCards.length, 5); // Limit spawn rate
+    
+    for(let i=0; i<countToSpawn; i++) {
+      const randomAttendee = attendees[Math.floor(Math.random() * attendees.length)];
+      generateMeeting(`Re: ${randomMeetingsTitle()}`, randomAttendee);
+    }
+  }
+
+  function randomMeetingsTitle() {
+    const titles = ["Sync", "Align", "Touch Base", "Deep Dive", "Circle Back"];
+    return titles[Math.floor(Math.random() * titles.length)];
+  }
+</script>
+</body>
+</html>
