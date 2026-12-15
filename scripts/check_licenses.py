@@ -78,6 +78,21 @@ def main() -> int:
                 if match.group(1) not in allowed:
                     problems.append(f"{path}: SPDX {match.group(1)} is not allowlisted")
 
+    # 6. A packaged runtime must carry its own licence notices. The docs claim
+    # these ship inside the bundle; the artefact has to actually contain them.
+    dist = ROOT / "desktop" / "runtime-dist"
+    if dist.is_dir():
+        required = (
+            "runtime/ffmpeg/LICENSE.md", "runtime/ffmpeg/COPYING.GPLv2",
+            "runtime/ffmpeg/COPYING.LGPLv2.1", "runtime/ffmpeg/SOURCE_OFFER.md",
+            "runtime/python/LICENSE", "runtime/postgres/COPYRIGHT",
+            "runtime/node/LICENSE",
+        )
+        for notice in required:
+            if not (dist / notice).is_file():
+                problems.append(
+                    f"desktop/runtime-dist/{notice}: bundled licence notice is missing")
+
     if problems:
         print("LICENCE GATE FAILED")
         for problem in problems:

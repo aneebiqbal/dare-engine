@@ -9,7 +9,7 @@ Generated from `desktop/runtime-dist` and the repository manifests.
 | node | 24.15.0 | nodejs.org | MIT |
 | python | 3.14.6 | python.org | PSF-2.0 |
 | postgresql | 17.12 | Homebrew bottle (PostgreSQL) | PostgreSQL |
-| ffmpeg | 9.1 | Homebrew bottle (FFmpeg) | LGPL-2.1-or-later / GPL-2.0 components |
+| ffmpeg | 7.1.1 | source build (minimal: libass, freetype, x264, x265, vpx, opus, dav1d) | LGPL-2.1-or-later / GPL-2.0 components |
 
 ## Python packages bundled in `runtime/pysite`
 

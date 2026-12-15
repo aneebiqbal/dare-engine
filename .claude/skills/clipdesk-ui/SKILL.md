@@ -396,6 +396,14 @@ readiness distinct.
   endpoints answer with the whole collection, so match by content, not index.
 - A page must be useful when nothing is running: surface real deliverables and
   the server-derived next action instead of whitespace.
+- The first-run tour never covers the one primary action. On 2026-12-15 the
+  Today tour overlay (`1 / 6`) rendered on top of the daily pick and hid its
+  "Start recording" CTA; the pick is the page's whole point, so the tour must be
+  dismissible *and* never modal over the primary action.
+- An icon-only control carries an accessible name and a visible label wherever
+  space allows. The compact editor exposed Director and Permissions as bare
+  icons with no text, so the creative Director — the product's core action — was
+  undiscoverable; the accessible name alone is not discovery.
 
 ### Responsive and density rules
 

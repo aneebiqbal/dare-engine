@@ -61,6 +61,10 @@ if [ ! -x "$DIST/runtime/node/bin/node" ]; then
   tar xJf "$WORK/node.tar.xz" -C "$WORK"
   cp "$WORK/node-v${NODE_VERSION}-darwin-${NODE_ARCH}/bin/node" "$DIST/runtime/node/bin/node"
 fi
+# Node's MIT licence text must ship with the binary.
+if [ -f "$WORK/node-v${NODE_VERSION}-darwin-${NODE_ARCH}/LICENSE" ]; then
+  cp -f "$WORK/node-v${NODE_VERSION}-darwin-${NODE_ARCH}/LICENSE" "$DIST/runtime/node/LICENSE"
+fi
 "$DIST/runtime/node/bin/node" -v
 
 # --- 4. python --------------------------------------------------------------
@@ -74,6 +78,14 @@ if [ ! -x "$DIST/runtime/python/Python.framework/Versions/3.14/bin/python3" ]; t
   mkdir -p "$DIST/runtime/python/Python.framework"
   (cd "$DIST/runtime/python/Python.framework" && \
     gunzip -dc "$WORK/pkgx/Python_Framework.pkg/Payload" | cpio -idm 2>/dev/null)
+fi
+# The macOS .pkg carries no licence text. CPython ships one LICENSE file (the
+# PSF grant and history); a runtime shipped without it is a distribution
+# violation.
+if [ ! -f "$DIST/runtime/python/LICENSE" ]; then
+  curl -fsSL --retry 5 --retry-all-errors -m 120 \
+    -o "$DIST/runtime/python/LICENSE" \
+    "https://raw.githubusercontent.com/python/cpython/v${PYTHON_VERSION}/LICENSE" || true
 fi
 PY="$DIST/runtime/python/Python.framework/Versions/3.14/bin/python3"
 python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/python/Python.framework" --python-framework
@@ -234,6 +246,18 @@ FFMPEG_VERSION="$("$DIST/runtime/ffmpeg/bin/ffmpeg" -version | head -1 | awk '{p
 NODE_VER="$("$DIST/runtime/node/bin/node" -v | sed 's/v//')"
 PY_VER="$("$PY" -V | awk '{print $2}')"
 FFMPEG_LICENSE="$(head -1 "$DIST/runtime/ffmpeg/LICENSE.md" 2>/dev/null || true)"
+# Every bundled runtime must carry its own licence text. Fail here rather than
+# ship a bundle whose notices the docs claim but the artefact lacks.
+for notice in \
+  "runtime/ffmpeg/LICENSE.md" "runtime/ffmpeg/COPYING.GPLv2" \
+  "runtime/ffmpeg/COPYING.LGPLv2.1" "runtime/ffmpeg/SOURCE_OFFER.md" \
+  "runtime/python/LICENSE" \
+  "runtime/postgres/COPYRIGHT" "runtime/node/LICENSE"; do
+  if [ ! -f "$DIST/$notice" ]; then
+    echo "bundled runtime is missing its licence notice: $notice" >&2
+    exit 1
+  fi
+done
 cat > "$DIST/runtime-manifest.json" <<EOF
 {
   "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
@@ -244,6 +268,12 @@ cat > "$DIST/runtime-manifest.json" <<EOF
     "python": {"version": "$PY_VER", "source": "python.org", "license": "PSF-2.0"},
     "postgresql": {"version": "$POSTGRES_VERSION", "source": "Homebrew bottle (PostgreSQL)", "license": "PostgreSQL"},
     "ffmpeg": {"version": "$FFMPEG_VERSION", "source": "$([ "$ARCH" = "arm64" ] && echo "source build (minimal: libass, freetype, x264, x265, vpx, opus, dav1d)" || echo "osxexperts / evermeet static build")", "license": "LGPL-2.1-or-later / GPL-2.0 components"}
+  },
+  "licenseNotices": {
+    "ffmpeg": ["runtime/ffmpeg/LICENSE.md", "runtime/ffmpeg/COPYING.GPLv2", "runtime/ffmpeg/COPYING.GPLv3", "runtime/ffmpeg/COPYING.LGPLv2.1", "runtime/ffmpeg/COPYING.LGPLv3", "runtime/ffmpeg/SOURCE_OFFER.md"],
+    "python": ["runtime/python/LICENSE"],
+    "postgresql": ["runtime/postgres/COPYRIGHT", "runtime/postgres/HISTORY"],
+    "node": ["runtime/node/LICENSE"]
   },
   "notes": "Binaries relinked to bundle-relative load paths and ad-hoc signed.",
   "limitations": "$([ "$ARCH" = "x86_64" ] && echo "Intel macOS: faster-whisper is unavailable (onnxruntime has no Intel macOS wheel); local transcription relies on the Apple Silicon MLX bridge, so it is not available on this build." || echo "")"
