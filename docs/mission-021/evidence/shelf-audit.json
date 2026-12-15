@@ -1,0 +1,692 @@
+{
+  "source": "the owner's real production shelf (docs/mission-014/evidence/owner-ideas.json)",
+  "channel_id": "00000000-0000-4000-8000-000000000003",
+  "idea_count": 10,
+  "preferences": {
+    "mode": "standard",
+    "comfortable_speaking_seconds": 20,
+    "camera_confidence": "medium",
+    "face_camera": "optional",
+    "voiceover_comfort": "medium",
+    "screen_record_comfort": "high",
+    "improvisation_comfort": "low",
+    "available_recording_minutes": 30,
+    "equipment": [],
+    "editing_experience": "some",
+    "language": "en",
+    "speaking_style": "conversational",
+    "preferred_video_length": "30-60s",
+    "max_preparation_minutes": 20
+  },
+  "shelf": {
+    "total": 10,
+    "duplicate_groups": [],
+    "relationships": {},
+    "duplicates": 0,
+    "immediate_ids": [
+      "1f295c77-98cd-48b9-801d-58c41dcff259",
+      "c85c8b6f-16cc-4755-a934-96a455bf5f38",
+      "d572d55f-cec3-40cd-84a6-3855baf006d3",
+      "dd3983c5-9a1b-4316-8287-037e24745424",
+      "e52821f8-dfa5-4e47-9620-e2464e02793a",
+      "f0c228d5-01e9-4995-b0a2-3f5f705c36ee",
+      "3117325a-399e-4a91-ae69-67adfcd583ef",
+      "95656210-2fd2-4e7e-85e0-b6e5c3915c7d"
+    ],
+    "shortlist": [
+      {
+        "id": "1f295c77-98cd-48b9-801d-58c41dcff259",
+        "title": "The Game That Only Exists In Text",
+        "score": 82,
+        "format": {
+          "id": "interactive_invention",
+          "label": "Interactive invention"
+        },
+        "total_minutes": 51,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "Open the recording coach",
+          "href": "/record/1f295c77-98cd-48b9-801d-58c41dcff259",
+          "kind": "record"
+        }
+      },
+      {
+        "id": "c85c8b6f-16cc-4755-a934-96a455bf5f38",
+        "title": "The $500 VFX Tool That Does Less Than a Free App",
+        "score": 82,
+        "format": {
+          "id": "interactive_invention",
+          "label": "Interactive invention"
+        },
+        "total_minutes": 55,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "Open the recording coach",
+          "href": "/record/c85c8b6f-16cc-4755-a934-96a455bf5f38",
+          "kind": "record"
+        }
+      },
+      {
+        "id": "d572d55f-cec3-40cd-84a6-3855baf006d3",
+        "title": "Why My Browser Refused To Forget Me",
+        "score": 82,
+        "format": {
+          "id": "try_react",
+          "label": "Try and react"
+        },
+        "total_minutes": 51,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "Attempt it on camera",
+          "href": "/record/d572d55f-cec3-40cd-84a6-3855baf006d3",
+          "kind": "record"
+        }
+      },
+      {
+        "id": "dd3983c5-9a1b-4316-8287-037e24745424",
+        "title": "The $0 AI Film That Actually Works",
+        "score": 82,
+        "format": {
+          "id": "make_reveal",
+          "label": "Make and reveal"
+        },
+        "total_minutes": 61,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "Start building and record",
+          "href": "/record/dd3983c5-9a1b-4316-8287-037e24745424",
+          "kind": "record"
+        }
+      },
+      {
+        "id": "e52821f8-dfa5-4e47-9620-e2464e02793a",
+        "title": "Why My Router Needs a Pension Plan",
+        "score": 82,
+        "format": {
+          "id": "make_reveal",
+          "label": "Make and reveal"
+        },
+        "total_minutes": 61,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "Start building and record",
+          "href": "/record/e52821f8-dfa5-4e47-9620-e2464e02793a",
+          "kind": "record"
+        }
+      },
+      {
+        "id": "f0c228d5-01e9-4995-b0a2-3f5f705c36ee",
+        "title": "AI Solves A 2011 Internet Frustration",
+        "score": 82,
+        "format": {
+          "id": "comparison",
+          "label": "Comparison"
+        },
+        "total_minutes": 61,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "Open the recording coach",
+          "href": "/record/f0c228d5-01e9-4995-b0a2-3f5f705c36ee",
+          "kind": "record"
+        }
+      },
+      {
+        "id": "3117325a-399e-4a91-ae69-67adfcd583ef",
+        "title": "My AI CEO Made A Profit From Trash",
+        "score": 76,
+        "format": {
+          "id": "make_reveal",
+          "label": "Make and reveal"
+        },
+        "total_minutes": 68,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "Start building and record",
+          "href": "/record/3117325a-399e-4a91-ae69-67adfcd583ef",
+          "kind": "record"
+        }
+      },
+      {
+        "id": "95656210-2fd2-4e7e-85e0-b6e5c3915c7d",
+        "title": "I Will Code With My Voice (And It Goes Wrong)",
+        "score": 76,
+        "format": {
+          "id": "try_react",
+          "label": "Try and react"
+        },
+        "total_minutes": 30,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "See the action plan",
+          "href": "/research/ideas/95656210-2fd2-4e7e-85e0-b6e5c3915c7d?tab=plan",
+          "kind": "link"
+        }
+      }
+    ],
+    "difficult_ids": [
+      "824f3bad-2f7c-4885-859f-702f73b70416"
+    ],
+    "simplifiable": [],
+    "already_explored": [
+      {
+        "id": "1f295c77-98cd-48b9-801d-58c41dcff259",
+        "title": "The Game That Only Exists In Text",
+        "script_state": "ready",
+        "approved": false
+      },
+      {
+        "id": "3117325a-399e-4a91-ae69-67adfcd583ef",
+        "title": "My AI CEO Made A Profit From Trash",
+        "script_state": "ready",
+        "approved": false
+      },
+      {
+        "id": "824f3bad-2f7c-4885-859f-702f73b70416",
+        "title": "Why My Computer Crashed Extracting Dance Moves",
+        "script_state": "ready",
+        "approved": false
+      },
+      {
+        "id": "c85c8b6f-16cc-4755-a934-96a455bf5f38",
+        "title": "The $500 VFX Tool That Does Less Than a Free App",
+        "script_state": "ready",
+        "approved": false
+      },
+      {
+        "id": "d572d55f-cec3-40cd-84a6-3855baf006d3",
+        "title": "Why My Browser Refused To Forget Me",
+        "script_state": "ready",
+        "approved": false
+      },
+      {
+        "id": "dd3983c5-9a1b-4316-8287-037e24745424",
+        "title": "The $0 AI Film That Actually Works",
+        "script_state": "ready",
+        "approved": false
+      },
+      {
+        "id": "e52821f8-dfa5-4e47-9620-e2464e02793a",
+        "title": "Why My Router Needs a Pension Plan",
+        "script_state": "ready",
+        "approved": false
+      },
+      {
+        "id": "f0c228d5-01e9-4995-b0a2-3f5f705c36ee",
+        "title": "AI Solves A 2011 Internet Frustration",
+        "script_state": "ready",
+        "approved": false
+      }
+    ],
+    "future_projects": [
+      {
+        "id": "824f3bad-2f7c-4885-859f-702f73b70416",
+        "title": "Why My Computer Crashed Extracting Dance Moves",
+        "reason": "Needs a technical explanation that is hard to deliver naturally"
+      }
+    ],
+    "preserved": true
+  },
+  "pick": {
+    "pick": {
+      "id": "1f295c77-98cd-48b9-801d-58c41dcff259",
+      "title": "The Game That Only Exists In Text",
+      "channel_id": "00000000-0000-4000-8000-000000000003",
+      "score": 82,
+      "verdict": "film_today",
+      "film_today": true,
+      "beginner_friendly": false,
+      "format": {
+        "id": "interactive_invention",
+        "label": "Interactive invention"
+      },
+      "mechanism": null,
+      "prep_minutes": 22,
+      "record_minutes": 5,
+      "edit_minutes": 24,
+      "total_minutes": 51,
+      "face_camera": "optional",
+      "first_action": {
+        "label": "Open the recording coach",
+        "href": "/record/1f295c77-98cd-48b9-801d-58c41dcff259",
+        "kind": "record"
+      },
+      "hard_gates": [],
+      "plan": {
+        "objective": "Show The Game That Only Exists In Text in under 45 seconds.",
+        "format": "interactive_invention",
+        "tools": [
+          "Screen recording",
+          "Code editor",
+          "Terminal or browser",
+          "A sample file to work on"
+        ],
+        "build_or_try": "I use a free AI tool to generate a complete game loop from a simple text prompt, then immediately try to 'break' it by inputting absurd commands.",
+        "capture": [
+          "1. Capture: Screen recording of Steam Next Fest cancellation news and Itch.io announcement.",
+          "2. Capture: Shot of a complex Unity/Unreal interface with many buttons and asset folders.",
+          "3. Capture: Close up of a blank Notepad or VS Code window with a blinking cursor.",
+          "4. Capture: Screen recording of typing a prompt into an AI coding assistant and watching code appear.",
+          "5. Capture: The text-based game running on screen; cursor moving to input absurd commands.",
+          "6. Capture: The final text-based game screen, perhaps with a 'Game Over' or 'Win' state visible."
+        ],
+        "moments": [
+          {
+            "label": "1",
+            "duration_seconds": 15
+          },
+          {
+            "label": "2",
+            "duration_seconds": 15
+          },
+          {
+            "label": "3",
+            "duration_seconds": 15
+          },
+          {
+            "label": "4",
+            "duration_seconds": 15
+          },
+          {
+            "label": "5",
+            "duration_seconds": 15
+          },
+          {
+            "label": "6",
+            "duration_seconds": 15
+          }
+        ],
+        "lines": [
+          "Valve just canceled the February Steam Next Fest.",
+          "Most people want to make games but get stuck on the tools."
+        ],
+        "outcome": "A working, playable mini-game that runs entirely in a text editor, proving that code can be generated faster than you can type the instructions.",
+        "branches": [
+          {
+            "if": "it works",
+            "say": "Say what you expected and what surprised you."
+          },
+          {
+            "if": "it fails",
+            "say": "Keep the failure; say what you would change next."
+          },
+          {
+            "if": "it surprises you",
+            "say": "Describe what you saw, not what you assumed."
+          }
+        ],
+        "implementation_prompt": "Build a tiny, throwaway prototype for a short video. Scope: one screen, under ~150 lines, no backend, no tests, no polish. Premise: With indie platforms like Itch.io rushing to fill gaps left by Steam, I test if a solo creator can build a 'game' using only AI-generated code and text, without any graphics engine.\nDemonstrate: I use a free AI tool to generate a complete game loop from a simple text prompt, then immediately try to 'break' it by inputting absurd commands.\nThe viewer should see: A working, playable mini-game that runs entirely in a text editor, proving that code can be generated faster than you can type the instructions.\nTools: Screen recording, Code editor, Terminal or browser, A sample file to work on. Deliver runnable source and the exact steps to reproduce the demonstration on screen.",
+        "first_action": {
+          "label": "Open the recording coach",
+          "href": "/record/1f295c77-98cd-48b9-801d-58c41dcff259",
+          "kind": "record"
+        }
+      },
+      "why_interesting": "With indie platforms like Itch.io rushing to fill gaps left by Steam, I test if a solo creator can build a 'game' using only AI-generated code and text, without any graphics engine. A working, playable mini-game that runs entirely in a text editor, proving that code can be generated faster than you can type the instructions.",
+      "viewer_sees": "A working, playable mini-game that runs entirely in a text editor, proving that code can be generated faster than you can type the instructions.",
+      "prep_ready": false,
+      "prep_notes": {
+        "tools": [
+          "Screen recording",
+          "Code editor",
+          "Terminal or browser",
+          "A sample file to work on"
+        ],
+        "within_budget": false,
+        "budget_minutes": 20
+      },
+      "recording_approach": {
+        "id": "A",
+        "label": "Face camera + demonstration",
+        "tradeoff": "Most direct, but needs you on camera."
+      },
+      "has_script": true,
+      "script_state": "ready"
+    },
+    "alternatives": [
+      {
+        "id": "d572d55f-cec3-40cd-84a6-3855baf006d3",
+        "title": "Why My Browser Refused To Forget Me",
+        "channel_id": "00000000-0000-4000-8000-000000000003",
+        "score": 82,
+        "verdict": "film_today",
+        "film_today": true,
+        "beginner_friendly": false,
+        "format": {
+          "id": "try_react",
+          "label": "Try and react"
+        },
+        "mechanism": null,
+        "prep_minutes": 22,
+        "record_minutes": 5,
+        "edit_minutes": 24,
+        "total_minutes": 51,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "Attempt it on camera",
+          "href": "/record/d572d55f-cec3-40cd-84a6-3855baf006d3",
+          "kind": "record"
+        },
+        "hard_gates": [],
+        "plan": {
+          "objective": "Show Why My Browser Refused To Forget Me in under 45 seconds.",
+          "format": "try_react",
+          "tools": [
+            "Screen recording"
+          ],
+          "build_or_try": "I open a developer console. I find the cookie that tracks my 'inadequacy'. I type `document.cookie = 'my_past=; expires=Thu, 01 Jan 1970';`. I then ask the page to reload and see if it recognizes me.",
+          "capture": [
+            "1. Capture: Close up on face, then cut to browser screen showing cookie recipe.",
+            "2. Capture: Montage of dead-end jobs, empty coffee cups, and scrolling feeds.",
+            "3. Capture: Screen recording of opening Developer Console, typing code.",
+            "4. Capture: Typing the specific delete command in the console.",
+            "5. Capture: Pressing refresh, watching the page load, looking at the console output.",
+            "6. Capture: Split screen: Local storage empty vs Server session active."
+          ],
+          "moments": [
+            {
+              "label": "1",
+              "duration_seconds": 15
+            },
+            {
+              "label": "2",
+              "duration_seconds": 15
+            },
+            {
+              "label": "3",
+              "duration_seconds": 15
+            },
+            {
+              "label": "4",
+              "duration_seconds": 15
+            },
+            {
+              "label": "5",
+              "duration_seconds": 15
+            },
+            {
+              "label": "6",
+              "duration_seconds": 15
+            }
+          ],
+          "lines": [
+            "I will ask my browser to forget me.",
+            "We feel stuck in dead-end loops."
+          ],
+          "outcome": "The page reloads. It still knows me. The cookie was deleted, but the server-side session remained. The screen shows the disconnect between client and server memory.",
+          "branches": [
+            {
+              "if": "it works",
+              "say": "Say what you expected and what surprised you."
+            },
+            {
+              "if": "it fails",
+              "say": "Keep the failure; say what you would change next."
+            },
+            {
+              "if": "it surprises you",
+              "say": "Describe what you saw, not what you assumed."
+            }
+          ],
+          "implementation_prompt": null,
+          "first_action": {
+            "label": "Attempt it on camera",
+            "href": "/record/d572d55f-cec3-40cd-84a6-3855baf006d3",
+            "kind": "record"
+          }
+        },
+        "why_interesting": "We test the limits of 'forgetting' by asking a browser cookie to delete its own history, simulating a user's desire to overcome feelings of inadequacy [e1]. The page reloads. It still knows me. The cookie was deleted, but the server-side session remained. The screen shows the disconnect between client and server memory.",
+        "viewer_sees": "The page reloads. It still knows me. The cookie was deleted, but the server-side session remained. The screen shows the disconnect between client and server memory.",
+        "prep_ready": false,
+        "prep_notes": {
+          "tools": [
+            "Screen recording"
+          ],
+          "within_budget": false,
+          "budget_minutes": 20
+        },
+        "recording_approach": {
+          "id": "A",
+          "label": "Face camera + demonstration",
+          "tradeoff": "Most direct, but needs you on camera."
+        },
+        "has_script": true,
+        "script_state": "ready"
+      },
+      {
+        "id": "c85c8b6f-16cc-4755-a934-96a455bf5f38",
+        "title": "The $500 VFX Tool That Does Less Than a Free App",
+        "channel_id": "00000000-0000-4000-8000-000000000003",
+        "score": 82,
+        "verdict": "film_today",
+        "film_today": true,
+        "beginner_friendly": false,
+        "format": {
+          "id": "interactive_invention",
+          "label": "Interactive invention"
+        },
+        "mechanism": null,
+        "prep_minutes": 22,
+        "record_minutes": 9,
+        "edit_minutes": 24,
+        "total_minutes": 55,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "Open the recording coach",
+          "href": "/record/c85c8b6f-16cc-4755-a934-96a455bf5f38",
+          "kind": "record"
+        },
+        "hard_gates": [],
+        "plan": {
+          "objective": "Show The $500 VFX Tool That Does Less Than a Free App in under 45 seconds.",
+          "format": "interactive_invention",
+          "tools": [
+            "Screen recording",
+            "Code editor",
+            "Terminal or browser"
+          ],
+          "build_or_try": "Split-screen screen recording of a paid VFX tool and a free tool (like DaVinci Resolve or a free AI tool) working on the same clip, with a timer showing the time taken for each.",
+          "capture": [
+            "1. Capture: Split screen of two software interfaces with a timer overlay.",
+            "2. Capture: Text overlay of recent headlines about AI in film.",
+            "3. Capture: Diagram showing labor hierarchy shifting, not disappearing.",
+            "4. Capture: Screen recording of a simple video clip being processed.",
+            "5. Capture: Side-by-side comparison of two processed video clips.",
+            "6. Capture: Final result of the free tool vs paid tool."
+          ],
+          "moments": [
+            {
+              "label": "curiosity",
+              "duration_seconds": 30
+            },
+            {
+              "label": "setup",
+              "duration_seconds": 45
+            },
+            {
+              "label": "discovery",
+              "duration_seconds": 60
+            },
+            {
+              "label": "escalation",
+              "duration_seconds": 60
+            },
+            {
+              "label": "twist",
+              "duration_seconds": 60
+            },
+            {
+              "label": "payoff",
+              "duration_seconds": 45
+            }
+          ],
+          "lines": [
+            "People believe expensive software automatically replaces the work of ten human artists.",
+            "Recent discussions claim generative AI completely takes over creative tasks in filmmaking."
+          ],
+          "outcome": "The free tool finishes first and produces a cleaner result, while the paid tool struggles with basic settings, proving that 'expensive' does not mean 'better' for simple tasks.",
+          "branches": [
+            {
+              "if": "it works",
+              "say": "Say what you expected and what surprised you."
+            },
+            {
+              "if": "it fails",
+              "say": "Keep the failure; say what you would change next."
+            },
+            {
+              "if": "it surprises you",
+              "say": "Describe what you saw, not what you assumed."
+            }
+          ],
+          "implementation_prompt": "Build a tiny, throwaway prototype for a short video. Scope: one screen, under ~150 lines, no backend, no tests, no polish. Premise: A creator compares a high-end paid VFX tool to a free alternative on a simple task like removing a background, revealing that the paid tool is often slower and less effective for basic tasks.\nDemonstrate: Split-screen screen recording of a paid VFX tool and a free tool (like DaVinci Resolve or a free AI tool) working on the same clip, with a timer showing the time taken for each.\nThe viewer should see: The free tool finishes first and produces a cleaner result, while the paid tool struggles with basic settings, proving that 'expensive' does not mean 'better' for simple tasks.\nTools: Screen recording, Code editor, Terminal or browser. Deliver runnable source and the exact steps to reproduce the demonstration on screen.",
+          "first_action": {
+            "label": "Open the recording coach",
+            "href": "/record/c85c8b6f-16cc-4755-a934-96a455bf5f38",
+            "kind": "record"
+          }
+        },
+        "why_interesting": "A creator compares a high-end paid VFX tool to a free alternative on a simple task like removing a background, revealing that the paid tool is often slower and less effective for basic tasks. The free tool finishes first and produces a cleaner result, while the paid tool struggles with basic settings, proving that 'expensive' does not mean 'better' for simple tasks.",
+        "viewer_sees": "The free tool finishes first and produces a cleaner result, while the paid tool struggles with basic settings, proving that 'expensive' does not mean 'better' for simple tasks.",
+        "prep_ready": false,
+        "prep_notes": {
+          "tools": [
+            "Screen recording",
+            "Code editor",
+            "Terminal or browser"
+          ],
+          "within_budget": false,
+          "budget_minutes": 20
+        },
+        "recording_approach": {
+          "id": "A",
+          "label": "Face camera + demonstration",
+          "tradeoff": "Most direct, but needs you on camera."
+        },
+        "has_script": true,
+        "script_state": "ready"
+      }
+    ],
+    "why": "Filmed at a desk in about 51 minutes (interactive invention), with your choice of camera.",
+    "future_projects": 1,
+    "future_sample": [
+      {
+        "id": "824f3bad-2f7c-4885-859f-702f73b70416",
+        "title": "Why My Computer Crashed Extracting Dance Moves",
+        "channel_id": "00000000-0000-4000-8000-000000000003",
+        "score": 50,
+        "verdict": "future_project",
+        "film_today": false,
+        "beginner_friendly": false,
+        "format": {
+          "id": "try_react",
+          "label": "Try and react"
+        },
+        "mechanism": null,
+        "prep_minutes": 22,
+        "record_minutes": 5,
+        "edit_minutes": 24,
+        "total_minutes": 51,
+        "face_camera": "optional",
+        "first_action": {
+          "label": "Save for later",
+          "href": "/research/ideas/824f3bad-2f7c-4885-859f-702f73b70416",
+          "kind": "link"
+        },
+        "hard_gates": [
+          {
+            "code": "heavy_explanation",
+            "label": "Needs a technical explanation that is hard to deliver naturally"
+          }
+        ],
+        "plan": {
+          "objective": "Show Why My Computer Crashed Extracting Dance Moves in under 45 seconds.",
+          "format": "try_react",
+          "tools": [
+            "Screen recording",
+            "Code editor",
+            "Terminal or browser"
+          ],
+          "build_or_try": "Screen recording of me feeding a low-res video of a traditional dance into an AI motion extraction tool, with my face cam reacting to the lag.",
+          "capture": [
+            "1. Capture: Creator looking at expensive motion capture gear with a shocked expression.",
+            "2. Capture: Screen recording of a research paper titled '3D Keyframe Motion Extraction from Zapin Traditional Dance Videos'.",
+            "3. Capture: Split screen: Left shows a blurry, low-res video of a dancer. Right shows the creator's lagging PC specs.",
+            "4. Capture: Screen recording of the creator dragging a video file into an AI motion extraction interface. A progress bar is visible.",
+            "5. Capture: Close up on the creator's face cam showing stress, intercut with a task manager showing CPU/GPU usage spiking.",
+            "6. Capture: Side-by-side view: Original 2D video vs. the resulting 3D wireframe model. The creator points out failures."
+          ],
+          "moments": [
+            {
+              "label": "1",
+              "duration_seconds": 15
+            },
+            {
+              "label": "2",
+              "duration_seconds": 15
+            },
+            {
+              "label": "3",
+              "duration_seconds": 15
+            },
+            {
+              "label": "4",
+              "duration_seconds": 15
+            },
+            {
+              "label": "5",
+              "duration_seconds": 15
+            },
+            {
+              "label": "6",
+              "duration_seconds": 15
+            }
+          ],
+          "lines": [
+            "Capturing traditional dance motion is usually too expensive.",
+            "Recent research claims we can extract 3D keyframes from dance."
+          ],
+          "outcome": "A side-by-side comparison of the original 2D video and the resulting 3D wireframe model, showing where it fails or succeeds.",
+          "branches": [
+            {
+              "if": "it works",
+              "say": "Say what you expected and what surprised you."
+            },
+            {
+              "if": "it fails",
+              "say": "Keep the failure; say what you would change next."
+            },
+            {
+              "if": "it surprises you",
+              "say": "Describe what you saw, not what you assumed."
+            }
+          ],
+          "implementation_prompt": "Build a tiny, throwaway prototype for a short video. Scope: one screen, under ~150 lines, no backend, no tests, no polish. Premise: We test if modern AI can extract 3D keyframe motion from traditional dance videos (like Zapin) without expensive mocap gear, as suggested by recent research [e6].\nDemonstrate: Screen recording of me feeding a low-res video of a traditional dance into an AI motion extraction tool, with my face cam reacting to the lag.\nThe viewer should see: A side-by-side comparison of the original 2D video and the resulting 3D wireframe model, showing where it fails or succeeds.\nTools: Screen recording, Code editor, Terminal or browser. Deliver runnable source and the exact steps to reproduce the demonstration on screen.",
+          "first_action": {
+            "label": "Attempt it on camera",
+            "href": "/record/824f3bad-2f7c-4885-859f-702f73b70416",
+            "kind": "record"
+          }
+        },
+        "why_interesting": "We test if modern AI can extract 3D keyframe motion from traditional dance videos (like Zapin) without expensive mocap gear, as suggested by recent research [e6]. A side-by-side comparison of the original 2D video and the resulting 3D wireframe model, showing where it fails or succeeds.",
+        "viewer_sees": "A side-by-side comparison of the original 2D video and the resulting 3D wireframe model, showing where it fails or succeeds.",
+        "prep_ready": false,
+        "prep_notes": {
+          "tools": [
+            "Screen recording",
+            "Code editor",
+            "Terminal or browser"
+          ],
+          "within_budget": false,
+          "budget_minutes": 20
+        },
+        "recording_approach": {
+          "id": "A",
+          "label": "Face camera + demonstration",
+          "tradeoff": "Most direct, but needs you on camera."
+        },
+        "has_script": true,
+        "script_state": "ready"
+      }
+    ]
+  }
+}
