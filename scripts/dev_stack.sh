@@ -43,15 +43,12 @@ API_PORT="${DEV_API_PORT:-8010}"
 WEB_PORT="${DEV_WEB_PORT:-3110}"
 # Each database gets its own runtime directory, so a second stack (a keyless
 # run, a different port set) can never stop or overwrite the first one's pids.
-DEV_DIR="${DEV_DIR:-$ROOT/.dev-$DB_NAME}"
+# DEV_DIR is derived from DB_NAME *after* the command-line flags are parsed, so
+# `-d <name>` governs the storage/log directory too (not just the database).
 DB_HOST="${DEV_DB_HOST:-127.0.0.1}"
 DB_PORT="${DEV_DB_PORT:-5432}"
 DB_USER="${DEV_DB_USER:-mac}"
 DEV_SEARXNG_PORT="${DEV_SEARXNG_PORT:-8888}"
-API_LOG="$DEV_DIR/logs/api.log"
-WEB_LOG="$DEV_DIR/logs/web.log"
-PID_API="$DEV_DIR/api.pid"
-PID_WEB="$DEV_DIR/web.pid"
 
 usage() {
   grep '^#' "$0" | sed 's/^# \{0,1\}//' | head -n 20
@@ -335,6 +332,11 @@ searxng_down() {
 cmd="${1:-}"; shift || true
 # `searxng` takes its own subcommand, not the port/db flags.
 if [ "$cmd" != "searxng" ]; then args "$@"; fi
+DEV_DIR="${DEV_DIR:-$ROOT/.dev-$DB_NAME}"
+API_LOG="$DEV_DIR/logs/api.log"
+WEB_LOG="$DEV_DIR/logs/web.log"
+PID_API="$DEV_DIR/api.pid"
+PID_WEB="$DEV_DIR/web.pid"
 
 case "$cmd" in
   searxng)

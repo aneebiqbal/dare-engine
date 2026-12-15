@@ -246,6 +246,7 @@ def plan_from_payload(payload: dict) -> dict:
         "missing": payload.get("missing") if isinstance(payload.get("missing"), list) else [],
         "planned_duration_seconds": round(total, 3),
         "captions": any(i["caption"] for i in items),
+        "treatment": payload.get("treatment") if isinstance(payload.get("treatment"), dict) else None,
         "basis": "creator-edited plan",
     }
 
@@ -1285,6 +1286,17 @@ def _finish_transaction(base: dict, changes: list[dict], commands: list[dict],
     if dry_run:
         response.update({"plan": plan, "applied": 0, "commands": commands})
         return response
+    # A derived plan (no stored version yet) has no predecessor, so the first
+    # change could not be undone. Record the pre-change plan first, in its own
+    # transaction, so undo always has an earlier plan to restore.
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            history = _plan_history(cur, idea_id, limit=1)
+            latest = history[0].get("plan") if history else None
+            same = (isinstance(latest, dict)
+                    and json.dumps(latest, sort_keys=True) == json.dumps(base, sort_keys=True))
+            if not same:
+                _record_plan_version(cur, idea_id, user["id"], base, None, "current")
     with db.session() as conn:
         with conn.cursor() as cur:
             _record_plan_version(cur, idea_id, user["id"], plan, None, "director")

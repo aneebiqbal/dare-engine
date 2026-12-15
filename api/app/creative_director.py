@@ -393,7 +393,9 @@ def professional_proposal(plan: dict, context: dict, opts: dict | None = None) -
         f"{fmt['viewer_experience']}; {fmt['opening']}",
         (0.0, float(plan.get("planned_duration_seconds") or 0)),
         proposal["evidence"] or [{"source": "default", "matched": "no strong signal"}],
-        [{"op": "set_style", "style": style}],
+        [{"op": "set_treatment",
+          "treatment": {"format": str(format_id), "label": fmt["label"]}},
+         {"op": "set_style", "style": style}],
     )
     cam_cfg = camera.style_config(camera_style)
     cam_cmd: dict = {"op": "set_camera_settings"}

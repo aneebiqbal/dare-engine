@@ -10,7 +10,7 @@
 //! processes are tracked and shut down individually — nothing is killed by
 //! name or pattern.
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
@@ -26,11 +26,34 @@ struct Telemetry(Mutex<Option<capture::TelemetrySession>>);
 struct Stack {
     children: Mutex<Vec<Child>>,
     postgres: Mutex<Option<Postgres>>,
+    ports: Mutex<Option<Ports>>,
 }
 
 struct Postgres {
     pg_ctl: PathBuf,
     data_dir: PathBuf,
+}
+
+/// The four local ports one Clipdesk instance owns. Allocated as a block and
+/// persisted, so a restart reuses the same ports instead of drifting onto
+/// whatever a development stack left behind.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct Ports {
+    db: String,
+    api: String,
+    worker: String,
+    web: String,
+}
+
+impl Default for Ports {
+    fn default() -> Self {
+        Ports {
+            db: std::env::var("CLIPDESK_DB_PORT").unwrap_or_else(|_| "55432".into()),
+            api: std::env::var("CLIPDESK_API_PORT").unwrap_or_else(|_| "3101".into()),
+            worker: std::env::var("CLIPDESK_WORKER_PORT").unwrap_or_else(|_| "3102".into()),
+            web: std::env::var("CLIPDESK_WEB_PORT").unwrap_or_else(|_| "3100".into()),
+        }
+    }
 }
 
 /// Directories the app is allowed to touch. Created once at startup.
@@ -45,11 +68,20 @@ struct Paths {
 /// The URL the window opens: the locally served app, never a caller-supplied
 /// remote origin.
 #[tauri::command]
-fn app_url() -> String {
-    std::env::var("CLIPDESK_APP_URL")
+fn app_url(stack: State<Stack>) -> String {
+    if let Ok(u) = std::env::var("CLIPDESK_APP_URL") {
+        if is_loopback_url(&u) {
+            return u;
+        }
+    }
+    let web = stack
+        .ports
+        .lock()
         .ok()
-        .filter(|u| is_loopback_url(u))
-        .unwrap_or_else(|| "http://127.0.0.1:3100/desktop".into())
+        .and_then(|p| p.as_ref().map(|p| p.web.clone()))
+        .or_else(|| std::env::var("CLIPDESK_WEB_PORT").ok())
+        .unwrap_or_else(|| "3100".into());
+    format!("http://127.0.0.1:{web}/desktop")
 }
 
 fn is_loopback_url(url: &str) -> bool {
@@ -599,6 +631,7 @@ fn ensure_unpacked(paths: &Paths) -> Result<(), String> {
 #[tauri::command]
 fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, String> {
     start_stack_inner(&paths, &stack)
+        .map(|url| format!("Local engine started on {url}"))
 }
 
 fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
@@ -608,6 +641,27 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             return Err("local engine is already running".into());
         }
     }
+
+    // A second application instance shares this data directory. If a previous
+    // instance already owns the local engine, say so instead of starting a
+    // rival stack that would fight it for the same ports.
+    let runtime_dir = paths.data.join("runtime");
+    let ports_file = runtime_dir.join("ports.json");
+    let preferred: Ports = std::fs::read_to_string(&ports_file)
+        .ok()
+        .and_then(|s| serde_json::from_str::<Ports>(&s).ok())
+        .unwrap_or_default();
+    if let Some((database, _deployment)) = api_identity(&preferred.api) {
+        if database == "clipdesk" {
+            return Err("Clipdesk is already running; bring that window to the front.".into());
+        }
+    }
+    let ports = allocate_ports(&preferred)?;
+    std::fs::create_dir_all(&runtime_dir)
+        .map_err(|e| format!("could not create the runtime directory: {e}"))?;
+    std::fs::write(&ports_file, serde_json::to_string(&ports).unwrap_or_default())
+        .map_err(|e| format!("could not record the local ports: {e}"))?;
+    *stack.ports.lock().map_err(|_| "stack state poisoned".to_string())? = Some(ports.clone());
 
     // Packaged layout: resources/app holds the code; the interpreters are
     // extracted into per-user storage from bundled tarballs. A source build
@@ -694,9 +748,19 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         }
     }
 
-    let port = std::env::var("CLIPDESK_DB_PORT").unwrap_or_else(|_| "55432".into());
+    let port = ports.db.clone();
     // A previous launch may have left PostgreSQL running (the app does not get a
-    // clean shutdown callback on every exit path). Adopt it instead of failing.
+    // clean shutdown callback on every exit path). Adopt it only when it is
+    // ours — the data directory this app initialised. A server we did not start
+    // belongs to someone else, and creating a database on it would be a
+    // destructive mistake.
+    if port_accepts(&port) && !db_dir.join("PG_VERSION").is_file() {
+        return Err(format!(
+            "port {port} is already in use by {}; Clipdesk will not adopt a \
+             database it did not create. Quit that server or set CLIPDESK_DB_PORT.",
+            port_owner(&port).unwrap_or_else(|| "another process".into())
+        ));
+    }
     if !port_accepts(&port) {
         // Quote the socket directory: app-data paths can contain spaces.
         let socket_arg = format!(
@@ -755,9 +819,9 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
     });
 
     let database_url = format!("postgresql://clipdesk@127.0.0.1:{port}/clipdesk");
-    let api_port = std::env::var("CLIPDESK_API_PORT").unwrap_or_else(|_| "3101".into());
-    let worker_port = std::env::var("CLIPDESK_WORKER_PORT").unwrap_or_else(|_| "3102".into());
-    let web_port = std::env::var("CLIPDESK_WEB_PORT").unwrap_or_else(|_| "3100".into());
+    let api_port = ports.api.clone();
+    let worker_port = ports.worker.clone();
+    let web_port = ports.web.clone();
     let mut children: Vec<Child> = Vec::new();
 
     // Every child (API, worker, web) spawns ffmpeg by name. A GUI launch has a
@@ -831,6 +895,25 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             "the local API did not become ready; last log lines:\n{tail}"
         ));
     }
+    // An accepting TCP connection is not proof this is *our* API: an unrelated
+    // service left on the port would otherwise be mistaken for the engine.
+    // The API reports which database it actually serves.
+    match api_identity(&api_port) {
+        Some((database, _)) if database == "clipdesk" => {}
+        other => {
+            terminate_children(&mut children);
+            return Err(match other {
+                Some((database, _)) => format!(
+                    "port {api_port} is answering, but its database is '{database}', not this \
+                     app's 'clipdesk'. Clipdesk will not use another stack's API."
+                ),
+                None => format!(
+                    "the service on port {api_port} did not report a Clipdesk runtime identity; \
+                     Clipdesk will not use another stack's API."
+                ),
+            });
+        }
+    }
 
     let worker = spawn(
         "worker",
@@ -864,7 +947,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             .current_dir(&web_root)
             .env("DATABASE_URL", database_url.as_str())
             .env("API_URL", format!("http://127.0.0.1:{}", api_port))
-            .env("PORT", web_port)
+            .env("PORT", &web_port)
             .env("HOSTNAME", "127.0.0.1")
             .stdin(Stdio::null())
             .stdout(Stdio::from(web_log))
@@ -874,9 +957,8 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         children.push(web);
     }
 
-    let count = children.len();
     *stack.children.lock().map_err(|_| "stack state poisoned".to_string())? = children;
-    Ok(format!("starting ({count} processes); database on port {port}"))
+    Ok(format!("http://127.0.0.1:{}/desktop", web_port))
 }
 
 /// Bounded readiness check: is anything accepting connections on this port?
@@ -975,6 +1057,88 @@ fn port_accepts(port: &str) -> bool {
         .any(|addr| TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(400)).is_ok())
 }
 
+/// Who is listening on a local port, for a readable startup error.
+fn port_owner(port: &str) -> Option<String> {
+    let out = Command::new("lsof")
+        .args(["-nP", "-iTCP", &format!(":{port}"), "-sTCP:LISTEN"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    text.lines().nth(1).and_then(|line| {
+        let mut parts = line.split_whitespace();
+        let name = parts.next()?;
+        let pid = parts.next()?;
+        Some(format!("{name} (pid {pid})"))
+    })
+}
+
+/// Pick three adjacent free ports for the web, API and worker, keeping the
+/// database port when it is free. Walking by tens keeps instances apart.
+fn allocate_ports(preferred: &Ports) -> Result<Ports, String> {
+    let free = |p: &str| !port_accepts(p);
+    if free(&preferred.db) && free(&preferred.api) && free(&preferred.worker) && free(&preferred.web)
+    {
+        return Ok(preferred.clone());
+    }
+    let start: u32 = preferred.web.parse().unwrap_or(3100);
+    for step in 0..120u32 {
+        let base = start + step * 10;
+        let web = base.to_string();
+        let api = (base + 1).to_string();
+        let worker = (base + 2).to_string();
+        if free(&web) && free(&api) && free(&worker) {
+            let db = if free(&preferred.db) {
+                preferred.db.clone()
+            } else {
+                let mut candidate: u32 = preferred.db.parse().unwrap_or(55432);
+                loop {
+                    let value = candidate.to_string();
+                    if free(&value) {
+                        break value;
+                    }
+                    candidate += 1;
+                    if candidate > 65000 {
+                        return Err("no free local port for the database".into());
+                    }
+                }
+            };
+            return Ok(Ports { db, api, worker, web });
+        }
+    }
+    Err("could not find three adjacent free local ports for the app, API and worker".into())
+}
+
+/// The identity the API on `port` reports: (database name, deployment id).
+/// `None` when nothing answers with a Clipdesk runtime payload.
+fn api_identity(port: &str) -> Option<(String, String)> {
+    use std::net::TcpStream;
+    let address = format!("127.0.0.1:{port}");
+    let mut stream = TcpStream::connect(&address).ok()?;
+    stream
+        .set_read_timeout(Some(std::time::Duration::from_millis(2000)))
+        .ok()?;
+    stream
+        .write_all(
+            format!("GET /healthz/runtime HTTP/1.0\r\nHost: {address}\r\nConnection: close\r\n\r\n")
+                .as_bytes(),
+        )
+        .ok()?;
+    let mut raw = String::new();
+    stream.read_to_string(&mut raw).ok()?;
+    let body = raw.split("\r\n\r\n").nth(1)?.trim();
+    let value: serde_json::Value = serde_json::from_str(body).ok()?;
+    let database = value.get("database")?.get("name")?.as_str()?.to_string();
+    let deployment = value
+        .get("deployment_id")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    Some((database, deployment))
+}
+
 fn repo_root() -> PathBuf {
     // CARGO_MANIFEST_DIR is <repo>/desktop/src-tauri in a source build.
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -1040,6 +1204,27 @@ mod tests {
     }
 
     #[test]
+    fn a_closed_port_has_no_owner_or_identity() {
+        // Port 1 on loopback is not a listener in the test sandbox.
+        assert!(port_owner("1").is_none());
+        assert!(api_identity("1").is_none());
+    }
+
+    #[test]
+    fn allocated_ports_are_a_self_consistent_block() {
+        let preferred = Ports {
+            db: "55432".into(),
+            api: "3191".into(),
+            worker: "3192".into(),
+            web: "3190".into(),
+        };
+        let p = allocate_ports(&preferred).expect("a free port block");
+        let web: u32 = p.web.parse().unwrap();
+        assert_eq!(p.api.parse::<u32>().unwrap(), web + 1);
+        assert_eq!(p.worker.parse::<u32>().unwrap(), web + 2);
+    }
+
+    #[test]
     fn region_comes_from_the_web_layer() {
         let r: Region = serde_json::from_value(serde_json::json!(
             { "x": 10, "y": 20, "width": 1280, "height": 720 }
@@ -1057,6 +1242,7 @@ pub fn run() {
         .manage(Stack {
             children: Mutex::new(Vec::new()),
             postgres: Mutex::new(None),
+            ports: Mutex::new(None),
         })
         .setup(|app| {
             let data = app
@@ -1106,16 +1292,20 @@ pub fn run() {
             .inner_size(1440.0, 900.0)
             .build()?;
 
-            let url = app_url();
+            let fallback_url = app_url(app.handle().state());
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 let paths: tauri::State<Paths> = handle.state();
                 let stack: tauri::State<Stack> = handle.state();
-                if let Err(e) = start_stack_inner(paths.inner(), stack.inner()) {
-                    // The app shows its own engine error; still open it.
-                    eprintln!("local engine did not start: {e}");
-                }
-                if let Ok(parsed) = url.parse::<tauri::Url>() {
+                let target = match start_stack_inner(paths.inner(), stack.inner()) {
+                    Ok(url) => url,
+                    Err(e) => {
+                        // The app shows its own engine error; still open it.
+                        eprintln!("local engine did not start: {e}");
+                        fallback_url.clone()
+                    }
+                };
+                if let Ok(parsed) = target.parse::<tauri::Url>() {
                     let _ = window.navigate(parsed);
                 }
             });
