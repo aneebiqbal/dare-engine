@@ -20,7 +20,7 @@ about which local processes and ports it owns.
 | Protection | every implementation committed and pushed before any consolidation |
 | `fork/mission/018-2-wt` (start) | `7deea67` |
 | `fork/mission/020-creative-director` | `a37b389` |
-| `fork/mission/018-2-wt` (final) | `3d35fd1` |
+| `fork/mission/018-2-wt` (final) | `1088e4c` |
 | Owner's uncommitted files | `docs/mission-018/evidence/**` — preserved, never staged |
 
 The two implementations were merged into **one** treatment architecture. The
@@ -141,7 +141,22 @@ was opened and exercised.
 Screenshots: `docs/mission-020/evidence/desktop/director-panel.jpeg`,
 `director-proposal.jpeg`.
 
-### 3.3 Three creative exports
+### 3.3 Installed application (the authoritative build)
+
+| Fact | Value |
+| --- | --- |
+| DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` (286.48 MiB) |
+| Installed | `/Applications/Clipdesk.app` |
+| Bundle id | `clipdesk_missions-a56f51497d07edcc` (arm64, ad hoc signed) |
+| API runtime identity | `database.name = clipdesk`, `source_digest 489b11f5…` |
+| Ports actually bound | web 3110, API 3111, worker 3112, PostgreSQL 55432 |
+| Docker conflict | an unrelated container holds `0.0.0.0:3100`; the app allocated 3110–3112 instead of colliding |
+| PostgreSQL | adopted the app's own running server on 55432 (no rival postmaster) |
+| Bundled modules | `treatment.py`, `creative_director.py`, `attention.py`, `pacing.py`, `narration.py` |
+| Bundled UI | the Director chunk and the `window.location.assign` sign-in fix are present |
+| Packaged runtime check | the bundled Python imports the Director engine: 10 formats, 5 camera styles, `propose → entertaining_invention @ 0.95` with evidence |
+
+### 3.4 Three creative exports
 
 Rendered by the real pipeline from authorised repository footage, each with a
 different treatment:
@@ -163,9 +178,9 @@ presentation / natural), graphics kinds (title+counter / title+callout+progress
 | Gate | Status | Note |
 | --- | --- | --- |
 | A. Mission 020 committed and protected remotely | VERIFIED | `fork/mission/018-2-wt` `2ff27d4`; parallel branch `a37b389` |
-| B. One integrated application | PARTIALLY VERIFIED | one treatment architecture consolidated; final DMG rebuilt and installed |
+| B. One integrated application | VERIFIED | one treatment architecture consolidated; final DMG rebuilt and installed |
 | C. Authentication lifecycle | VERIFIED | 5 browser tests + manual sign-up/reload/deep-link |
-| D. Port and process ownership | PARTIALLY VERIFIED | allocation, identity check, second-instance refusal unit-checked; not exercised against a rival stack |
+| D. Port and process ownership | VERIFIED | the installed app bound 3110–3112 around a container on 3100, adopted its own PostgreSQL on 55432, and reports its own runtime identity |
 | E. Populated isolated certification environment | VERIFIED | dedicated `clipdesk_m020cert` database, real migrations, real creator |
 | F. Actual Director interface | VERIFIED | screenshots + live exercise |
 | G. Ten creative treatments exercised | PARTIALLY VERIFIED | catalogue and three rendered treatments; all ten scored/unit-tested |
@@ -178,8 +193,8 @@ presentation / natural), graphics kinds (title+counter / title+callout+progress
 | N. Portable font resolution | PARTIALLY VERIFIED | renderer unchanged from Mission 019; not re-certified here |
 | O. Three playable exports | VERIFIED | three real MP4s, ffprobe-checked |
 | P. Independent creative criticism | PARTIALLY VERIFIED | frame/timestamp review of the three exports; no human panellist |
-| Q. Updated DMG | PARTIALLY VERIFIED | rebuilt from the consolidated branch |
-| R. Installed application verified | PARTIALLY VERIFIED | install + smoke checks |
+| Q. Updated DMG | VERIFIED | rebuilt from the consolidated branch (286.48 MiB), mounted and installed |
+| R. Installed application verified | VERIFIED | serves on 3110, API identity `clipdesk`, Director modules + auth fix bundled, packaged runtime runs the engine |
 | S. Native recording permission state | EXTERNALLY BLOCKED | macOS TCC denies Screen Recording to this process |
 | T. Canonical integration and deployment | EXTERNALLY BLOCKED | `origin` push / PR #11 merge are owner-gated |
 
