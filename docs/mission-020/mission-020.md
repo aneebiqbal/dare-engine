@@ -20,7 +20,7 @@ about which local processes and ports it owns.
 | Protection | every implementation committed and pushed before any consolidation |
 | `fork/mission/018-2-wt` (start) | `7deea67` |
 | `fork/mission/020-creative-director` | `a37b389` |
-| `fork/mission/018-2-wt` (final) | `2ff27d4` |
+| `fork/mission/018-2-wt` (final) | `3d35fd1` |
 | Owner's uncommitted files | `docs/mission-018/evidence/**` — preserved, never staged |
 
 The two implementations were merged into **one** treatment architecture. The

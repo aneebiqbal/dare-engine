@@ -656,7 +656,16 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             return Err("Clipdesk is already running; bring that window to the front.".into());
         }
     }
-    let ports = allocate_ports(&preferred)?;
+    let mut ports = allocate_ports(&preferred)?;
+    // A previous launch may have left this app's own PostgreSQL running. Adopt
+    // its actual port: allocating a fresh port and starting a second postmaster
+    // on the same data directory fails on the postmaster lock.
+    let db_dir = paths.data.join("postgres");
+    if db_dir.join("PG_VERSION").is_file() {
+        if let Some(existing) = running_postgres_port(&db_dir) {
+            ports.db = existing;
+        }
+    }
     std::fs::create_dir_all(&runtime_dir)
         .map_err(|e| format!("could not create the runtime directory: {e}"))?;
     std::fs::write(&ports_file, serde_json::to_string(&ports).unwrap_or_default())
@@ -707,7 +716,6 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         .unwrap_or_default();
     let initdb = tool("CLIPDESK_INITDB", &pg_bin.join("initdb"), "initdb");
 
-    let db_dir = paths.data.join("postgres");
     let socket_dir = paths.data.join("run");
     let log_dir = paths.data.join("logs");
     for dir in [&db_dir, &socket_dir, &log_dir] {
@@ -1057,6 +1065,30 @@ fn port_accepts(port: &str) -> bool {
         .any(|addr| TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(400)).is_ok())
 }
 
+/// The port of this app's own running PostgreSQL, read from its postmaster.pid.
+/// `None` when the data directory has no live postmaster, so the app may start
+/// one. The pid file's data-directory line must match, so a stale file from a
+/// different directory is never trusted.
+fn running_postgres_port(db_dir: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(db_dir.join("postmaster.pid")).ok()?;
+    let mut lines = text.lines();
+    let pid = lines.next()?.trim();
+    let dir = lines.next()?.trim();
+    if dir != db_dir.to_string_lossy() {
+        return None;
+    }
+    let alive = Command::new("kill")
+        .args(["-0", pid])
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    if !alive {
+        return None;
+    }
+    let _start_time = lines.next()?;
+    lines.next().map(|s| s.trim().to_string())
+}
+
 /// Who is listening on a local port, for a readable startup error.
 fn port_owner(port: &str) -> Option<String> {
     let out = Command::new("lsof")
@@ -1201,6 +1233,12 @@ mod tests {
         assert_eq!(video[1]["name"], "Capture screen 0");
         assert_eq!(audio.len(), 1);
         assert_eq!(audio[0]["name"], "MacBook Pro Microphone");
+    }
+
+    #[test]
+    fn a_missing_postmaster_file_means_no_running_postgres() {
+        let missing = std::env::temp_dir().join("clipdesk-no-postmaster-here");
+        assert!(running_postgres_port(&missing).is_none());
     }
 
     #[test]
