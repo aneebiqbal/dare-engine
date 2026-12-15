@@ -202,7 +202,7 @@ installed application is provably the Mission 021 tree.
 | Gate | Classification | Evidence |
 | --- | --- | --- |
 | A. Release candidate preserved | VERIFIED | `mission/018-2-wt` `5c0011b` unchanged; new branch cut from it |
-| B. Canonical integration | EXTERNALLY BLOCKED | PR #11 open, `MERGEABLE`; merge/deploy are owner-gated |
+| B. Canonical integration | EXTERNALLY BLOCKED | PR #11 `MERGEABLE`, CI green (accept/unit/allowlist), head `d182a56`; `fizza04` has pull-only access, so the merge needs the canonical owner |
 | C. Actual application UX audit | VERIFIED | Today, record, studio, workshop, editor, Director, export inspected with screenshots; 2 findings fixed in the skill |
 | D. Existing idea shelf prioritized | VERIFIED | owner's 10 real ideas: 0 duplicates, 8 film-today, 1 future; read-only |
 | E. Five fresh differentiated creative packages | PARTIALLY VERIFIED | real shelf prioritised and the invention lab exists; five *new* packages were not generated |
@@ -226,7 +226,7 @@ installed application is provably the Mission 021 tree.
 | W. Complete application journey | VERIFIED | all 22 steps through the running application |
 | X. Updated installed application | VERIFIED | Mission 021 build installed; identity and ports verified |
 | Y. Licence and security | VERIFIED | MIT preserved; licence gate + bundled notices + remote-credential test pass |
-| Z. Production deployment | EXTERNALLY BLOCKED | canonical push / PR #11 merge are owner-gated |
+| Z. Production deployment | EXTERNALLY BLOCKED | deploy is CI-gated on `main`; `main` cannot move without the merge above |
 
 ---
 
@@ -253,7 +253,40 @@ installed application is provably the Mission 021 tree.
 
 ---
 
-## 7. Honest scope notes
+## 7. Merge and deploy attempt (2026-12-15)
+
+The owner asked for all latest code in `main` and the latest app deployed. Done
+up to the permission boundary:
+
+1. The release branch `fork/mission/018-2-wt` was fast-forwarded
+   `5c0011b → d182a56` (the Mission 021 tip), so PR #11 carries every Mission
+   021 change. A fast-forward was possible because `d182a56` descends from
+   `5c0011b`; the release branch was not rewritten.
+2. PR #11 CI: **`accept` success, `unit` success, `allowlist` success**.
+   The only red check is **Vercel**, which reports *"Authorization required to
+   deploy"* — an external Vercel integration credential, unrelated to the code.
+3. Production baseline: `https://clipdesk.bpulse.dev/api/health` reports
+   `release d7c8294`, `in_sync: true` — production is exactly `main`.
+4. **Blocked:** `gh` is authenticated as `fizza04`, whose permission on
+   `aneebiqbal/dare-engine` is **pull-only** (`push: false`, `admin: false`).
+   `gh pr merge 11` returns *"fizza04 does not have the correct permissions to
+   execute MergePullRequest"*, and a direct push to `main` is not permitted.
+   The second `gh` account (`izairaiqbalworkemail-crypto`) has an invalid
+   token.
+
+`main` is therefore still `d7c8294`; the deploy workflow only fires on CI
+success on `main`, so production has not moved. Nothing was bypassed: the merge
+is a permission action, not a technical one.
+
+**One action unblocks it:** the canonical owner merges
+<https://github.com/aneebiqbal/dare-engine/pull/11> (CI is green). That push to
+`main` starts CI; on success `deploy-vps.yml` deploys the certified SHA
+automatically. Alternatively, grant `fizza04` push access to the canonical
+repository and the merge can be completed without the owner.
+
+---
+
+## 8. Honest scope notes
 
 - No human audience panel was available; "independent criticism" is a
   frame-level review by the engineering agent, not a watchability panel.
