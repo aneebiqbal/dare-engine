@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF That Breathes</title>
+<style>
+  :root { --lime:#D4FF45; --ink:#151515; --paper:#FBF9F4; --muted:#8b877e; --coral:#FF725E; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--ink); color:var(--paper);
+    font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; color:#fff; font-weight:600; }
+  .sub { font-size:12.5px; color:var(--muted); margin-bottom:16px; }
+  .stack { position:relative; width:min(86vw,520px); height:330px; display:flex;
+    align-items:center; justify-content:center; }
+  .sheet { position:absolute; width:330px; height:300px; border-radius:4px; background:#e8e3d6;
+    box-shadow:0 24px 60px rgba(0,0,0,.5); }
+  .sheet.back { transform:translate(10px,10px) rotate(2deg); background:#d8d2c3; }
+  .page { position:relative; background:var(--paper); padding:26px 28px; overflow:hidden;
+    transition:transform .1s linear; }
+  .page .kicker { font-size:9px; letter-spacing:.18em; text-transform:uppercase; color:#8b877e; }
+  .page h2 { font-size:15px; margin:8px 0 14px; color:#151515; }
+  .line { height:7px; border-radius:99px; background:#d9d3c5; margin-bottom:9px;
+    transition:height .12s linear, margin .12s linear; }
+  .line:nth-child(3) { width:92%; } .line:nth-child(4) { width:84%; }
+  .line:nth-child(5) { width:96%; } .line:nth-child(6) { width:70%; }
+  .page .foot { position:absolute; bottom:16px; left:28px; right:28px; font-size:8.5px;
+    color:#a9a49b; display:flex; justify-content:space-between; }
+  #clipdesk-control { margin-top:10px; padding:13px 34px; border:0; border-radius:999px;
+    background:var(--lime); color:var(--ink); font-size:15px; font-weight:700; cursor:pointer; }
+  #clipdesk-result { margin-top:14px; min-height:58px; text-align:center; font-size:20px;
+    font-weight:600; color:#fff; }
+  #clipdesk-result small { display:block; font-size:11.5px; color:var(--muted); font-weight:400; margin-top:5px; }
+  .readout { display:flex; gap:22px; font-size:11.5px; color:var(--muted); margin-top:8px; }
+  .readout b { color:var(--lime); font-size:15px; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+  <h1>PDF That Breathes</h1>
+  <div class="sub">A document that inhales. The page expands, the lines drift apart, then it settles.</div>
+
+  <div class="stack">
+    <div class="sheet back"></div>
+    <div class="sheet">
+      <div class="page" id="page">
+        <div class="kicker">Quarterly report · page 1</div>
+        <h2>On the shape of a document</h2>
+        <div class="line"></div><div class="line"></div><div class="line"></div>
+        <div class="line"></div><div class="line"></div>
+        <div class="foot"><span>clipdesk / research</span><span>1 / 12</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="readout">
+    <span>Breaths <b id="breaths">0</b></span>
+    <span>Cycle <b id="cycle">—</b></span>
+  </div>
+
+  <button id="clipdesk-control">START BREATHING</button>
+  <div id="clipdesk-result">It is holding its breath.<small>Press start. One full breath is 3.2 seconds.</small></div>
+
+<script>
+  const page = document.getElementById('page');
+  const lines = [...document.querySelectorAll('.line')];
+  const btn = document.getElementById('clipdesk-control');
+  const out = document.getElementById('clipdesk-result');
+  const breathsEl = document.getElementById('breaths');
+  const cycleEl = document.getElementById('cycle');
+
+  const PERIOD = 3200;           // ms, one full in-and-out
+  let running = false, start = 0, breaths = 0, raf = 0;
+
+  function frame(now) {
+    if (!running) return;
+    const t = (now - start) % PERIOD / PERIOD;      // 0..1
+    const inhale = (1 - Math.cos(t * Math.PI * 2)) / 2; // 0..1..0
+    const scale = 1 + inhale * 0.06;
+    page.style.transform = `scale(${scale.toFixed(4)})`;
+    lines.forEach((l, i) => {
+      l.style.height = (7 + inhale * 5).toFixed(2) + 'px';
+      l.style.marginBottom = (9 + inhale * 6).toFixed(2) + 'px';
+      l.style.opacity = (0.55 + inhale * 0.45).toFixed(2);
+    });
+    const b = Math.floor((now - start) / PERIOD);
+    if (b !== breaths) {
+      breaths = b;
+      breathsEl.textContent = breaths;
+      cycleEl.textContent = (PERIOD / 1000).toFixed(1) + 's';
+      out.innerHTML = `Breath ${breaths}.<small>The page expands ${(0.06 * 100).toFixed(0)}% and settles. Real time, measured here.</small>`;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  btn.addEventListener('click', () => {
+    if (running) {
+      running = false;
+      cancelAnimationFrame(raf);
+      page.style.transform = 'scale(1)';
+      lines.forEach(l => { l.style.height = '7px'; l.style.marginBottom = '9px'; l.style.opacity = '1'; });
+      btn.textContent = 'START BREATHING';
+      out.innerHTML = `Stopped after ${breaths} breath${breaths === 1 ? '' : 's'}.<small>It is settled now. Nothing is being measured any more.</small>`;
+      return;
+    }
+    running = true; start = performance.now(); breaths = 0;
+    breathsEl.textContent = '0';
+    btn.textContent = 'STOP';
+    out.innerHTML = 'Inhale.<small>Watch the line spacing, not the counter.</small>';
+    raf = requestAnimationFrame(frame);
+  });
+</script>
+</body>
+</html>

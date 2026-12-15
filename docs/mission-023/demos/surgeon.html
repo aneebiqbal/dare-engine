@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Run-On Sentence Surgeon</title>
+<style>
+  :root { --lime:#D4FF45; --ink:#151515; --paper:#FBF9F4; --muted:#8b877e; --coral:#FF725E; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--ink); color:var(--paper);
+    font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;
+    display:flex; flex-direction:column; align-items:center; padding:22px; }
+  h1 { font-size:20px; margin:0 0 4px; color:#fff; font-weight:600; }
+  .sub { font-size:12.5px; color:var(--muted); margin-bottom:14px; }
+  .sheet { width:min(92vw,720px); background:var(--paper); color:#1d1c19; border-radius:12px;
+    padding:20px 22px; box-shadow:0 24px 60px rgba(0,0,0,.45); min-height:250px; }
+  .label { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#8b877e;
+    margin-bottom:8px; }
+  .raw { font-size:14.5px; line-height:1.65; color:#4a463e; }
+  .raw .cut { background:rgba(212,255,69,.55); border-radius:2px; }
+  .fixed { display:none; }
+  .fixed p { margin:0 0 10px; font-size:14.5px; line-height:1.6; }
+  .fixed p b { color:#151515; }
+  .fixed p i { font-style:normal; color:#8b877e; font-size:11px; margin-right:7px; }
+  #clipdesk-control { margin-top:16px; padding:13px 34px; border:0; border-radius:999px;
+    background:var(--lime); color:var(--ink); font-size:15px; font-weight:700; cursor:pointer; }
+  #clipdesk-control:disabled { background:#3a382f; color:#77736a; cursor:default; }
+  #clipdesk-result { margin-top:14px; min-height:58px; text-align:center; font-size:20px;
+    font-weight:600; color:#fff; }
+  #clipdesk-result small { display:block; font-size:11.5px; color:var(--muted); font-weight:400; margin-top:5px; }
+  .stats { display:flex; gap:22px; margin-top:12px; font-size:11.5px; color:var(--muted); }
+  .stats b { color:var(--lime); font-size:15px; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+  <h1>The Run-On Sentence Surgeon</h1>
+  <div class="sub">One sentence. No punctuation. The scanner finds the clause boundaries.</div>
+
+  <div class="sheet">
+    <div class="label" id="label">Before · one sentence</div>
+    <div class="raw" id="raw"></div>
+    <div class="fixed" id="fixed"></div>
+  </div>
+
+  <div class="stats">
+    <span>Sentences <b id="s-count">1</b></span>
+    <span>Words <b id="w-count">0</b></span>
+    <span>Longest <b id="longest">—</b></span>
+  </div>
+
+  <button id="clipdesk-control">OPERATE</button>
+  <div id="clipdesk-result">The text is one breath.<small>Press operate to cut it into readable sentences.</small></div>
+
+<script>
+  const rawEl = document.getElementById('raw');
+  const fixedEl = document.getElementById('fixed');
+  const label = document.getElementById('label');
+  const btn = document.getElementById('clipdesk-control');
+  const out = document.getElementById('clipdesk-result');
+  const sCount = document.getElementById('s-count');
+  const wCount = document.getElementById('w-count');
+  const longestEl = document.getElementById('longest');
+
+  const TEXT = "the quick brown fox jumps over the lazy dog and then it stops because the dog is not actually lazy but merely tired so it lies down and the fox keeps going until it reaches the river where it drinks and rests and watches the water move past without any idea that it has just written a sentence with no punctuation at all";
+
+  // A real, deterministic clause splitter: the connectors are the boundaries a
+  // copy editor would use. Nothing here is random.
+  const CONNECTORS = /\s+(and then|and|because|but|so|until|where)\s+/gi;
+
+  function split(text) {
+    return text.split(CONNECTORS)
+      .map(s => s.trim())
+      .filter(Boolean)
+      .filter(s => !/^(and then|and|because|but|so|until|where)$/i.test(s))
+      .map(s => s.charAt(0).toUpperCase() + s.slice(1).replace(/[.?!]*$/, '') + '.');
+  }
+
+  function renderRaw() {
+    rawEl.innerHTML = '';
+    const words = TEXT.split(' ');
+    words.forEach((w, i) => {
+      const span = document.createElement('span');
+      span.textContent = w + ' ';
+      span.dataset.i = i;
+      rawEl.appendChild(span);
+    });
+    const total = words.length;
+    wCount.textContent = total;
+  }
+
+  function animate() {
+    const spans = [...rawEl.querySelectorAll('span')];
+    fixedEl.style.display = 'none';
+    rawEl.style.display = 'block';
+    label.textContent = 'Scanning · looking for clause boundaries';
+    out.innerHTML = 'Scanning…<small>Every word is checked against the connectors.</small>';
+    let i = 0;
+    const timer = setInterval(() => {
+      spans.forEach(s => s.classList.remove('cut'));
+      if (i < spans.length) {
+        const w = spans[i].textContent.trim().toLowerCase().replace(/[^a-z]/g, '');
+        if (['and','because','but','so','until','where'].includes(w)) {
+          spans[i].classList.add('cut');
+        }
+        i += 2;
+      } else {
+        clearInterval(timer);
+        finish();
+      }
+    }, 26);
+  }
+
+  function finish() {
+    const sentences = split(TEXT);
+    rawEl.style.display = 'none';
+    fixedEl.style.display = 'block';
+    fixedEl.innerHTML = sentences.map((s, i) =>
+      `<p><i>${String(i + 1).padStart(2, '0')}</i>${s}</p>`).join('');
+    label.textContent = `After · ${sentences.length} sentences`;
+    sCount.textContent = sentences.length;
+    const longest = Math.max(...sentences.map(s => s.split(/\s+/).length));
+    longestEl.textContent = longest + 'w';
+    out.innerHTML = `1 run-on → ${sentences.length} readable sentences.<small>${TEXT.split(/\s+/).length} words. Longest sentence ${longest} words. Same words, new boundaries.</small>`;
+    btn.disabled = false;
+    btn.textContent = 'REPEAT';
+  }
+
+  btn.addEventListener('click', () => {
+    btn.disabled = true;
+    btn.textContent = 'OPERATING';
+    animate();
+  });
+
+  renderRaw();
+</script>
+</body>
+</html>

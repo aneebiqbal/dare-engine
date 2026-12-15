@@ -268,3 +268,41 @@ def test_filmability_answers_why_interesting_what_you_see_and_prep():
     assert film["prep_ready"] in (True, False)
     assert film["prep_notes"]["tools"]
     assert film["recording_approach"] and film["recording_approach"]["label"]
+
+
+# --- Mission 023 §3: the face-camera requirement comes from the concept -------
+
+def test_screen_invention_is_not_recommended_with_a_face_camera():
+    row = idea(title="The email that became a meeting",
+               concept={"premise": "A send button that schedules meetings instead.",
+                        "demonstration": "Press SEND EMAIL; the calendar fills with meetings.",
+                        "visible_result": "A calendar full of meetings about meetings."})
+    film = ce.filmability(row, None)
+    assert film["face_camera"] == "not_needed"
+    assert film["recording_approach"]["id"] == "C"
+    assert film["approaches"][0]["id"] == "C"
+
+
+def test_an_explicit_face_cue_requires_a_face():
+    row = idea(concept={"premise": "I explain the trick to camera.",
+                        "demonstration": "Talking head, then the screen capture.",
+                        "visible_result": "A clear explanation."})
+    film = ce.filmability(row, None)
+    assert film["face_camera"] == "required"
+    assert film["approaches"][0]["id"] == "A"
+
+
+def test_creator_required_camera_wins_over_screen_content():
+    row = idea(concept={"premise": "A screen-only invention.",
+                        "demonstration": "Click through the demo on screen.",
+                        "visible_result": "The result on screen."})
+    film = ce.filmability(row, {"persona": {"recording": {"face_camera": "required"}}})
+    assert film["face_camera"] == "required"
+
+
+def test_avoiding_camera_gates_a_concept_that_explicitly_needs_one():
+    row = idea(concept={"premise": "A talking-head explainer.",
+                        "demonstration": "I speak directly to the viewer.",
+                        "visible_result": "A clear explanation."})
+    film = ce.filmability(row, {"persona": {"recording": {"face_camera": "avoid"}}})
+    assert any(g["code"] == "face_camera_conflict" for g in film["hard_gates"])

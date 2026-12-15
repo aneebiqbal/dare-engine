@@ -52,12 +52,14 @@ from .keys import router as keys_router
 from .longform import router as longform_router
 from .missions import router as missions_router
 from .models import router as models_router
+from .moments import router as moments_router
 from .obs import router as obs_router
 from .onboarding import router as onboarding_router
 from .opportunities import router as opportunities_router
 from .overview import router as overview_router
 from .pipeline import router as pipeline_router
 from .pipeline_catalog import router as pipeline_catalog_router
+from .production_actions import router as production_actions_router
 from .production_brain import router as production_brain_router
 from .projects import router as projects_router
 from .production import router as production_router
@@ -261,6 +263,8 @@ for router in (
     pipeline_router,
     pipeline_catalog_router,
     production_brain_router,
+    production_actions_router,
+    moments_router,
     provider_router,
     socialcrawl_router,
     references_router,

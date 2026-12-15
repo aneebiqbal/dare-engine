@@ -16,9 +16,10 @@ import { Button, Card, Skeleton, Status } from "@/components/ui";
 import { CreativeWorkshop } from "./creative-workshop";
 import { RecordingCapture } from "./recording-capture";
 import { VoiceoverStudio } from "./voiceover-studio";
+import { MomentsWorkspace } from "./moments-workspace";
 
 
-const STEPS = ["Invent", "Prepare", "Record", "Understand", "Narrate", "Edit", "Finish"] as const;
+const STEPS = ["Invent", "Prepare", "Record", "Understand", "Moments", "Narrate", "Edit", "Finish"] as const;
 
 export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: string | null }) {
   const [step, setStep] = useState<(typeof STEPS)[number]>("Invent");
@@ -128,6 +129,14 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
             setDetail(await executionApi.recordingDetail(recordingId).catch(() => null));
           }
         }} />
+      ) : null}
+
+      {step === "Moments" ? (
+        <MomentsWorkspace
+          ideaId={ideaId}
+          recordingId={recordingId}
+          onOpenStudio={() => setStep("Record")}
+        />
       ) : null}
 
       {step === "Narrate" ? (

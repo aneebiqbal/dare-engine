@@ -284,23 +284,38 @@ def choose_format(candidate: dict, script: dict | None = None) -> str:
 # §17 — camera-optional production approaches
 # ---------------------------------------------------------------------------
 
-def approaches(candidate: dict, prefs: dict, face_required: bool) -> list[dict]:
-    """A–D, with honest tradeoffs. Switching never regenerates the idea."""
-    no_face_ok = not face_required
-    return [
-        {"id": "A", "label": "Face camera + demonstration",
+def approaches(candidate: dict, prefs: dict, face_state: str, script: dict | None) -> list[dict]:
+    """A–D, with honest tradeoffs. Switching never regenerates the idea.
+
+    The order follows what the concept actually needs, not a fixed list: a
+    screen-only demonstration is not recommended with a face camera first, and
+    an idea that needs a presenter is not recommended silently.
+    """
+    narration = [b for b in ((script or {}).get("narrative") or [])
+                 if str((b or {}).get("narration") or "").strip()]
+    voice_ok = prefs["voiceover_comfort"] != "low"
+    face_ok = face_state != "not_needed"
+    a = {"id": "A", "label": "Face camera + demonstration",
+         "works": face_ok,
+         "tradeoff": ("Most direct, but needs you on camera." if face_ok
+                      else "Not needed for a screen-only demonstration.")}
+    b = {"id": "B", "label": "Screen recording + voiceover",
+         "works": voice_ok,
+         "tradeoff": "No face needed; you talk over the screen."}
+    c = {"id": "C", "label": "Screen recording + captions",
          "works": True,
-         "tradeoff": "Most direct, but needs you on camera."},
-        {"id": "B", "label": "Screen recording + voiceover",
-         "works": prefs["voiceover_comfort"] != "low",
-         "tradeoff": "No face needed; you talk over the screen."},
-        {"id": "C", "label": "Screen recording + captions",
-         "works": no_face_ok,
-         "tradeoff": "No face and no voice; captions carry the words."},
-        {"id": "D", "label": "Record first, narrate afterwards",
-         "works": prefs["improvisation_comfort"] != "low" or True,
-         "tradeoff": "Capture the activity, then write the narration from what happened."},
-    ]
+         "tradeoff": "No face and no voice; captions carry the words."}
+    d = {"id": "D", "label": "Record first, narrate afterwards",
+         "works": True,
+         "tradeoff": "Capture the activity, then write the narration from what happened."}
+    if face_state == "required":
+        return [a, b, d]
+    if face_state == "optional":
+        return ([b, a, c, d] if voice_ok else [c, a, d])
+    # Screen-only: silent captions first, then voiceover, then narrate later.
+    if narration and voice_ok:
+        return [b, c, d, a]
+    return [c, b, d, a]
 
 
 # ---------------------------------------------------------------------------
@@ -321,6 +336,18 @@ _VISUAL = re.compile(
     r"\b(screen|demo|demonstrat|build|show|open|click|type|run|code|editor|"
     r"browser|app|website|terminal|window|file|folder|result|before|after|"
     r"compare|chart|graph|image|video|game|tool)\b", re.I)
+# A screen artefact is something the viewer can watch happen in a window. This
+# is what makes a demonstration filmable without a face.
+_SCREEN_MEDIUM = re.compile(
+    r"\b(button|calendar|screen|browser|app|window|page|click|type|email|chart|"
+    r"graph|table|grid|counter|input|menu|desktop|website|terminal|file|pdf|"
+    r"document|search bar|tile|keyboard|mouse|cursor|animation|spreadsheet|"
+    r"dashboard|interface|ui)\b", re.I)
+# A face is required only when the concept says so. Silence is not a request.
+_FACE_CUE = re.compile(
+    r"\b(talking head|face camera|on camera|to camera|my face|"
+    r"talking to the camera|speak directly|presenter|host the|vlogger|"
+    r"look into the lens|address the viewer)\b", re.I)
 _GENERIC = re.compile(
     r"\b(tips|tricks|things? you (should|need to) know|explained|overview|"
     r"ultimate guide|complete guide|everything about|top \d+|listicle|"
@@ -448,8 +475,19 @@ def filmability(idea: dict, creator: dict | None = None,
     visual_count, visual_reasons = _visual_signals(candidate, script)
 
     # --- face-camera fit -------------------------------------------------------
-    face_required = prefs["face_camera"] == "required"
-    if prefs["face_camera"] == "avoid" and face_required:
+    # The concept decides. A screen demonstration does not become a face-camera
+    # plan because the script failed to say "no face"; only an explicit cue (or
+    # the creator's own setting) requires a face.
+    face_pref = prefs["face_camera"]
+    screen_sufficient = bool(_SCREEN_MEDIUM.search(text_all)) and not _FACE_CUE.search(text_all)
+    if face_pref == "required" or _FACE_CUE.search(text_all):
+        face_state = "required"
+    elif screen_sufficient:
+        face_state = "not_needed"
+    else:
+        face_state = "optional"
+    face_required = face_state == "required"
+    if face_pref == "avoid" and face_required:
         gates.append({"code": "face_camera_conflict",
                       "label": "You asked not to show your face and this plan needs it"})
 
@@ -504,7 +542,7 @@ def filmability(idea: dict, creator: dict | None = None,
 
     plan = action_plan(candidate, prefs=prefs, script=script)
     first = first_action(candidate, script=script, fmt=fmt, verdict=verdict)
-    approaches_list = approaches(candidate, prefs, face_required)
+    approaches_list = approaches(candidate, prefs, face_state, script)
 
     reasons = _reasons(candidate, script, visual_reasons, seconds, effort, verdict, gates)
     out = {
@@ -520,8 +558,7 @@ def filmability(idea: dict, creator: dict | None = None,
         "record_minutes": record_minutes,
         "edit_minutes": edit_minutes,
         "total_minutes": prep_minutes + record_minutes + edit_minutes,
-        "face_camera": ("required" if face_required
-                        else "not_needed" if prefs["face_camera"] == "avoid" else "optional"),
+        "face_camera": face_state,
         "first_action": first,
         "approaches": approaches_list,
         "plan": plan,

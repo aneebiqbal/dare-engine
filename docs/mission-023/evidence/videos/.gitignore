@@ -1,0 +1,6 @@
+# Intermediates: the final MP4s, summary and review frames are the evidence.
+*.aiff
+*.wav
+*.source.mp4
+*.render/
+footage/

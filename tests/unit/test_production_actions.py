@@ -1,0 +1,185 @@
+"""Mission 023 — the Brain's next action is real, durable, idempotent work.
+
+These tests pin the boundary the mission cares about: the Brain may prepare
+work, but it may never approve, record or publish for the creator; a repeated
+dispatch returns the same action; a blocked action says why instead of pretending.
+"""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import sys
+import uuid
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+
+from app import production_actions as pa  # noqa: E402
+
+needs_db = pytest.mark.skipif(os.environ.get("CLIPDESK_TEST_ISOLATE") != "1",
+                              reason="needs the isolated database")
+
+
+def _seed():
+    from app import db
+
+    user_id, idea_id = str(uuid.uuid4()), str(uuid.uuid4())
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO users (id) VALUES (%s)", (user_id,))
+            cur.execute(
+                "INSERT INTO video_ideas (id,fingerprint,title,angle,audience,why_now,"
+                "hook,promise,status,current_version,script,concept,owner_id) "
+                "VALUES (%s,%s,'The build','a','dev','why','h','p','approved',1,%s,%s,%s)",
+                (idea_id, "fp-" + idea_id[:8], json.dumps({"narrative": []}),
+                 json.dumps({"premise": "A button that sends meetings.",
+                             "demonstration": "Press the button on screen.",
+                             "visible_result": "A calendar full of meetings."}), user_id))
+            conn.commit()
+    return user_id, idea_id
+
+
+def _cleanup(user_id, idea_id):
+    from app import db
+
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM production_actions WHERE user_id = %s", (user_id,))
+            cur.execute("DELETE FROM jobs WHERE payload->>'user_id' = %s", (user_id,))
+            cur.execute("DELETE FROM video_ideas WHERE id = %s", (idea_id,))
+            cur.execute("DELETE FROM users WHERE id = %s", (user_id,))
+            conn.commit()
+
+
+@needs_db
+def test_enqueue_is_idempotent_for_the_same_revision():
+    user_id, idea_id = _seed()
+    try:
+        from app import db
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, title, concept, script FROM video_ideas WHERE id = %s",
+                            (idea_id,))
+                r = cur.fetchone()
+        idea = {"id": str(r[0]), "title": r[1], "concept": r[2], "script": r[3]}
+        user = {"id": user_id}
+        first = pa.enqueue(user, idea, "prepare_recording")
+        second = pa.enqueue(user, idea, "prepare_recording")
+        assert first["id"] == second["id"]
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT count(*) FROM jobs WHERE kind = %s",
+                            ("production_action.v2",))
+                assert int(cur.fetchone()[0]) == 1
+    finally:
+        _cleanup(user_id, idea_id)
+
+
+@needs_db
+def test_the_brain_will_not_approve_or_record_for_the_creator():
+    user_id, idea_id = _seed()
+    try:
+        from app import db
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, title, concept, script FROM video_ideas WHERE id = %s",
+                            (idea_id,))
+                r = cur.fetchone()
+        idea = {"id": str(r[0]), "title": r[1], "concept": r[2], "script": r[3]}
+        with pytest.raises(Exception) as exc:
+            pa.enqueue({"id": user_id}, idea, "approve_demonstration")
+        assert "needs the creator" in str(exc.value)
+    finally:
+        _cleanup(user_id, idea_id)
+
+
+@needs_db
+def test_validate_reports_the_real_gates_of_the_stored_version():
+    user_id, idea_id = _seed()
+    try:
+        from app import db
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO workshop_versions (id, idea_id, user_id, html, kind, approved, preview_token) "
+                    "VALUES (%s,%s,%s,%s,'generate',false,%s)",
+                    (str(uuid.uuid4()), idea_id, user_id, "<html><body>no control</body></html>",
+                     uuid.uuid4().hex))
+                conn.commit()
+        result = pa._validate_demonstration({"id": user_id}, {"id": idea_id}, {})
+        assert result["ok"] is False
+        assert "no_control" in result["gates"]
+    finally:
+        _cleanup(user_id, idea_id)
+
+
+@needs_db
+def test_execute_records_a_real_result_and_a_real_block():
+    user_id, idea_id = _seed()
+    try:
+        from app import db
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, title, concept, script FROM video_ideas WHERE id = %s",
+                            (idea_id,))
+                r = cur.fetchone()
+        idea = {"id": str(r[0]), "title": r[1], "concept": r[2], "script": r[3]}
+        user = {"id": user_id}
+        action = pa.enqueue(user, idea, "prepare_recording")
+        assert pa.execute(action["job_id"], {"action_id": action["id"]}) is True
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT state, result FROM production_actions WHERE id = %s",
+                            (action["id"],))
+                state, result = cur.fetchone()
+        assert state == "done" and result["package"]
+
+        # A runner that cannot proceed records the reason, never a fake success.
+        blocked = pa.enqueue(user, idea, "prepare_narration")
+        assert pa.execute(blocked["job_id"], {"action_id": blocked["id"]}) is True
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT state, error FROM production_actions WHERE id = %s",
+                            (blocked["id"],))
+                state, error = cur.fetchone()
+        assert state == "blocked" and "transcript" in error
+    finally:
+        _cleanup(user_id, idea_id)
+
+
+@needs_db
+def test_cancel_queued_action_also_cancels_the_job():
+    user_id, idea_id = _seed()
+    try:
+        from app import db
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, title, concept, script FROM video_ideas WHERE id = %s",
+                            (idea_id,))
+                r = cur.fetchone()
+        idea = {"id": str(r[0]), "title": r[1], "concept": r[2], "script": r[3]}
+        action = pa.enqueue({"id": user_id}, idea, "prepare_recording")
+        out = pa.cancel({"id": user_id}, action["id"])
+        assert out["state"] == "cancelled"
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT state FROM jobs WHERE id = %s", (action["job_id"],))
+                assert cur.fetchone()[0] == "cancelled"
+    finally:
+        _cleanup(user_id, idea_id)
+
+
+def test_the_production_pool_is_part_of_the_existing_runner():
+    from app import research_worker
+
+    assert research_worker.KIND_PRODUCTION in research_worker.KINDS
+    assert research_worker.POOLS["production"][0] == (research_worker.KIND_PRODUCTION,)

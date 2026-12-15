@@ -321,6 +321,7 @@ export type IdeaRecording = {
   analyzed: boolean;
   kind: string;
   created_at: string | null;
+  marks?: { at: number; kind: string; note?: string }[];
 };
 
 export type RecordingDetail = {
@@ -399,6 +400,9 @@ export const executionApi = {
     request<{ cursor: CursorTelemetry | null }>(
       "GET", `/execution/recordings/${recordingId}/cursor`,
     ),
+  saveRecordingMarks: (recordingId: string, marks: { at: number; kind: string; note?: string }[]) =>
+    request<{ recording_id: string; marks: unknown[] }>(
+      "POST", `/execution/recordings/${recordingId}/marks`, { marks }),
   saveRecordingCursor: (recordingId: string, body: CursorTelemetry) =>
     request<{ cursor: CursorTelemetry }>(
       "POST", `/execution/recordings/${recordingId}/cursor`, body,
@@ -449,4 +453,51 @@ export const executionApi = {
       idea_id: ideaId,
       note,
     }),
+};
+
+/* ---------------------------------------------------------------- moments */
+/* Mission 023: the moments workspace and alternative playable openings. Every
+   range is a real source range from the recording; nothing is invented. */
+
+export type Moment = {
+  id: string;
+  start: number;
+  end: number;
+  score: number;
+  reasons: string[];
+  state: string | null;
+  source: string;
+  decision: string | null;
+  note: string | null;
+  frame_url: string;
+};
+
+export type Opening = {
+  id: string;
+  label: string;
+  start: number;
+  end: number;
+  rationale: string;
+  evidence: Record<string, unknown>;
+  chosen: boolean;
+};
+
+export const momentsApi = {
+  list: (recordingId: string) =>
+    request<{ recording: { id: string; filename: string; duration_seconds: number };
+              moments: Moment[]; transcript: { start: number; text: string }[];
+              decisions: string[] }>(
+      "GET", `/studio/recordings/${recordingId}/moments`),
+  decide: (momentId: string, decision: string, note = "") =>
+    request<{ id: string; decision: string; note: string }>(
+      "POST", `/studio/moments/${momentId}/decision`, { decision, note }),
+  openings: (ideaId: string) =>
+    request<{ items: Opening[] }>("GET", `/studio/ideas/${ideaId}/openings`),
+  propose: (ideaId: string) =>
+    request<{ items: Opening[]; proposed: string[] }>(
+      "POST", `/studio/ideas/${ideaId}/openings`),
+  choose: (openingId: string) =>
+    request<{ items: Opening[] }>("POST", `/studio/openings/${openingId}/choose`),
+  recordingFile: (recordingId: string) => `/api/studio/recordings/${recordingId}/file`,
+  frame: (momentId: string) => `/api/studio/moments/${momentId}/frame`,
 };

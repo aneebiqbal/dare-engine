@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Email That Became a Meeting</title>
+<style>
+  :root { --lime:#D4FF45; --ink:#151515; --paper:#FBF9F4; --muted:#8b877e; --line:#2b2a27; --coral:#FF725E; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:var(--ink); color:var(--paper);
+         font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+         display:grid; grid-template-columns: 340px 1fr; gap:28px; padding:28px; }
+  .head { grid-column:1/-1; display:flex; align-items:baseline; justify-content:space-between; }
+  h1 { font-size:20px; margin:0; letter-spacing:-.01em; font-weight:600; color:#fff; }
+  .count { font-variant-numeric:tabular-nums; font-size:13px; color:var(--muted); }
+  .count b { color:var(--lime); font-size:22px; margin-right:6px; }
+  .email { background:var(--paper); color:var(--ink); border-radius:14px; padding:18px;
+           box-shadow:0 18px 50px rgba(0,0,0,.35); align-self:start;
+           transition:opacity .4s ease, transform .4s ease; }
+  body.sent { grid-template-columns:190px 1fr; }
+  body.sent .email { padding:12px; }
+  body.sent .email .from, body.sent .email h2, body.sent .email p, body.sent .email .to { display:none; }
+  .email .from { font-size:11px; color:#6b675f; text-transform:uppercase; letter-spacing:.12em; }
+  .email h2 { font-size:15px; margin:6px 0 10px; font-weight:600; }
+  .email p { font-size:13px; line-height:1.5; color:#3d3a34; margin:0 0 14px; }
+  .email .to { font-size:11px; color:#6b675f; border-top:1px solid #ddd7c9; padding-top:10px; }
+  #clipdesk-control { width:100%; margin-top:14px; padding:14px; border:0; border-radius:10px;
+    background:var(--lime); color:var(--ink); font-size:15px; font-weight:700; cursor:pointer;
+    transition:transform .12s ease, box-shadow .2s ease; box-shadow:0 8px 24px rgba(212,255,69,.22); }
+  #clipdesk-control:active { transform:scale(.97); }
+  #clipdesk-control:disabled { background:#3a382f; color:#77736a; box-shadow:none; cursor:default; }
+  .calendar { background:#1b1b19; border:1px solid var(--line); border-radius:14px; padding:14px;
+              display:grid; grid-template-columns:repeat(5,1fr); gap:6px; align-content:start;
+              min-height:520px; position:relative; overflow:hidden; }
+  .day { font-size:10px; text-transform:uppercase; letter-spacing:.12em; color:var(--muted);
+         text-align:center; padding-bottom:4px; }
+  .slot { position:relative; min-height:74px; border-radius:8px; background:#222220; }
+  .slot .hour { position:absolute; top:4px; left:5px; font-size:9px; color:#55524a; }
+  .meeting { position:absolute; left:3px; right:3px; border-radius:6px; padding:4px 5px;
+             font-size:9.5px; line-height:1.25; color:#101010; background:var(--lime);
+             box-shadow:0 2px 8px rgba(0,0,0,.3); animation:land .45s cubic-bezier(.2,.9,.2,1) both; }
+  .meeting span { display:block; opacity:.65; font-size:8.5px; }
+  .meeting.alt { background:#FBF9F4; }
+  .meeting.hot { background:var(--coral); color:#1a0d0a; }
+  @keyframes land { from { transform:translateY(-8px) scale(.9); opacity:0; } to { transform:none; opacity:1; } }
+  #clipdesk-result { grid-column:2; align-self:end; font-size:26px; line-height:1.2; color:#fff;
+    min-height:64px; font-weight:600; letter-spacing:-.02em; }
+  #clipdesk-result small { display:block; font-size:12px; color:var(--muted); font-weight:400; margin-top:6px; letter-spacing:0; }
+  .note { grid-column:1/-1; font-size:10.5px; color:#5c5851; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>The Email That Became a Meeting</h1>
+    <div class="count"><b id="count-val">0</b> meetings created</div>
+  </div>
+
+  <div class="email">
+    <div class="from">Outbox · just now</div>
+    <h2>Quick sync — 15 minutes?</h2>
+    <p>Hey team, wanted to align on the thing before the thing. Does Tuesday work?</p>
+    <div class="to">To: 4 people · Subject: quick sync</div>
+    <button id="clipdesk-control">SEND EMAIL</button>
+  </div>
+
+  <div class="calendar" id="calendar">
+    <div class="day">Mon</div><div class="day">Tue</div><div class="day">Wed</div><div class="day">Thu</div><div class="day">Fri</div>
+  </div>
+
+  <div id="clipdesk-result">One email. Press send.<small>Fictional simulation — no real email is sent.</small></div>
+  <div class="note">Every click is a reply from an attendee. The calendar is the whole story.</div>
+
+<script>
+  const btn = document.getElementById('clipdesk-control');
+  const cal = document.getElementById('calendar');
+  const cnt = document.getElementById('count-val');
+  const out = document.getElementById('clipdesk-result');
+
+  // Five days, six readable slots each. Meetings are placed in real slots so the
+  // accumulation is visible, not a pile of unrelated cards.
+  const slots = [];
+  for (let d = 0; d < 5; d++) {
+    for (let h = 0; h < 6; h++) {
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.innerHTML = `<span class="hour">${9 + h}:00</span>`;
+      slot.dataset.d = d; slot.dataset.h = h;
+      cal.appendChild(slot);
+      slots.push(slot);
+    }
+  }
+
+  const TITLES = ['Quick sync','Re: quick sync','Pre-sync','Re: pre-sync','Align on sync','Sync retro','Follow-up sync'];
+  let stage = 0;
+  let total = 0;
+
+  function addMeeting(slot, title, who, hot) {
+    const el = document.createElement('div');
+    el.className = 'meeting' + (hot ? ' hot' : (total % 3 === 0 ? ' alt' : ''));
+    el.innerHTML = `${title}<span>${who}</span>`;
+    // Stack newer meetings slightly lower so the pile reads as accumulation.
+    const n = slot.querySelectorAll('.meeting').length;
+    el.style.top = `${14 + n * 9}px`;
+    slot.appendChild(el);
+    total++;
+    cnt.textContent = total;
+  }
+
+  function wave(count, hot) {
+    for (let i = 0; i < count; i++) {
+      const slot = slots[(stage * 7 + i * 3) % slots.length];
+      addMeeting(slot, TITLES[(stage + i) % TITLES.length],
+                 ['Alice','Bob','Charlie','Dana','You'][(stage + i) % 5], hot);
+    }
+  }
+
+  const REVEALS = [
+    'A meeting. Reasonable.',
+    'Three replies. Each wants its own sync.',
+    'The syncs now have pre-syncs.',
+    'Half the week is gone.',
+    'The calendar is a wall of meetings.',
+    'One email. 58 meetings. None of them needed.'
+  ];
+
+  btn.addEventListener('click', () => {
+    stage++;
+    if (stage === 1) { wave(1, false); out.innerHTML = REVEALS[0] + '<small>Tuesday, 10:00. One attendee replies.</small>'; }
+    else if (stage === 2) { wave(3, false); document.body.classList.add('sent'); btn.textContent = 'SEND AGAIN'; out.innerHTML = REVEALS[1] + '<small>Each reply schedules a follow-up.</small>'; }
+    else if (stage === 3) { wave(9, false); out.innerHTML = REVEALS[2] + '<small>Meetings about meetings about meetings.</small>'; }
+    else if (stage === 4) { wave(18, true); out.innerHTML = REVEALS[3] + '<small>14:00 is no longer a time. It is a rumour.</small>'; }
+    else if (stage === 5) { wave(27, true); out.innerHTML = REVEALS[4] + '<small>Someone has booked a meeting to cancel the meetings.</small>'; }
+    else {
+      out.innerHTML = REVEALS[5] + '<small>Fictional simulation. No real email was sent.</small>';
+      btn.textContent = 'THE CALENDAR IS FULL';
+      btn.disabled = true;
+    }
+  });
+</script>
+</body>
+</html>

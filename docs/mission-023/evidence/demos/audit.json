@@ -1,0 +1,130 @@
+[
+  {
+    "key": "meeting_multiplier",
+    "file": "meeting_multiplier.html",
+    "contract": "One email becomes 58 meetings; the send control disables.",
+    "ok": true,
+    "initial": {
+      "meetings": 0,
+      "result": "One email. Press send.\nFictional simulation \u2014 no real email is sent."
+    },
+    "final": {
+      "meetings": 58,
+      "cards": 58,
+      "result": "One email. 58 meetings. None of them needed.\nFictional simulation. No real email was sent.",
+      "disabled": true
+    },
+    "console_errors": []
+  },
+  {
+    "key": "colour_outlier",
+    "file": "colour_outlier.html",
+    "contract": "Five rounds cleared; every round reports its measured time.",
+    "ok": true,
+    "initial": {
+      "rounds": 5
+    },
+    "final": {
+      "rounds": [
+        "Find the different tile.\nRound 2 of 5 \u00b7 8.0% apart",
+        "Find the different tile.\nRound 3 of 5 \u00b7 5.5% apart",
+        "Find the different tile.\nRound 4 of 5 \u00b7 3.5% apart",
+        "Find the different tile.\nRound 5 of 5 \u00b7 2.2% apart",
+        "All five rounds cleared.\nAverage 0.58s per round \u00b7 0 misses total."
+      ],
+      "result": "All five rounds cleared.\nAverage 0.58s per round \u00b7 0 misses total.",
+      "level": "5"
+    },
+    "console_errors": []
+  },
+  {
+    "key": "search_bar",
+    "file": "search_bar.html",
+    "contract": "A rude query is refused, a polite one answered, and the bar sends an invite.",
+    "ok": true,
+    "initial": {
+      "initial": ""
+    },
+    "final": {
+      "exchanges": [
+        "I do not answer that.\n\nAsk again. Politely. I am watching.\n\nREFUSED \u00b7 JUDGMENT 1",
+        "You already applied to all three.\n\nThey all replied with a calendar invite. You accepted two before you read them.\n\nFICTIONAL RESULTS \u00b7 0 NEW",
+        "0 boats. 12 jobs mention \u201csailing\u201d.\n\nThe closest is a sail-maker in Porto. It requires a passport and a tolerance for wind.\n\nFICTIONAL RESULTS \u00b7 3 FOUND",
+        "You already have 58 meetings.\n\nI checked. The calendar is full. I am not adding this one.\n\nDECLINED \u00b7 BUT NOTED"
+      ],
+      "log": 4,
+      "invite": 1,
+      "refusals": 1
+    },
+    "console_errors": []
+  },
+  {
+    "key": "mouse",
+    "file": "mouse.html",
+    "contract": "The button dodges a slow approach and panics on a fast one.",
+    "ok": true,
+    "initial": {
+      "dodges": 0
+    },
+    "final": {
+      "dodges": 1,
+      "log": "AI STATUS: intent read \u2014 it slipped away."
+    },
+    "console_errors": []
+  },
+  {
+    "key": "tabs",
+    "file": "tabs.html",
+    "contract": "Five rounds with 4\u219212 tabs, each with a measured time.",
+    "ok": true,
+    "initial": {
+      "rounds": 0
+    },
+    "final": {
+      "rounds": [
+        "Find the starred tab.\nRound 2 of 5 \u00b7 6 tabs",
+        "Find the starred tab.\nRound 3 of 5 \u00b7 8 tabs",
+        "Find the starred tab.\nRound 4 of 5 \u00b7 10 tabs",
+        "Find the starred tab.\nRound 5 of 5 \u00b7 12 tabs",
+        "Five rounds. 0 wrong tabs.\nAverage 0.57s per round \u00b7 2.86s total."
+      ],
+      "result": "Five rounds. 0 wrong tabs.\nAverage 0.57s per round \u00b7 2.86s total."
+    },
+    "console_errors": []
+  },
+  {
+    "key": "surgeon",
+    "file": "surgeon.html",
+    "contract": "One run-on sentence becomes four or more readable sentences.",
+    "ok": true,
+    "initial": {
+      "before": "the quick brown fox jumps over the lazy dog and then it stop"
+    },
+    "final": {
+      "before_words": 63,
+      "sentences": 10,
+      "after": "01The quick brown fox jumps over the lazy dog.\n\n02It stops.\n\n03The dog is not actually lazy.\n\n04Merely tired.\n\n05It lies down.\n\n06The fox keeps going.\n\n07It reaches the river.\n\n08It drinks.\n\n09Rests.\n\n10Watches the water move past without any idea that it has just written a sentence with no punctuation at all.",
+      "result": "1 run-on \u2192 10 readable sentences.\n63 words. Longest sentence 20 words. Same words, new boundaries."
+    },
+    "console_errors": []
+  },
+  {
+    "key": "pdf_breathes",
+    "file": "pdf_breathes.html",
+    "contract": "The page expands and the breath counter advances, then stops on demand.",
+    "ok": true,
+    "initial": {
+      "breaths": 0
+    },
+    "final": {
+      "mid": {
+        "transform": "scale(1.0413)",
+        "breaths": "1",
+        "height": "10.44px"
+      },
+      "stopped": "Stopped after 1 breath.\nIt is settled now. Nothing is being measured any more.",
+      "transform": "scale(1)"
+    },
+    "console_errors": []
+  }
+]

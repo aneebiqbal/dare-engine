@@ -18,7 +18,13 @@ export function RecordingCapture({ ideaId, onUnderstood }: { ideaId: string; onU
   const [busy, setBusy] = useState<string | null>(null);
   const [recording, setRecording] = useState<MediaRecorder | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [marks, setMarks] = useState<{ at: number; kind: string }[]>([]);
   const chunks = useRef<Blob[]>([]);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const countdownTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [detail, setDetail] = useState<UnderstandJob | null>(null);
 
@@ -38,12 +44,53 @@ export function RecordingCapture({ ideaId, onUnderstood }: { ideaId: string; onU
   const stop = useCallback(() => {
     if (recording) recording.stop();
     stream?.getTracks().forEach((t) => t.stop());
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
     setRecording(null);
     setStream(null);
+    setPaused(false);
+    setElapsed(0);
   }, [recording, stream]);
+
+  const pause = () => {
+    recording?.pause();
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    setPaused(true);
+  };
+
+  const resume = () => {
+    recording?.resume();
+    timer.current = setInterval(() => setElapsed((n) => n + 1), 1000);
+    setPaused(false);
+  };
+
+  const mark = (kind: string) => {
+    setMarks((prev) => [...prev, { at: elapsed, kind }]);
+    toast(`${kind === "camera" ? "Camera focus" : kind === "failed" ? "Failed attempt" : "Interesting moment"} marked at ${elapsed}s.`, undefined);
+  };
 
   const startCapture = async (mode: "screen" | "camera") => {
     setBusy(mode);
+    setMarks([]);
+    setElapsed(0);
+    setCountdown(3);
+    // A real countdown before the recorder starts, so the creator is ready.
+    countdownTimer.current = setInterval(() => {
+      setCountdown((n) => {
+        if (n === null) return null;
+        if (n <= 1) {
+          if (countdownTimer.current) clearInterval(countdownTimer.current);
+          countdownTimer.current = null;
+          void begin(mode);
+          return null;
+        }
+        return n - 1;
+      });
+    }, 1000);
+  };
+
+  const begin = async (mode: "screen" | "camera") => {
     try {
       const media = mode === "screen"
         ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
@@ -59,16 +106,21 @@ export function RecordingCapture({ ideaId, onUnderstood }: { ideaId: string; onU
       recorder.start();
       setRecording(recorder);
       setStream(media);
-      toast("Recording. Press Stop when the shot is done.", undefined);
+      timer.current = setInterval(() => setElapsed((n) => n + 1), 1000);
+      toast("Recording. Mark the moments that matter, then stop.", undefined);
     } catch (e) {
       toast(e instanceof Error ? e.message : "Could not start recording", "danger");
       setBusy(null);
+      setCountdown(null);
     }
   };
 
   const upload = async (blob: Blob, filename: string, kind: string) => {
     try {
-      await executionApi.uploadRecording(ideaId, blob, filename, kind);
+      const saved = await executionApi.uploadRecording(ideaId, blob, filename, kind);
+      if (marks.length && saved?.id) {
+        await executionApi.saveRecordingMarks(saved.id, marks).catch(() => null);
+      }
       toast("Recording saved to this idea.", "success");
       await load();
     } catch (e) {
@@ -123,17 +175,25 @@ export function RecordingCapture({ ideaId, onUnderstood }: { ideaId: string; onU
       <div className="mt-4 flex flex-wrap gap-2">
         {!recording ? (
           <>
-            <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => void startCapture("screen")}>
-              {busy === "screen" ? "Starting…" : "Record screen"}
+            <Button variant="primary" size="sm" disabled={busy !== null || countdown !== null} onClick={() => void startCapture("screen")}>
+              {countdown !== null ? `Starting in ${countdown}…` : busy === "screen" ? "Starting…" : "Record screen"}
             </Button>
-            <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void startCapture("camera")}>
+            <Button variant="outline" size="sm" disabled={busy !== null || countdown !== null} onClick={() => void startCapture("camera")}>
               {busy === "camera" ? "Starting…" : "Record camera"}
             </Button>
           </>
         ) : (
-          <Button variant="danger" size="sm" onClick={stop}>
-            Stop recording
-          </Button>
+          <>
+            <Button variant={paused ? "primary" : "outline"} size="sm" onClick={paused ? resume : pause}>
+              {paused ? "Resume" : "Pause"}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => mark("interesting")}>Interesting moment</Button>
+            <Button variant="ghost" size="sm" onClick={() => mark("camera")}>Camera focus</Button>
+            <Button variant="ghost" size="sm" onClick={() => mark("failed")}>Failed attempt</Button>
+            <Button variant="danger" size="sm" onClick={stop}>
+              Stop · {elapsed}s
+            </Button>
+          </>
         )}
         <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => fileRef.current?.click()}>
           {busy === "import" ? "Importing…" : "Import a file"}
@@ -146,6 +206,13 @@ export function RecordingCapture({ ideaId, onUnderstood }: { ideaId: string; onU
           onChange={(e) => void onFile(e.target.files?.[0])}
         />
       </div>
+
+      {recording ? (
+        <p className="mt-3 text-xs text-muted">
+          {paused ? "Paused" : "Recording"} · {elapsed}s
+          {marks.length ? ` · ${marks.length} marked` : ""}
+        </p>
+      ) : null}
 
       {current ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] bg-surface-2 p-3">
@@ -161,6 +228,12 @@ export function RecordingCapture({ ideaId, onUnderstood }: { ideaId: string; onU
               {current.width ? `${current.width}×${current.height} · ` : ""}
               {current.kind}
             </p>
+            {current.marks?.length ? (
+              <p className="mt-1 text-[0.68rem] text-muted">
+                {current.marks.length} marked moment{current.marks.length === 1 ? "" : "s"}:{" "}
+                {current.marks.map((m: { at: number; kind: string }) => `${m.at}s ${m.kind}`).join(" · ")}
+              </p>
+            ) : null}
             <div className="mt-2 flex flex-wrap gap-2">
               <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void understand(current.id)}>
                 {busy === `understand:${current.id}` ? "Analysing…" : "Understand this recording"}

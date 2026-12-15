@@ -61,8 +61,12 @@ KIND_PACKAGE = f"script_package.v{JOB_CONTRACT_VERSION}"
 # for a short step, then parks while its topic runs use the slots.
 KIND_AUDIT = f"channel_audit.v{JOB_CONTRACT_VERSION}"
 KIND_DAILY = f"channel_daily.v{JOB_CONTRACT_VERSION}"
+# Mission 023: one durable action the production Brain asked for. Same runner,
+# same contract, same fencing; a separate pool so a long analysis never blocks
+# a script the creator is waiting for.
+KIND_PRODUCTION = f"production_action.v{JOB_CONTRACT_VERSION}"
 CHANNEL_KINDS = (KIND_AUDIT, KIND_DAILY)
-KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_SCRIPT, KIND_PACKAGE) + CHANNEL_KINDS
+KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_SCRIPT, KIND_PACKAGE) + CHANNEL_KINDS + (KIND_PRODUCTION,)
 # What every runner before this contract claims and reaps. Kept only so the
 # UI can still label historical rows and tests can prove the fence.
 LEGACY_KINDS = ("research_topic", "research_deepen")
@@ -107,14 +111,17 @@ RESEARCH_POOL_KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_DAILY)
 # script jobs, zero completed). One script at a time finishes; the queue drains.
 SCRIPT_POOL_KINDS = (KIND_SCRIPT, KIND_PACKAGE)
 AUDIT_POOL_KINDS = (KIND_AUDIT,)
+PRODUCTION_POOL_KINDS = (KIND_PRODUCTION,)
 CONCURRENCY = _scheduler.research_concurrency()
 AUDIT_CONCURRENCY = _scheduler.audit_concurrency()
 SCRIPT_CONCURRENCY = _scheduler.script_concurrency()
+PRODUCTION_CONCURRENCY = 2
 # Serialises claims across threads and replicas so the live-lease count below
 # is read after the previous claim committed: the cap is exact, not racy.
 CLAIM_LOCK_KEY = 0x52455345  # "RESE"
 AUDIT_CLAIM_LOCK_KEY = 0x52455341  # "RESA"
 SCRIPT_CLAIM_LOCK_KEY = 0x52455343  # "RESC"
+PRODUCTION_CLAIM_LOCK_KEY = 0x50524F44  # "PROD"
 POLL_SECONDS = max(0.05, float(os.environ.get("RESEARCH_POLL_SECONDS", "1")))
 # A lease is considered stale after WORKER_STALE_SECONDS, so the beat must be
 # clearly faster than that or a healthy long job looks dead.
@@ -123,6 +130,8 @@ POOLS = {
     "research": (RESEARCH_POOL_KINDS, CONCURRENCY, CLAIM_LOCK_KEY),
     "audit": (AUDIT_POOL_KINDS, AUDIT_CONCURRENCY, AUDIT_CLAIM_LOCK_KEY),
     "script": (SCRIPT_POOL_KINDS, SCRIPT_CONCURRENCY, SCRIPT_CLAIM_LOCK_KEY),
+    "production": (PRODUCTION_POOL_KINDS, PRODUCTION_CONCURRENCY,
+                   PRODUCTION_CLAIM_LOCK_KEY),
 }
 _started = False
 # One direct connection per runner thread, reused: a fresh TLS connection to
@@ -623,6 +632,10 @@ def _execute_claimed(job_id: str, kind: str, payload: dict) -> bool:
     if not user_id:
         fail(job_id, "ResearchCancelled: no user on the job")
         return True
+    if kind == KIND_PRODUCTION:
+        from . import production_actions
+
+        return production_actions.execute(job_id, payload)
     if kind in CHANNEL_KINDS:
         return _run_channel_job(job_id, kind, payload)
     # A topic run may park cooperatively when its model call is not picked up
@@ -764,7 +777,8 @@ def start(autonomous: bool = True) -> None:
     if _started:
         return
     _started = True
-    pools = list(POOLS.items()) if autonomous else [("script", POOLS["script"])]
+    pools = (list(POOLS.items()) if autonomous
+             else [("script", POOLS["script"]), ("production", POOLS["production"])])
     for pool, (_, size, _) in pools:
         for i in range(size):
             name = f"api-research-{i}" if pool == "research" else f"api-{pool}-{i}"

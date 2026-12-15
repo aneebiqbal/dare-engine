@@ -140,7 +140,7 @@ def _attach(cur, idea_id: str, user_id: str, recording_id: str, kind: str) -> No
 def _owned_recording(user: dict, recording_id: str) -> tuple:
     rows = db.read(
         "SELECT id, user_id, filename, storage_key, duration_seconds, width, "
-        "height, transcript, moments FROM studio_recordings WHERE id = %s",
+        "height, transcript, moments, marks FROM studio_recordings WHERE id = %s",
         (recording_id,))
     if not rows:
         raise HTTPException(404, "recording not found")
@@ -156,6 +156,7 @@ def _recording_json(row) -> dict:
         "width": int(row[5] or 0), "height": int(row[6] or 0),
         "transcript": row[7] if isinstance(row[7], list) else None,
         "moments": row[8] if isinstance(row[8], list) else None,
+        "marks": row[9] if isinstance(row[9], list) else [],
         "analyzed_at": None,
     }
 
@@ -364,6 +365,33 @@ def recording_detail(recording_id: str, request: Request):
     out = _recording_json(row)
     out["grounded_lines"] = grounded_lines(out.get("transcript"))
     return out
+
+
+@router.post("/execution/recordings/{recording_id}/marks")
+def recording_marks(recording_id: str, request: Request, payload: dict | None = None):
+    """Persist the markers the creator pressed during the take.
+
+    A marker is a real timestamp in the real recording. The coach sends them
+    when the take stops, so a retake never inherits the previous take's marks.
+    """
+    user = current_user(request)
+    _owned_recording(user, recording_id)
+    marks = []
+    for raw in (payload or {}).get("marks") or []:
+        try:
+            at = max(0.0, float(raw.get("at")))
+        except (TypeError, ValueError):
+            continue
+        kind = str(raw.get("kind") or "interesting")[:40]
+        if kind not in ("interesting", "camera", "failed", "result"):
+            continue
+        marks.append({"at": round(at, 2), "kind": kind,
+                      "note": str(raw.get("note") or "")[:200]})
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE studio_recordings SET marks = %s WHERE id = %s",
+                        (json.dumps(marks), recording_id))
+    return {"recording_id": recording_id, "marks": marks}
 
 
 @router.get("/execution/recordings/{recording_id}/understand")

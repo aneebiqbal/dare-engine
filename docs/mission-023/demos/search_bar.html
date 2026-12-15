@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Polite Search Bar</title>
+<style>
+  :root { --lime:#D4FF45; --ink:#151515; --paper:#FBF9F4; --muted:#8b877e; --line:#2b2a27; --coral:#FF725E; --lav:#B9A7FF; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--ink); color:var(--paper);
+    font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;
+    display:grid; grid-template-columns:minmax(0,1fr) 420px; gap:26px; padding:26px;
+    align-content:center; }
+  h1 { font-size:20px; margin:0 0 4px; font-weight:600; color:#fff; letter-spacing:-.01em; }
+  .sub { font-size:12.5px; color:var(--muted); margin-bottom:18px; }
+  .left { align-self:start; }
+  .bar { display:flex; gap:8px; }
+  #user-input { flex:1; background:#222220; border:1px solid #3a382f; color:#fff;
+    padding:15px 16px; border-radius:10px; font-size:14px; outline:none; }
+  #user-input:focus { border-color:var(--lime); }
+  #clipdesk-control { padding:0 22px; border:0; border-radius:10px; background:#3a382f;
+    color:#8b877e; font-weight:700; font-size:14px; cursor:pointer; transition:background .2s,color .2s; }
+  #clipdesk-control.ok { background:var(--lime); color:var(--ink); }
+  .chips { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
+  .chips button { background:#1f1f1d; border:1px solid #2f2d29; color:#c9c4ba;
+    padding:8px 12px; border-radius:999px; font-size:11.5px; cursor:pointer; }
+  .chips button:hover { border-color:#4a4740; color:#fff; }
+  #clipdesk-result { margin-top:18px; min-height:120px; }
+  .reply { border-left:2px solid var(--lime); padding:2px 0 2px 14px; animation:in .35s ease both; }
+  .reply.rude { border-color:var(--coral); }
+  .reply h3 { font-size:14px; margin:0 0 5px; color:#fff; font-weight:600; }
+  .reply p { font-size:13px; line-height:1.5; color:#c9c4ba; margin:0; }
+  .reply .tag { display:inline-block; margin-top:8px; font-size:10px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--muted); border:1px solid #3a382f; padding:3px 7px; border-radius:99px; }
+  @keyframes in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  .log { background:#1b1b19; border:1px solid var(--line); border-radius:14px; padding:16px;
+    display:flex; flex-direction:column; gap:10px; max-height:520px; overflow:auto; }
+  .log h2 { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
+    margin:0 0 2px; font-weight:600; }
+  .ex { font-size:12px; line-height:1.45; }
+  .ex q { color:#fff; font-style:normal; }
+  .ex span { display:block; color:#8b877e; margin-top:2px; }
+  .ex .verdict { color:var(--coral); }
+  .ex .verdict.ok { color:var(--lime); }
+  .invite { margin-top:6px; background:var(--paper); color:var(--ink); border-radius:10px;
+    padding:12px; animation:in .4s ease both; }
+  .invite b { font-size:12px; display:block; }
+  .invite em { font-size:11px; font-style:normal; color:#5c5851; display:block; margin-top:3px; }
+  .note { grid-column:1/-1; font-size:10.5px; color:#5c5851; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <h1>The Polite Search Bar</h1>
+    <div class="sub">It only answers if you ask nicely. Then it starts taking notes.</div>
+    <div class="bar">
+      <input id="user-input" type="text" placeholder="Ask for something…" autocomplete="off" aria-label="search">
+      <button id="clipdesk-control">SEARCH</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div id="clipdesk-result"></div>
+  </div>
+
+  <div class="log">
+    <h2>Judgment log</h2>
+    <div id="log-body"></div>
+  </div>
+
+  <div class="note">Fictional local simulation. Nothing is searched, sent or stored. No personal data is collected.</div>
+
+<script>
+  const input = document.getElementById('user-input');
+  const btn = document.getElementById('clipdesk-control');
+  const out = document.getElementById('clipdesk-result');
+  const log = document.getElementById('log-body');
+  const chips = document.getElementById('chips');
+
+  const SUGGESTED = [
+    'find me a job',
+    'please find me a job',
+    'please find me a job on a boat',
+    'please make it a job about meetings',
+  ];
+  SUGGESTED.forEach(q => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = q;
+    b.addEventListener('click', () => { input.value = q; input.dispatchEvent(new Event('input')); });
+    chips.appendChild(b);
+  });
+
+  let exchanges = 0;
+  let jobQueries = 0;
+  let invited = false;
+
+  function polite(v) {
+    return /\bplease\b/.test(v) || /^(can|could) you\b/.test(v);
+  }
+
+  function replyFor(v, n) {
+    if (/job|work|career/.test(v)) jobQueries++;
+    if (/screw you|shut up|stupid|hate you/.test(v)) {
+      return { rude: true, title: 'No.',
+        body: 'I have standards. Ask again, differently.',
+        tag: 'refused · judgment ' + n };
+    }
+    if (/meeting/.test(v)) {
+      return { title: 'You already have 58 meetings.',
+        body: 'I checked. The calendar is full. I am not adding this one.',
+        tag: 'declined · but noted', invite: true };
+    }
+    if (/boat|ship|sail/.test(v)) {
+      return { title: '0 boats. 12 jobs mention “sailing”.',
+        body: 'The closest is a sail-maker in Porto. It requires a passport and a tolerance for wind.',
+        tag: 'fictional results · 3 found' };
+    }
+    if (/job|work|career/.test(v)) {
+      if (jobQueries === 1) {
+        return { title: '3 results, all fictional.',
+          body: 'Junior Meeting Coordinator · £28k · “must thrive in a fast-paced calendar”.\nSenior Meeting Coordinator · £34k · “must love syncs”.\nMeeting Coordinator · £31k · “we are a family”.',
+          tag: 'fictional results · 3 found' };
+      }
+      return { title: 'You already applied to all three.',
+        body: 'They all replied with a calendar invite. You accepted two before you read them.',
+        tag: 'fictional results · 0 new' };
+    }
+    if (/please/.test(v)) {
+      return { title: 'That is not a real request.',
+        body: 'But I respect the manners. Here is nothing, politely.',
+        tag: 'polite · 0 results' };
+    }
+    return { title: 'I did not catch that.',
+      body: 'Try again. Slower. With more courtesy.', tag: 'unclear' };
+  }
+
+  function render(v, r, n) {
+    const div = document.createElement('div');
+    div.className = 'reply' + (r.rude ? ' rude' : '');
+    div.innerHTML = `<h3>${r.title}</h3><p>${r.body.replace(/\n/g, '<br>')}</p><span class="tag">${r.tag}</span>`;
+    out.innerHTML = '';
+    out.appendChild(div);
+
+    const ex = document.createElement('div');
+    ex.className = 'ex';
+    ex.innerHTML = `<q>${v}</q><span class="verdict${r.rude ? '' : ' ok'}">${r.rude ? 'refused' : 'answered'} · exchange ${n}</span>`;
+    if (r.invite) {
+      const card = document.createElement('div');
+      card.className = 'invite';
+      card.innerHTML = '<b>Re: your search history</b><em>Today, 16:00–16:15 · with The Polite Search Bar</em>';
+      ex.appendChild(card);
+      invited = true;
+    }
+    log.appendChild(ex);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function submit() {
+    const v = input.value.trim();
+    if (!v) return;
+    exchanges++;
+    if (!polite(v)) {
+      render(v, { rude: true, title: 'I do not answer that.',
+        body: 'Ask again. Politely. I am watching.', tag: 'refused · judgment ' + exchanges }, exchanges);
+      input.value = '';
+      return;
+    }
+    const r = replyFor(v, exchanges);
+    render(v, r, exchanges);
+    input.value = '';
+  }
+
+  input.addEventListener('input', () => {
+    btn.classList.toggle('ok', polite(input.value.toLowerCase().trim()));
+  });
+  btn.addEventListener('click', submit);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+</script>
+</body>
+</html>

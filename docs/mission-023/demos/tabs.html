@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How Many Tabs Can You Search?</title>
+<style>
+  :root { --lime:#D4FF45; --ink:#151515; --paper:#FBF9F4; --muted:#8b877e; --coral:#FF725E; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--ink); color:var(--paper);
+    font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;
+    display:flex; flex-direction:column; align-items:center; padding:22px; }
+  h1 { font-size:20px; margin:0 0 4px; color:#fff; font-weight:600; }
+  .sub { font-size:12.5px; color:var(--muted); margin-bottom:14px; }
+  .hud { display:flex; gap:20px; font-size:12px; color:var(--muted); margin-bottom:12px; }
+  .hud b { color:var(--lime); font-size:16px; font-variant-numeric:tabular-nums; }
+  .tabs { position:relative; width:min(90vw,720px); height:330px; background:#1b1b19;
+    border:1px solid #2f2d29; border-radius:12px; overflow:hidden; }
+  .tab { position:absolute; width:104px; height:46px; border-radius:9px 9px 0 0;
+    background:#2b2a27; color:#d6d1c7; font-size:10px; display:flex; align-items:center;
+    gap:5px; padding:0 8px; cursor:pointer; border:0; overflow:hidden; white-space:nowrap;
+    transition:transform .12s ease, background .12s ease; }
+  .tab:hover { background:#3a382f; }
+  .tab .fav { width:12px; height:12px; border-radius:3px; background:#4a4740; flex:none; }
+  .tab.target { background:var(--lime); color:var(--ink); font-weight:700; }
+  .tab.target .fav { background:var(--ink); }
+  .tab.hit { outline:3px solid #fff; outline-offset:-3px; }
+  .tab.miss { background:var(--coral); color:#1a0d0a; }
+  #clipdesk-control { margin-top:16px; padding:13px 34px; border:0; border-radius:999px;
+    background:var(--lime); color:var(--ink); font-size:15px; font-weight:700; cursor:pointer; }
+  #clipdesk-control:disabled { background:#3a382f; color:#77736a; cursor:default; }
+  #clipdesk-result { margin-top:14px; min-height:60px; text-align:center; font-size:20px;
+    font-weight:600; color:#fff; }
+  #clipdesk-result small { display:block; font-size:11.5px; color:var(--muted); font-weight:400; margin-top:5px; }
+  .rounds { display:flex; gap:6px; margin-top:10px; }
+  .rounds span { width:28px; height:6px; border-radius:99px; background:#2f2d29; }
+  .rounds span.on { background:var(--lime); }
+</style>
+</head>
+<body>
+  <h1>How Many Tabs Can You Search?</h1>
+  <div class="sub">One tab has a star. Find it. The number of tabs grows each round.</div>
+
+  <div class="hud">
+    <span>Round <b id="level">1</b>/5</span>
+    <span>Tabs <b id="count">4</b></span>
+    <span>Time <b id="time">—</b></span>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="rounds" id="rounds"></div>
+  <button id="clipdesk-control">START SEARCH</button>
+  <div id="clipdesk-result">Five rounds. Real reaction times.<small>Measured from the moment the tabs appear.</small></div>
+
+<script>
+  const tabsEl = document.getElementById('tabs');
+  const btn = document.getElementById('clipdesk-control');
+  const out = document.getElementById('clipdesk-result');
+  const levelEl = document.getElementById('level');
+  const countEl = document.getElementById('count');
+  const timeEl = document.getElementById('time');
+  const roundsEl = document.getElementById('rounds');
+
+  const SITES = ['mail','news','docs','video','chat','maps','notes','music','shop','bank','recipe','forum'];
+  const ROUNDS = [4, 6, 8, 10, 12];
+  let round = 0, playing = false, started = 0, misses = 0, results = [];
+
+  function build() {
+    tabsEl.innerHTML = '';
+    const n = ROUNDS[round];
+    countEl.textContent = n;
+    const target = Math.floor(Math.random() * n);
+    const cols = n <= 6 ? 3 : 4;
+    const rows = Math.ceil(n / cols);
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('button');
+      b.className = 'tab' + (i === target ? ' target' : '');
+      b.innerHTML = `<span class="fav"></span>${SITES[i % SITES.length]}${i === target ? ' ★' : ''}`;
+      const c = i % cols, r = Math.floor(i / cols);
+      b.style.left = (16 + c * (720 / cols - 8)) + 'px';
+      b.style.top = (20 + r * (330 / rows - 4)) + 'px';
+      b.addEventListener('click', () => choose(i, b, target));
+      tabsEl.appendChild(b);
+    }
+  }
+
+  function choose(i, el, target) {
+    if (!playing) return;
+    if (i === target) {
+      playing = false;
+      const ms = performance.now() - started;
+      results.push({ round: round + 1, ms, misses });
+      el.classList.add('hit');
+      timeEl.textContent = (ms / 1000).toFixed(2) + 's';
+      out.innerHTML = `Found it in ${(ms / 1000).toFixed(2)}s.<small>${misses ? misses + ' wrong tab' + (misses === 1 ? '' : 's') + '. ' : ''}${ROUNDS[round]} tabs on screen.</small>`;
+      roundsEl.children[round].className = 'on';
+      setTimeout(() => { round++; round >= ROUNDS.length ? finish() : startRound(); }, 1000);
+    } else {
+      misses++;
+      el.classList.add('miss');
+      setTimeout(() => el.classList.remove('miss'), 240);
+      out.innerHTML = `Wrong tab.<small>${ROUNDS[round]} tabs. Keep looking.</small>`;
+    }
+  }
+
+  function startRound() {
+    playing = true;
+    misses = 0;
+    levelEl.textContent = round + 1;
+    out.innerHTML = `Find the starred tab.<small>Round ${round + 1} of 5 · ${ROUNDS[round]} tabs</small>`;
+    build();
+    started = performance.now();
+  }
+
+  function finish() {
+    const total = results.reduce((a, r) => a + r.ms, 0);
+    const avg = total / results.length / 1000;
+    out.innerHTML = `Five rounds. ${results.reduce((a, r) => a + r.misses, 0)} wrong tabs.<small>Average ${(avg).toFixed(2)}s per round · ${(total / 1000).toFixed(2)}s total.</small>`;
+    btn.disabled = false; btn.textContent = 'PLAY AGAIN';
+  }
+
+  btn.addEventListener('click', () => {
+    round = 0; results = []; misses = 0;
+    roundsEl.innerHTML = ROUNDS.map(() => '<span></span>').join('');
+    btn.disabled = true; btn.textContent = 'SEARCHING';
+    startRound();
+  });
+</script>
+</body>
+</html>

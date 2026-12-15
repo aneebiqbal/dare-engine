@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Mouse That Reads Your Mind</title>
+<style>
+  :root { --lime:#D4FF45; --ink:#151515; --paper:#FBF9F4; --muted:#8b877e; --coral:#FF725E; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--ink); color:var(--paper);
+    font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; color:#fff; font-weight:600; letter-spacing:-.01em; }
+  .sub { font-size:12.5px; color:var(--muted); margin-bottom:16px; text-align:center; }
+  .arena { position:relative; width:min(88vw,560px); height:380px; border-radius:14px;
+    background:radial-gradient(circle at 50% 40%, #242421, #191918 70%);
+    border:1px solid #2f2d29; overflow:hidden; cursor:none; }
+  #target-btn { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    background:var(--lime); color:var(--ink); border:0; padding:16px 26px; border-radius:10px;
+    font-size:15px; font-weight:800; cursor:none; transition:left .18s ease, top .18s ease;
+    box-shadow:0 10px 30px rgba(212,255,69,.25); }
+  .readout { position:absolute; left:12px; top:12px; font-size:10px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--muted); }
+  .readout b { display:block; color:var(--lime); font-size:15px; letter-spacing:0; margin-top:2px; }
+  .log { position:absolute; left:12px; bottom:12px; right:12px; font-size:11.5px; color:#a9a49b; }
+  #clipdesk-control { margin-top:16px; padding:13px 34px; border:0; border-radius:999px;
+    background:var(--lime); color:var(--ink); font-size:15px; font-weight:700; cursor:pointer; }
+  #clipdesk-control:disabled { background:#3a382f; color:#77736a; cursor:default; }
+  #clipdesk-result { margin-top:14px; min-height:56px; text-align:center; font-size:20px;
+    font-weight:600; color:#fff; }
+  #clipdesk-result small { display:block; font-size:11.5px; color:var(--muted); font-weight:400; margin-top:5px; }
+  .trail { position:absolute; width:6px; height:6px; border-radius:50%; background:var(--lime);
+    opacity:.35; pointer-events:none; }
+</style>
+</head>
+<body>
+  <h1>The Mouse That Reads Your Mind</h1>
+  <div class="sub">Slow approach: it reads your intent and slips away.<br>Fast approach: it panics and teleports.</div>
+
+  <div class="arena" id="arena">
+    <div class="readout">Dodges<b id="dodges">0</b></div>
+    <button id="target-btn">BUY NOW</button>
+    <div class="log" id="log">Press start, then move toward the button.</div>
+  </div>
+
+  <button id="clipdesk-control">START</button>
+  <div id="clipdesk-result">It is waiting.<small>It will not be bought.</small></div>
+
+<script>
+  const arena = document.getElementById('arena');
+  const btn = document.getElementById('target-btn');
+  const start = document.getElementById('clipdesk-control');
+  const out = document.getElementById('clipdesk-result');
+  const log = document.getElementById('log');
+  const dodgesEl = document.getElementById('dodges');
+
+  let running = false, dodges = 0, lastX = 0, lastY = 0, lastT = 0, lastDodge = 0;
+
+  function place(x, y) {
+    btn.style.left = x + 'px';
+    btn.style.top = y + 'px';
+    btn.style.transform = 'translate(-50%,-50%)';
+  }
+
+  function dodge(x, y, fast) {
+    const w = arena.clientWidth, h = arena.clientHeight;
+    // Move away from the pointer, then clamp inside the arena.
+    let nx = btn.offsetLeft, ny = btn.offsetTop;
+    const dx = nx - x, dy = ny - y;
+    const len = Math.hypot(dx, dy) || 1;
+    nx += (dx / len) * 120;
+    ny += (dy / len) * 120;
+    if (fast) { nx = 40 + Math.random() * (w - 80); ny = 40 + Math.random() * (h - 80); }
+    nx = Math.max(70, Math.min(w - 70, nx));
+    ny = Math.max(50, Math.min(h - 50, ny));
+    place(nx, ny);
+    dodges++;
+    dodgesEl.textContent = dodges;
+    lastDodge = performance.now();
+    log.textContent = fast
+      ? 'AI STATUS: PANIC — it teleported.'
+      : 'AI STATUS: intent read — it slipped away.';
+  }
+
+  arena.addEventListener('mousemove', (e) => {
+    if (!running) return;
+    const r = arena.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const now = performance.now();
+    const dt = Math.max(1, now - lastT);
+    const dist = Math.hypot(x - lastX, y - lastY);
+    const speed = dist / dt;                       // px per ms
+    const bx = btn.offsetLeft, by = btn.offsetTop;
+    const near = Math.hypot(x - bx, y - by) < 105;
+
+    if (near && now - lastDodge > 260) {
+      if (speed > 1.6) dodge(x, y, true);
+      else if (speed > 0.25) dodge(x, y, false);
+      else log.textContent = 'AI STATUS: reading you…';
+    }
+    lastX = x; lastY = y; lastT = now;
+  });
+
+  start.addEventListener('click', () => {
+    if (running) { reset(); return; }
+    running = true; dodges = 0; dodgesEl.textContent = '0';
+    place(arena.clientWidth / 2, arena.clientHeight / 2);
+    start.textContent = 'RESET';
+    out.innerHTML = 'Catch it.<small>Slow: it dodges. Fast: it panics.</small>';
+    log.textContent = 'AI STATUS: READY.';
+  });
+
+  function reset() {
+    running = false;
+    place(arena.clientWidth / 2, arena.clientHeight / 2);
+    start.textContent = 'START';
+    out.innerHTML = `It dodged ${dodges} times.<small>It was never for sale.</small>`;
+    log.textContent = 'AI STATUS: OFFLINE.';
+  }
+</script>
+</body>
+</html>
