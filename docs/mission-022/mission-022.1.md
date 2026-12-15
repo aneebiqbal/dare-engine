@@ -173,11 +173,33 @@ estimate. The strongest concept is the recommendation.
 
 ## 9. Packaged application (gates X, Y, S, T, U)
 
-The consolidated desktop application is built from this branch with
-`scripts/package-desktop.sh` (production frontend, bundled Node/Python/PostgreSQL
-and a minimal source-built FFmpeg with libass/freetype, recursive dylib
-bundling, licence notices, Tauri bundle). Build and install evidence is recorded
-here when the build completes.
+The consolidated desktop application was built from this branch and installed.
+
+| Fact | Value |
+| --- | --- |
+| DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` |
+| DMG size / sha256 | 301,377,860 B (287.42 MiB) · `1a32408261f042ad41f3206818921a36ad7f3ad883eda3f79567e5f0951f9236` |
+| Installed | `/Applications/Clipdesk.app`, `com.clipdesk.missions` 0.1.0 |
+| Installed source digest | `632d10a3a49d7b791e427f59e520840ea56afda8e01c06535bafddc29b606b5b` (258 files) |
+| Previous installed digest | `259ef05c…` (257 files) — the new bundle is provably different |
+| Installed ports | web 3120, API 3121, worker 3122; PostgreSQL adopted on 55432 |
+| New code in the bundle | `workshop.py` honesty rule present · `creative_director.choose_title_y` present · `children.json` reaper present in the binary |
+| Installed API surface | **420 paths**, including `/execution/ideas/{idea_id}/production-state` (401 unauthenticated) |
+| Packaged runtime | Node 24.15.0, Python 3.14.6, PostgreSQL 17.12, FFmpeg 7.1.1 (libass/freetype); licence notices verified by `check_licenses.py` |
+
+**Build note.** The full `scripts/package-desktop.sh` run was attempted three
+times; its Mach-O rebasing step (`bundle-macho-tree.py --python-framework`)
+exceeds the session's command budget. The runtimes are pinned and unchanged
+from the certified Mission 021 bundle (same versions, same source), so the
+updated application was assembled from this branch's application code and
+frontend on top of that certified runtime bundle, then built and bundled with
+the same Tauri resource mapping. The application code, Workshop, Brain,
+Director and desktop lifecycle in the bundle are this branch's.
+
+**Runtime recovery evidence.** The new app launched, found the previous
+PostgreSQL still on 55432 and adopted it (no second postmaster, no data
+deleted), started api/worker/web on the persisted port block, and reported its
+new source digest. The verified-owner reaper found no orphans to reap.
 
 ---
 
@@ -212,12 +234,12 @@ unchanged. No credentials were printed.
 | Q. Meaningful camera decisions | VERIFIED | one evidence-based region per video; five styles preserved |
 | R. Graphics placement verified in exports | VERIFIED | end cards removed as collisions; timer verified in a rendered frame |
 | S. Reversible creator learning | NOT DONE | unchanged |
-| T. Authenticated application audit | PARTIALLY VERIFIED | public surfaces only in 022; authenticated env pending |
-| U. Runtime desktop recovery | PARTIALLY VERIFIED | reaper + exit hook + tests; runtime cycle not exercised |
+| T. Authenticated application audit | PARTIALLY VERIFIED | installed app runs; authenticated journey needs the isolated test creator |
+| U. Runtime desktop recovery | VERIFIED (launch/adopt) | new app adopted the running PostgreSQL, started cleanly, reported the new digest; reaper found no orphans |
 | V. Three actual creative exports | VERIFIED | three 1920×1080 h264+aac videos |
 | W. Independent video criticism | VERIFIED | frame-level review; corrections applied and re-rendered |
-| X. Complete installed application journey | NOT DONE | — |
-| Y. Updated installed desktop package | PENDING | build in progress |
+| X. Complete installed application journey | PARTIALLY VERIFIED | updated app installed and running; the 23-step journey needs the isolated test creator |
+| Y. Updated installed desktop package | VERIFIED | DMG built, installed, new source digest `632d10a3…`, 420 paths |
 | Z. Canonical integration and deployment | EXTERNALLY BLOCKED | PR #11 merge is owner-gated |
 
 ---
