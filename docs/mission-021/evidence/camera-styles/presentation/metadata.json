@@ -1,0 +1,21 @@
+{
+  "idea_id": "camera-styles",
+  "title": "Camera style certification",
+  "duration_seconds": 10.727,
+  "resolution": "1280x720",
+  "fps": 30,
+  "clips": 1,
+  "camera_regions": 1,
+  "cursor": false,
+  "cursor_error": null,
+  "webcam": false,
+  "webcam_error": null,
+  "graphics": 0,
+  "graphics_error": null,
+  "aspect": "auto",
+  "captions": true,
+  "caption_count": 1,
+  "source": null,
+  "basis": null,
+  "engine": "ffmpeg cut+concat (deterministic)"
+}
