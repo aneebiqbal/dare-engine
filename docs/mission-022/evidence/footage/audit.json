@@ -1,0 +1,102 @@
+[
+  {
+    "key": "meeting_multiplier",
+    "ok": true,
+    "console_errors": [],
+    "observations": {},
+    "text": "The Email That Became a Meeting\nSEND EMAIL\nMeetings Created: 4\nRe: Deep Dive\n\nCharlie\n\n\ud83d\udcc5 30 min sync\n\nRe: Align\n\nAlice\n\n\ud83d\udcc5 30 min sync\n\nRe: Touch Base\n\nAlice\n\n\ud83d\udcc5 45 min sync\n\nInitial Email Request\n\nCEO\n\n\ud83d\udcc5 60 min sync",
+    "screenshot": "meeting_multiplier.png",
+    "video_webm": "page@37db24cc4c8164a59715504805cf882d.webm"
+  },
+  {
+    "key": "ghost_keys",
+    "ok": true,
+    "console_errors": [],
+    "observations": {},
+    "text": "THE KEYS YOU THOUGHT YOU PRESSED\nINTENDED\n0\nI\nN\nT\nE\nN\nD\nE\n\u2423\nK\nE\nY\nO\nU\nD\nI\nN\nT\nE\nN\nD\nE\nD\n\u2423\nK\nE\nY\nREGISTERED\n12\nI\nN\nT\nE\nN\nD\nE\nD\n\u2423\nK\nE\nY\nREPLAY DIFF\nAccuracy: 100% | Drops: 0\nPerfect synchronization.",
+    "screenshot": "ghost_keys.png",
+    "video_webm": "page@7548aeda02bc86e246400c64a0581f7d.webm"
+  },
+  {
+    "key": "colour_outlier",
+    "ok": true,
+    "console_errors": [],
+    "observations": {
+      "js": {
+        "tiles": 144,
+        "odd": 129
+      }
+    },
+    "text": "THE COLOUR THAT SHOULD NOT EXIST\nLevel: 2\nMisses: 0\nPLAYING...\nGOOD!",
+    "screenshot": "colour_outlier.png",
+    "video_webm": "page@1487845165753564c888db592bd3ac2d.webm"
+  },
+  {
+    "key": "tab_hunt",
+    "ok": true,
+    "console_errors": [],
+    "observations": {
+      "js": {
+        "wanted": null,
+        "found": false
+      }
+    },
+    "text": "How Many Tabs Can You Search?\nReady to measure your reaction time.\nTab 1\nSEARCHING...",
+    "screenshot": "tab_hunt.png",
+    "video_webm": "page@96658f026b26d555f66667a60163ae5c.webm"
+  },
+  {
+    "key": "run_on_surgeon",
+    "ok": true,
+    "console_errors": [],
+    "observations": {},
+    "text": "The Run-On Sentence Surgeon\nOPERATE SCANNER\nVIEW: RAW TEXT\ntqcrnxmorezonhiohbtavstctcritudelnihonthuitrbaewarostcnehruesgntcpsdihafaytatdt\nScanning for punctuation...",
+    "screenshot": "run_on_surgeon.png",
+    "video_webm": "page@b7c6d50ea376ebebbd019939f7cd710b.webm"
+  },
+  {
+    "key": "A-search-bar-that-judges-you",
+    "ok": true,
+    "console_errors": [],
+    "observations": {},
+    "text": "The Polite Search Bar\nSEARCH\nSearching for \"please find me a job\"...\nResults found: 0 (because you're too polite)\nJudgment Log: 2",
+    "screenshot": "A-search-bar-that-judges-you.png",
+    "video_webm": "page@2013fb795fcbc8bdd282c5c09b13beb8.webm"
+  },
+  {
+    "key": "B-the-hidden-3d-model-in-css",
+    "ok": true,
+    "console_errors": [],
+    "observations": {},
+    "text": "A\nB\nC\nD\nFREEZE MODEL\nStatus: 3D ACTIVE",
+    "screenshot": "B-the-hidden-3d-model-in-css.png",
+    "video_webm": "page@948d7e6fb52ad86d794344530855ab36.webm"
+  },
+  {
+    "key": "C-the-mouse-that-reads-your-mind",
+    "ok": true,
+    "console_errors": [],
+    "observations": {},
+    "text": "The Mouse That Reads Your Mind\n\nMove slowly to trick the AI. Move fast to catch it.\n\nBUY NOW\nAI STATUS: READY...\nRESET BRAIN\n0\n\nESCAPES DETECTED",
+    "screenshot": "C-the-mouse-that-reads-your-mind.png",
+    "video_webm": "page@700a0c9da480f6c3bbb7d8cb26d38dc0.webm"
+  },
+  {
+    "key": "D-excel-chart-that-eats-data",
+    "ok": true,
+    "console_errors": [],
+    "observations": {},
+    "text": "42\n87\n15\n64\n90\n23\nRESET\nALL DATA CONSUMED",
+    "screenshot": "D-excel-chart-that-eats-data.png",
+    "video_webm": "page@aeaef28d31504d5312778ef2c4eab343.webm"
+  },
+  {
+    "key": "E-pdf-that-breathes",
+    "ok": true,
+    "console_errors": [],
+    "observations": {},
+    "text": "SYSTEM INITIALIZED.\nHOVER TO STRETCH THE DOCUMENT.\nPRESS BUTTON TO ACTIVATE PULSATION.\nACTIVATE PULSE\nSTATUS: IDLE // CYCLES: 0",
+    "screenshot": "E-pdf-that-breathes.png",
+    "video_webm": "page@3be3e54e2179f6f39021892b7f59a2be.webm"
+  }
+]

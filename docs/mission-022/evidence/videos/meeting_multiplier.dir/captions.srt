@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:01,800
+I wrote a button that sends email.
+
+2
+00:00:01,800 --> 00:00:03,600
+It does not send email. It schedules a meeting.
+
+3
+00:00:03,600 --> 00:00:05,433
+Then every meeting schedules another meeting.

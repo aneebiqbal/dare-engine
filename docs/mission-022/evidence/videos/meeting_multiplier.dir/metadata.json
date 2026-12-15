@@ -1,0 +1,23 @@
+{
+  "idea_id": "meeting_multiplier",
+  "title": "The Email That Became a Meeting",
+  "duration_seconds": 5.433,
+  "resolution": "1920x1080",
+  "fps": 30,
+  "clips": 3,
+  "camera_regions": 1,
+  "cursor": false,
+  "cursor_error": null,
+  "webcam": false,
+  "webcam_error": null,
+  "graphics": 0,
+  "graphics_error": null,
+  "aspect": "16:9",
+  "captions": true,
+  "caption_count": 3,
+  "source": {
+    "recording_id": "meeting_multiplier"
+  },
+  "basis": "Mission 022.1 creative package (engineering footage)",
+  "engine": "ffmpeg cut+concat (deterministic)"
+}

@@ -1,0 +1,89 @@
+[
+  {
+    "key": "meeting_multiplier",
+    "title": "The Email That Became a Meeting",
+    "duration": 5.433,
+    "video": "docs/mission-022/evidence/videos/meeting_multiplier.mp4",
+    "meta": {
+      "idea_id": "meeting_multiplier",
+      "title": "The Email That Became a Meeting",
+      "duration_seconds": 5.433,
+      "resolution": "1920x1080",
+      "fps": 30,
+      "clips": 3,
+      "camera_regions": 1,
+      "cursor": false,
+      "cursor_error": null,
+      "webcam": false,
+      "webcam_error": null,
+      "graphics": 0,
+      "graphics_error": null,
+      "aspect": "16:9",
+      "captions": true,
+      "caption_count": 3,
+      "source": {
+        "recording_id": "meeting_multiplier"
+      },
+      "basis": "Mission 022.1 creative package (engineering footage)",
+      "engine": "ffmpeg cut+concat (deterministic)"
+    }
+  },
+  {
+    "key": "colour_outlier",
+    "title": "The Colour That Should Not Exist",
+    "duration": 5.933,
+    "video": "docs/mission-022/evidence/videos/colour_outlier.mp4",
+    "meta": {
+      "idea_id": "colour_outlier",
+      "title": "The Colour That Should Not Exist",
+      "duration_seconds": 5.933,
+      "resolution": "1920x1080",
+      "fps": 30,
+      "clips": 3,
+      "camera_regions": 1,
+      "cursor": false,
+      "cursor_error": null,
+      "webcam": false,
+      "webcam_error": null,
+      "graphics": 1,
+      "graphics_error": null,
+      "aspect": "16:9",
+      "captions": true,
+      "caption_count": 3,
+      "source": {
+        "recording_id": "colour_outlier"
+      },
+      "basis": "Mission 022.1 creative package (engineering footage)",
+      "engine": "ffmpeg cut+concat (deterministic)"
+    }
+  },
+  {
+    "key": "A-search-bar-that-judges-you",
+    "title": "The Polite Search Bar",
+    "duration": 3.567,
+    "video": "docs/mission-022/evidence/videos/A-search-bar-that-judges-you.mp4",
+    "meta": {
+      "idea_id": "A-search-bar-that-judges-you",
+      "title": "The Polite Search Bar",
+      "duration_seconds": 3.567,
+      "resolution": "1920x1080",
+      "fps": 30,
+      "clips": 2,
+      "camera_regions": 1,
+      "cursor": false,
+      "cursor_error": null,
+      "webcam": false,
+      "webcam_error": null,
+      "graphics": 0,
+      "graphics_error": null,
+      "aspect": "16:9",
+      "captions": true,
+      "caption_count": 2,
+      "source": {
+        "recording_id": "A-search-bar-that-judges-you"
+      },
+      "basis": "Mission 022.1 creative package (engineering footage)",
+      "engine": "ffmpeg cut+concat (deterministic)"
+    }
+  }
+]

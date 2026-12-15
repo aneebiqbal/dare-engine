@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:01,400
+One of these tiles is not like the others.
+
+2
+00:00:01,400 --> 00:00:03,600
+Find it before the timer runs out.
+
+3
+00:00:03,600 --> 00:00:05,933
+Each round gets faster.
