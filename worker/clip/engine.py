@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -26,6 +27,27 @@ WINDOW_AFTER = 5.0
 PAYOFF_SECONDS = 18.0
 # Bundled fonts, including Noto Naskh Arabic for Urdu glyph coverage.
 FONTS_DIR = str(Path(__file__).resolve().parent / "fonts")
+
+# A font file that exists on this machine, for drawtext calls that need a
+# `fontfile`. The previous hard-coded `/usr/share/fonts/truetype/dejavu/...`
+# does not exist on macOS, so every title card failed there. Prefer the
+# bundled OFL font, then the platform's own fonts; None means "omit fontfile
+# and let FFmpeg use its configured default".
+_FONT_CANDIDATES = (
+    os.environ.get("CLIPDESK_FONT_FILE") or "",
+    str(Path(FONTS_DIR) / "NotoNaskhArabic-Regular.ttf"),
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+    "/System/Library/Fonts/Helvetica.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+)
+
+
+def resolve_font() -> str | None:
+    for candidate in _FONT_CANDIDATES:
+        if candidate and Path(candidate).is_file():
+            return candidate
+    return None
+
 
 NORMALIZE_VF = (
     "scale=1920:1080:force_original_aspect_ratio=increase,"

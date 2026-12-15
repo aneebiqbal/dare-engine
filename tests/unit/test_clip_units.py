@@ -99,3 +99,18 @@ def test_setup_falls_back_when_the_llm_fails():
 
     words = [Word(float(i), float(i) + 0.4, f"w{i}") for i in range(0, 10)]
     assert select_setup(words, 0.0, 10.0, BadLLM())
+
+
+def test_the_title_card_font_resolves_to_a_real_file():
+    """No hard-coded Linux font path.
+
+    `_title_card` used `/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf`
+    unconditionally, which does not exist on macOS, so title cards failed there.
+    """
+    from clip.engine import resolve_font
+
+    font = resolve_font()
+    assert font is None or pathlib.Path(font).is_file()
+    assert font != "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" \
+        or pathlib.Path(font).is_file()
+

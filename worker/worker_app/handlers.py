@@ -8,7 +8,7 @@ import threading
 import time
 import uuid
 
-from clip.engine import Result, render_short
+from clip.engine import Result, render_short, resolve_font
 from clip.llm import get_llm
 from clip.transcribe import Word
 from clip.tts import speak
@@ -304,14 +304,17 @@ def _title_card(text: str, out_path: str, ref_path: str) -> None:
     width, height = stream["width"], stream["height"]
     num, _, den = str(stream["r_frame_rate"]).partition("/")
     fps = float(num) / float(den or 1)
-    font = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    font = resolve_font()
     textfile = pathlib.Path(out_path).with_suffix(".txt")
     textfile.write_text(text)
+    drawtext = f"textfile={textfile}:fontcolor=white:fontsize=52"
+    if font:
+        drawtext = f"fontfile={font}:" + drawtext
     _run_ffmpeg(
         ["ffmpeg", "-y",
          "-f", "lavfi", "-i", f"color=c=0x06070a:s={width}x{height}:d=2:r={fps:g}",
          "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
-         "-vf", f"drawtext=fontfile={font}:textfile={textfile}:fontcolor=white:fontsize=52"
+         "-vf", f"drawtext={drawtext}"
                 f":x=(w-text_w)/2:y=(h-text_h)/2",
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-shortest", out_path]

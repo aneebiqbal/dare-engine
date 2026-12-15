@@ -410,8 +410,15 @@ def _callout_marker(item: dict, width: int, height: int) -> str:
 # ---------------------------------------------------------------------------
 
 def fonts_dir() -> pathlib.Path:
-    """The bundled worker fonts (Noto Naskh Arabic for Urdu)."""
-    return pathlib.Path(__file__).resolve().parent.parent / "worker" / "clip" / "fonts"
+    """The bundled worker fonts (Noto Naskh Arabic for Urdu).
+
+    `graphics.py` sits at `<root>/api/app/`, so the app root is three parents up.
+    Two parents used to resolve to `<root>/api/worker/...`, which does not exist
+    in the source tree or in `Resources/app/api/worker/...` when packaged, so
+    the font copy was silently skipped and Urdu graphics fell back to whatever
+    fontconfig happened to find on the host.
+    """
+    return pathlib.Path(__file__).resolve().parent.parent.parent / "worker" / "clip" / "fonts"
 
 
 def filtergraph(block: dict, width: int, height: int, tmp_dir,

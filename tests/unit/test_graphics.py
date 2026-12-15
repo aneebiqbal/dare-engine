@@ -137,6 +137,25 @@ def test_urdu_graphic_shapes_and_renders(tmp_path):
     assert graphics.FONT_RTL in text
 
 
+def test_the_bundled_font_is_actually_resolved():
+    """The renderer must find the bundled Noto font.
+
+    `fonts_dir()` returned `<root>/api/worker/clip/fonts`, which exists neither
+    in the source tree nor in `Resources/app/api/worker/...` when packaged, so
+    the copy into `fontsdir` was silently skipped and Urdu graphics depended on
+    whatever fontconfig found on the host.
+    """
+    assert (graphics.fonts_dir() / "NotoNaskhArabic-Regular.ttf").is_file()
+
+
+def test_the_font_is_copied_into_the_render_fontsdir(tmp_path):
+    block = {"version": 1, "items": [
+        {"kind": "title", "start": 0.0, "end": 2.0, "x": 0.5, "y": 0.5,
+         "text": "یہ اردو ہے"}]}
+    graphics.filtergraph(block, 1080, 1080, str(tmp_path / "fg"), 2.0)
+    assert (tmp_path / "fg" / "fonts" / "NotoNaskhArabic-Regular.ttf").is_file()
+
+
 def test_timer_and_counter_advance(tmp_path):
     src = tmp_path / "take.mp4"
     _make_video(src, 4.0)
