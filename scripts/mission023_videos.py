@@ -33,21 +33,6 @@ FFPROBE = "/opt/homebrew/bin/ffprobe"
 
 # A cursor dot is injected only into the recording, never into the demo file, so
 # a viewer can see which control the creator actually pressed.
-CURSOR_JS = """
-(() => {
-  const dot = document.createElement('div');
-  dot.id = '__rec-cursor';
-  dot.style.cssText = 'position:fixed;left:0;top:0;width:18px;height:18px;' +
-    'border-radius:50%;background:rgba(212,255,69,.9);box-shadow:0 0 0 4px rgba(212,255,69,.18);' +
-    'pointer-events:none;z-index:2147483647;transform:translate(-50%,-50%);transition:transform .12s ease;';
-  document.body.appendChild(dot);
-  document.addEventListener('mousemove', e => {
-    dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px';
-  });
-  document.addEventListener('mousedown', () => { dot.style.transform = 'translate(-50%,-50%) scale(.7)'; });
-  document.addEventListener('mouseup', () => { dot.style.transform = 'translate(-50%,-50%) scale(1)'; });
-})();
-"""
 
 
 def _probe(path: pathlib.Path) -> float:
@@ -83,7 +68,6 @@ def record(key: str, html: pathlib.Path, beats: list[dict], action,
         started = time.monotonic()
         page.goto(html.as_uri())
         page.wait_for_timeout(700)
-        page.evaluate(CURSOR_JS)
         if hide:
             page.add_style_tag(content=" ".join(f"{s}{{display:none!important}}" for s in hide))
         timeline = []
@@ -179,7 +163,7 @@ VIDEOS = {
         "title": "The Email That Became a Meeting",
         "html": DEMOS / "meeting_multiplier.html",
         "beats": [
-            {"hold": 3.4, "caption": "I wrote a button that sends email.",
+            {"hold": 2.8, "caption": "I wrote a button that sends email.",
              "narration": "I wrote a button that sends email."},
             {"hold": 3.6, "action": ("click", "#clipdesk-control"),
              "caption": "It does not send email.",
@@ -199,20 +183,20 @@ VIDEOS = {
             {"hold": 3.9, "action": ("click", "#clipdesk-control"),
              "caption": "One email. Fifty-eight meetings.",
              "narration": "One email. Fifty-eight meetings."},
-            {"hold": 3.4, "caption": "None of them needed.",
+            {"hold": 2.8, "caption": "None of them needed.",
              "narration": "None of them needed."},
         ],
         "regions": [
             {"start": 0.0, "end": 7.0, "focus_x": 0.5, "focus_y": 0.5, "zoom": 1.0,
              "reason": "establish the email and the empty calendar", "confidence": 0.9,
              "evidence": {"source": "the opening state"}},
-            {"start": 7.0, "end": 12.5, "focus_x": 0.36, "focus_y": 0.4, "zoom": 1.15,
+            {"start": 7.0, "end": 12.5, "focus_x": 0.36, "focus_y": 0.4, "zoom": 1.25,
              "reason": "the send and the first meeting", "confidence": 0.95,
              "evidence": {"source": "the send button"}},
-            {"start": 12.5, "end": 26.0, "focus_x": 0.5, "focus_y": 0.44, "zoom": 1.18,
+            {"start": 12.5, "end": 24.0, "focus_x": 0.5, "focus_y": 0.44, "zoom": 1.22,
              "reason": "the accumulation is the story", "confidence": 0.95,
              "evidence": {"source": "meeting cards land in the calendar"}},
-            {"start": 26.0, "end": 40.0, "focus_x": 0.5, "focus_y": 0.5, "zoom": 1.0,
+            {"start": 24.0, "end": 40.0, "focus_x": 0.5, "focus_y": 0.5, "zoom": 1.0,
              "reason": "pull back for the reveal", "confidence": 0.9,
              "evidence": {"source": "final state"}},
         ],
@@ -222,8 +206,8 @@ VIDEOS = {
         "title": "The Colour That Should Not Exist",
         "html": DEMOS / "colour_outlier.html",
         "beats": [
-            {"hold": 3.4, "caption": "144 tiles. One is a different shade.",
-             "narration": "One hundred and forty four tiles."},
+            {"hold": 3.4, "caption": "64 tiles. One is a different shade.",
+             "narration": "Sixty four tiles. One is a different shade."},
             {"hold": 3.0, "action": ("click", "#clipdesk-control"),
              "caption": "Round one. Easy.", "narration": "Round one. Easy."},
             {"hold": 2.6, "action": ("odd", None), "caption": "Found it.",
@@ -249,17 +233,8 @@ VIDEOS = {
             {"hold": 3.6, "caption": "Measured in the browser. Not a science test.",
              "narration": "Measured here. Not a science test."},
         ],
-        "regions": [
-            {"start": 0.0, "end": 6.0, "focus_x": 0.5, "focus_y": 0.46, "zoom": 1.0,
-             "reason": "show the whole board", "confidence": 0.9,
-             "evidence": {"source": "the challenge board"}},
-            {"start": 6.0, "end": 40.0, "focus_x": 0.5, "focus_y": 0.5, "zoom": 1.12,
-             "reason": "the tiles are small; the search is the story", "confidence": 0.95,
-             "evidence": {"source": "tile grid"}},
-            {"start": 40.0, "end": 52.0, "focus_x": 0.5, "focus_y": 0.5, "zoom": 1.0,
-             "reason": "pull back for the result", "confidence": 0.85,
-             "evidence": {"source": "final result"}},
-        ],
+        # The board is the subject and the HUD must stay readable: no crop.
+        "regions": [],
         "hide": ["#clipdesk-result"],
     },
     "search_bar": {
@@ -286,7 +261,7 @@ VIDEOS = {
              "narration": "Fictional. Local. Nothing leaves the page."},
         ],
         "regions": [
-            {"start": 0.0, "end": 7.0, "focus_x": 0.34, "focus_y": 0.3, "zoom": 1.1,
+            {"start": 0.0, "end": 7.0, "focus_x": 0.34, "focus_y": 0.3, "zoom": 1.25,
              "reason": "the search field is the subject", "confidence": 0.9,
              "evidence": {"source": "search field"}},
             {"start": 7.0, "end": 26.0, "focus_x": 0.5, "focus_y": 0.36, "zoom": 1.0,

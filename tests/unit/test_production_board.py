@@ -81,8 +81,9 @@ def test_research_queue_cap_is_a_configurable_count_under_a_lock():
     assert 1 <= research_worker.AUDIT_CONCURRENCY <= 4
     sql = research_worker.CLAIM_SQL
     assert "count(*)" in sql and "< %s" in sql
-    # 9 for the capped claim + 1 for the poison-job guard (attempts < POISON_ATTEMPTS).
-    assert sql.count("%s") == 10
+    # 9 for the capped claim + 1 for the poison-job guard (attempts < POISON_ATTEMPTS)
+    # + 1 for the completion-first autonomous-kind set (Mission 023).
+    assert sql.count("%s") == 11
 
 
 def test_waiting_is_bounded_in_minutes_not_hours(monkeypatch):

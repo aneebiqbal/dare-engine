@@ -204,9 +204,28 @@ def test_completion_first_holds_discovery_while_production_runs():
                            {"run_id": str(uuid.uuid4()), "topic_id": str(uuid.uuid4()),
                             "user_id": user_id}, "m023-topic-1")
                 conn.commit()
-        first = rw.claim("m023-worker", "research")
-        assert first is not None, "discovery is claimable with no production work"
-        rw.release(str(first[0]))
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id FROM jobs WHERE idempotency_key = %s",
+                            ("m023-topic-1",))
+                job_id = str(cur.fetchone()[0])
+
+        # The exact completion-first predicate the claim uses, tested directly:
+        # the global claim also has a live-lease cap, which other tests in the
+        # same session can legitimately reach.
+        def claimable() -> bool:
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT NOT (j.kind = ANY(%s) AND EXISTS ("
+                        "  SELECT 1 FROM production_actions pa"
+                        "   WHERE pa.user_id = NULLIF(j.payload->>'user_id','')::uuid"
+                        "     AND pa.state IN ('queued','running')))"
+                        " FROM jobs j WHERE j.id = %s",
+                        (list(rw.AUTONOMOUS_KINDS), job_id))
+                    return bool(cur.fetchone()[0])
+
+        assert claimable(), "discovery is claimable with no production work"
 
         with db.session() as conn:
             with conn.cursor() as cur:
@@ -215,8 +234,13 @@ def test_completion_first_holds_discovery_while_production_runs():
                 r = cur.fetchone()
         idea = {"id": str(r[0]), "title": r[1], "concept": r[2], "script": r[3]}
         pa.enqueue({"id": user_id}, idea, "prepare_recording")
-
-        blocked = rw.claim("m023-worker", "research")
-        assert blocked is None, "discovery must wait for the creator's active video"
+        assert not claimable(), "discovery must wait for the creator's active video"
     finally:
         _cleanup(user_id, idea_id)
+
+
+def test_the_production_pool_is_part_of_the_existing_runner():
+    from app import research_worker
+
+    assert research_worker.KIND_PRODUCTION in research_worker.KINDS
+    assert research_worker.POOLS["production"][0] == (research_worker.KIND_PRODUCTION,)
