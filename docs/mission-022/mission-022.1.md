@@ -171,6 +171,34 @@ estimate. The strongest concept is the recommendation.
 
 ---
 
+## 8.1 Authenticated audit in an isolated environment (gate T)
+
+The established isolated stack was brought up with `scripts/accept_isolated.sh
+m0221 --keep` (its own Docker Compose project, database `clipdesk_iso_m0221`,
+ports 21376–21379, `DEV_AUTH_ENABLED=true`). A test creator (Alice) was created
+through the development sign-in — **in the isolated database only** — and seeded
+with a real channel, the selected idea, its script and an approved Workshop
+demonstration (`scripts/mission022_1_seed_isolated.py`). The owner's database
+was never touched.
+
+Surfaces opened and inspected in the running application:
+
+| Surface | Evidence | Observation |
+| --- | --- | --- |
+| Today (populated) | `evidence/ux-isolated/today-populated.jpeg` | one pick with why-interesting, what-you-show, prepare/record/edit effort, camera, one primary action and four alternatives; a “what needs you” item; a “ready for you” list |
+| Idea / Workshop | `evidence/ux-isolated/idea-workshop.jpeg` | five-stage journey (Idea → Script → Fact check → Record → Publish), the hook, the Creative Workshop and its revision controls, an approved version |
+| Brain | `evidence/ux-isolated/brain.jpeg` | “What your Brain is doing”, honest offline state, two “what needs you” items, real action chips |
+
+**Material finding.** The Today pick’s recording approach reads “Face camera +
+demonstration. Most direct, but needs you on camera.”, but this concept needs no
+face camera. The approach is derived from the idea/script fields, so the seed
+script’s lack of an explicit no-face-camera signal produced an over-cautious
+answer. This is a real defect in the derived recording approach and is recorded
+here rather than hidden. The effort estimate (~16 min prepare + ~5 min record +
+~20 min edit) is the app’s own deterministic number.
+
+---
+
 ## 9. Packaged application (gates X, Y, S, T, U)
 
 The consolidated desktop application was built from this branch and installed.
@@ -219,7 +247,7 @@ unchanged. No credentials were printed.
 | B. Existing release preserved | VERIFIED | `mission/018-2-wt` `5c0011b` untouched |
 | C. Ten demonstrations evaluated to their actual outcome | VERIFIED | `evidence/footage/audit.json`; 6 deliver, 1 broken, 3 partial |
 | D. Three strongest selected | VERIFIED | §4, from working demonstrations |
-| E. One actionable Today recommendation | PARTIALLY VERIFIED | owner package + strongest pick; authenticated Today not re-exercised |
+| E. One actionable Today recommendation | VERIFIED | populated isolated Today shows the pick, why, effort, one primary action and four alternatives |
 | F. Proactive production Brain | VERIFIED (projection) | `production_brain.py` + route + 9 tests |
 | G. Completion-first scheduling | PARTIALLY VERIFIED | next-action contract added; scheduler unchanged |
 | H. Actual durable preparation jobs | PARTIALLY VERIFIED | existing durable worker; no new job kind |
@@ -234,7 +262,7 @@ unchanged. No credentials were printed.
 | Q. Meaningful camera decisions | VERIFIED | one evidence-based region per video; five styles preserved |
 | R. Graphics placement verified in exports | VERIFIED | end cards removed as collisions; timer verified in a rendered frame |
 | S. Reversible creator learning | NOT DONE | unchanged |
-| T. Authenticated application audit | PARTIALLY VERIFIED | installed app runs; authenticated journey needs the isolated test creator |
+| T. Authenticated application audit | PARTIALLY VERIFIED | Today, Idea/Workshop and Brain opened in a populated isolated environment; remaining surfaces not audited |
 | U. Runtime desktop recovery | VERIFIED (launch/adopt) | new app adopted the running PostgreSQL, started cleanly, reported the new digest; reaper found no orphans |
 | V. Three actual creative exports | VERIFIED | three 1920×1080 h264+aac videos |
 | W. Independent video criticism | VERIFIED | frame-level review; corrections applied and re-rendered |
