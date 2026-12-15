@@ -562,11 +562,19 @@ def professional_proposal(plan: dict, context: dict, opts: dict | None = None) -
             [],
         ))
     elif g_cmds:
+        g_evidence = [{"source": "treatment", "matched": fmt["label"]}]
+        for cmd in g_cmds:
+            if cmd.get("kind") == "title" and cmd.get("avoided_content"):
+                g_evidence.append({
+                    "source": "footage",
+                    "matched": "title placed away from real on-screen content",
+                    "avoided_bands": cmd["avoided_content"],
+                })
         changes.append(_change(
             "Add graphics that earn their place",
             f"{len(g_cmds)} overlay(s) chosen from the treatment and the footage",
             (0.0, float(plan.get("planned_duration_seconds") or 0)),
-            [{"source": "treatment", "matched": fmt["label"]}],
+            g_evidence,
             g_cmds,
         ))
         commands.extend(g_cmds)

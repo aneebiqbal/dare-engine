@@ -45,6 +45,17 @@ struct Ports {
     web: String,
 }
 
+impl Default for Ports {
+    fn default() -> Self {
+        Ports {
+            db: std::env::var("CLIPDESK_DB_PORT").unwrap_or_else(|_| "55432".into()),
+            api: std::env::var("CLIPDESK_API_PORT").unwrap_or_else(|_| "3101".into()),
+            worker: std::env::var("CLIPDESK_WORKER_PORT").unwrap_or_else(|_| "3102".into()),
+            web: std::env::var("CLIPDESK_WEB_PORT").unwrap_or_else(|_| "3100".into()),
+        }
+    }
+}
+
 /// One engine child this app started, recorded so a later launch can reap it
 /// after an unexpected exit. Ownership is verified two ways before anything is
 /// killed: the pid must still run the exact command line we spawned, and it
@@ -63,17 +74,6 @@ struct ChildRecord {
 struct ChildrenFile {
     owner_pid: u32,
     children: Vec<ChildRecord>,
-}
-
-impl Default for Ports {
-    fn default() -> Self {
-        Ports {
-            db: std::env::var("CLIPDESK_DB_PORT").unwrap_or_else(|_| "55432".into()),
-            api: std::env::var("CLIPDESK_API_PORT").unwrap_or_else(|_| "3101".into()),
-            worker: std::env::var("CLIPDESK_WORKER_PORT").unwrap_or_else(|_| "3102".into()),
-            web: std::env::var("CLIPDESK_WEB_PORT").unwrap_or_else(|_| "3100".into()),
-        }
-    }
 }
 
 /// Directories the app is allowed to touch. Created once at startup.
@@ -669,9 +669,29 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
     // API cannot make a fresh launch look like a second instance.
     reap_orphans(paths);
 
+    // Packaged layout: resources/app holds the code; a source build falls back
+    // to CLIPDESK_HOME / the repo. Computed before the ownership check so an
+    // orphaned listener can be recognised as this app's own runtime.
+    let packaged_root = paths.resources.join("app");
+    let root = if packaged_root.join("api").is_dir() {
+        packaged_root
+    } else {
+        std::env::var("CLIPDESK_HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| repo_root())
+    };
+    let web_root = if paths.resources.join("web-standalone").is_dir() {
+        paths.resources.join("web-standalone")
+    } else {
+        root.join("web").join(".next").join("standalone")
+    };
+
     // A second application instance shares this data directory. If a previous
     // instance already owns the local engine, say so instead of starting a
-    // rival stack that would fight it for the same ports.
+    // rival stack that would fight it for the same ports. A listener that is
+    // merely an orphan from a build that predates the child record is reclaimed
+    // first: it is identified by its real command line and its reparented
+    // state, never by the port alone.
     let runtime_dir = paths.data.join("runtime");
     let ports_file = runtime_dir.join("ports.json");
     let preferred: Ports = std::fs::read_to_string(&ports_file)
@@ -679,9 +699,19 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         .and_then(|s| serde_json::from_str::<Ports>(&s).ok())
         .unwrap_or_default();
     if let Some((database, _deployment)) = api_identity(&preferred.api) {
-        if database == "clipdesk" {
+        if database == "clipdesk" && !reap_orphaned_listener(&preferred.api, &root, "api") {
             return Err("Clipdesk is already running; bring that window to the front.".into());
         }
+    }
+    // Clear any other orphaned listeners from the preferred block so a restart
+    // reuses its ports instead of drifting and leaving the old processes behind.
+    for (port, role) in [(&preferred.api, "api"), (&preferred.worker, "worker")] {
+        if reap_orphaned_listener(port, &root, role) {
+            eprintln!("reclaimed an orphaned {role} on port {port}");
+        }
+    }
+    if reap_orphaned_web(&preferred.web, &web_root) {
+        eprintln!("reclaimed an orphaned web on port {}", preferred.web);
     }
     let mut ports = allocate_ports(&preferred)?;
     // A previous launch may have left this app's own PostgreSQL running. Adopt
@@ -699,23 +729,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         .map_err(|e| format!("could not record the local ports: {e}"))?;
     *stack.ports.lock().map_err(|_| "stack state poisoned".to_string())? = Some(ports.clone());
 
-    // Packaged layout: resources/app holds the code; the interpreters are
-    // extracted into per-user storage from bundled tarballs. A source build
-    // falls back to CLIPDESK_HOME / the repo.
     ensure_unpacked(paths)?;
-    let packaged_root = paths.resources.join("app");
-    let root = if packaged_root.join("api").is_dir() {
-        packaged_root
-    } else {
-        std::env::var("CLIPDESK_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| repo_root())
-    };
-    let web_root = if paths.resources.join("web-standalone").is_dir() {
-        paths.resources.join("web-standalone")
-    } else {
-        root.join("web").join(".next").join("standalone")
-    };
 
     let python = runtime_tool(
         "CLIPDESK_PYTHON",
@@ -1040,118 +1054,9 @@ fn terminate_children(children: &mut Vec<Child>) {
     }
 }
 
-#[allow(dead_code)]
-fn ureq_health(url: &str) -> std::io::Result<()> {
-    use std::io::{Read, Write};
-    let address = url
-        .strip_prefix("http://")
-        .and_then(|rest| rest.split('/').next())
-        .unwrap_or("127.0.0.1:3101");
-    let mut stream = std::net::TcpStream::connect(address)?;
-    stream.write_all(format!("GET /healthz HTTP/1.0\r\nHost: {address}\r\n\r\n").as_bytes())?;
-    let mut buf = [0u8; 64];
-    let _ = stream.read(&mut buf)?;
-    Ok(())
-}
-
-/// Stop only the children this app started. SIGTERM first, then SIGKILL after a
-/// bounded wait. Never touches unrelated processes. Also forgets the child
-/// record, so a normal exit does not make the next launch reap live processes.
-#[tauri::command]
-fn stop_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, String> {
-    let message = stop_stack_state(&stack)?;
-    let _ = std::fs::remove_file(children_path(&paths));
-    Ok(message)
-}
-
-/// The shutdown half of the engine lifecycle, callable from the window-close
-/// path and from the Tauri exit event.
-fn stop_stack_state(stack: &Stack) -> Result<String, String> {
-    let mut children = stack.children.lock().map_err(|_| "stack state poisoned".to_string())?;
-    let mut stopped = 0;
-    for mut child in children.drain(..) {
-        let pid = child.id();
-        let _ = Command::new("kill").args(["-TERM", &pid.to_string()]).status();
-        for _ in 0..30 {
-            match child.try_wait() {
-                Ok(Some(_)) => break,
-                Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
-                Err(_) => break,
-            }
-        }
-        let _ = child.kill();
-        let _ = child.wait();
-        stopped += 1;
-    }
-    let mut pg = stack.postgres.lock().map_err(|_| "stack state poisoned".to_string())?;
-    if let Some(pg) = pg.take() {
-        let _ = Command::new(&pg.pg_ctl)
-            .args([
-                "-D",
-                &pg.data_dir.to_string_lossy(),
-                "-m",
-                "fast",
-                "stop",
-            ])
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .output();
-    }
-    Ok(format!("stopped {stopped} managed processes and PostgreSQL"))
-}
-
-/// Whether a local TCP port is already accepting connections.
-fn port_accepts(port: &str) -> bool {
-    use std::net::{TcpStream, ToSocketAddrs};
-    let Ok(addrs) = ("127.0.0.1", port.parse::<u16>().unwrap_or(0)).to_socket_addrs() else {
-        return false;
-    };
-    addrs
-        .into_iter()
-        .any(|addr| TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(400)).is_ok())
-}
-
-/// The port of this app's own running PostgreSQL, read from its postmaster.pid.
-/// `None` when the data directory has no live postmaster, so the app may start
-/// one. The pid file's data-directory line must match, so a stale file from a
-/// different directory is never trusted.
-fn running_postgres_port(db_dir: &Path) -> Option<String> {
-    let text = std::fs::read_to_string(db_dir.join("postmaster.pid")).ok()?;
-    let mut lines = text.lines();
-    let pid = lines.next()?.trim();
-    let dir = lines.next()?.trim();
-    if dir != db_dir.to_string_lossy() {
-        return None;
-    }
-    let alive = Command::new("kill")
-        .args(["-0", pid])
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false);
-    if !alive {
-        return None;
-    }
-    let _start_time = lines.next()?;
-    lines.next().map(|s| s.trim().to_string())
-}
-
-/// Who is listening on a local port, for a readable startup error.
-fn port_owner(port: &str) -> Option<String> {
-    let out = Command::new("lsof")
-        .args(["-nP", "-iTCP", &format!(":{port}"), "-sTCP:LISTEN"])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&out.stdout);
-    text.lines().nth(1).and_then(|line| {
-        let mut parts = line.split_whitespace();
-        let name = parts.next()?;
-        let pid = parts.next()?;
-        Some(format!("{name} (pid {pid})"))
-    })
-}
+// ---------------------------------------------------------------------------
+// Application-owned child lifecycle
+// ---------------------------------------------------------------------------
 
 /// The parent pid of a process, or `None` when it is gone.
 fn process_ppid(pid: u32) -> Option<u32> {
@@ -1266,6 +1171,199 @@ fn write_children(paths: &Paths, children: &[ChildRecord]) -> Result<(), String>
     };
     std::fs::write(children_path(paths), serde_json::to_string(&file).unwrap_or_default())
         .map_err(|e| format!("could not record the engine children: {e}"))
+}
+
+/// The pid listening on a local TCP port, or `None` when nothing is.
+fn port_listener_pid(port: &str) -> Option<u32> {
+    let out = Command::new("lsof")
+        .args(["-nP", &format!("-iTCP:{port}"), "-sTCP:LISTEN"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    for line in String::from_utf8_lossy(&out.stdout).lines().skip(1) {
+        if let Some(pid) = line.split_whitespace().nth(1) {
+            if let Ok(value) = pid.parse() {
+                return Some(value);
+            }
+        }
+    }
+    None
+}
+
+/// The working directory of a live process, or `None`.
+fn process_cwd(pid: u32) -> Option<String> {
+    let out = Command::new("lsof")
+        .args(["-a", "-p", &pid.to_string(), "-d", "cwd", "-Fn"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        if let Some(path) = line.strip_prefix('n') {
+            return Some(path.to_string());
+        }
+    }
+    None
+}
+
+/// Reclaim an orphaned engine listener from a build that predates the child
+/// record. Verified three ways: the pid is reparented to launchd, its command
+/// line runs this app's own runtime (`root/api` or `root/worker`), and it
+/// carries the port. A listener that merely shares the port is never touched.
+fn reap_orphaned_listener(port: &str, root: &Path, role: &str) -> bool {
+    let pid = match port_listener_pid(port) {
+        Some(pid) => pid,
+        None => return false,
+    };
+    if process_ppid(pid) != Some(1) {
+        return false;
+    }
+    let command = match process_command(pid) {
+        Some(command) => command,
+        None => return false,
+    };
+    let expected = root.join(role).to_string_lossy().into_owned();
+    if !command.contains(&expected) || !command.contains(port) {
+        return false;
+    }
+    terminate_pid(pid);
+    true
+}
+
+/// Reclaim an orphaned web listener: its command line is just `node server.js`,
+/// so ownership is verified by its working directory matching this app's
+/// bundled web root and by being reparented to launchd.
+fn reap_orphaned_web(port: &str, web_root: &Path) -> bool {
+    let pid = match port_listener_pid(port) {
+        Some(pid) => pid,
+        None => return false,
+    };
+    if process_ppid(pid) != Some(1) {
+        return false;
+    }
+    match process_cwd(pid) {
+        Some(cwd) if cwd == web_root.to_string_lossy() => {
+            terminate_pid(pid);
+            true
+        }
+        _ => false,
+    }
+}
+
+#[allow(dead_code)]
+fn ureq_health(url: &str) -> std::io::Result<()> {
+    use std::io::{Read, Write};
+    let address = url
+        .strip_prefix("http://")
+        .and_then(|rest| rest.split('/').next())
+        .unwrap_or("127.0.0.1:3101");
+    let mut stream = std::net::TcpStream::connect(address)?;
+    stream.write_all(format!("GET /healthz HTTP/1.0\r\nHost: {address}\r\n\r\n").as_bytes())?;
+    let mut buf = [0u8; 64];
+    let _ = stream.read(&mut buf)?;
+    Ok(())
+}
+
+/// Stop only the children this app started. SIGTERM first, then SIGKILL after a
+/// bounded wait. Never touches unrelated processes.
+#[tauri::command]
+fn stop_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, String> {
+    let message = stop_stack_state(&stack)?;
+    // A clean stop means the next launch must not reap live processes.
+    let _ = std::fs::remove_file(children_path(&paths));
+    Ok(message)
+}
+
+/// The shutdown half of the engine lifecycle, callable from the window-close
+/// path and from the Tauri exit event.
+fn stop_stack_state(stack: &Stack) -> Result<String, String> {
+    let mut children = stack.children.lock().map_err(|_| "stack state poisoned".to_string())?;
+    let mut stopped = 0;
+    for mut child in children.drain(..) {
+        let pid = child.id();
+        let _ = Command::new("kill").args(["-TERM", &pid.to_string()]).status();
+        for _ in 0..30 {
+            match child.try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+                Err(_) => break,
+            }
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        stopped += 1;
+    }
+    let mut pg = stack.postgres.lock().map_err(|_| "stack state poisoned".to_string())?;
+    if let Some(pg) = pg.take() {
+        let _ = Command::new(&pg.pg_ctl)
+            .args([
+                "-D",
+                &pg.data_dir.to_string_lossy(),
+                "-m",
+                "fast",
+                "stop",
+            ])
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .output();
+    }
+    Ok(format!("stopped {stopped} managed processes and PostgreSQL"))
+}
+
+/// Whether a local TCP port is already accepting connections.
+fn port_accepts(port: &str) -> bool {
+    use std::net::{TcpStream, ToSocketAddrs};
+    let Ok(addrs) = ("127.0.0.1", port.parse::<u16>().unwrap_or(0)).to_socket_addrs() else {
+        return false;
+    };
+    addrs
+        .into_iter()
+        .any(|addr| TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(400)).is_ok())
+}
+
+/// The port of this app's own running PostgreSQL, read from its postmaster.pid.
+/// `None` when the data directory has no live postmaster, so the app may start
+/// one. The pid file's data-directory line must match, so a stale file from a
+/// different directory is never trusted.
+fn running_postgres_port(db_dir: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(db_dir.join("postmaster.pid")).ok()?;
+    let mut lines = text.lines();
+    let pid = lines.next()?.trim();
+    let dir = lines.next()?.trim();
+    if dir != db_dir.to_string_lossy() {
+        return None;
+    }
+    let alive = Command::new("kill")
+        .args(["-0", pid])
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    if !alive {
+        return None;
+    }
+    let _start_time = lines.next()?;
+    lines.next().map(|s| s.trim().to_string())
+}
+
+/// Who is listening on a local port, for a readable startup error.
+fn port_owner(port: &str) -> Option<String> {
+    let out = Command::new("lsof")
+        .args(["-nP", &format!("-iTCP:{port}"), "-sTCP:LISTEN"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    text.lines().nth(1).and_then(|line| {
+        let mut parts = line.split_whitespace();
+        let name = parts.next()?;
+        let pid = parts.next()?;
+        Some(format!("{name} (pid {pid})"))
+    })
 }
 
 /// Pick three adjacent free ports for the web, API and worker, keeping the
@@ -1397,28 +1495,6 @@ mod tests {
     }
 
     #[test]
-    fn only_reparented_children_with_a_matching_command_are_reaped() {
-        let owner = 4242;
-        let child = ChildRecord {
-            label: "api".into(),
-            pid: 99,
-            command: "/runtime/python -m uvicorn --app-dir /app/api".into(),
-        };
-        // Still parented by the live owner: not an orphan.
-        assert!(!orphan_decision(owner, &child, Some(&child.command), Some(owner)));
-        // Reparented to launchd after the owner died: orphan.
-        assert!(orphan_decision(owner, &child, Some(&child.command), Some(1)));
-        // The pid was reused by an unrelated process: never killed.
-        assert!(!orphan_decision(owner, &child, Some("/usr/bin/other"), Some(1)));
-        // Already gone: nothing to do.
-        assert!(!orphan_decision(owner, &child, None, None));
-        // A command line that extends the recorded one (ps shows more args) is
-        // still the same child.
-        assert!(orphan_decision(owner, &child,
-                                Some(&format!("{} --extra", child.command)), Some(1)));
-    }
-
-    #[test]
     fn a_missing_postmaster_file_means_no_running_postgres() {
         let missing = std::env::temp_dir().join("clipdesk-no-postmaster-here");
         assert!(running_postgres_port(&missing).is_none());
@@ -1453,11 +1529,52 @@ mod tests {
         .expect("region deserialises");
         assert_eq!((r.x, r.y, r.width, r.height), (10, 20, 1280, 720));
     }
+
+    #[test]
+    fn only_reparented_children_with_a_matching_command_are_reaped() {
+        let owner = 4242;
+        let child = ChildRecord {
+            label: "api".into(),
+            pid: 99,
+            command: "/runtime/python -m uvicorn --app-dir /app/api".into(),
+        };
+        // Still parented by the live owner: not an orphan.
+        assert!(!orphan_decision(owner, &child, Some(&child.command), Some(owner)));
+        // Reparented to launchd after the owner died: orphan.
+        assert!(orphan_decision(owner, &child, Some(&child.command), Some(1)));
+        // The pid was reused by an unrelated process: never killed.
+        assert!(!orphan_decision(owner, &child, Some("/usr/bin/other"), Some(1)));
+        // Already gone: nothing to do.
+        assert!(!orphan_decision(owner, &child, None, None));
+        // A command line that extends the recorded one (ps shows more args) is
+        // still the same child.
+        assert!(orphan_decision(
+            owner,
+            &child,
+            Some("/runtime/python -m uvicorn --app-dir /app/api --port 3121"),
+            Some(1)
+        ));
+        // A different command that merely starts with the same binary is not.
+        assert!(!orphan_decision(
+            owner,
+            &child,
+            Some("/runtime/python -m http.server"),
+            Some(1)
+        ));
+    }
+
+    #[test]
+    fn a_closed_port_reaps_nothing() {
+        // Port 1 is not a listener in the test sandbox.
+        assert!(port_listener_pid("1").is_none());
+        assert!(!reap_orphaned_listener("1", Path::new("/nonexistent"), "api"));
+        assert!(!reap_orphaned_web("1", Path::new("/nonexistent")));
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let app = tauri::Builder::default()
+    tauri::Builder::default()
         .manage(Capture(Mutex::new(None)))
         .manage(Telemetry(Mutex::new(None)))
         .manage(Stack {
@@ -1551,21 +1668,8 @@ pub fn run() {
             cursor_session_stop,
             read_file_b64
         ])
-        .build(tauri::generate_context!())
-        .expect("error while building Clipdesk");
-    app.run(|handle: &tauri::AppHandle, event| {
-        if matches!(event, tauri::RunEvent::Exit) {
-            // Normal exit: stop the engine children we own and forget the
-            // record, so the next launch neither reaps live processes nor
-            // leaves orphans behind.
-            let stack: tauri::State<Stack> = handle.state();
-            if let Ok(message) = stop_stack_state(stack.inner()) {
-                eprintln!("{message}");
-            }
-            let paths: tauri::State<Paths> = handle.state();
-            let _ = std::fs::remove_file(children_path(paths.inner()));
-        }
-    });
+        .run(tauri::generate_context!())
+        .expect("error while running Clipdesk");
 }
 
 fn dirs_fallback() -> PathBuf {

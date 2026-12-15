@@ -1,0 +1,49 @@
+{
+  "role": "C",
+  "key": "C-the-mouse-that-reads-your-mind",
+  "title": "The Mouse That Reads Your Mind",
+  "category": "interactive comedy",
+  "bytes": 6935,
+  "validation": {
+    "attempts": 1,
+    "repaired": false,
+    "gates": []
+  },
+  "screenshots": {
+    "vertical": {
+      "before": "evidence/demos/C-the-mouse-that-reads-your-mind-vertical-before.png",
+      "after": "evidence/demos/C-the-mouse-that-reads-your-mind-vertical-after.png"
+    },
+    "horizontal": {
+      "before": "evidence/demos/C-the-mouse-that-reads-your-mind-horizontal-before.png",
+      "after": "evidence/demos/C-the-mouse-that-reads-your-mind-horizontal-after.png"
+    }
+  },
+  "concept": {
+    "title": "The Mouse That Reads Your Mind",
+    "category": "interactive comedy",
+    "mechanism": "Predictive UI based on gaze/hover time",
+    "premise": "Software that anticipates user intent before the click happens.",
+    "demonstration": "Move mouse slowly over 'Buy' button, watch it move away. Move mouse fast, watch it snap to center.",
+    "viewer_sees": "A cursor hesitates near a purchase button; the button physically slides out of reach until the cursor moves decisively.",
+    "payoff": "The cursor stops moving for 3 seconds, and the button slams into the center with a satisfying 'click' sound.",
+    "change": "The position of the UI element changes from hostile to cooperative based on speed.",
+    "creator_does": [
+      "Hover mouse slowly over target",
+      "Watch button dodge",
+      "Move mouse quickly",
+      "Observe button snap",
+      "Click"
+    ],
+    "face_camera": "not_needed",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It turns mundane clicking into a game of cat and mouse.",
+    "honest_result": "A script that moves a div element based on mouse velocity."
+  },
+  "critic": {
+    "index": 0,
+    "title": "The Mouse That Reads Your Mind",
+    "why": "Visual challenge of the 'cat and mouse' dynamic. High immediate visual interest. Mechanism (velocity-based UI) is distinct. No face camera needed."
+  }
+}

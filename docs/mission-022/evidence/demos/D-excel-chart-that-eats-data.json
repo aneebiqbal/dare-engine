@@ -1,0 +1,48 @@
+{
+  "role": "D",
+  "key": "D-excel-chart-that-eats-data",
+  "title": "Excel Chart That Eats Data",
+  "category": "creative challenges",
+  "bytes": 3091,
+  "validation": {
+    "attempts": 1,
+    "repaired": false,
+    "gates": []
+  },
+  "screenshots": {
+    "vertical": {
+      "before": "evidence/demos/D-excel-chart-that-eats-data-vertical-before.png",
+      "after": "evidence/demos/D-excel-chart-that-eats-data-vertical-after.png"
+    },
+    "horizontal": {
+      "before": "evidence/demos/D-excel-chart-that-eats-data-horizontal-before.png",
+      "after": "evidence/demos/D-excel-chart-that-eats-data-horizontal-after.png"
+    }
+  },
+  "concept": {
+    "title": "Excel Chart That Eats Data",
+    "category": "creative challenges",
+    "mechanism": "VBA Animation consuming cells",
+    "premise": "A bar chart where the bars shrink and delete the source data cells.",
+    "demonstration": "Click 'Run'; bars animate downwards, turning into numbers that disappear from the grid.",
+    "viewer_sees": "Data values vanishing one by one as the visual representation consumes them.",
+    "payoff": "The chart is empty, and the spreadsheet is blank, showing total consumption.",
+    "change": "Cells go from populated to empty simultaneously with bar animation.",
+    "creator_does": [
+      "Click macro button",
+      "Watch bars shrink",
+      "Watch cells empty",
+      "Show blank sheet"
+    ],
+    "face_camera": "not_needed",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It visualizes the abstract concept of data dependency.",
+    "honest_result": "An Excel macro that iterates through cells and deletes content while animating shapes."
+  },
+  "critic": {
+    "index": 5,
+    "title": "Excel Chart That Eats Data",
+    "why": "Useful experiment in data visualization logic. Shows a clear cause-and-effect (data consumption). Distinct mechanism (VBA/animation). No face camera needed."
+  }
+}

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search Bar That Judges You</title>
+<style>
+  body {
+    margin: 0;
+    background-color: #151515;
+    color: #D4ff45;
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+    text-align: center;
+  }
+
+  h1 { font-size: 1.5rem; margin-bottom: 20px; color: #fff; }
+
+  .search-container {
+    width: 90%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  input[type="text"] {
+    background: #2a2a2a;
+    border: 2px solid #333;
+    color: white;
+    padding: 15px;
+    font-size: 1.2rem;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  input[type="text"]:focus { border-color: #D4ff45; }
+
+  button#clipdesk-control {
+    background: #444; /* Gray initially */
+    color: #888;
+    border: none;
+    padding: 15px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  }
+
+  button#clipdesk-control.active {
+    background: #D4ff45;
+    color: #151515;
+    box-shadow: 0 0 15px #D4ff45;
+  }
+
+  div#clipdesk-result {
+    margin-top: 30px;
+    font-size: 1.2rem;
+    min-height: 60px;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  
+  .status-badge {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #333;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<h1>The Polite Search Bar</h1>
+
+<div class="search-container">
+  <input type="text" id="user-input" placeholder="Type here..." autocomplete="off">
+  <button id="clipdesk-control">SEARCH</button>
+</div>
+
+<div id="clipdesk-result"></div>
+
+<div class="status-badge">Judgment Log: <span id="judg-count">0</span></div>
+
+<script>
+  const btn = document.getElementById('clipdesk-control');
+  const res = document.getElementById('clipdesk-result');
+  const input = document.getElementById('user-input');
+  const logCount = document.getElementById('judg-count');
+  
+  let judgments = 0;
+
+  // Logic: Check if input contains polite words
+  function checkPoliteness() {
+    const val = input.value.toLowerCase().trim();
+    const isPolite = (val.includes('please') || val.startsWith('can you') || val.startsWith('could you'));
+    
+    if (isPolite) {
+      btn.classList.add('active');
+      btn.innerText = "SEARCH";
+    } else {
+      btn.classList.remove('active');
+      btn.innerText = "SEARCH"; // Reset text, keep gray
+    }
+  }
+
+  input.addEventListener('input', checkPoliteness);
+
+  btn.addEventListener('click', () => {
+    const val = input.value.toLowerCase().trim();
+    
+    if (val === "") return;
+
+    // The Logic: If not polite, judge the user. If polite, search.
+    if (!val.includes('please') && !val.startsWith('can you') && !val.startsWith('could you')) {
+      judgments++;
+      logCount.innerText = judgments;
+      
+      // Generate a snarky result dynamically
+      const insults = [
+        "I'm not a robot, I have standards.",
+        "Your manners are showing... oh wait, they aren't.",
+        "Rude. Try again.",
+        "Did your parents teach you nothing?",
+        "Access Denied: Manners Not Found."
+      ];
+      const randomInsult = insults[Math.floor(Math.random() * insults.length)];
+      
+      res.style.opacity = 1;
+      res.innerHTML = `<span style="color:#ff4545">JUDGMENT:</span> ${randomInsult}`;
+    } else {
+      // Polite behavior
+      judgments++;
+      logCount.innerText = judgments;
+      
+      res.style.opacity = 1;
+      res.innerHTML = `Searching for "<b>${input.value}</b>"... <br><span style="color:#D4ff45">Results found: 0 (because you're too polite)</span>`;
+    }
+  });
+</script>
+
+</body>
+</html>

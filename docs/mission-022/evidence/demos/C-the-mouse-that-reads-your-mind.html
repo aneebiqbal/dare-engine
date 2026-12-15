@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Mouse That Reads Your Mind</title>
+<style>
+    :root {
+        --bg: #151515;
+        --accent: #D4ff45;
+        --text: #ffffff;
+        --danger: #ff4a4a;
+    }
+    body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+    }
+    h1 { font-size: 2rem; margin-bottom: 0.5rem; text-align: center; color: var(--accent); }
+    p { font-size: 1.2rem; opacity: 0.8; margin-bottom: 2rem; max-width: 600px; text-align: center; }
+    
+    #game-area {
+        position: relative;
+        width: 300px;
+        height: 300px;
+        border: 2px dashed #333;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn {
+        background: var(--accent);
+        color: #000;
+        font-size: 1.5rem;
+        font-weight: bold;
+        border: none;
+        padding: 15px 40px;
+        border-radius: 8px;
+        cursor: pointer;
+        position: absolute;
+        transition: transform 0.1s ease-out;
+        box-shadow: 0 0 20px rgba(212, 255, 69, 0.3);
+    }
+
+    #clipdesk-control {
+        background: transparent;
+        border: 2px solid var(--accent);
+        color: var(--accent);
+        font-size: 1rem;
+        padding: 10px 20px;
+        margin-top: 30px;
+        cursor: pointer;
+        position: relative;
+        z-index: 10;
+    }
+
+    #clipdesk-result {
+        margin-top: 20px;
+        font-size: 4rem;
+        font-weight: 800;
+        color: var(--accent);
+        text-shadow: 0 0 10px rgba(212, 255, 69, 0.5);
+    }
+
+    .log {
+        position: absolute;
+        bottom: 10px;
+        font-size: 0.8rem;
+        color: #555;
+        width: 100%;
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+
+<h1>The Mouse That Reads Your Mind</h1>
+<p>Move slowly to trick the AI. Move fast to catch it.</p>
+
+<div id="game-area">
+    <button class="btn" id="target-btn">BUY NOW</button>
+    <div class="log" id="ai-brain">AI STATUS: IDLE</div>
+</div>
+
+<button id="clipdesk-control">RESET BRAIN</button>
+<div id="clipdesk-result">0</div>
+<p style="font-size: 0.8rem; margin-top: 10px;">ESCAPES DETECTED</p>
+
+<script>
+    const btn = document.getElementById('target-btn');
+    const area = document.getElementById('game-area');
+    const control = document.getElementById('clipdesk-control');
+    const result = document.getElementById('clipdesk-result');
+    const brain = document.getElementById('ai-brain');
+
+    let escapes = 0;
+    let lastX = 0, lastY = 0;
+    let lastTime = 0;
+    let isRunning = false;
+
+    // Initialize position
+    btn.style.left = '50%';
+    btn.style.top = '50%';
+    btn.style.transform = 'translate(-50%, -50%)';
+
+    function updateSpeed(e) {
+        if (!isRunning) return;
+
+        const now = performance.now();
+        const dt = now - lastTime;
+        
+        if (dt > 10) { // Prevent massive jumps on first frame
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            const speed = dist / dt; // Pixels per ms
+
+            // Threshold: > 2.5px/ms is fast, < 1.5px/ms is slow
+            if (speed > 3.0) {
+                // User is FAST! The AI panics and snaps to center.
+                brain.textContent = "AI STATUS: THREAT DETECTED!";
+                brain.style.color = "#ff4a4a";
+                snapToCenter();
+            } else if (speed < 1.0) {
+                // User is SLOW! The AI is confident and moves away.
+                brain.textContent = "AI STATUS: READING INTENT...";
+                brain.style.color = "#D4ff45";
+                moveAway(e);
+            }
+        }
+
+        lastTime = now;
+        lastX = e.clientX;
+        lastY = e.clientY;
+    }
+
+    function moveAway(e) {
+        const rect = area.getBoundingClientRect();
+        const btnRect = btn.getBoundingClientRect();
+        
+        // Calculate center of button relative to viewport
+        const btnCx = btnRect.left + btnRect.width / 2;
+        const btnCy = btnRect.top + btnRect.height / 2;
+
+        // Vector from mouse to button center
+        const dx = btnCx - e.clientX;
+        const dy = btnCy - e.clientY;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+
+        // If mouse is close, push it further away in the opposite direction
+        if (dist < 150) {
+            const angle = Math.atan2(dy, dx);
+            const force = 80; // Push distance
+            
+            let newLeft = btnCx + Math.cos(angle) * force - rect.left;
+            let newTop = btnCy + Math.sin(angle) * force - rect.top;
+
+            // Clamp to area bounds
+            newLeft = Math.max(20, Math.min(newLeft, rect.width - 100));
+            newTop = Math.max(20, Math.min(newTop, rect.height - 60));
+
+            btn.style.transform = 'none';
+            btn.style.left = newLeft + 'px';
+            btn.style.top = newTop + 'px';
+        }
+    }
+
+    function snapToCenter() {
+        // Force the button back to center and register an "Escape"
+        // because the user was too fast for the AI to dodge properly
+        btn.style.transform = 'translate(-50%, -50%)';
+        btn.style.left = '50%';
+        btn.style.top = '50%';
+        
+        brain.textContent = "AI STATUS: EVASIVE MANEUVER!";
+        brain.style.color = "#D4ff45";
+
+        // Only count if it actually moved or was in a weird spot
+        const rect = area.getBoundingClientRect();
+        const btnRect = btn.getBoundingClientRect();
+        const btnCx = btnRect.left + btnRect.width / 2;
+        const btnCy = btnRect.top + btnRect.height / 2;
+        
+        // If the center of the button is NOT in the middle of the box
+        if (Math.abs(btnCx - rect.left - rect.width/2) > 10 || 
+            Math.abs(btnCy - rect.top - rect.height/2) > 10) {
+            
+            escapes++;
+            result.textContent = escapes;
+            // Visual pop effect
+            result.style.transform = "scale(1.5)";
+            setTimeout(() => result.style.transform = "scale(1)", 100);
+        }
+    }
+
+    document.addEventListener('mousemove', (e) => {
+        lastX = e.clientX;
+        lastY = e.clientY;
+        updateSpeed(e);
+    });
+
+    control.addEventListener('click', () => {
+        escapes = 0;
+        result.textContent = "0";
+        btn.style.transform = 'translate(-50%, -50%)';
+        btn.style.left = '50%';
+        btn.style.top = '50%';
+        brain.textContent = "AI STATUS: READY...";
+        brain.style.color = "#D4ff45";
+    });
+
+</script>
+</body>
+</html>

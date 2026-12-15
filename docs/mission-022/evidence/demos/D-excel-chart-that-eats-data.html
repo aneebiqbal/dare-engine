@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Excel Chart That Eats Data</title>
+<style>
+    body { background: #151515; color: #D4ff45; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
+    #grid-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #2a2a2a; padding: 4px; border-radius: 4px; width: 90vw; max-width: 600px; margin-bottom: 20px; }
+    .cell { background: #fff; color: #000; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; height: 60px; border-radius: 2px; position: relative; overflow: hidden; }
+    .bar-cell { background: #D4ff45; color: #000; }
+    .bar-inner { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(0,0,0,0.2); height: 0%; transition: height 0.3s ease-out; }
+    #clipdesk-control { background: #D4ff45; color: #000; border: none; padding: 15px 40px; font-size: 1.5rem; font-weight: bold; cursor: pointer; border-radius: 50px; box-shadow: 0 0 15px #D4ff45; margin-top: 20px; }
+    #clipdesk-control:active { transform: scale(0.95); }
+    #clipdesk-result { font-size: 2rem; margin-top: 30px; min-height: 3rem; text-align: center; font-weight: bold; }
+    .eaten { opacity: 0; transform: scale(0); transition: all 0.5s ease-in; }
+</style>
+</head>
+<body>
+
+<div id="grid-container">
+    <div class="cell" id="c1">42</div>
+    <div class="cell" id="c2">87</div>
+    <div class="cell" id="c3">15</div>
+    <div class="cell" id="c4">64</div>
+    <div class="cell" id="c5">90</div>
+    <div class="cell" id="c6">23</div>
+</div>
+
+<button id="clipdesk-control">RUN CHART</button>
+<div id="clipdesk-result">READY TO EAT</div>
+
+<script>
+const cells = document.querySelectorAll('.cell');
+let eatenCount = 0;
+const statusEl = document.getElementById('clipdesk-result');
+const control = document.getElementById('clipdesk-control');
+
+control.addEventListener('click', () => {
+    if (eatenCount === cells.length) return;
+    
+    // Create bars visually
+    cells.forEach((cell, i) => {
+        const bar = document.createElement('div');
+        bar.className = 'bar-inner';
+        bar.style.height = Math.random() * 80 + 20 + '%';
+        cell.appendChild(bar);
+        
+        // Animate bars shrinking and cells eating data
+        setTimeout(() => {
+            bar.style.height = '0%';
+            setTimeout(() => {
+                cell.classList.add('eaten');
+                eatenCount++;
+                
+                if (eatenCount === cells.length) {
+                    statusEl.innerText = "ALL DATA CONSUMED";
+                    control.innerText = "RESET";
+                    control.onclick = () => location.reload();
+                } else {
+                    statusEl.innerText = `DATA EATEN: ${eatenCount}/${cells.length}`;
+                }
+            }, 300);
+        }, i * 250 + 100);
+    });
+});
+</script>
+
+</body>
+</html>

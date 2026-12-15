@@ -1,0 +1,244 @@
+[
+  {
+    "role": "A",
+    "key": "A-search-bar-that-judges-you",
+    "title": "Search Bar That Judges You",
+    "category": "interactive comedy",
+    "bytes": 3975,
+    "validation": {
+      "attempts": 1,
+      "repaired": false,
+      "gates": []
+    },
+    "screenshots": {
+      "vertical": {
+        "before": "evidence/demos/A-search-bar-that-judges-you-vertical-before.png",
+        "after": "evidence/demos/A-search-bar-that-judges-you-vertical-after.png"
+      },
+      "horizontal": {
+        "before": "evidence/demos/A-search-bar-that-judges-you-horizontal-before.png",
+        "after": "evidence/demos/A-search-bar-that-judges-you-horizontal-after.png"
+      }
+    },
+    "concept": {
+      "title": "Search Bar That Judges You",
+      "category": "interactive comedy",
+      "mechanism": "Keyword sentiment analysis UI",
+      "premise": "The search bar refuses to search unless you phrase it politely.",
+      "demonstration": "Type 'Find me a job'. Button stays gray. Type 'Please find me a job'. Button turns blue.",
+      "viewer_sees": "The interface acting like a sentient librarian with manners.",
+      "payoff": "The creator types 'Screw you' and the search bar closes itself.",
+      "change": "Button state changes from disabled to enabled based on text tone.",
+      "creator_does": [
+        "Type rude query",
+        "Try button (fails)",
+        "Type polite query",
+        "Try button (succeeds)"
+      ],
+      "face_camera": "optional",
+      "narration": "minimal",
+      "prep_minutes": 15,
+      "why_interesting": "It personifies the frustration of bad UX.",
+      "honest_result": "A simple if/else check for keywords like 'please' or 'thank you'."
+    },
+    "critic": {
+      "index": 7,
+      "title": "Search Bar That Judges You",
+      "why": "High entertainment value through personification. The 'Screw you' payoff is a strong, shareable moment. Mechanism (sentiment/keyword logic) is distinct from others."
+    }
+  },
+  {
+    "role": "B",
+    "key": "B-the-hidden-3d-model-in-css",
+    "title": "The Hidden 3D Model in CSS",
+    "category": "surprising technology discovery",
+    "bytes": 4002,
+    "validation": {
+      "attempts": 1,
+      "repaired": false,
+      "gates": []
+    },
+    "screenshots": {
+      "vertical": {
+        "before": "evidence/demos/B-the-hidden-3d-model-in-css-vertical-before.png",
+        "after": "evidence/demos/B-the-hidden-3d-model-in-css-vertical-after.png"
+      },
+      "horizontal": {
+        "before": "evidence/demos/B-the-hidden-3d-model-in-css-horizontal-before.png",
+        "after": "evidence/demos/B-the-hidden-3d-model-in-css-horizontal-after.png"
+      }
+    },
+    "concept": {
+      "title": "The Hidden 3D Model in CSS",
+      "category": "surprising technology discovery",
+      "mechanism": "CSS transform-style: preserve-3d",
+      "premise": "Can standard HTML elements exist in true 3D space without WebGL?",
+      "demonstration": "Open a blank HTML file. Type three divs with simple text. Apply CSS to rotate them on X and Y axes. Set the parent container to 'transform-style: preserve-3d'. Use JavaScript to update rotation based on mouse position.",
+      "viewer_sees": "The flat text elements suddenly pop out into a cohesive 3D cube that rotates smoothly as the cursor moves, defying typical 2D layout expectations.",
+      "payoff": "Realization that CSS is capable of hardware-accelerated 3D scenes without libraries like Three.js.",
+      "change": "The screen goes from a flat list of text to an interactive 3D object.",
+      "creator_does": [
+        "Open browser developer tools or code editor.",
+        "Paste basic HTML structure with three divs.",
+        "Apply CSS for 3D transforms and perspective.",
+        "Add minimal JS to map mouse movement to rotation angles.",
+        "Move mouse to show the effect in real-time."
+      ],
+      "face_camera": false,
+      "narration": "None",
+      "prep_minutes": 15,
+      "why_interesting": "Most developers assume complex 3D requires heavy libraries; this shows the browser engine's native power.",
+      "honest_result": "Works perfectly in modern browsers. Performance is smooth for simple geometry but may lag with thousands of elements."
+    },
+    "critic": {
+      "index": 15,
+      "title": "The Hidden 3D Model in CSS",
+      "why": "Replacement: the critic's first pick (blink detection) could not be demonstrated honestly without a real webcam pass, and the generated page faked it with a button. This candidate is computed live in the browser and needs no face camera."
+    }
+  },
+  {
+    "role": "C",
+    "key": "C-the-mouse-that-reads-your-mind",
+    "title": "The Mouse That Reads Your Mind",
+    "category": "interactive comedy",
+    "bytes": 6935,
+    "validation": {
+      "attempts": 1,
+      "repaired": false,
+      "gates": []
+    },
+    "screenshots": {
+      "vertical": {
+        "before": "evidence/demos/C-the-mouse-that-reads-your-mind-vertical-before.png",
+        "after": "evidence/demos/C-the-mouse-that-reads-your-mind-vertical-after.png"
+      },
+      "horizontal": {
+        "before": "evidence/demos/C-the-mouse-that-reads-your-mind-horizontal-before.png",
+        "after": "evidence/demos/C-the-mouse-that-reads-your-mind-horizontal-after.png"
+      }
+    },
+    "concept": {
+      "title": "The Mouse That Reads Your Mind",
+      "category": "interactive comedy",
+      "mechanism": "Predictive UI based on gaze/hover time",
+      "premise": "Software that anticipates user intent before the click happens.",
+      "demonstration": "Move mouse slowly over 'Buy' button, watch it move away. Move mouse fast, watch it snap to center.",
+      "viewer_sees": "A cursor hesitates near a purchase button; the button physically slides out of reach until the cursor moves decisively.",
+      "payoff": "The cursor stops moving for 3 seconds, and the button slams into the center with a satisfying 'click' sound.",
+      "change": "The position of the UI element changes from hostile to cooperative based on speed.",
+      "creator_does": [
+        "Hover mouse slowly over target",
+        "Watch button dodge",
+        "Move mouse quickly",
+        "Observe button snap",
+        "Click"
+      ],
+      "face_camera": "not_needed",
+      "narration": "minimal",
+      "prep_minutes": 15,
+      "why_interesting": "It turns mundane clicking into a game of cat and mouse.",
+      "honest_result": "A script that moves a div element based on mouse velocity."
+    },
+    "critic": {
+      "index": 0,
+      "title": "The Mouse That Reads Your Mind",
+      "why": "Visual challenge of the 'cat and mouse' dynamic. High immediate visual interest. Mechanism (velocity-based UI) is distinct. No face camera needed."
+    }
+  },
+  {
+    "role": "D",
+    "key": "D-excel-chart-that-eats-data",
+    "title": "Excel Chart That Eats Data",
+    "category": "creative challenges",
+    "bytes": 3091,
+    "validation": {
+      "attempts": 1,
+      "repaired": false,
+      "gates": []
+    },
+    "screenshots": {
+      "vertical": {
+        "before": "evidence/demos/D-excel-chart-that-eats-data-vertical-before.png",
+        "after": "evidence/demos/D-excel-chart-that-eats-data-vertical-after.png"
+      },
+      "horizontal": {
+        "before": "evidence/demos/D-excel-chart-that-eats-data-horizontal-before.png",
+        "after": "evidence/demos/D-excel-chart-that-eats-data-horizontal-after.png"
+      }
+    },
+    "concept": {
+      "title": "Excel Chart That Eats Data",
+      "category": "creative challenges",
+      "mechanism": "VBA Animation consuming cells",
+      "premise": "A bar chart where the bars shrink and delete the source data cells.",
+      "demonstration": "Click 'Run'; bars animate downwards, turning into numbers that disappear from the grid.",
+      "viewer_sees": "Data values vanishing one by one as the visual representation consumes them.",
+      "payoff": "The chart is empty, and the spreadsheet is blank, showing total consumption.",
+      "change": "Cells go from populated to empty simultaneously with bar animation.",
+      "creator_does": [
+        "Click macro button",
+        "Watch bars shrink",
+        "Watch cells empty",
+        "Show blank sheet"
+      ],
+      "face_camera": "not_needed",
+      "narration": "minimal",
+      "prep_minutes": 15,
+      "why_interesting": "It visualizes the abstract concept of data dependency.",
+      "honest_result": "An Excel macro that iterates through cells and deletes content while animating shapes."
+    },
+    "critic": {
+      "index": 5,
+      "title": "Excel Chart That Eats Data",
+      "why": "Useful experiment in data visualization logic. Shows a clear cause-and-effect (data consumption). Distinct mechanism (VBA/animation). No face camera needed."
+    }
+  },
+  {
+    "role": "E",
+    "key": "E-pdf-that-breathes",
+    "title": "PDF That Breathes",
+    "category": "strange software inventions",
+    "bytes": 3034,
+    "validation": {
+      "attempts": 1,
+      "repaired": false,
+      "gates": []
+    },
+    "screenshots": {
+      "vertical": {
+        "before": "evidence/demos/E-pdf-that-breathes-vertical-before.png",
+        "after": "evidence/demos/E-pdf-that-breathes-vertical-after.png"
+      },
+      "horizontal": {
+        "before": "evidence/demos/E-pdf-that-breathes-horizontal-before.png",
+        "after": "evidence/demos/E-pdf-that-breathes-horizontal-after.png"
+      }
+    },
+    "concept": {
+      "title": "PDF That Breathes",
+      "category": "strange software inventions",
+      "mechanism": "CSS Animation on PDF elements",
+      "premise": "A digital document that expands and contracts like a living thing.",
+      "demonstration": "Hover over a paragraph; the text lines stretch vertically, then snap back when mouse leaves.",
+      "viewer_sees": "Static text becoming elastic and rubbery in response to interaction.",
+      "payoff": "The creator hovers continuously, making the text pulse rhythmically like a heartbeat.",
+      "change": "Text geometry changes from rigid to fluid.",
+      "creator_does": [
+        "Open PDF",
+        "Hover over text block",
+        "Move mouse in and out",
+        "Hold hover"
+      ],
+      "face_camera": "not_needed",
+      "narration": "minimal",
+      "prep_minutes": 15,
+      "why_interesting": "It makes boring documents feel organic and alive.",
+      "honest_result": "A web-based PDF viewer with CSS transitions applied to <p> tags."
+    },
+    "critic": {
+      "index": 3,
+      "title": "PDF That Breathes",
+      "why": "Satisfying transformation of static media. Organic movement is visually pleasing. Distinct mechanism (CSS transitions on hover). No face camera needed."
+    }
+  }
+]

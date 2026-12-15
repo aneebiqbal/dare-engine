@@ -1,0 +1,49 @@
+{
+  "role": "B",
+  "key": "B-the-hidden-3d-model-in-css",
+  "title": "The Hidden 3D Model in CSS",
+  "category": "surprising technology discovery",
+  "bytes": 4002,
+  "validation": {
+    "attempts": 1,
+    "repaired": false,
+    "gates": []
+  },
+  "screenshots": {
+    "vertical": {
+      "before": "evidence/demos/B-the-hidden-3d-model-in-css-vertical-before.png",
+      "after": "evidence/demos/B-the-hidden-3d-model-in-css-vertical-after.png"
+    },
+    "horizontal": {
+      "before": "evidence/demos/B-the-hidden-3d-model-in-css-horizontal-before.png",
+      "after": "evidence/demos/B-the-hidden-3d-model-in-css-horizontal-after.png"
+    }
+  },
+  "concept": {
+    "title": "The Hidden 3D Model in CSS",
+    "category": "surprising technology discovery",
+    "mechanism": "CSS transform-style: preserve-3d",
+    "premise": "Can standard HTML elements exist in true 3D space without WebGL?",
+    "demonstration": "Open a blank HTML file. Type three divs with simple text. Apply CSS to rotate them on X and Y axes. Set the parent container to 'transform-style: preserve-3d'. Use JavaScript to update rotation based on mouse position.",
+    "viewer_sees": "The flat text elements suddenly pop out into a cohesive 3D cube that rotates smoothly as the cursor moves, defying typical 2D layout expectations.",
+    "payoff": "Realization that CSS is capable of hardware-accelerated 3D scenes without libraries like Three.js.",
+    "change": "The screen goes from a flat list of text to an interactive 3D object.",
+    "creator_does": [
+      "Open browser developer tools or code editor.",
+      "Paste basic HTML structure with three divs.",
+      "Apply CSS for 3D transforms and perspective.",
+      "Add minimal JS to map mouse movement to rotation angles.",
+      "Move mouse to show the effect in real-time."
+    ],
+    "face_camera": false,
+    "narration": "None",
+    "prep_minutes": 15,
+    "why_interesting": "Most developers assume complex 3D requires heavy libraries; this shows the browser engine's native power.",
+    "honest_result": "Works perfectly in modern browsers. Performance is smooth for simple geometry but may lag with thousands of elements."
+  },
+  "critic": {
+    "index": 15,
+    "title": "The Hidden 3D Model in CSS",
+    "why": "Replacement: the critic's first pick (blink detection) could not be demonstrated honestly without a real webcam pass, and the generated page faked it with a button. This candidate is computed live in the browser and needs no face camera."
+  }
+}

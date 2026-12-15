@@ -88,6 +88,11 @@ def test_treatment_matches_real_signals_with_evidence():
     assert out["evidence"]
     assert any(e["signal"] == "opportunity_type" for e in out["evidence"])
     assert 0.0 < out["confidence"] <= 1.0
+    # The rationale is a sentence a creator can read, not a raw joined list.
+    assert out["rationale"].startswith("because ")
+    assert "matched this project" not in out["rationale"]
+    assert "opportunity_type" not in out["rationale"]
+
 
 
 def test_treatment_without_signals_is_an_honest_default():

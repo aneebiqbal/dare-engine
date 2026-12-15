@@ -1080,7 +1080,10 @@ def pick_of_the_day(ideas: list[dict], creator: dict | None = None) -> dict:
             "future_sample": [_pick_payload(f, i) for f, _e, i in ordered[:2]],
         }
     pool = filmable
-    pool.sort(key=lambda s: (s[0]["score"], -s[0]["total_minutes"]), reverse=True)
+    # Filmability first; the editorial score breaks ties exactly as the
+    # docstring promises, then the shorter film wins a further tie.
+    pool.sort(key=lambda s: (s[0]["score"], s[1], -s[0]["total_minutes"]),
+               reverse=True)
     top = pool[0]
     alternatives = [s for s in pool[1:] if s[2].get("id") != top[2].get("id")][:2]
     return {

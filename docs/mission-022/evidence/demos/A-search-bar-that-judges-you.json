@@ -1,0 +1,48 @@
+{
+  "role": "A",
+  "key": "A-search-bar-that-judges-you",
+  "title": "Search Bar That Judges You",
+  "category": "interactive comedy",
+  "bytes": 3975,
+  "validation": {
+    "attempts": 1,
+    "repaired": false,
+    "gates": []
+  },
+  "screenshots": {
+    "vertical": {
+      "before": "evidence/demos/A-search-bar-that-judges-you-vertical-before.png",
+      "after": "evidence/demos/A-search-bar-that-judges-you-vertical-after.png"
+    },
+    "horizontal": {
+      "before": "evidence/demos/A-search-bar-that-judges-you-horizontal-before.png",
+      "after": "evidence/demos/A-search-bar-that-judges-you-horizontal-after.png"
+    }
+  },
+  "concept": {
+    "title": "Search Bar That Judges You",
+    "category": "interactive comedy",
+    "mechanism": "Keyword sentiment analysis UI",
+    "premise": "The search bar refuses to search unless you phrase it politely.",
+    "demonstration": "Type 'Find me a job'. Button stays gray. Type 'Please find me a job'. Button turns blue.",
+    "viewer_sees": "The interface acting like a sentient librarian with manners.",
+    "payoff": "The creator types 'Screw you' and the search bar closes itself.",
+    "change": "Button state changes from disabled to enabled based on text tone.",
+    "creator_does": [
+      "Type rude query",
+      "Try button (fails)",
+      "Type polite query",
+      "Try button (succeeds)"
+    ],
+    "face_camera": "optional",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It personifies the frustration of bad UX.",
+    "honest_result": "A simple if/else check for keywords like 'please' or 'thank you'."
+  },
+  "critic": {
+    "index": 7,
+    "title": "Search Bar That Judges You",
+    "why": "High entertainment value through personification. The 'Screw you' payoff is a strong, shareable moment. Mechanism (sentiment/keyword logic) is distinct from others."
+  }
+}
