@@ -202,7 +202,7 @@ installed application is provably the Mission 021 tree.
 | Gate | Classification | Evidence |
 | --- | --- | --- |
 | A. Release candidate preserved | VERIFIED | `mission/018-2-wt` `5c0011b` unchanged; new branch cut from it |
-| B. Canonical integration | EXTERNALLY BLOCKED | PR #11 `MERGEABLE`, CI green (accept/unit/allowlist), head `d182a56`; `fizza04` has pull-only access, so the merge needs the canonical owner |
+| B. Canonical integration | EXTERNALLY BLOCKED | PR #11 `MERGEABLE`, CI green (accept/unit/allowlist), head `969aa68`; `fizza04` has pull-only access, so the merge needs the canonical owner |
 | C. Actual application UX audit | VERIFIED | Today, record, studio, workshop, editor, Director, export inspected with screenshots; 2 findings fixed in the skill |
 | D. Existing idea shelf prioritized | VERIFIED | owner's 10 real ideas: 0 duplicates, 8 film-today, 1 future; read-only |
 | E. Five fresh differentiated creative packages | PARTIALLY VERIFIED | real shelf prioritised and the invention lab exists; five *new* packages were not generated |
@@ -298,3 +298,131 @@ repository and the merge can be completed without the owner.
 - The canonical `origin` push and PR #11 merge were **not** performed; they are
   owner-gated. The previously compromised credential remains the owner's to
   revoke.
+
+---
+
+## 9. Production release certification (2026-12-15)
+
+Certification of the *final production release*. No new features were added; this
+section only verifies, and records the exact identities.
+
+### 9.1 Canonical merge and CI
+
+| Item | Result |
+| --- | --- |
+| PR #11 | **OPEN**, `MERGEABLE`, `mergedAt: null`, `mergeCommit: null` |
+| PR head / base | `969aa68` / `main` `d7c8294` |
+| CI on `969aa68` | `accept` **success**, `unit` **success**, `allowlist` **success**; `Vercel` **failure** (external authorization, §9.5) |
+| Canonical `main` | `d7c8294cde7d69d78f6983fb02728d1ee1dd2b2a` — **does not contain Mission 021** |
+| `fizza04` permission | `pull: true`, `push: false`, `admin: false` |
+
+**FAILED / EXTERNALLY BLOCKED.** The merge is a permission action, not a technical
+one. `gh pr merge 11` → *"fizza04 does not have the correct permissions to execute
+`MergePullRequest`"*. No SSH key on this machine maps to a GitHub account, the
+keychain `aneebiqbal` item has no retrievable password, and the second `gh` account
+has an invalid token. `main` cannot move, so `deploy-vps.yml` cannot fire.
+
+### 9.2 Production identity (live)
+
+| Item | Value |
+| --- | --- |
+| Web | `https://clipdesk.bpulse.dev/` → 200, title *"Clipdesk — creative intelligence for your channel"* |
+| `/api/health` | `web ok`, `api ready`, `release d7c8294`, `api_release d7c8294cde7d69d78f6983fb02728d1ee1dd2b2a`, `in_sync: true` |
+| API source digest | `67082d1fba7ac981a1682e8dfad1adef4564a58a79617d9fc869c21048222e33` (238 files) |
+| `/healthz/version` | `latest_migration 0110_idea_voiceovers.sql`, `build_label d7c8294` |
+| `/healthz/runtime` | `deployment_id production-6d20f83f`, DB `clipdesk@127.0.0.1` (local), `execution_mode REMOTE_WORKER`, scheduler lease **held** |
+| `/healthz/ready` | `ready` |
+
+**Database migrations: PARTIALLY VERIFIED / behind.** Production is at `0110`; the
+Mission 021 tree has `0111_recording_cursor.sql` and `0112_voiceover_takes.sql`.
+Production is **2 migrations behind** the release candidate.
+
+### 9.3 Authentication and frontend
+
+- `GET /api/auth/csrf` → 200, issues a CSRF token.
+- `POST /api/auth/sign-in` with a valid CSRF token and bogus credentials → **401**
+  `invalid email or password` (no account created or modified).
+- Unauthenticated `GET /api/ideas` → **401**.
+- Routes: `/today` → `/`; `/channels`, `/research`, `/brain`, `/director`,
+  `/studio`, `/settings` → `/signin` (307). `/signin` renders Email / Password /
+  Sign in.
+- API surface: `/api/openapi.json` → 200, **408 paths**. Feature groups present:
+  channels 66, research 23, Brain 3, Director 3, studio/execution 49, export 2.
+
+**PARTIALLY VERIFIED.** The authenticated in-app surfaces (sidebar, channels,
+research, Brain, Director, Studio, editing, export) were **not** exercised on
+production because no owner credential is available; only the unauthenticated
+boundary, route existence and the API contract were verified.
+
+### 9.4 Installed app ↔ production compatibility
+
+| Item | Installed app | Production |
+| --- | --- | --- |
+| Build | `/Applications/Clipdesk.app` 0.1.0, 421 MB, ad-hoc `clipdesk_missions-a56f51497d07edcc` | `d7c8294` |
+| Binary sha256 | `5456a69420305415901e4b4132fca7193b5463422ce5044b9d7d9b56744fd0b6` (`Contents/MacOS/clipdesk-missions`) | — |
+| API digest | `259ef05c940d69dc1af4ce5dec2866fda51605f4911d8db9c0930d7b14f5e48c74` (257 files) | `67082d1f…` (238 files) |
+| Latest migration | `0112_voiceover_takes.sql` | `0110_idea_voiceovers.sql` |
+| Ports | web 3120 (200), API 3121 (ok), worker 3122 (ready), PostgreSQL 55432 | — |
+
+**Contract: compatible superset.** Installed app exposes **419** paths vs
+production's **408** — **11 added, 0 removed**. The only shared-path change is
+`/execution/voiceovers/{voiceover_id}` gaining `PATCH`. No response field was
+removed and no required request field changed. So the app's API is backward
+compatible with production.
+
+**Runtime: not drop-in.** The digests differ and production lacks the 11 new
+routes — including the new editor surface (`/execution/ideas/{idea_id}/edit`,
+`/camera/*`, `/preset-preview`, `/professional`, `/treatment`, `/director`,
+`/draft/redo`, `/recordings/{id}/cursor|waveform|webcam`) and migrations
+`0111`/`0112`. The installed app is only fully compatible with production **after**
+the merge and deploy.
+
+**Local creator data preserved.** Local DB `clipdesk` has `schema_migrations`
+through `0112`, `users = 1`, and zero rows in `creator_channels`, `channels`,
+`drafts`, `draft_plan_versions`, `clips`, `idea_recordings`, `exports`, `missions`,
+`assistant_threads`. One recording survives on disk
+(`storage/recordings/9dabdc59-…/studio-162b70c5-….mp4`, 35,471 B). No local content
+was reset or deleted. Bundled notices are present inside the shipped runtime
+archives (FFmpeg `LICENSE.md` + `COPYING.*` + `SOURCE_OFFER.md`, Python `LICENSE`,
+Node `LICENSE`, PostgreSQL `COPYRIGHT`/`HISTORY`).
+
+### 9.5 Vercel integration
+
+The red check is a **commit status** (not a check run) with context `Vercel`, state
+`failure`, target `https://vercel.com/git/authorize?…org=aneebiqbal&repo=dare-engine&prId=11…`,
+message *"Authorization required to deploy."* The repository has **no `vercel.json`
+or `.vercel`**, and production is deployed by `deploy-vps.yml` to a VPS — so the
+integration is **confirmed obsolete**. **Not removed:** removal needs repository
+admin (Settings → Applications) and `fizza04` is pull-only. Owner action.
+
+### 9.6 Credentials
+
+- `origin` = `https://aneebiqbal@github.com/aneebiqbal/dare-engine.git` — **username
+  only, no token embedded** (verified).
+- No token in any tracked file; no SSH key maps to GitHub; the keychain
+  `github.com`/`aneebiqbal` item has no retrievable password.
+- **Owner action:** the GitHub token exposed earlier (recorded in
+  `docs/super-sprint-03-report.md` §9) is still live on GitHub until revoked.
+  Rotate it through the owner process; it was never recovered or printed here.
+
+### 9.7 Production smoke tests
+
+Read-only, no content modified: `/api/health`, `/healthz/{version,runtime,ready}`,
+`/api/auth/csrf`, `/api/auth/sign-in` (bogus → 401), unauthenticated `/api/ideas`
+(401), frontend route statuses, `/api/openapi.json`. All behaved as above.
+
+### 9.8 Deployment status
+
+`deploy-vps.yml` last ran successfully on `main` on 2026-12-13 (runs
+`49133433838`, `49131461353`, `49131023757`, `49130086771`). It has **not** run on
+the Mission 021 commit, because it is CI-gated on `main` and `main` has not moved.
+**Deployment of Mission 021: NOT PERFORMED.**
+
+### 9.9 Certification verdict
+
+**NOT CERTIFIED.** The code is green and the artefact is sound, but the release is
+not in `main` and not in production. One owner action unblocks everything: merge
+<https://github.com/aneebiqbal/dare-engine/pull/11> (or grant `fizza04` push). CI on
+`main` then runs, `deploy-vps.yml` deploys the certified SHA automatically, and
+migrations `0111`/`0112` apply. The Vercel status will stay red until the owner
+removes the obsolete integration; it does not gate the deploy.
