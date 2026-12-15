@@ -423,6 +423,26 @@ def recording_approach(approaches: list[dict]) -> dict | None:
     return None
 
 
+def face_state(candidate: dict, prefs: dict, script: dict | None = None) -> str:
+    """required | optional | not_needed, from the concept and the creator.
+
+    A screen demonstration is not a face-camera plan because the script failed
+    to say "no face". Only an explicit cue, or the creator's own setting,
+    requires a face.
+    """
+    concept = _concept(candidate)
+    text = " ".join([
+        str(candidate.get("title") or ""), str(candidate.get("angle") or ""),
+        str(concept.get("premise") or ""), str(concept.get("demonstration") or ""),
+        str(concept.get("visible_result") or ""),
+    ])
+    if prefs["face_camera"] == "required" or _FACE_CUE.search(text):
+        return "required"
+    if _SCREEN_MEDIUM.search(text):
+        return "not_needed"
+    return "optional"
+
+
 def filmability(idea: dict, creator: dict | None = None,
                 script: dict | None = None) -> dict:
     """Can this creator start recording this today? Deterministic, 0–100.
@@ -479,14 +499,8 @@ def filmability(idea: dict, creator: dict | None = None,
     # plan because the script failed to say "no face"; only an explicit cue (or
     # the creator's own setting) requires a face.
     face_pref = prefs["face_camera"]
-    screen_sufficient = bool(_SCREEN_MEDIUM.search(text_all)) and not _FACE_CUE.search(text_all)
-    if face_pref == "required" or _FACE_CUE.search(text_all):
-        face_state = "required"
-    elif screen_sufficient:
-        face_state = "not_needed"
-    else:
-        face_state = "optional"
-    face_required = face_state == "required"
+    face_state_value = face_state(candidate, prefs, script)
+    face_required = face_state_value == "required"
     if face_pref == "avoid" and face_required:
         gates.append({"code": "face_camera_conflict",
                       "label": "You asked not to show your face and this plan needs it"})
@@ -542,7 +556,7 @@ def filmability(idea: dict, creator: dict | None = None,
 
     plan = action_plan(candidate, prefs=prefs, script=script)
     first = first_action(candidate, script=script, fmt=fmt, verdict=verdict)
-    approaches_list = approaches(candidate, prefs, face_state, script)
+    approaches_list = approaches(candidate, prefs, face_state_value, script)
 
     reasons = _reasons(candidate, script, visual_reasons, seconds, effort, verdict, gates)
     out = {
@@ -558,7 +572,7 @@ def filmability(idea: dict, creator: dict | None = None,
         "record_minutes": record_minutes,
         "edit_minutes": edit_minutes,
         "total_minutes": prep_minutes + record_minutes + edit_minutes,
-        "face_camera": face_state,
+        "face_camera": face_state_value,
         "first_action": first,
         "approaches": approaches_list,
         "plan": plan,

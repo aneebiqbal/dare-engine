@@ -498,6 +498,9 @@ export const momentsApi = {
       "POST", `/studio/ideas/${ideaId}/openings`),
   choose: (openingId: string) =>
     request<{ items: Opening[] }>("POST", `/studio/openings/${openingId}/choose`),
+  learn: (ideaId: string, signal: string, note = "") =>
+    request<{ ok?: true }>("POST", "/execution/learning/signal",
+      { idea_id: ideaId, signal, note }),
   recordingFile: (recordingId: string) => `/api/studio/recordings/${recordingId}/file`,
   frame: (momentId: string) => `/api/studio/moments/${momentId}/frame`,
 };

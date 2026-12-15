@@ -183,3 +183,40 @@ def test_the_production_pool_is_part_of_the_existing_runner():
 
     assert research_worker.KIND_PRODUCTION in research_worker.KINDS
     assert research_worker.POOLS["production"][0] == (research_worker.KIND_PRODUCTION,)
+
+@needs_db
+def test_completion_first_holds_discovery_while_production_runs():
+    user_id, idea_id = _seed()
+    try:
+        from app import db, research_worker as rw
+
+        # The runner opens its own direct connection; point it at the isolated
+        # database this session owns, never the host's.
+        import psycopg
+
+        dsn = os.environ.get("DATABASE_URL_DIRECT") or os.environ["DATABASE_URL"]
+        rw._connect = lambda: psycopg.connect(dsn)
+        rw._local.conn = None
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                rw.enqueue(cur, rw.KIND_TOPIC,
+                           {"run_id": str(uuid.uuid4()), "topic_id": str(uuid.uuid4()),
+                            "user_id": user_id}, "m023-topic-1")
+                conn.commit()
+        first = rw.claim("m023-worker", "research")
+        assert first is not None, "discovery is claimable with no production work"
+        rw.release(str(first[0]))
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, title, concept, script FROM video_ideas WHERE id = %s",
+                            (idea_id,))
+                r = cur.fetchone()
+        idea = {"id": str(r[0]), "title": r[1], "concept": r[2], "script": r[3]}
+        pa.enqueue({"id": user_id}, idea, "prepare_recording")
+
+        blocked = rw.claim("m023-worker", "research")
+        assert blocked is None, "discovery must wait for the creator's active video"
+    finally:
+        _cleanup(user_id, idea_id)

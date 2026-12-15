@@ -1,0 +1,129 @@
+{
+  "idea_id": "90941d93-ffe2-4267-9326-3bd27538fa2d",
+  "recording_id": "85e5b7bd-bcf7-4f43-b3e6-59cbb78fe489",
+  "recording_seconds": 24.0,
+  "brain_next": {
+    "id": "analyse_footage",
+    "label": "Analyse the footage",
+    "detail": "Find the transcript, the moments and the real outcome in what you recorded.",
+    "automatic": true
+  },
+  "queued_action": {
+    "id": "2bca8a4c-9219-46e2-a0a8-c48ab392c64d",
+    "action": "analyse_footage",
+    "state": "queued",
+    "job_id": "2105ebe6-6018-4224-9c79-03206206a4e3"
+  },
+  "finished_action": {
+    "id": "2bca8a4c-9219-46e2-a0a8-c48ab392c64d",
+    "user_id": "850f5b3f-98d6-4aa5-b64c-7873c8184d94",
+    "idea_id": "90941d93-ffe2-4267-9326-3bd27538fa2d",
+    "action": "analyse_footage",
+    "input_revision": "e2bbdcfb41881dfb",
+    "state": "done",
+    "attempts": 1,
+    "job_id": "2105ebe6-6018-4224-9c79-03206206a4e3",
+    "result": {
+      "state": "queued",
+      "detect_job": "55a65ab2-f088-4e4b-a3da-16f596fc2242",
+      "recording_id": "85e5b7bd-bcf7-4f43-b3e6-59cbb78fe489"
+    },
+    "error": null,
+    "created_at": "2026-12-15T23:01:21.108672+00:00",
+    "updated_at": "2026-12-15T23:01:21.788695+00:00"
+  },
+  "moments": [
+    {
+      "start": 8.0,
+      "end": 20.0,
+      "score": 0.733,
+      "reasons": [
+        "rising voice",
+        "striking frame"
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "id": "df5cfff8-4027-4354-bbc0-1c40cbc27d38",
+      "label": "The strongest moment",
+      "start": 8.0,
+      "end": 20.0,
+      "rationale": "highest detector score",
+      "evidence": {
+        "score": 0.7331220444881043,
+        "reasons": [
+          "rising voice",
+          "striking frame"
+        ],
+        "candidate_id": "200cb024-e02b-47be-934d-53ff53f81a62"
+      },
+      "chosen": false,
+      "created_at": "2026-12-15T23:01:27.157893+00:00",
+      "chosen_at": null
+    },
+    {
+      "id": "975544ef-00d8-4f49-9725-6656bd462093",
+      "label": "The first moment",
+      "start": 8.0,
+      "end": 20.0,
+      "rationale": "the earliest detected window",
+      "evidence": {
+        "score": 0.7331220444881043,
+        "reasons": [
+          "rising voice",
+          "striking frame"
+        ],
+        "candidate_id": "e7aa1200-3e76-4d29-8ecc-560afb465f17"
+      },
+      "chosen": false,
+      "created_at": "2026-12-15T23:01:27.157893+00:00",
+      "chosen_at": null
+    }
+  ],
+  "chosen": {
+    "items": [
+      {
+        "id": "df5cfff8-4027-4354-bbc0-1c40cbc27d38",
+        "label": "The strongest moment",
+        "start": 8.0,
+        "end": 20.0,
+        "rationale": "highest detector score",
+        "evidence": {
+          "score": 0.7331220444881043,
+          "reasons": [
+            "rising voice",
+            "striking frame"
+          ],
+          "candidate_id": "200cb024-e02b-47be-934d-53ff53f81a62"
+        },
+        "chosen": true,
+        "created_at": "2026-12-15T23:01:27.157893+00:00",
+        "chosen_at": "2026-12-15T23:01:27.169039+00:00"
+      },
+      {
+        "id": "975544ef-00d8-4f49-9725-6656bd462093",
+        "label": "The first moment",
+        "start": 8.0,
+        "end": 20.0,
+        "rationale": "the earliest detected window",
+        "evidence": {
+          "score": 0.7331220444881043,
+          "reasons": [
+            "rising voice",
+            "striking frame"
+          ],
+          "candidate_id": "e7aa1200-3e76-4d29-8ecc-560afb465f17"
+        },
+        "chosen": false,
+        "created_at": "2026-12-15T23:01:27.157893+00:00",
+        "chosen_at": null
+      }
+    ]
+  },
+  "screenshots": {
+    "today": "docs/mission-023/evidence/ux/today.jpeg",
+    "brain": "docs/mission-023/evidence/ux/brain.jpeg",
+    "moments": "docs/mission-023/evidence/ux/moments.jpeg"
+  }
+}

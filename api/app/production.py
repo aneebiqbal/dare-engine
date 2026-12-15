@@ -456,7 +456,7 @@ def recording_plan(idea: dict, prefs: dict | None = None) -> dict:
         "integrity": integrity(idea),
         "preferences": prefs,
         "approaches": creator_execution.approaches(
-            idea, prefs, prefs.get("face_camera") == "required"),
+            idea, prefs, creator_execution.face_state(idea, prefs, script), script),
         "recording_profile": idea.get("recording_profile") or {},
         "hook": (script.get("hook") or "").strip(),
         "payoff": (script.get("payoff") or "").strip(),

@@ -186,6 +186,8 @@ export function operationFor(a: ActivityItem): string {
  * a research run's own label is already the topic. Never the internal job id.
  */
 export function titleFor(a: ActivityItem, ideas: IdeaSummary[] = []): string {
+  // Mission 023: a production action is a real step, not an internal job kind.
+  if (a.kind.startsWith("production_action")) return "Preparing your video";
   if (a.kind === "deep_research" && a.label.includes(": ")) {
     return a.label.slice(a.label.indexOf(": ") + 2).trim();
   }
@@ -203,6 +205,7 @@ const TASK_TYPES: Record<string, string> = {
   media_analysis: "Media analysis",
   render: "Render",
   transcription: "Transcription",
+  production_action: "Production",
   pdf: "PDF",
   model_download: "Model download",
 };

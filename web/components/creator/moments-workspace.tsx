@@ -77,6 +77,13 @@ export function MomentsWorkspace({
     setBusy(moment.id + decision);
     try {
       await momentsApi.decide(moment.id, decision);
+      // The choice is a real signal: useful/surprising/result teach the model
+      // what this creator keeps; a rejection teaches what they do not.
+      await momentsApi.learn(
+        ideaId,
+        decision === "uninteresting" || decision === "failed"
+          ? "moment_rejected" : "moment_useful",
+      ).catch(() => null);
       setMoments((prev) =>
         (prev ?? []).map((m) => (m.id === moment.id ? { ...m, decision } : m)),
       );
@@ -99,6 +106,7 @@ export function MomentsWorkspace({
   const choose = async (opening: Opening) => {
     const data = await momentsApi.choose(opening.id);
     setOpenings(data.items);
+    await momentsApi.learn(ideaId, "opening_chosen").catch(() => null);
   };
 
   const play = (moment: Moment) => {

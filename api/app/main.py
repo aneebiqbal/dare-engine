@@ -46,6 +46,7 @@ from .engine import router as engine_router
 from .games import router as games_router
 from .hooks import router as hooks_router
 from .launch import router as launch_router
+from .learning import router as learning_router
 from .ideas import router as ideas_router
 from .invention import router as invention_router
 from .keys import router as keys_router
@@ -265,6 +266,7 @@ for router in (
     production_brain_router,
     production_actions_router,
     moments_router,
+    learning_router,
     provider_router,
     socialcrawl_router,
     references_router,

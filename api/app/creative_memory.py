@@ -19,6 +19,10 @@ SIGNALS = frozenset({
     "easier_to_record", "too_generic", "too_difficult", "different_direction",
     "not_my_audience", "liked", "rejected", "archived", "selected_title",
     "selected_thumbnail", "script_edited", "recorded", "published",
+    # Mission 023: the production choices the creator actually makes.
+    "moment_useful", "moment_rejected", "opening_chosen", "edit_accepted",
+    "edit_rejected", "camera_style", "narration_revised", "face_camera_choice",
+    "export_completed",
 })
 
 KINDS = frozenset({
@@ -35,6 +39,15 @@ _SIGNAL_KIND = {
     "selected_thumbnail": "liked_pattern",
     "recorded": "liked_pattern",
     "published": "liked_pattern",
+    "moment_useful": "liked_pattern",
+    "opening_chosen": "liked_pattern",
+    "edit_accepted": "liked_pattern",
+    "export_completed": "liked_pattern",
+    "moment_rejected": "rejected_pattern",
+    "edit_rejected": "rejected_pattern",
+    "camera_style": "preference",
+    "narration_revised": "preference",
+    "face_camera_choice": "preference",
     "too_generic": "rejected_pattern",
     "too_difficult": "rejected_pattern",
     "rejected": "rejected_pattern",
@@ -152,6 +165,20 @@ def retrieve(channel_id: str, purpose: str, topic: str | None = None,
             "liked_pattern", "rejected_pattern", "preference") else 1,
             -m["weight"]))
     return out[:limit]
+
+
+def record_production_signal(user_id: str, idea_id: str, signal: str,
+                             note: str | None = None) -> dict:
+    """Record a production choice against the idea's own channel."""
+    if signal not in SIGNALS:
+        raise ValueError(f"unknown signal: {signal}")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT channel_id FROM video_ideas WHERE id = %s", (idea_id,))
+            row = cur.fetchone()
+    if not row or not row[0]:
+        raise ValueError("the idea has no channel to learn from")
+    return record_signal(user_id, str(row[0]), idea_id, signal, note=note)
 
 
 def record_signal(user_id: str, channel_id: str, idea_id: str | None, signal: str,

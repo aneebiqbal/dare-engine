@@ -25,6 +25,11 @@ CREATE INDEX IF NOT EXISTS production_actions_idea_idx
 CREATE INDEX IF NOT EXISTS production_actions_state_idx
     ON production_actions (state, updated_at);
 
+-- The Workshop's outcome contract: what the page must actually do, not just
+-- what markup it contains. The certification is the bounded browser run.
+ALTER TABLE workshop_versions ADD COLUMN IF NOT EXISTS outcome_contract jsonb;
+ALTER TABLE workshop_versions ADD COLUMN IF NOT EXISTS certification jsonb;
+
 -- Markers the creator pressed while recording (interesting moment, camera focus,
 -- failed attempt). Real timestamps in the real take, not annotations after.
 ALTER TABLE studio_recordings ADD COLUMN IF NOT EXISTS marks jsonb;

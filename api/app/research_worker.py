@@ -304,6 +304,17 @@ CLAIM_SQL = """
              AND j.attempts < %s
              AND j.payload->>'deployment_id' = %s
              AND j.payload->>'contract' = %s
+             -- Completion first: a creator with an active production action
+             -- does not get new autonomous discovery queued ahead of it. A
+             -- user-triggered script or audit is not in this kind set.
+             AND NOT (
+                 j.kind = ANY(%s)
+                 AND EXISTS (
+                     SELECT 1 FROM production_actions pa
+                      WHERE pa.user_id = NULLIF(j.payload->>'user_id','')::uuid
+                        AND pa.state IN ('queued','running')
+                 )
+             )
              AND (
                  SELECT count(*) FROM jobs live
                   WHERE live.kind = ANY(%s)
@@ -402,7 +413,8 @@ def claim(worker_id: str, pool: str | None = None):
                 cur.execute(
                     CLAIM_SQL,
                     (worker_id, kinds, POISON_ATTEMPTS, deployment, contract,
-                     kinds, deployment, contract, LIVE_SECONDS, cap),
+                     list(AUTONOMOUS_KINDS), kinds, deployment, contract,
+                     LIVE_SECONDS, cap),
                 )
                 row = cur.fetchone()
                 conn.commit()

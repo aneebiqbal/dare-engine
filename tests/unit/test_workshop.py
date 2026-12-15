@@ -92,3 +92,28 @@ def test_generate_does_not_exceed_the_attempt_budget(monkeypatch):
     with pytest.raises(Exception):
         workshop.generate({"id": "u"}, {"title": "T"}, max_attempts=2)
     assert len(calls) == 2
+
+
+# --- Mission 023 §7: the outcome contract, not only the markup -----------------
+
+def test_outcome_contract_names_the_real_stages():
+    contract = workshop.outcome_contract({
+        "premise": "A button that sends meetings.",
+        "demonstration": "Press again until the calendar is full.",
+        "visible_result": "A calendar full of meetings.",
+    })
+    assert contract["initial"] == "A button that sends meetings."
+    assert contract["payoff"] == "A calendar full of meetings."
+    assert "advances" in contract["progression"]
+    assert contract["reset"]
+
+
+def test_outcome_validation_catches_a_page_with_no_reset_path():
+    gates = workshop.validate_outcome(GOOD, {"payoff": "a calendar full of meetings"})
+    assert "no_reset_path" in gates
+    assert "no_contract_control" not in gates
+
+
+def test_outcome_validation_catches_an_absent_payoff():
+    gates = workshop.validate_outcome(GOOD, {"payoff": "fifty eight meetings"})
+    assert "payoff_text_absent" in gates

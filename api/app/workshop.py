@@ -85,6 +85,56 @@ def strip_markdown(text: str) -> str:
     return match.group(1).strip() if match else text
 
 
+def outcome_contract(concept: dict) -> dict:
+    """What the demonstration must actually do, in the creator's words.
+
+    Markup gates cannot tell a page that reaches its payoff from one that only
+    contains a button. This contract is the difference, derived from the stored
+    concept: the initial state, the creator's action, the observable change, the
+    progression, the payoff, the stop and the reset.
+    """
+    concept = concept or {}
+    premise = str(concept.get("premise") or "").strip()
+    demonstration = str(concept.get("demonstration") or "").strip()
+    visible = str(concept.get("visible_result") or "").strip()
+    progression = "Each further press advances the demonstration."
+    if re.search(r"\b(again|every|until|each|multiply|round|level)\b", demonstration, re.I):
+        progression = "Each further press visibly advances the demonstration."
+    return {
+        "initial": premise or "The demonstration opens with its control visible.",
+        "action": "The creator presses the single control.",
+        "expected": visible or "The visible result changes.",
+        "progression": progression,
+        "payoff": visible or "The promised result is on screen.",
+        "stop": "The demonstration stops when the result is complete.",
+        "reset": "The control can be pressed again to restart the demonstration.",
+    }
+
+
+def validate_outcome(html: str, contract: dict | None = None) -> list[str]:
+    """Static half of the outcome contract; the browser run is the other half.
+
+    These gates catch a page that has a control but no reset, or whose payoff
+    text never appears. They do not replace driving the page: the certification
+    runner does that and stores the evidence.
+    """
+    gates: list[str] = []
+    contract = contract or {}
+    if not re.search(r"id\s*=\s*['\"]clipdesk-control['\"]", html or "", re.I):
+        gates.append("no_contract_control")
+    if not re.search(
+            r"(?:id|class)\s*=\s*['\"][^'\"]*(?:result|out|status|count|log|message)[^'\"]*['\"]",
+            html or "", re.I):
+        gates.append("no_contract_result")
+    if not re.search(r"\b(reset|again|repeat|restart|play again)\b", html or "", re.I):
+        gates.append("no_reset_path")
+    payoff = str(contract.get("payoff") or "")
+    words = [w for w in re.findall(r"[A-Za-z]{4,}", payoff)][:6]
+    if words and not any(w.lower() in (html or "").lower() for w in words):
+        gates.append("payoff_text_absent")
+    return gates
+
+
 def validate_demo(html: str) -> list[str]:
     """Deterministic gates. An empty list means the page is a real demo."""
     gates: list[str] = []
@@ -194,13 +244,14 @@ def generate(user: dict, concept: dict, instruction: str | None = None,
 
 
 def _store(cur, idea_id: str, user_id: str, html: str,
-           instruction: str | None, kind: str) -> dict:
+           instruction: str | None, kind: str, contract: dict | None = None) -> dict:
     version_id = str(uuid.uuid4())
     token = _token(version_id)
     cur.execute(
         "INSERT INTO workshop_versions (id, idea_id, user_id, html, instruction, "
-        "kind, preview_token) VALUES (%s,%s,%s,%s,%s,%s,%s)",
-        (version_id, idea_id, user_id, html, instruction, kind, token))
+        "kind, preview_token, outcome_contract) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+        (version_id, idea_id, user_id, html, instruction, kind, token,
+         json.dumps(contract) if contract else None))
     return {"id": version_id, "preview_path": f"/api/execution/workshop-preview/{token}"}
 
 
@@ -235,7 +286,15 @@ def workshop_status(idea_id: str, request: Request):
     current = None
     if row:
         current = {"html": row[0]}
-    return {"idea_id": idea_id, "current": current, "versions": versions}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT outcome_contract, certification FROM workshop_versions "
+                        "WHERE idea_id = %s AND approved ORDER BY created_at DESC LIMIT 1",
+                        (idea_id,))
+            approved = cur.fetchone()
+    return {"idea_id": idea_id, "current": current, "versions": versions,
+            "outcome_contract": (approved[0] if approved else None),
+            "certification": (approved[1] if approved else None)}
 
 
 @router.post("/execution/ideas/{idea_id}/workshop-demo")
@@ -250,16 +309,47 @@ def workshop_generate(idea_id: str, request: Request, payload: dict | None = Non
                         "ORDER BY created_at DESC LIMIT 1", (idea_id,))
             row = cur.fetchone()
             previous = row[0] if row else None
+    contract = outcome_contract(_concept_of(idea))
     html, meta = generate(user, _concept_of(idea), instruction, previous)
+    outcome_gates = validate_outcome(html, contract)
     with db.session() as conn:
         with conn.cursor() as cur:
             version = _store(cur, idea_id, user["id"], html, instruction,
-                             "revise" if instruction else "generate")
+                             "revise" if instruction else "generate", contract)
     audit(user["id"], "workshop.generate", "video_idea", idea_id,
           {"version_id": version["id"], "revise": bool(instruction),
            "attempts": meta["attempts"], "repaired": meta["repaired"]})
     return {"idea_id": idea_id, "version": version,
-            "gates": [], "revision": bool(instruction), **meta}
+            "gates": [], "outcome_gates": outcome_gates,
+            "outcome_contract": contract, "revision": bool(instruction), **meta}
+
+
+@router.post("/execution/ideas/{idea_id}/workshop-demo/certify")
+def workshop_certify(idea_id: str, request: Request, payload: dict | None = None):
+    """Store the bounded browser certification of one version.
+
+    The runner drives the real page and reports what it observed. This route
+    never invents a pass: a missing or failed observation is stored as such.
+    """
+    held = _owned_idea(request, idea_id)
+    user = held["user"]
+    version_id = str((payload or {}).get("version_id") or "")
+    evidence = (payload or {}).get("evidence")
+    ok = bool((payload or {}).get("ok"))
+    if not version_id or not isinstance(evidence, dict):
+        raise HTTPException(422, "version_id and evidence are required")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE workshop_versions SET certification = %s "
+                "WHERE id = %s AND idea_id = %s AND user_id = %s",
+                (json.dumps({"ok": ok, "evidence": evidence,
+                             "certified_at": __import__("datetime").datetime.now(
+                                 __import__("datetime").timezone.utc).isoformat()}),
+                 version_id, idea_id, user["id"]))
+            if cur.rowcount == 0:
+                raise HTTPException(404, "version not found")
+    return {"idea_id": idea_id, "version_id": version_id, "ok": ok}
 
 
 def _approve_version(idea_id: str, user: dict, version_id: str, action: str) -> dict:
