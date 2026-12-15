@@ -436,10 +436,21 @@ def _refresh_execution(cur, idea_id: str, creator: dict | None = None) -> None:
     Reads through the caller's cursor so it sees the script/concept this
     transaction has just written; advisory product state only, so every error is
     swallowed by design and can never lose the idea or its script.
+
+    The work runs on a savepoint. A failure used to leave the caller's
+    transaction aborted (a database migrated before 0105 has no ``filmability``
+    column), so an advisory write silently poisoned the real write that called
+    it. Rolling back to the savepoint keeps the caller's transaction usable.
     """
     try:
         from . import creator_execution
-
+    except Exception:  # noqa: BLE001 - advisory state never blocks a real write
+        return
+    try:
+        cur.execute("SAVEPOINT refresh_execution")
+    except Exception:  # noqa: BLE001 - the caller's transaction is already unusable
+        return
+    try:
         cur.execute(
             "SELECT title, angle, promise, production_effort, concept, script, "
             "channel_id, status FROM video_ideas WHERE id = %s", (idea_id,))
@@ -467,8 +478,9 @@ def _refresh_execution(cur, idea_id: str, creator: dict | None = None) -> None:
             "WHERE id = %s",
             (json.dumps(film), json.dumps(plan), idea_id),
         )
+        cur.execute("RELEASE SAVEPOINT refresh_execution")
     except Exception:  # noqa: BLE001 - advisory state never blocks a real write
-        pass
+        cur.execute("ROLLBACK TO SAVEPOINT refresh_execution")
 
 
 def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,

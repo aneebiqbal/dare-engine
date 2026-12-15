@@ -191,6 +191,47 @@ def test_sql_gate_matches_the_python_gate():
         assert bool(sql_complete) is py_complete, original
 
 
+def test_advisory_execution_state_never_aborts_the_callers_transaction():
+    """A failure while writing advisory filmability state must not poison the
+    transaction the real script write runs in.
+
+    2026-12-15: against a database migrated before 0105 the `filmability`
+    column does not exist, `_refresh_execution` swallowed the UndefinedColumn
+    and left the caller's transaction aborted, so `attach_script` returned True
+    and the very next statement failed with InFailedSqlTransaction.
+    """
+    from unittest import mock
+
+    from app import creator_execution, db
+
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SAVEPOINT advisory")
+            try:
+                cur.execute(
+                    "INSERT INTO video_ideas (fingerprint, title, angle, audience, "
+                    "why_now, hook, promise, status, current_version, script, "
+                    "qualification) VALUES ('test-advisory-gate', 'T', 'a', "
+                    "'developers', 'why', 'h', 'p', 'candidate', 1, '{}'::jsonb, "
+                    "%s::jsonb) RETURNING id",
+                    (json.dumps({"origin": "recovered_candidate"}),),
+                )
+                idea_id = str(cur.fetchone()[0])
+                body = _script([_beat(88, 45)] * 4)
+                with mock.patch.object(
+                    creator_execution, "filmability",
+                    side_effect=RuntimeError("column filmability does not exist"),
+                ):
+                    assert ideas.attach_script(cur, idea_id, body, []) is True
+                # The caller's transaction is still usable after the advisory
+                # write failed.
+                cur.execute("SELECT current_version FROM video_ideas WHERE id = %s",
+                            (idea_id,))
+                assert cur.fetchone()[0] == 2
+            finally:
+                cur.execute("ROLLBACK TO SAVEPOINT advisory")
+
+
 def test_attach_script_writes_the_next_version_for_a_recovered_idea():
     """A recovered concept sits at version 1 with an empty body.
 
