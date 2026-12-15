@@ -52,8 +52,11 @@ the primary's honesty rules, bounded repair, overlay placement, first
 five-package set, recording packages and UX screenshots.
 
 **Regression check:** `tests/unit tests/security` on the isolated database →
-**2261 passed, 3 skipped, 0 failed**. `cargo test --lib` → **13 passed**.
-`scripts/check_licenses.py` → **licence gate ok**.
+**2270 passed, 3 skipped, 0 failed**. `cargo test --lib` → **13 passed**.
+`scripts/check_licenses.py` → **licence gate ok**. (An earlier run during the
+concurrent package build reported one licence-gate failure; it was the build
+emptying `runtime-dist` mid-run, not a code defect — it passes cleanly with the
+tree at rest.)
 
 ---
 
