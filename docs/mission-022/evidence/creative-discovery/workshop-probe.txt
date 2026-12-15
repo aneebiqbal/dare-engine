@@ -1,0 +1,19 @@
+Workshop generator/validator probe — 2026-12-15
+Model: qwen3.6:35b-mlx via the authorized local Ollama endpoint.
+Prompt: api.app.workshop.prompt_for (the contract-explicit prompt).
+Validator: api.app.workshop.validate_demo (unchanged gates).
+
+Eight fresh concepts, none from the owner's shelf, each generated once and
+validated. Result: 8/8 passed on the first attempt; the Mission 021 failure
+mode (no_control / no_script / no_visible_result) did not recur.
+
+{"i": 0, "title": "The Button That Runs Away", "secs": 28.2, "bytes": 5410, "gates": []}
+{"i": 1, "title": "The Website That Judges Your Click Speed", "secs": 23.5, "bytes": 5472, "gates": []}
+{"i": 2, "title": "A Font That Gets Nervous", "secs": 21.1, "bytes": 4030, "gates": []}
+{"i": 3, "title": "The Cursor That Leaves Footprints", "secs": 24.6, "bytes": 5843, "gates": []}
+{"i": 4, "title": "The Progress Bar That Lies", "secs": 28.1, "bytes": 4984, "gates": []}
+{"i": 5, "title": "The Autocorrect That Knows Too Much", "secs": 24.8, "bytes": 3650, "gates": []}
+{"i": 6, "title": "The Infinite Undo Machine", "secs": 26.2, "bytes": 3954, "gates": []}
+{"i": 7, "title": "The Dark Mode That Is Too Dark", "secs": 24.6, "bytes": 3189, "gates": []}
+
+FAILURES: 0 of 8

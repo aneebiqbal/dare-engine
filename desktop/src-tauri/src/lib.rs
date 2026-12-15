@@ -669,9 +669,29 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
     // API cannot make a fresh launch look like a second instance.
     reap_orphans(paths);
 
+    // Packaged layout: resources/app holds the code; a source build falls back
+    // to CLIPDESK_HOME / the repo. Computed before the ownership check so an
+    // orphaned listener can be recognised as this app's own runtime.
+    let packaged_root = paths.resources.join("app");
+    let root = if packaged_root.join("api").is_dir() {
+        packaged_root
+    } else {
+        std::env::var("CLIPDESK_HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| repo_root())
+    };
+    let web_root = if paths.resources.join("web-standalone").is_dir() {
+        paths.resources.join("web-standalone")
+    } else {
+        root.join("web").join(".next").join("standalone")
+    };
+
     // A second application instance shares this data directory. If a previous
     // instance already owns the local engine, say so instead of starting a
-    // rival stack that would fight it for the same ports.
+    // rival stack that would fight it for the same ports. A listener that is
+    // merely an orphan from a build that predates the child record is reclaimed
+    // first: it is identified by its real command line and its reparented
+    // state, never by the port alone.
     let runtime_dir = paths.data.join("runtime");
     let ports_file = runtime_dir.join("ports.json");
     let preferred: Ports = std::fs::read_to_string(&ports_file)
@@ -679,9 +699,19 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         .and_then(|s| serde_json::from_str::<Ports>(&s).ok())
         .unwrap_or_default();
     if let Some((database, _deployment)) = api_identity(&preferred.api) {
-        if database == "clipdesk" {
+        if database == "clipdesk" && !reap_orphaned_listener(&preferred.api, &root, "api") {
             return Err("Clipdesk is already running; bring that window to the front.".into());
         }
+    }
+    // Clear any other orphaned listeners from the preferred block so a restart
+    // reuses its ports instead of drifting and leaving the old processes behind.
+    for (port, role) in [(&preferred.api, "api"), (&preferred.worker, "worker")] {
+        if reap_orphaned_listener(port, &root, role) {
+            eprintln!("reclaimed an orphaned {role} on port {port}");
+        }
+    }
+    if reap_orphaned_web(&preferred.web, &web_root) {
+        eprintln!("reclaimed an orphaned web on port {}", preferred.web);
     }
     let mut ports = allocate_ports(&preferred)?;
     // A previous launch may have left this app's own PostgreSQL running. Adopt
@@ -699,23 +729,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         .map_err(|e| format!("could not record the local ports: {e}"))?;
     *stack.ports.lock().map_err(|_| "stack state poisoned".to_string())? = Some(ports.clone());
 
-    // Packaged layout: resources/app holds the code; the interpreters are
-    // extracted into per-user storage from bundled tarballs. A source build
-    // falls back to CLIPDESK_HOME / the repo.
     ensure_unpacked(paths)?;
-    let packaged_root = paths.resources.join("app");
-    let root = if packaged_root.join("api").is_dir() {
-        packaged_root
-    } else {
-        std::env::var("CLIPDESK_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| repo_root())
-    };
-    let web_root = if paths.resources.join("web-standalone").is_dir() {
-        paths.resources.join("web-standalone")
-    } else {
-        root.join("web").join(".next").join("standalone")
-    };
 
     let python = runtime_tool(
         "CLIPDESK_PYTHON",
@@ -1159,6 +1173,86 @@ fn write_children(paths: &Paths, children: &[ChildRecord]) -> Result<(), String>
         .map_err(|e| format!("could not record the engine children: {e}"))
 }
 
+/// The pid listening on a local TCP port, or `None` when nothing is.
+fn port_listener_pid(port: &str) -> Option<u32> {
+    let out = Command::new("lsof")
+        .args(["-nP", "-iTCP", &format!(":{port}"), "-sTCP:LISTEN"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    for line in String::from_utf8_lossy(&out.stdout).lines().skip(1) {
+        if let Some(pid) = line.split_whitespace().nth(1) {
+            if let Ok(value) = pid.parse() {
+                return Some(value);
+            }
+        }
+    }
+    None
+}
+
+/// The working directory of a live process, or `None`.
+fn process_cwd(pid: u32) -> Option<String> {
+    let out = Command::new("lsof")
+        .args(["-a", "-p", &pid.to_string(), "-d", "cwd", "-Fn"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        if let Some(path) = line.strip_prefix('n') {
+            return Some(path.to_string());
+        }
+    }
+    None
+}
+
+/// Reclaim an orphaned engine listener from a build that predates the child
+/// record. Verified three ways: the pid is reparented to launchd, its command
+/// line runs this app's own runtime (`root/api` or `root/worker`), and it
+/// carries the port. A listener that merely shares the port is never touched.
+fn reap_orphaned_listener(port: &str, root: &Path, role: &str) -> bool {
+    let pid = match port_listener_pid(port) {
+        Some(pid) => pid,
+        None => return false,
+    };
+    if process_ppid(pid) != Some(1) {
+        return false;
+    }
+    let command = match process_command(pid) {
+        Some(command) => command,
+        None => return false,
+    };
+    let expected = root.join(role).to_string_lossy().into_owned();
+    if !command.contains(&expected) || !command.contains(port) {
+        return false;
+    }
+    terminate_pid(pid);
+    true
+}
+
+/// Reclaim an orphaned web listener: its command line is just `node server.js`,
+/// so ownership is verified by its working directory matching this app's
+/// bundled web root and by being reparented to launchd.
+fn reap_orphaned_web(port: &str, web_root: &Path) -> bool {
+    let pid = match port_listener_pid(port) {
+        Some(pid) => pid,
+        None => return false,
+    };
+    if process_ppid(pid) != Some(1) {
+        return false;
+    }
+    match process_cwd(pid) {
+        Some(cwd) if cwd == web_root.to_string_lossy() => {
+            terminate_pid(pid);
+            true
+        }
+        _ => false,
+    }
+}
+
 #[allow(dead_code)]
 fn ureq_health(url: &str) -> std::io::Result<()> {
     use std::io::{Read, Write};
@@ -1467,6 +1561,14 @@ mod tests {
             Some("/runtime/python -m http.server"),
             Some(1)
         ));
+    }
+
+    #[test]
+    fn a_closed_port_reaps_nothing() {
+        // Port 1 is not a listener in the test sandbox.
+        assert!(port_listener_pid("1").is_none());
+        assert!(!reap_orphaned_listener("1", Path::new("/nonexistent"), "api"));
+        assert!(!reap_orphaned_web("1", Path::new("/nonexistent")));
     }
 }
 
