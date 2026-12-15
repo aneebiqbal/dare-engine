@@ -1,0 +1,340 @@
+[
+  {
+    "title": "The Mouse That Reads Your Mind",
+    "category": "interactive comedy",
+    "mechanism": "Predictive UI based on gaze/hover time",
+    "premise": "Software that anticipates user intent before the click happens.",
+    "demonstration": "Move mouse slowly over 'Buy' button, watch it move away. Move mouse fast, watch it snap to center.",
+    "viewer_sees": "A cursor hesitates near a purchase button; the button physically slides out of reach until the cursor moves decisively.",
+    "payoff": "The cursor stops moving for 3 seconds, and the button slams into the center with a satisfying 'click' sound.",
+    "change": "The position of the UI element changes from hostile to cooperative based on speed.",
+    "creator_does": [
+      "Hover mouse slowly over target",
+      "Watch button dodge",
+      "Move mouse quickly",
+      "Observe button snap",
+      "Click"
+    ],
+    "face_camera": "not_needed",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It turns mundane clicking into a game of cat and mouse.",
+    "honest_result": "A script that moves a div element based on mouse velocity."
+  },
+  {
+    "title": "Spotify Wrapped in Reverse",
+    "category": "satisfying transformations",
+    "mechanism": "Time-reversed data visualization",
+    "premise": "Watching music listening habits un-happen, rewinding the year.",
+    "demonstration": "Play a pre-rendered video of a timeline collapsing from '2023' back to 'Jan 1', with songs appearing as they are 'un-listened'.",
+    "viewer_sees": "A chaotic list of songs condenses into a single, neat playlist, then disappears.",
+    "payoff": "The screen goes blank exactly when the year starts, leaving only the user's current song playing.",
+    "change": "Visual density decreases from cluttered to empty.",
+    "creator_does": [
+      "Open video editor",
+      "Load pre-made reverse timeline",
+      "Play video",
+      "Point to current screen"
+    ],
+    "face_camera": "optional",
+    "narration": "none",
+    "prep_minutes": 10,
+    "why_interesting": "It visualizes the loss of memory in a visually pleasing way.",
+    "honest_result": "A video file playing backwards over a static screenshot of current stats."
+  },
+  {
+    "title": "The Keyboard That Typing Silently",
+    "category": "visual puzzles",
+    "mechanism": "Audio-visual sync deception",
+    "premise": "Keys make loud mechanical sounds but text appears silently and instantly.",
+    "demonstration": "Type rapidly on a mechanical keyboard. Show screen: words appear instantly without typing animation, while clicks are loud.",
+    "viewer_sees": "Loud clacking noises coincide with instant text rendering, breaking the expected rhythm of typing.",
+    "payoff": "The creator stops typing; the text remains static, proving the 'typing' was pre-scripted or faked.",
+    "change": "Audio continues while visual input freezes.",
+    "creator_does": [
+      "Place camera on screen",
+      "Type rapidly with visible hands",
+      "Stop hands",
+      "Let audio continue for 2 seconds"
+    ],
+    "face_camera": "not_needed",
+    "narration": "none",
+    "prep_minutes": 5,
+    "why_interesting": "It creates a sensory mismatch that feels like a glitch.",
+    "honest_result": "Playing a sound file of typing while displaying static text."
+  },
+  {
+    "title": "PDF That Breathes",
+    "category": "strange software inventions",
+    "mechanism": "CSS Animation on PDF elements",
+    "premise": "A digital document that expands and contracts like a living thing.",
+    "demonstration": "Hover over a paragraph; the text lines stretch vertically, then snap back when mouse leaves.",
+    "viewer_sees": "Static text becoming elastic and rubbery in response to interaction.",
+    "payoff": "The creator hovers continuously, making the text pulse rhythmically like a heartbeat.",
+    "change": "Text geometry changes from rigid to fluid.",
+    "creator_does": [
+      "Open PDF",
+      "Hover over text block",
+      "Move mouse in and out",
+      "Hold hover"
+    ],
+    "face_camera": "not_needed",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It makes boring documents feel organic and alive.",
+    "honest_result": "A web-based PDF viewer with CSS transitions applied to <p> tags."
+  },
+  {
+    "title": "The Scroll That Fights Back",
+    "category": "everyday technology frustrations",
+    "mechanism": "Reverse scroll direction logic",
+    "premise": "Scrolling down moves the content up, but scrolling up moves it down.",
+    "demonstration": "Drag mouse wheel down; page moves up. Drag mouse wheel up; page moves down.",
+    "viewer_sees": "The user's physical action contradicts the screen's movement, causing visual vertigo.",
+    "payoff": "The creator tries to click a link at the bottom but ends up at the top due to the confusion.",
+    "change": "Spatial relationship between input and output is inverted.",
+    "creator_does": [
+      "Scroll wheel down",
+      "Watch page rise",
+      "Scroll wheel up",
+      "Watch page fall"
+    ],
+    "face_camera": "optional",
+    "narration": "none",
+    "prep_minutes": 10,
+    "why_interesting": "It highlights how fragile our muscle memory is in UI design.",
+    "honest_result": "A JavaScript event listener that swaps 'wheelDelta' signs."
+  },
+  {
+    "title": "Excel Chart That Eats Data",
+    "category": "creative challenges",
+    "mechanism": "VBA Animation consuming cells",
+    "premise": "A bar chart where the bars shrink and delete the source data cells.",
+    "demonstration": "Click 'Run'; bars animate downwards, turning into numbers that disappear from the grid.",
+    "viewer_sees": "Data values vanishing one by one as the visual representation consumes them.",
+    "payoff": "The chart is empty, and the spreadsheet is blank, showing total consumption.",
+    "change": "Cells go from populated to empty simultaneously with bar animation.",
+    "creator_does": [
+      "Click macro button",
+      "Watch bars shrink",
+      "Watch cells empty",
+      "Show blank sheet"
+    ],
+    "face_camera": "not_needed",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It visualizes the abstract concept of data dependency.",
+    "honest_result": "An Excel macro that iterates through cells and deletes content while animating shapes."
+  },
+  {
+    "title": "The Cursor That Leaves Footprints",
+    "category": "visual experiments",
+    "mechanism": "Canvas drawing on mousemove",
+    "premise": "Every pixel the mouse touches leaves a fading trail of color.",
+    "demonstration": "Move mouse in a circle; a glowing ring remains for 5 seconds before fading.",
+    "viewer_sees": "A persistent, colorful path drawn by the invisible hand.",
+    "payoff": "The creator draws a complex shape and then removes the mouse, leaving a perfect ghost image.",
+    "change": "Screen goes from blank to colorful, then slowly fades back to black.",
+    "creator_does": [
+      "Move mouse in circles",
+      "Draw a square",
+      "Lift mouse",
+      "Watch fade"
+    ],
+    "face_camera": "not_needed",
+    "narration": "none",
+    "prep_minutes": 10,
+    "why_interesting": "It makes the invisible interaction of clicking visible.",
+    "honest_result": "A HTML5 Canvas script drawing circles on mouse movement coordinates."
+  },
+  {
+    "title": "Search Bar That Judges You",
+    "category": "interactive comedy",
+    "mechanism": "Keyword sentiment analysis UI",
+    "premise": "The search bar refuses to search unless you phrase it politely.",
+    "demonstration": "Type 'Find me a job'. Button stays gray. Type 'Please find me a job'. Button turns blue.",
+    "viewer_sees": "The interface acting like a sentient librarian with manners.",
+    "payoff": "The creator types 'Screw you' and the search bar closes itself.",
+    "change": "Button state changes from disabled to enabled based on text tone.",
+    "creator_does": [
+      "Type rude query",
+      "Try button (fails)",
+      "Type polite query",
+      "Try button (succeeds)"
+    ],
+    "face_camera": "optional",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It personifies the frustration of bad UX.",
+    "honest_result": "A simple if/else check for keywords like 'please' or 'thank you'."
+  },
+  {
+    "title": "The Video That Rewinds Itself",
+    "category": "impossible interfaces",
+    "mechanism": "Auto-playback reverse loop",
+    "premise": "A video that plays forward, then automatically rewinds frame by frame.",
+    "demonstration": "Play clip. At end, it jerks back to start, then plays forward again.",
+    "viewer_sees": "A seamless loop that feels like a time machine malfunction.",
+    "payoff": "The rewind speed increases until the video is a blur, then stops.",
+    "change": "Playback direction and speed alter autonomously.",
+    "creator_does": [
+      "Play video",
+      "Watch forward motion",
+      "Watch reverse jerk",
+      "Pause"
+    ],
+    "face_camera": "not_needed",
+    "narration": "none",
+    "prep_minutes": 10,
+    "why_interesting": "It breaks the linear expectation of media consumption.",
+    "honest_result": "A video player script triggering currentTime=0 on ended event."
+  },
+  {
+    "title": "Calculator That Adds Context",
+    "category": "unexpected comparisons",
+    "mechanism": "Semantic math expansion",
+    "premise": "Calculating '5 + 5' shows '10 Apples', '10 Days', '10 Dollars'.",
+    "demonstration": "Type '5+5'. Result appears as a list of 10 items from different categories.",
+    "viewer_sees": "A simple math problem exploding into contextual abundance.",
+    "payoff": "The creator types '1+1' and it shows '2 Problems' or '2 Coffees', implying life cost.",
+    "change": "Output shifts from number to semantic entities.",
+    "creator_does": [
+      "Type '5+5'",
+      "Hover over result",
+      "See categories",
+      "Type '1+1'"
+    ],
+    "face_camera": "optional",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It turns abstract math into concrete life choices.",
+    "honest_result": "A JSON mapping of numbers to common nouns."
+  },
+  {
+    "title": "The Screen That Sleeps When You Blink",
+    "category": "tiny engineering achievements",
+    "mechanism": "Webcam blink detection",
+    "premise": "If the creator blinks, the screen goes black for a second.",
+    "demonstration": "Blink naturally. Screen dims to black immediately. Open eyes. Screen returns.",
+    "viewer_sees": "The technology reacting to a biological reflex instantly.",
+    "payoff": "The creator tries to keep eyes open; the screen stays bright, proving it watches them.",
+    "change": "Screen brightness toggles based on eye closure duration.",
+    "creator_does": [
+      "Look at camera",
+      "Blink quickly",
+      "Watch screen go black",
+      "Reopen eyes"
+    ],
+    "face_camera": "required",
+    "narration": "none",
+    "prep_minutes": 20,
+    "why_interesting": "It creates an uncanny connection between user and machine.",
+    "honest_result": "A simple face-api.js model detecting eye aspect ratio drops."
+  },
+  {
+    "title": "File Explorer That Organizes By Color",
+    "category": "clever automation",
+    "mechanism": "Auto-sorting by dominant hex code",
+    "premise": "Folders rearrange themselves based on the colors of their icons.",
+    "demonstration": "Click 'Sort by Color'. Red files jump to top, Blue to middle, Grey to bottom.",
+    "viewer_sees": "A chaotic desktop becoming a rainbow gradient instantly.",
+    "payoff": "The creator adds one red file; it snaps into the red section smoothly.",
+    "change": "File positions change from arbitrary to spectral order.",
+    "creator_does": [
+      "Click sort button",
+      "Watch files jump",
+      "Add new file",
+      "Watch it snap"
+    ],
+    "face_camera": "not_needed",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It brings aesthetic order to digital clutter.",
+    "honest_result": "A script extracting dominant color from file icons and reordering list."
+  },
+  {
+    "title": "The Browser That Remembers Your Mood",
+    "category": "technology misconceptions",
+    "mechanism": "Sentiment-based theme switching",
+    "premise": "Reading negative text changes the browser theme to dark/moody.",
+    "demonstration": "Type 'I am sad'. Background turns grey. Type 'I am happy'. Background turns bright yellow.",
+    "viewer_sees": "The interface mirroring the emotional tone of the input.",
+    "payoff": "The creator types 'The sun is shining' and the theme warms up visibly.",
+    "change": "CSS variables for background color shift based on text sentiment.",
+    "creator_does": [
+      "Type negative word",
+      "Observe dark theme",
+      "Type positive word",
+      "Observe bright theme"
+    ],
+    "face_camera": "optional",
+    "narration": "none",
+    "prep_minutes": 10,
+    "why_interesting": "It gamifies the emotional impact of reading.",
+    "honest_result": "A dictionary mapping words to color codes applied via CSS."
+  },
+  {
+    "title": "PDF That Turns Into a Spreadsheet",
+    "category": "satisfying transformations",
+    "mechanism": "Text extraction to grid conversion",
+    "premise": "A static PDF table becomes editable Excel cells instantly.",
+    "demonstration": "Hover over PDF text. It highlights in rows. Click; it pastes into a grid.",
+    "viewer_sees": "Static ink becoming liquid, editable data.",
+    "payoff": "The creator edits a cell and the PDF text updates in real-time (simulated).",
+    "change": "Format shifts from fixed layout to flexible grid.",
+    "creator_does": [
+      "Hover over PDF",
+      "Click to extract",
+      "Edit cell",
+      "Show update"
+    ],
+    "face_camera": "not_needed",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It solves the 'copy-paste' pain point visually.",
+    "honest_result": "A script parsing PDF text blocks and formatting them into an HTML table."
+  },
+  {
+    "title": "The Mouse Wheel That Zooms Time",
+    "category": "visual puzzles",
+    "mechanism": "Scroll-to-time mapping",
+    "premise": "Scrolling up fast-forwards the clock on a digital watch; down rewinds it.",
+    "demonstration": "Scroll wheel. The clock digits blur and change rapidly. Stop. Clock stops.",
+    "viewer_sees": "Time becoming a physical, scrollable resource.",
+    "payoff": "The creator scrolls to 12:00 AM, and the screen goes 'dark' (night mode).",
+    "change": "Clock values change speed based on scroll velocity.",
+    "creator_does": [
+      "Scroll wheel up",
+      "Watch clock fast forward",
+      "Scroll down",
+      "Watch clock rewind"
+    ],
+    "face_camera": "not_needed",
+    "narration": "none",
+    "prep_minutes": 10,
+    "why_interesting": "It makes the abstract concept of time tangible.",
+    "honest_result": "A setInterval updating a clock div, triggered by scroll events."
+  },
+  {
+    "title": "The Hidden 3D Model in CSS",
+    "category": "surprising technology discovery",
+    "mechanism": "CSS transform-style: preserve-3d",
+    "premise": "Can standard HTML elements exist in true 3D space without WebGL?",
+    "demonstration": "Open a blank HTML file. Type three divs with simple text. Apply CSS to rotate them on X and Y axes. Set the parent container to 'transform-style: preserve-3d'. Use JavaScript to update rotation based on mouse position.",
+    "viewer_sees": "The flat text elements suddenly pop out into a cohesive 3D cube that rotates smoothly as the cursor moves, defying typical 2D layout expectations.",
+    "payoff": "Realization that CSS is capable of hardware-accelerated 3D scenes without libraries like Three.js.",
+    "change": "The screen goes from a flat list of text to an interactive 3D object.",
+    "creator_does": [
+      "Open browser developer tools or code editor.",
+      "Paste basic HTML structure with three divs.",
+      "Apply CSS for 3D transforms and perspective.",
+      "Add minimal JS to map mouse movement to rotation angles.",
+      "Move mouse to show the effect in real-time."
+    ],
+    "face_camera": false,
+    "narration": "None",
+    "prep_minutes": 15,
+    "why_interesting": "Most developers assume complex 3D requires heavy libraries; this shows the browser engine's native power.",
+    "honest_result": "Works perfectly in modern browsers. Performance is smooth for simple geometry but may lag with thousands of elements."
+  }
+]

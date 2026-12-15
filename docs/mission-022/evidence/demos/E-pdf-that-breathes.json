@@ -1,0 +1,48 @@
+{
+  "role": "E",
+  "key": "E-pdf-that-breathes",
+  "title": "PDF That Breathes",
+  "category": "strange software inventions",
+  "bytes": 3034,
+  "validation": {
+    "attempts": 1,
+    "repaired": false,
+    "gates": []
+  },
+  "screenshots": {
+    "vertical": {
+      "before": "evidence/demos/E-pdf-that-breathes-vertical-before.png",
+      "after": "evidence/demos/E-pdf-that-breathes-vertical-after.png"
+    },
+    "horizontal": {
+      "before": "evidence/demos/E-pdf-that-breathes-horizontal-before.png",
+      "after": "evidence/demos/E-pdf-that-breathes-horizontal-after.png"
+    }
+  },
+  "concept": {
+    "title": "PDF That Breathes",
+    "category": "strange software inventions",
+    "mechanism": "CSS Animation on PDF elements",
+    "premise": "A digital document that expands and contracts like a living thing.",
+    "demonstration": "Hover over a paragraph; the text lines stretch vertically, then snap back when mouse leaves.",
+    "viewer_sees": "Static text becoming elastic and rubbery in response to interaction.",
+    "payoff": "The creator hovers continuously, making the text pulse rhythmically like a heartbeat.",
+    "change": "Text geometry changes from rigid to fluid.",
+    "creator_does": [
+      "Open PDF",
+      "Hover over text block",
+      "Move mouse in and out",
+      "Hold hover"
+    ],
+    "face_camera": "not_needed",
+    "narration": "minimal",
+    "prep_minutes": 15,
+    "why_interesting": "It makes boring documents feel organic and alive.",
+    "honest_result": "A web-based PDF viewer with CSS transitions applied to <p> tags."
+  },
+  "critic": {
+    "index": 3,
+    "title": "PDF That Breathes",
+    "why": "Satisfying transformation of static media. Organic movement is visually pleasing. Distinct mechanism (CSS transitions on hover). No face camera needed."
+  }
+}

@@ -1,0 +1,69 @@
+[
+  {
+    "title": "The Hidden 3D Model in CSS",
+    "category": "Web Development Surprise",
+    "mechanism": "CSS transform-style: preserve-3d",
+    "premise": "Can standard HTML elements exist in true 3D space without WebGL?",
+    "demonstration": "Open a blank HTML file. Type three divs with simple text. Apply CSS to rotate them on X and Y axes. Set the parent container to 'transform-style: preserve-3d'. Use JavaScript to update rotation based on mouse position.",
+    "viewer_sees": "The flat text elements suddenly pop out into a cohesive 3D cube that rotates smoothly as the cursor moves, defying typical 2D layout expectations.",
+    "payoff": "Realization that CSS is capable of hardware-accelerated 3D scenes without libraries like Three.js.",
+    "change": "The screen goes from a flat list of text to an interactive 3D object.",
+    "creator_does": [
+      "Open browser developer tools or code editor.",
+      "Paste basic HTML structure with three divs.",
+      "Apply CSS for 3D transforms and perspective.",
+      "Add minimal JS to map mouse movement to rotation angles.",
+      "Move mouse to show the effect in real-time."
+    ],
+    "face_camera": false,
+    "narration": "None",
+    "prep_minutes": 15,
+    "why_interesting": "Most developers assume complex 3D requires heavy libraries; this shows the browser engine's native power.",
+    "honest_result": "Works perfectly in modern browsers. Performance is smooth for simple geometry but may lag with thousands of elements."
+  },
+  {
+    "title": "Audio Visualization Without Canvas",
+    "category": "Audio/Hardware Interaction",
+    "mechanism": "Web Audio API AnalyserNode + DOM manipulation",
+    "premise": "Can I make the webpage itself react to microphone input without using a canvas element?",
+    "demonstration": "Open a blank page. Use JavaScript to access the Microphone via navigator.mediaDevices.getUserMedia. Create an AnalyserNode. In a requestAnimationFrame loop, read frequency data and change the background color or font size of a div based on the volume.",
+    "viewer_sees": "A simple white screen that suddenly pulses in color and rhythm as the creator speaks or claps near the microphone, driven entirely by DOM style changes.",
+    "payoff": "The realization that high-frequency audio data can drive standard CSS properties for visual feedback.",
+    "change": "Static page becomes a reactive audio visualizer using only divs and styles.",
+    "creator_does": [
+      "Open new tab.",
+      "Write script to request microphone access.",
+      "Set up AnalyserNode.",
+      "Create loop that reads byteFrequencyData.",
+      "Apply data values to document.body.style.backgroundColor.",
+      "Clap hands to trigger the visual change."
+    ],
+    "face_camera": false,
+    "narration": "None",
+    "prep_minutes": 10,
+    "why_interesting": "Demonstrates a direct pipeline from hardware sensor (mic) to UI rendering without heavy graphics APIs.",
+    "honest_result": "Works reliably. Latency is low but depends on browser audio buffer settings. Background color changes are jarring but effective."
+  },
+  {
+    "title": "The Invisible Browser Scrollbar",
+    "category": "OS/Software Interaction",
+    "mechanism": "CSS scrollbar styling and overflow handling",
+    "premise": "Can I create a scrollable container that looks like it has no edges or boundaries?",
+    "demonstration": "Open a text editor. Create a div with fixed width/height and 'overflow: auto'. Add enough content to force scrolling. Apply CSS to hide the scrollbar (::-webkit-scrollbar { display: none; }). Add a subtle gradient border that remains visible.",
+    "viewer_sees": "A box of text that clearly extends beyond the frame, yet has no visible scrollbars, arrows, or tracks. The user drags vertically and the content moves seamlessly inside the 'invisible' boundary.",
+    "payoff": "The uncanny valley of UI where function exists without the standard visual affordances.",
+    "change": "A standard scroll box becomes a mysterious, borderless window into infinite content.",
+    "creator_does": [
+      "Create HTML div with class 'infinite-scroll'.",
+      "Fill div with 50 lines of dummy text.",
+      "Apply CSS to set height and overflow.",
+      "Add CSS rule to hide webkit scrollbar completely.",
+      "Demonstrate scrolling by dragging the mouse wheel or trackpad."
+    ],
+    "face_camera": false,
+    "narration": "None",
+    "prep_minutes": 5,
+    "why_interesting": "Highlights how easily standard UI conventions can be stripped away to create ambiguous interfaces.",
+    "honest_result": "Scrollbar hides on WebKit browsers. Scroll functionality remains fully intact. Touch devices may struggle without explicit indicators."
+  }
+]

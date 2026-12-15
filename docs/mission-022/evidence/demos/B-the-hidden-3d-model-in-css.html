@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Hidden 3D Model</title>
+    <style>
+        body {
+            background: #151515; color: #D4ff45; font-family: system-ui, sans-serif;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh; margin: 0; overflow: hidden; user-select: none;
+        }
+        #scene {
+            width: 300px; height: 300px; perspective: 800px; position: relative; margin-bottom: 20px;
+        }
+        .world {
+            width: 100%; height: 100%; position: absolute; transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+        }
+        .cube {
+            position: absolute; width: 200px; height: 200px; left: 50px; top: 50px;
+            transform-style: preserve-3d;
+        }
+        .face {
+            position: absolute; width: 200px; height: 200px; background: rgba(212, 255, 69, 0.1);
+            border: 2px solid #D4ff45; display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; font-weight: bold; backface-visibility: visible;
+        }
+        .front { transform: translateZ(100px); }
+        .back  { transform: rotateY(180deg) translateZ(100px); }
+        .right { transform: rotateY(90deg) translateZ(100px); }
+        .left  { transform: rotateY(-90deg) translateZ(100px); }
+        #clipdesk-control {
+            background: #D4ff45; color: #151515; border: none; padding: 20px 40px;
+            font-size: 1.5rem; font-weight: bold; cursor: pointer; border-radius: 8px;
+            box-shadow: 0 0 15px rgba(212, 255, 69, 0.5); transition: transform 0.1s;
+        }
+        #clipdesk-control:active { transform: scale(0.95); }
+        #log { margin-top: 20px; font-size: 1.2rem; opacity: 0; transition: opacity 0.3s; }
+    </style>
+</head>
+<body>
+    <div id="scene">
+        <div class="world" id="w">
+            <div class="cube">
+                <div class="face front">A</div>
+                <div class="face back">B</div>
+                <div class="face right">C</div>
+                <div class="face left">D</div>
+            </div>
+        </div>
+    </div>
+    <button id="clipdesk-control">ACTIVATE 3D SPACE</button>
+    <div id="log">Status: STANDBY</div>
+
+    <script>
+        const btn = document.getElementById('clipdesk-control');
+        const log = document.getElementById('log');
+        let active = false;
+        
+        btn.addEventListener('click', () => {
+            active = !active;
+            if (active) {
+                log.innerText = "Status: 3D ACTIVE";
+                log.style.opacity = 1;
+                btn.innerText = "FREEZE MODEL";
+                document.body.style.cursor = 'none';
+                // Hide default cursor to show our custom result
+                const dummy = document.createElement('div');
+                dummy.id = 'cursor-fake';
+                dummy.style.cssText = 'position:absolute;width:20px;height:20px;border-radius:50%;background:#D4ff45;pointer-events:none;z-index:999;display:none;box-shadow:0 0 20px #D4ff45;';
+                document.body.appendChild(dummy);
+            } else {
+                log.innerText = "Status: RESET";
+                btn.innerText = "ACTIVATE 3D SPACE";
+                document.getElementById('cursor-fake').style.display = 'none';
+            }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!active) return;
+            const c = document.getElementById('cursor-fake');
+            c.style.left = e.clientX - 10 + 'px';
+            c.style.top = e.clientY - 10 + 'px';
+            
+            const x = (e.clientX / window.innerWidth - 0.5) * 360;
+            const y = (e.clientY / window.innerHeight - 0.5) * 360;
+            document.getElementById('w').style.transform = `rotateX(${y}deg) rotateY(${x}deg)`;
+        });
+    </script>
+</body>
+</html>

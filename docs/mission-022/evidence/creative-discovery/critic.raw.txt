@@ -1,0 +1,348 @@
+{
+  "candidates": [
+    {
+      "index": 0,
+      "title": "The Mouse That Reads Your Mind",
+      "scores": {
+        "immediate_visual_interest": 8,
+        "understandable_premise": 9,
+        "originality": 7,
+        "curiosity": 8,
+        "entertainment": 9,
+        "genuine_payoff": 8,
+        "relatability": 8,
+        "filmability": 10,
+        "speaking_difficulty": 10,
+        "preparation_effort": 9,
+        "editing_feasibility": 10,
+        "audience_relevance": 8
+      },
+      "total": 94,
+      "watchable": true,
+      "reject_reason": null
+    },
+    {
+      "index": 1,
+      "title": "Spotify Wrapped in Reverse",
+      "scores": {
+        "immediate_visual_interest": 6,
+        "understandable_premise": 7,
+        "originality": 4,
+        "curiosity": 5,
+        "entertainment": 5,
+        "genuine_payoff": 3,
+        "relatability": 6,
+        "filmability": 8,
+        "speaking_difficulty": 10,
+        "preparation_effort": 8,
+        "editing_feasibility": 9,
+        "audience_relevance": 5
+      },
+      "total": 66,
+      "watchable": false,
+      "reject_reason": "The 'honest_result' is a pre-rendered video playing backwards. This is not a technology demonstration but a video edit. It fails the requirement for genuine technological interaction."
+    },
+    {
+      "index": 2,
+      "title": "The Keyboard That Typing Silently",
+      "scores": {
+        "immediate_visual_interest": 4,
+        "understandable_premise": 6,
+        "originality": 3,
+        "curiosity": 4,
+        "entertainment": 3,
+        "genuine_payoff": 2,
+        "relatability": 5,
+        "filmability": 9,
+        "speaking_difficulty": 10,
+        "preparation_effort": 10,
+        "editing_feasibility": 10,
+        "audience_relevance": 3
+      },
+      "total": 59,
+      "watchable": false,
+      "reject_reason": "The premise relies on deception (fake audio). The payoff is that it was faked. This is not a creative tech invention but a magic trick that undermines the channel's credibility as a tech critic."
+    },
+    {
+      "index": 3,
+      "title": "PDF That Breathes",
+      "scores": {
+        "immediate_visual_interest": 7,
+        "understandable_premise": 8,
+        "originality": 8,
+        "curiosity": 7,
+        "entertainment": 6,
+        "genuine_payoff": 7,
+        "relatability": 6,
+        "filmability": 10,
+        "speaking_difficulty": 10,
+        "preparation_effort": 8,
+        "editing_feasibility": 10,
+        "audience_relevance": 7
+      },
+      "total": 84,
+      "watchable": true,
+      "reject_reason": null
+    },
+    {
+      "index": 4,
+      "title": "The Scroll That Fights Back",
+      "scores": {
+        "immediate_visual_interest": 6,
+        "understandable_premise": 9,
+        "originality": 5,
+        "curiosity": 5,
+        "entertainment": 6,
+        "genuine_payoff": 5,
+        "relatability": 8,
+        "filmability": 10,
+        "speaking_difficulty": 10,
+        "preparation_effort": 9,
+        "editing_feasibility": 10,
+        "audience_relevance": 7
+      },
+      "total": 75,
+      "watchable": true,
+      "reject_reason": null
+    },
+    {
+      "index": 5,
+      "title": "Excel Chart That Eats Data",
+      "scores": {
+        "immediate_visual_interest": 7,
+        "understandable_premise": 8,
+        "originality": 7,
+        "curiosity": 6,
+        "entertainment": 7,
+        "genuine_payoff": 8,
+        "relatability": 7,
+        "filmability": 10,
+        "speaking_difficulty": 9,
+        "preparation_effort": 7,
+        "editing_feasibility": 9,
+        "audience_relevance": 8
+      },
+      "total": 83,
+      "watchable": true,
+      "reject_reason": null
+    },
+    {
+      "index": 6,
+      "title": "The Cursor That Leaves Footprints",
+      "scores": {
+        "immediate_visual_interest": 8,
+        "understandable_premise": 9,
+        "originality": 6,
+        "curiosity": 6,
+        "entertainment": 7,
+        "genuine_payoff": 7,
+        "relatability": 7,
+        "filmability": 10,
+        "speaking_difficulty": 10,
+        "preparation_effort": 9,
+        "editing_feasibility": 10,
+        "audience_relevance": 7
+      },
+      "total": 83,
+      "watchable": true,
+      "reject_reason": null
+    },
+    {
+      "index": 7,
+      "title": "Search Bar That Judges You",
+      "scores": {
+        "immediate_visual_interest": 7,
+        "understandable_premise": 9,
+        "originality": 6,
+        "curiosity": 7,
+        "entertainment": 8,
+        "genuine_payoff": 7,
+        "relatability": 8,
+        "filmability": 10,
+        "speaking_difficulty": 9,
+        "preparation_effort": 8,
+        "editing_feasibility": 10,
+        "audience_relevance": 8
+      },
+      "total": 87,
+      "watchable": true,
+      "reject_reason": null
+    },
+    {
+      "index": 8,
+      "title": "The Video That Rewinds Itself",
+      "scores": {
+        "immediate_visual_interest": 5,
+        "understandable_premise": 8,
+        "originality": 4,
+        "curiosity": 4,
+        "entertainment": 4,
+        "genuine_payoff": 3,
+        "relatability": 5,
+        "filmability": 9,
+        "speaking_difficulty": 10,
+        "preparation_effort": 9,
+        "editing_feasibility": 10,
+        "audience_relevance": 4
+      },
+      "total": 61,
+      "watchable": false,
+      "reject_reason": "Technically trivial (currentTime=0). Visually boring. No genuine payoff or curiosity."
+    },
+    {
+      "index": 9,
+      "title": "Calculator That Adds Context",
+      "scores": {
+        "immediate_visual_interest": 6,
+        "understandable_premise": 7,
+        "originality": 5,
+        "curiosity": 6,
+        "entertainment": 5,
+        "genuine_payoff": 5,
+        "relatability": 6,
+        "filmability": 10,
+        "speaking_difficulty": 9,
+        "preparation_effort": 8,
+        "editing_feasibility": 10,
+        "audience_relevance": 6
+      },
+      "total": 73,
+      "watchable": true,
+      "reject_reason": null
+    },
+    {
+      "index": 10,
+      "title": "The Screen That Sleeps When You Blink",
+      "scores": {
+        "immediate_visual_interest": 9,
+        "understandable_premise": 8,
+        "originality": 7,
+        "curiosity": 8,
+        "entertainment": 7,
+        "genuine_payoff": 8,
+        "relatability": 7,
+        "filmability": 7,
+        "speaking_difficulty": 10,
+        "preparation_effort": 6,
+        "editing_feasibility": 8,
+        "audience_relevance": 8
+      },
+      "total": 85,
+      "watchable": true,
+      "reject_reason": null
+    },
+    {
+      "index": 11,
+      "title": "File Explorer That Organizes By Color",
+      "scores": {
+        "immediate_visual_interest": 7,
+        "understandable_premise": 8,
+        "originality": 6,
+        "curiosity": 5,
+        "entertainment": 6,
+        "genuine_payoff": 7,
+        "relatability": 8,
+        "filmability": 10,
+        "speaking_difficulty": 9,
+        "preparation_effort": 7,
+        "editing_feasibility": 9,
+        "audience_relevance": 7
+      },
+      "total": 80,
+      "watchable": true,
+      "reject_reason": null
+    },
+    {
+      "index": 12,
+      "title": "The Browser That Remembers Your Mood",
+      "scores": {
+        "immediate_visual_interest": 6,
+        "understandable_premise": 8,
+        "originality": 5,
+        "curiosity": 5,
+        "entertainment": 5,
+        "genuine_payoff": 5,
+        "relatability": 6,
+        "filmability": 10,
+        "speaking_difficulty": 10,
+        "preparation_effort": 9,
+        "editing_feasibility": 10,
+        "audience_relevance": 6
+      },
+      "total": 75,
+      "watchable": true,
+      "reject_reason": null
+    },
+    {
+      "index": 13,
+      "title": "PDF That Turns Into a Spreadsheet",
+      "scores": {
+        "immediate_visual_interest": 5,
+        "understandable_premise": 8,
+        "originality": 4,
+        "curiosity": 4,
+        "entertainment": 4,
+        "genuine_payoff": 6,
+        "relatability": 7,
+        "filmability": 9,
+        "speaking_difficulty": 9,
+        "preparation_effort": 7,
+        "editing_feasibility": 9,
+        "audience_relevance": 8
+      },
+      "total": 70,
+      "watchable": false,
+      "reject_reason": "Too utilitarian. Lacks the 'wow' factor or visual interest required for short-form engagement. It's a feature demo, not a creative experience."
+    },
+    {
+      "index": 14,
+      "title": "The Mouse Wheel That Zooms Time",
+      "scores": {
+        "immediate_visual_interest": 7,
+        "understandable_premise": 8,
+        "originality": 6,
+        "curiosity": 6,
+        "entertainment": 6,
+        "genuine_payoff": 6,
+        "relatability": 6,
+        "filmability": 10,
+        "speaking_difficulty": 10,
+        "preparation_effort": 9,
+        "editing_feasibility": 10,
+        "audience_relevance": 6
+      },
+      "total": 79,
+      "watchable": true,
+      "reject_reason": null
+    }
+  ],
+  "selection": {
+    "A": {
+      "index": 7,
+      "title": "Search Bar That Judges You",
+      "why": "High entertainment value through personification. The 'Screw you' payoff is a strong, shareable moment. Mechanism (sentiment/keyword logic) is distinct from others."
+    },
+    "B": {
+      "index": 10,
+      "title": "The Screen That Sleeps When You Blink",
+      "why": "Surprising discovery of computer vision in a simple context. Requires face camera (meeting the 'at least 3 without face' constraint by being the exception). High curiosity and uncanny valley appeal."
+    },
+    "C": {
+      "index": 0,
+      "title": "The Mouse That Reads Your Mind",
+      "why": "Visual challenge of the 'cat and mouse' dynamic. High immediate visual interest. Mechanism (velocity-based UI) is distinct. No face camera needed."
+    },
+    "D": {
+      "index": 5,
+      "title": "Excel Chart That Eats Data",
+      "why": "Useful experiment in data visualization logic. Shows a clear cause-and-effect (data consumption). Distinct mechanism (VBA/animation). No face camera needed."
+    },
+    "E": {
+      "index": 3,
+      "title": "PDF That Breathes",
+      "why": "Satisfying transformation of static media. Organic movement is visually pleasing. Distinct mechanism (CSS transitions on hover). No face camera needed."
+    }
+  },
+  "differentiated": true,
+  "notes": "The selection prioritizes visual distinctiveness and clear, honest mechanisms. 'Spotify Wrapped' and 'Keyboard Typing' were rejected for being deceptive or non-interactive. 'Blink Detection' is included for its high curiosity factor and to satisfy the face-camera constraint (only 1 of 5 uses it, leaving 4 without). The mechanisms are clearly different: Sentiment Logic, Computer Vision, Velocity Physics, Data Deletion Animation, and CSS Elasticity. All are filmable with a single screen and mouse/keyboard, except B which requires a webcam (standard gear)."
+}

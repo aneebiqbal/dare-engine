@@ -1,0 +1,62 @@
+[
+  {
+    "exact": "It judges your search bar unless you ask nicely.",
+    "simpler": "The search bar refuses rude requests.",
+    "shortest": "Rude searches get blocked.",
+    "talking_points": [
+      "Type a command without 'please'.",
+      "Show the button staying gray.",
+      "Add 'please' and watch it work."
+    ],
+    "urdu": "Yeh search bar tumhari neyat parhi hai.",
+    "mixed": "This UI is actually judging your tone."
+  },
+  {
+    "exact": "You can build real 3D scenes using just CSS.",
+    "simpler": "CSS handles 3D without heavy libraries.",
+    "shortest": "Pure CSS creates 3D models.",
+    "talking_points": [
+      "Set transform-style to preserve-3d.",
+      "Rotate divs on X and Y axes.",
+      "Move mouse to see the effect."
+    ],
+    "urdu": "CSS se bhi 3D banaya ja sakta hai.",
+    "mixed": "No WebGL needed for this 3D trick."
+  },
+  {
+    "exact": "The button dodges your cursor if you hesitate too long.",
+    "simpler": "Slow mouse movement makes the button run away.",
+    "shortest": "Hesitation makes it dodge.",
+    "talking_points": [
+      "Move mouse slowly over the button.",
+      "Watch it slide out of reach.",
+      "Click fast to catch it."
+    ],
+    "urdu": "Agar aap dhire honge, button bhaag jayega.",
+    "mixed": "It physically dodges your slow clicks."
+  },
+  {
+    "exact": "Watch the bars eat the data cells right before your eyes.",
+    "simpler": "The chart consumes the spreadsheet data.",
+    "shortest": "Bars delete the source data.",
+    "talking_points": [
+      "Run the macro to start animation.",
+      "Observe bars shrinking and cells vanishing.",
+      "Show the empty final result."
+    ],
+    "urdu": "Chart khud data ko kha jata hai.",
+    "mixed": "The chart literally eats the spreadsheet cells."
+  },
+  {
+    "exact": "Hover over the text and watch it breathe like a living thing.",
+    "simpler": "The document expands and contracts on hover.",
+    "shortest": "Text breathes when you hover.",
+    "talking_points": [
+      "Hover over a paragraph block.",
+      "See the lines stretch vertically.",
+      "Hold hover for a pulsing effect."
+    ],
+    "urdu": "Yeh document saansein leta hai.",
+    "mixed": "It feels alive when you interact with it."
+  }
+]

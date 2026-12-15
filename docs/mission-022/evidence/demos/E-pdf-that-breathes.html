@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF That Breathes</title>
+<style>
+  :root { --accent: #D4ff45; --bg: #151515; }
+  body { margin: 0; padding: 0; background: var(--bg); color: white; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+  
+  #clipdesk-result { 
+    width: 80%; max-width: 600px; 
+    border: 2px solid var(--accent); padding: 2rem; 
+    background: rgba(212, 255, 69, 0.05);
+    box-shadow: 0 0 30px rgba(212, 255, 69, 0.1);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    cursor: pointer; position: relative; min-height: 150px; display: flex; align-items: center; justify-content: center;
+  }
+  
+  .content { text-align: center; transition: transform 0.3s ease-out, font-size 0.3s ease; line-height: 1.6; }
+  .line { display: block; margin: 10px 0; transition: all 0.4s ease; white-space: nowrap; overflow: hidden; }
+  
+  #clipdesk-result:hover .line { transform: scaleY(1.8); opacity: 0.8; }
+  #clipdesk-result.breathing { animation: breathe 3s infinite ease-in-out; border-color: #fff; box-shadow: 0 0 50px rgba(255,255,255,0.2); }
+  
+  @keyframes breathe { 
+    0%, 100% { transform: scale(1); } 
+    50% { transform: scale(1.05); border-color: var(--accent); box-shadow: 0 0 60px rgba(212, 255, 69, 0.3); } 
+  }
+
+  #clipdesk-control { 
+    margin-top: 3rem; padding: 1rem 3rem; font-size: 1.5rem; background: transparent; border: 2px solid var(--accent); color: var(--accent); 
+    cursor: pointer; text-transform: uppercase; letter-spacing: 2px; font-weight: bold; transition: 0.2s;
+  }
+  #clipdesk-control:hover { background: var(--accent); color: #000; }
+  
+  #status-display { margin-top: 1rem; color: var(--accent); opacity: 0.7; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<div id="clipdesk-result">
+  <div class="content">
+    <span class="line">SYSTEM INITIALIZED.</span>
+    <span class="line">HOVER TO STRETCH THE DOCUMENT.</span>
+    <span class="line">PRESS BUTTON TO ACTIVATE PULSATION.</span>
+  </div>
+</div>
+
+<button id="clipdesk-control">ACTIVATE PULSE</button>
+<div id="status-display">STATUS: IDLE // CYCLES: 0</div>
+
+<script>
+  const res = document.getElementById('clipdesk-result');
+  const btn = document.getElementById('clipdesk-control');
+  const stat = document.getElementById('status-display');
+  let active = false, cycles = 0;
+
+  btn.addEventListener('click', () => {
+    active = !active;
+    if(active) {
+      res.classList.add('breathing');
+      btn.innerText = "DEACTIVATE";
+      runCycle();
+    } else {
+      res.classList.remove('breathing');
+      btn.innerText = "ACTIVATE PULSE";
+      stat.innerText = `STATUS: IDLE // CYCLES: ${cycles}`;
+    }
+  });
+
+  function runCycle() {
+    if(!active) return;
+    cycles++;
+    stat.innerText = `STATUS: BREATHING // CYCLES: ${cycles}`;
+    setTimeout(runCycle, 3000);
+  }
+</script>
+</body>
+</html>
