@@ -224,3 +224,36 @@ def test_similarity_distinguishes_variant_from_repeated_subject():
                           "mechanism": "annoying_tool"})
     assert ce.classify_similarity(a, same) == "near_duplicate"
     assert ce.classify_similarity(a, other) == "new_mechanism"
+
+
+def test_a_rewrite_of_the_same_experience_is_still_a_duplicate():
+    """Different wording does not establish originality.
+
+    The two titles share no words, but the premise, demonstration and visible
+    result are the same experience, so the shelf must group them.
+    """
+    a = idea(id="a", title="Measure the standby power of a cheap plug",
+             concept={"premise": "A plug claims zero watts on standby.",
+                          "demonstration": "Measure the standby draw.",
+                          "visible_result": "A number on the meter.",
+                          "mechanism": "misconception"})
+    b = idea(id="b", title="Does this adapter really use nothing?",
+             concept={"premise": "A plug claims zero watts on standby.",
+                          "demonstration": "Measure the standby draw.",
+                          "visible_result": "A number on the meter.",
+                          "mechanism": "misconception"})
+    assert ce.classify_similarity(a, b) == "near_duplicate"
+
+
+def test_filmability_answers_why_interesting_what_you_see_and_prep():
+    row = idea(id="why", title="The cheap smart plug lie",
+               hook="The number is not zero.",
+               concept={"premise": "A plug claims zero watts on standby.",
+                        "demonstration": "Measure the standby draw.",
+                        "visible_result": "A number on the meter."})
+    film = ce.filmability(row, None)
+    assert "zero watts" in film["why_interesting"]
+    assert "meter" in film["viewer_sees"].lower()
+    assert film["prep_ready"] in (True, False)
+    assert film["prep_notes"]["tools"]
+    assert film["recording_approach"] and film["recording_approach"]["label"]

@@ -91,6 +91,14 @@ export type Filmability = {
   reasons: string[];
   plan: ActionPlan;
   preferences: Record<string, unknown>;
+  /** Why a viewer would watch, from stored fields only. */
+  why_interesting: string;
+  /** What the viewer will actually see on screen. */
+  viewer_sees: string;
+  /** No hard gates and the preparation fits the creator's stated budget. */
+  prep_ready: boolean;
+  prep_notes: { tools: string[]; within_budget: boolean; budget_minutes: number };
+  recording_approach: { id: string; label: string; tradeoff: string } | null;
 };
 
 export type ActionPlan = {
@@ -125,6 +133,11 @@ export type DailyPick = {
   first_action: FirstAction;
   hard_gates: { code: string; label: string }[];
   plan: ActionPlan;
+  why_interesting?: string | null;
+  viewer_sees?: string | null;
+  prep_ready?: boolean;
+  prep_notes?: { tools: string[]; within_budget: boolean; budget_minutes: number };
+  recording_approach?: { id: string; label: string; tradeoff: string } | null;
   has_script: boolean;
   script_state: string | null;
 };

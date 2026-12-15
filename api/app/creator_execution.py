@@ -351,6 +351,51 @@ def _visual_signals(candidate: dict, script: dict | None) -> tuple[int, list[str
     return len(set(signals)), signals
 
 
+def why_interesting(idea: dict, format_label: str) -> str:
+    """Why a viewer would watch, from stored fields only.
+
+    The premise is the promise; the hook is the angle; the visible result is the
+    payoff. When the concept stores none of them the format label is used rather
+    than an invented justification.
+    """
+    concept = _concept(idea)
+    parts = [
+        str(concept.get("premise") or idea.get("premise") or "").strip(),
+        str(idea.get("hook") or concept.get("hook") or "").strip(),
+        str(concept.get("visible_result") or "").strip(),
+    ]
+    parts = [p for p in parts if p]
+    if parts:
+        return " ".join(parts)
+    return f"A {str(format_label or 'short film').lower()}."
+
+
+def viewer_sees(idea: dict, plan: dict) -> str:
+    """What the viewer will actually see on screen.
+
+    The concept's visible result first, then the last planned capture (the
+    result is captured last), then the honest generic outcome.
+    """
+    concept = _concept(idea)
+    visible = str(concept.get("visible_result") or "").strip()
+    if visible:
+        return visible
+    capture = [str(c).strip() for c in (plan.get("capture") or []) if str(c).strip()]
+    if capture:
+        return capture[-1].split(":", 1)[-1].strip().rstrip(".")
+    return str(plan.get("outcome") or
+               "A result the viewer can see — win, fail or surprise.").rstrip(".")
+
+
+def recording_approach(approaches: list[dict]) -> dict | None:
+    """The first approach that works for this creator, with its tradeoff."""
+    for approach in approaches or []:
+        if approach.get("works"):
+            return {"id": approach.get("id"), "label": approach.get("label"),
+                    "tradeoff": approach.get("tradeoff")}
+    return None
+
+
 def filmability(idea: dict, creator: dict | None = None,
                 script: dict | None = None) -> dict:
     """Can this creator start recording this today? Deterministic, 0–100.
@@ -462,7 +507,7 @@ def filmability(idea: dict, creator: dict | None = None,
     approaches_list = approaches(candidate, prefs, face_required)
 
     reasons = _reasons(candidate, script, visual_reasons, seconds, effort, verdict, gates)
-    return {
+    out = {
         "score": score,
         "verdict": verdict,
         "film_today": verdict == "film_today",
@@ -489,6 +534,19 @@ def filmability(idea: dict, creator: dict | None = None,
             "beats": len(beats), "visual_signals": visual_reasons,
         },
     }
+    # The three things a creator asks before committing: why it is worth
+    # watching, what they will actually see, and whether they are ready to
+    # record it. All derived from stored fields; none invented.
+    out["why_interesting"] = why_interesting(candidate, out["format"]["label"])
+    out["viewer_sees"] = viewer_sees(candidate, plan)
+    out["recording_approach"] = recording_approach(approaches_list)
+    out["prep_ready"] = (not gates) and prep_minutes <= prefs["max_preparation_minutes"]
+    out["prep_notes"] = {
+        "tools": plan.get("tools") or [],
+        "within_budget": prep_minutes <= prefs["max_preparation_minutes"],
+        "budget_minutes": prefs["max_preparation_minutes"],
+    }
+    return out
 
 
 def _reasons(candidate: dict, script: dict | None, visual_reasons: list[str],
@@ -824,10 +882,21 @@ def _jaccard(a: set[str], b: set[str]) -> float:
 
 
 def _idea_tokens(idea: dict) -> set[str]:
+    """The idea's creative content, not its packaging.
+
+    Two ideas that use different words for the same premise, promise,
+    demonstration and visible result must still be flagged as near-duplicates;
+    comparing only the title let a reworded repeat through. Production
+    requirements enter too, so the same subject with a different mechanism is
+    not called a duplicate.
+    """
     concept = _concept(idea)
     return _tokens(" ".join([
         str(idea.get("title") or ""), str(idea.get("angle") or ""),
         str(concept.get("premise") or ""),
+        str(idea.get("promise") or ""),
+        str(concept.get("demonstration") or ""),
+        str(concept.get("visible_result") or ""),
     ]))
 
 
@@ -1043,6 +1112,11 @@ def _pick_payload(film: dict, idea: dict) -> dict:
         "first_action": film["first_action"],
         "hard_gates": film["hard_gates"],
         "plan": film["plan"],
+        "why_interesting": film.get("why_interesting"),
+        "viewer_sees": film.get("viewer_sees"),
+        "prep_ready": film.get("prep_ready"),
+        "prep_notes": film.get("prep_notes"),
+        "recording_approach": film.get("recording_approach"),
         "has_script": bool((idea.get("script") or {}).get("narrative")),
         "script_state": idea.get("script_state"),
     }

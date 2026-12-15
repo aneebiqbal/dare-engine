@@ -164,12 +164,31 @@ export function DailyPick({
             {pick.title}
           </h3>
           <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">{data.why}</p>
+          {pick.why_interesting ? (
+            <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55]">
+              <span className="folio">Why it&apos;s interesting · </span>
+              {pick.why_interesting}
+            </p>
+          ) : null}
+          {pick.viewer_sees ? (
+            <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">
+              <span className="folio">What you&apos;ll show · </span>
+              {pick.viewer_sees}
+            </p>
+          ) : null}
         </div>
 
         <dl className="grid grid-cols-2 gap-4 border-y border-border py-5 sm:grid-cols-4">
           <div>
             <dt className="folio">Prepare</dt>
-            <dd className="mt-1 text-[0.9375rem] font-medium">~{pick.prep_minutes} min</dd>
+            <dd className="mt-1 text-[0.9375rem] font-medium">
+              ~{pick.prep_minutes} min
+              {pick.prep_ready ? (
+                <span className="text-muted"> · ready</span>
+              ) : (
+                <span className="text-muted"> · to set up</span>
+              )}
+            </dd>
           </div>
           <div>
             <dt className="folio">Record</dt>
@@ -184,6 +203,13 @@ export function DailyPick({
             <dd className="mt-1 text-[0.9375rem] font-medium">{FACE_LABEL[pick.face_camera]}</dd>
           </div>
         </dl>
+
+        {pick.recording_approach ? (
+          <p className="text-[0.875rem] leading-[1.55] text-muted">
+            <span className="folio">Recording approach · </span>
+            {pick.recording_approach.label}. {pick.recording_approach.tradeoff}
+          </p>
+        ) : null}
 
         {pick.hard_gates.length > 0 ? (
           <Notice tone="warn">Held back: {pick.hard_gates.map((g) => g.label).join("; ")}</Notice>
