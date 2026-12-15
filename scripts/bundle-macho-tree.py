@@ -129,6 +129,13 @@ def main() -> int:
                         if hits:
                             target_dir.mkdir(parents=True, exist_ok=True)
                             shutil.copy2(hits[0], target)
+                            # The copy has its own references (libbrotlidec ->
+                            # libbrotlicommon); without this the next round never
+                            # sees them and the tree keeps an absolute Homebrew
+                            # path, so the app only runs on a machine with
+                            # Homebrew installed.
+                            if target.is_file() and target not in files:
+                                files.append(target)
                         elif not path.parent.joinpath(base).exists():
                             continue
                     pending = True

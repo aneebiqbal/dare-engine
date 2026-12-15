@@ -82,3 +82,65 @@ for filter_name in drawtext subtitles ass overlay drawbox; do
 done
 FFMPEG_VERSION="$("$DIST/runtime/ffmpeg/bin/ffmpeg" -version | head -1 | awk '{print $3}')"
 log "ffmpeg $FFMPEG_VERSION ok"
+
+# --- licence distribution --------------------------------------------------
+# FFmpeg is LGPL-2.1-or-later with GPL-2.0 components (libx264 and libx265 are
+# GPL). Shipping the binaries without the licence texts and a source offer is a
+# distribution violation, and the docs claimed both were in the bundle when
+# neither was. The texts come from the same pinned tarball as the binary.
+SRC_DIR="$WORK/ffsrc/$SRC"
+if [ ! -f "$SRC_DIR/LICENSE.md" ]; then
+  log "fetching the pinned source tarball for the licence texts"
+  mkdir -p "$WORK/ffsrc"
+  cd "$WORK/ffsrc"
+  if [ ! -f "${SRC}.tar.xz" ]; then
+    curl -fsSL --retry 5 --retry-all-errors -m 900 \
+      -o "${SRC}.tar.xz" "https://ffmpeg.org/releases/${SRC}.tar.xz"
+  fi
+  echo "$SHA256  ${SRC}.tar.xz" | shasum -a 256 -c -
+  rm -rf "$SRC"
+  tar xf "${SRC}.tar.xz" --wildcards "${SRC}/LICENSE.md" "${SRC}/COPYING.*" 2>/dev/null \
+    || tar xf "${SRC}.tar.xz"
+  cd "$ROOT"
+fi
+for licence in LICENSE.md COPYING.GPLv2 COPYING.GPLv3 COPYING.LGPLv2.1 COPYING.LGPLv3; do
+  if [ -f "$SRC_DIR/$licence" ]; then
+    cp -f "$SRC_DIR/$licence" "$DIST/runtime/ffmpeg/$licence"
+  fi
+done
+cat > "$DIST/runtime/ffmpeg/SOURCE_OFFER.md" <<EOF
+# FFmpeg source offer
+
+This bundle contains FFmpeg ${VERSION}, built from source with GPL-2.0
+components (libx264, libx265). The corresponding source code is available at
+https://ffmpeg.org/releases/${SRC}.tar.xz (SHA-256 ${SHA256}) and on request
+from the distributor. The GPL and LGPL licence texts are the COPYING.* files
+next to this note.
+EOF
+for required in LICENSE.md COPYING.GPLv2 COPYING.LGPLv2.1 SOURCE_OFFER.md; do
+  if [ ! -f "$DIST/runtime/ffmpeg/$required" ]; then
+    echo "bundled ffmpeg is missing its licence text: $required" >&2
+    exit 1
+  fi
+done
+log "ffmpeg licence texts and source offer recorded"
+
+# Portability gate: the bundle must run on a machine without Homebrew. An
+# absolute /opt/homebrew or /usr/local reference means a dependency closure was
+# copied without its own dependencies (libfreetype -> libbrotlidec ->
+# libbrotlicommon), so the app only starts where Homebrew happens to be
+# installed.
+if [ -z "${CLIPDESK_ALLOW_HOMEBREW_REFS:-}" ]; then
+  leaked=0
+  for f in "$DIST/runtime/ffmpeg/bin/"* "$DIST/runtime/ffmpeg/lib/"*.dylib; do
+    if otool -L "$f" 2>/dev/null | grep -qE '/opt/homebrew|/usr/local/Cellar'; then
+      echo "bundled ffmpeg still references the build prefix: $f" >&2
+      leaked=1
+    fi
+  done
+  if [ "$leaked" -ne 0 ]; then
+    echo "bundled ffmpeg is not portable; refusing to ship it" >&2
+    exit 1
+  fi
+fi
+log "bundled ffmpeg is portable (no build-prefix references)"
