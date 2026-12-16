@@ -45,8 +45,8 @@ unstaged until it was deliberately committed; nothing was discarded.
 | Release page | https://github.com/aneebiqbal/dare-engine/releases/tag/v0.1.0-developer-preview |
 | Version | 0.1.0 |
 | Architecture | Apple Silicon (arm64) |
-| Size | 301,469,618 bytes (287.5 MiB) |
-| SHA-256 | `9a4304274200b2ae2d33ab1dfb11ca120b03d26d18362f3564d9c0044e2bc09e` |
+| Size | 301,469,561 bytes (287.5 MiB) |
+| SHA-256 | `aaffcddea5ec230621abd2446462b8f716456acb39b1b363b92942769f5ab10d` |
 | Signing | **Unsigned, not notarized — labelled Developer Preview** |
 | Installed binary | `f4881f659138c7fb8d4521b48fcbc0ba9e1441444c7f71fe810b8db90d19ceae` |
 
@@ -247,6 +247,10 @@ presenting a false “Ready”.
 6. **Native-window screenshots are not possible** from this agent process
    (macOS Screen Recording / TCC). Evidence uses the app's own web server in a
    real browser, labelled as such.
+7. **The app's bundled landing page shows the previous build's checksum.** A DMG
+   cannot contain its own SHA-256, so the checksum printed inside the app is
+   always one build behind. The public landing page and the GitHub release asset
+   digest are the authoritative values, and they match the published artifact.
 
 ---
 
