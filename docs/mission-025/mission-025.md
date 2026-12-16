@@ -13,8 +13,8 @@ collection. Evidence first.
 | Fact | Verified value |
 | --- | --- |
 | Canonical `main` | `d7c8294` |
-| Release branch `mission/018-2-wt` (fork) | `5caac6d` |
-| PR #11 | OPEN, `MERGEABLE`, base `d7c8294`, head `5caac6d` |
+| Release branch `mission/018-2-wt` (fork) | `96ca62b` |
+| PR #11 | OPEN, `MERGEABLE`, base `d7c8294`, head `96ca62b` |
 | CI `accept` | SUCCESS |
 | CI `unit` | SUCCESS |
 | Licence gate | SUCCESS |
