@@ -193,12 +193,21 @@ owner state: `run_hour=9`, the manual report back to `done`.
 
 ## 6. Production landing page is behind the release
 
-`https://clipdesk.bpulse.dev/#get` currently renders
-"macOS (Apple Silicon) · sha256 `315e9d0430db…` · **NOT PUBLISHED YET**" — an
-older manifest and a checksum that does not match the real artifact
-(`663c08ee…`). The repository's `web/releases/manifest.json` is correct; the
-deployed page is not. Until a deploy of the current `main` lands, the public
-site must not be claimed to offer a download.
+`https://clipdesk.bpulse.dev/#get` renders
+"macOS (Apple Silicon) · **Not published yet**" — no URL, no checksum.
+
+Root cause found and fixed: `scripts/deploy-pm2.sh` excluded any path named
+`releases` from rsync. Each item is synced with a trailing slash, so the
+transfer root is the item itself (`web/`), and the unanchored pattern dropped
+`web/releases/manifest.json` — the only copy of the download URL and checksum.
+The server therefore rebuilt the standalone from a stale manifest.
+
+Fix (`a44cac3`): the `releases` exclude is removed (there is no root-level
+`releases` directory), and `scripts/build-web-standalone.sh` now copies
+`releases/` into the standalone explicitly instead of relying on Next's file
+tracing. Verified with an rsync dry run that `web/releases/manifest.json` is
+now transferred. A deploy of that commit is required for the page to show the
+real download.
 
 ---
 
@@ -216,7 +225,7 @@ site must not be claimed to offer a download.
 
 | Gate | Classification |
 | --- | --- |
-| Real public landing download section | **PARTIALLY VERIFIED** — correct in the repo manifest; production deploy is stale |
+| Real public landing download section | **PARTIALLY VERIFIED** — correct in the repo manifest; the deploy dropped it, now fixed in `a44cac3`, pending a deploy |
 | Actual downloadable certified artifact | **VERIFIED** — URL, size and SHA-256 all match |
 | Clean artifact without private owner data | **VERIFIED** (with findings: dev fixtures, inert credential default) |
 | Verified installation | **VERIFIED** — 3/3 isolated first launches |
