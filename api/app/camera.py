@@ -26,7 +26,7 @@ from __future__ import annotations
 from . import studio_core
 
 # Below this a "zoom" is not worth a cut; suggestions are dropped instead.
-MIN_REGION_ZOOM = 1.2
+MIN_REGION_ZOOM = 1.0  # a 1.0 region is a valid return-to-full-frame
 MAX_ZOOM = 2.5
 MIN_REGION_SECONDS = 0.8
 

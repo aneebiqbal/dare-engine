@@ -8,6 +8,7 @@ import { Tour } from "./tour";
 import { ActivityProvider } from "./activity-provider";
 import { ActivityButton, ContextRail } from "./chrome/activity";
 import { AssistantDock } from "./assistant-dock";
+import { FeedbackButton } from "./feedback-button";
 import { RailContextProvider } from "./right-rail";
 import { Sidebar } from "./chrome/sidebar";
 import { Topbar } from "./chrome/topbar";
@@ -226,6 +227,9 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
         {!focusEditor ? <AssistantDock /> : null}
 
         {tourOpen && <Tour tourId={user.role === "admin" ? "admin" : "creator"} onClose={() => setTourOpen(false)} />}
+
+        {/* Mission 024: report a problem from anywhere, tied to this page and build. */}
+        {!focusEditor ? <FeedbackButton /> : null}
       </div>
       </RailContextProvider>
     </ActivityProvider>

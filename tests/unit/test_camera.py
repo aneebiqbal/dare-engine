@@ -101,9 +101,13 @@ def test_clamp_regions_keeps_the_crop_inside_the_frame():
 
 
 def test_clamp_regions_drops_too_short_or_too_weak():
+    # A 1.0 region is a valid return-to-full-frame (Mission 024); below 1.0 is
+    # not a region at all.
     regions = [{"start": 1, "end": 1.2, "focus_x": 0.5, "focus_y": 0.5, "zoom": 2.0},
-               {"start": 2, "end": 4, "focus_x": 0.5, "focus_y": 0.5, "zoom": 1.0}]
+               {"start": 2, "end": 4, "focus_x": 0.5, "focus_y": 0.5, "zoom": 0.9}]
     assert camera.clamp_regions(regions, 10.0) == []
+    full = [{"start": 2, "end": 4, "focus_x": 0.5, "focus_y": 0.5, "zoom": 1.0}]
+    assert len(camera.clamp_regions(full, 10.0)) == 1
 
 
 def test_zoom_filtergraph_is_empty_without_regions_and_names_the_zoom():

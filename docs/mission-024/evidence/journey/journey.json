@@ -1,0 +1,106 @@
+[
+  {
+    "step": "draft.status.before",
+    "at": 1797421620.3572218,
+    "result": {
+      "state": null,
+      "has_draft": true
+    }
+  },
+  {
+    "step": "draft.create",
+    "at": 1797421623.8341289,
+    "result": {
+      "state": "ready",
+      "duration": 24.033,
+      "clips": 3,
+      "captions": 3,
+      "error": null
+    }
+  },
+  {
+    "step": "director.proposal",
+    "at": 1797421624.0975611,
+    "result": {
+      "treatment": "Creative challenge",
+      "changes": 4,
+      "delta": 0.0
+    }
+  },
+  {
+    "step": "director.apply",
+    "at": 1797421624.342913,
+    "result": {
+      "applied": 7,
+      "before": 24.0,
+      "after": 24.0,
+      "changes": 4
+    }
+  },
+  {
+    "step": "draft.reapplied",
+    "at": 1797421634.888802,
+    "result": {
+      "state": "ready",
+      "duration": 24.033
+    }
+  },
+  {
+    "step": "director.revision",
+    "at": 1797421634.9003892,
+    "result": {
+      "applied": 1,
+      "revision": 1
+    }
+  },
+  {
+    "step": "draft.reedited",
+    "at": 1797421644.890538,
+    "result": {
+      "state": "ready",
+      "duration": 23.233
+    }
+  },
+  {
+    "step": "editor.undo",
+    "at": 1797421655.3148952,
+    "result": {
+      "state": "ready",
+      "duration": 24.033
+    }
+  },
+  {
+    "step": "editor.redo",
+    "at": 1797421665.4273431,
+    "result": {
+      "state": "ready",
+      "duration": 23.233
+    }
+  },
+  {
+    "step": "draft.status.after",
+    "at": 1797421665.432456,
+    "result": {
+      "state": "ready",
+      "duration": 23.233,
+      "exported": true
+    }
+  },
+  {
+    "step": "export.download",
+    "at": 1797421665.4779918,
+    "result": {
+      "bytes": 4305079,
+      "path": "docs/mission-024/evidence/journey/export.mp4"
+    }
+  },
+  {
+    "step": "reopen",
+    "at": 1797421665.482949,
+    "result": {
+      "state": "ready",
+      "duration": 23.233,
+      "same_as_final": true
+    }
+  }
+]

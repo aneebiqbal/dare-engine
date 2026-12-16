@@ -33,6 +33,9 @@ export function CreativeWorkshop({ ideaId, title }: { ideaId: string; title?: st
     try {
       const next = await executionApi.workshopStatus(ideaId);
       setStatus(next);
+      // The approved version is the one to show; do not make the creator press
+      // Preview to see what is already approved.
+      setPreview((prev) => prev ?? next.versions[0]?.preview_path ?? null);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The workshop could not load");
@@ -194,6 +197,38 @@ export function CreativeWorkshop({ ideaId, title }: { ideaId: string; title?: st
           )}
         </Card>
       </div>
+
+      {status.outcome_contract ? (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Outcome contract</h3>
+            <Status kind={status.certification?.ok ? "done" : "preview"}>
+              {status.certification?.ok ? "Certified in a real browser" : "Not certified yet"}
+            </Status>
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            What this demonstration must actually do — not just what markup it contains.
+          </p>
+          <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+            <div>
+              <dt className="folio">Payoff</dt>
+              <dd className="mt-0.5 text-text">{status.outcome_contract.payoff}</dd>
+            </div>
+            <div>
+              <dt className="folio">Stop</dt>
+              <dd className="mt-0.5 text-text">{status.outcome_contract.stop}</dd>
+            </div>
+            <div>
+              <dt className="folio">Reset</dt>
+              <dd className="mt-0.5 text-text">{status.outcome_contract.reset}</dd>
+            </div>
+            <div>
+              <dt className="folio">Progression</dt>
+              <dd className="mt-0.5 text-text">{status.outcome_contract.progression}</dd>
+            </div>
+          </dl>
+        </Card>
+      ) : null}
     </div>
   );
 }

@@ -223,3 +223,29 @@ def test_voiceover_mix_does_not_deadlock_on_silent_source(tmp_path):
     thread.join(timeout=30)
     assert not thread.is_alive(), "the voice-over mix deadlocked on a silent source"
     assert out.get("ok"), out
+
+
+# --- Mission 024: undo must skip a duplicate version, not restore it ----------
+
+def test_plan_signature_ignores_revision_but_sees_a_trim():
+    from app import draft
+
+    base = {"items": [{"source_start": 0.0, "source_end": 6.0, "speed": 1.0,
+                       "caption": "a", "narration": ""}],
+            "style": None, "camera": None, "graphics": None,
+            "cursor": None, "webcam": None, "revision": 1}
+    same = {**base, "revision": 2}
+    trimmed = {**base, "items": [{**base["items"][0], "source_start": 0.4}]}
+    assert draft._plan_signature(base) == draft._plan_signature(same)
+    assert draft._plan_signature(base) != draft._plan_signature(trimmed)
+
+
+def test_distinct_target_skips_a_duplicate_and_finds_the_real_edit():
+    from app import draft
+
+    edited = {"items": [{"source_start": 0.4, "source_end": 5.6}], "revision": 1}
+    duplicate = {"items": [{"source_start": 0.4, "source_end": 5.6}], "revision": None}
+    original = {"items": [{"source_start": 0.0, "source_end": 6.0}], "revision": None}
+    history = [{"plan": edited}, {"plan": duplicate}, {"plan": original}]
+    target = draft._distinct_target(history)
+    assert target is not None and target["plan"] == original

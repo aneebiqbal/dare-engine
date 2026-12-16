@@ -60,7 +60,13 @@ def content_size(aspect: str, padding: float = 0.08,
 
 def _gradient_png(path: pathlib.Path, w: int, h: int, angle: float,
                   stops: list[dict]) -> None:
-    import numpy as np
+    """A smooth gradient with PIL only.
+
+    This used to build the projection with numpy, which the API image does not
+    ship: a professional edit that chose a gradient background failed to render
+    with "No module named 'numpy'". A 64x64 projection resized to the canvas is
+    visually identical and has no dependency.
+    """
     from PIL import Image
 
     stops = sorted(stops, key=lambda s: float(s.get("at", 0.0)))
@@ -69,16 +75,28 @@ def _gradient_png(path: pathlib.Path, w: int, h: int, angle: float,
     ats = [float(s.get("at", 0.0)) for s in stops]
     cols = [[int(str(s.get("color", "#000000")).lstrip("#")[i:i + 2], 16)
              for i in (0, 2, 4)] for s in stops]
+
+    def colour(t: float) -> tuple[int, int, int]:
+        t = min(1.0, max(0.0, t))
+        for i in range(len(ats) - 1):
+            if t <= ats[i + 1]:
+                span = (ats[i + 1] - ats[i]) or 1e-6
+                f = (t - ats[i]) / span
+                return tuple(int(cols[i][c] + (cols[i + 1][c] - cols[i][c]) * f)
+                             for c in range(3))  # type: ignore[return-value]
+        return tuple(cols[-1])  # type: ignore[return-value]
+
     a = math.radians(float(angle))
     dx, dy = math.sin(a), -math.cos(a)  # CSS: 0° points up, 90° right
-    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
-    proj = xs * dx + ys * dy
-    lo, hi = float(proj.min()), float(proj.max())
-    t = (proj - lo) / (hi - lo + 1e-6)
-    out = np.zeros((h, w, 3), dtype=np.uint8)
-    for c in range(3):
-        out[..., c] = np.interp(t, ats, [cols[i][c] for i in range(len(cols))]).astype(np.uint8)
-    Image.fromarray(out, "RGB").save(path)
+    sw, sh = 64, 64
+    small = Image.new("RGB", (sw, sh))
+    px = small.load()
+    projs = [x * dx + y * dy for x in range(sw) for y in range(sh)]
+    lo, hi = min(projs), max(projs)
+    for y in range(sh):
+        for x in range(sw):
+            px[x, y] = colour((x * dx + y * dy - lo) / (hi - lo + 1e-6))
+    small.resize((max(2, w), max(2, h)), Image.BILINEAR).save(path)
 
 
 def _rounded_mask(path: pathlib.Path, w: int, h: int, radius: float) -> None:
@@ -109,7 +127,8 @@ def _duration(path: str) -> float:
         return 0.0
 
 
-def apply_style(src: str, dst: str, style: dict, tmp_dir: str, fps: int = 30) -> dict:
+def apply_style(src: str, dst: str, style: dict, tmp_dir: str, fps: int = 30,
+                source_size: tuple[float, float] | None = None) -> dict:
     """Compose ``src`` onto a styled canvas and write ``dst``.
 
     ``style`` keys: ``aspect``, ``padding``, ``cornerRadius``, ``background``
@@ -120,9 +139,12 @@ def apply_style(src: str, dst: str, style: dict, tmp_dir: str, fps: int = 30) ->
     if not src.is_file():
         raise StyleError("the source video is missing")
     aspect = str(style.get("aspect") or "9:16")
-    out_w, out_h = canvas_size(aspect)
+    # `auto` keeps the recording's own aspect. Without the source size it fell
+    # back to a 1080x1920 portrait canvas, which letterboxed a landscape take.
+    sw, sh = source_size if source_size else (None, None)
+    out_w, out_h = canvas_size(aspect, sw, sh)
     padding = float(style.get("padding", 0.08))
-    cw, ch = content_size(aspect, padding)
+    cw, ch = content_size(aspect, padding, sw, sh)
     radius = float(style.get("cornerRadius", 14.0)) * (min(cw, ch) / REF_HEIGHT)
     bg = style.get("background") or {"kind": "solid", "color": "#151515"}
     tmp = pathlib.Path(tmp_dir)

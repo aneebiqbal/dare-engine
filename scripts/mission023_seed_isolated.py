@@ -112,14 +112,22 @@ def main() -> int:
                  user_id, channel_id))
 
         html = DEMO.read_text(encoding="utf-8")
+        sys.path.insert(0, str(ROOT / "api"))
+        from app import workshop as workshop_module
+        contract = json.dumps(workshop_module.outcome_contract(CONCEPT))
         existing = conn.execute(
             "SELECT id FROM workshop_versions WHERE idea_id = %s AND approved = true",
             (idea_id,)).fetchone()
         if not existing:
             conn.execute(
                 "INSERT INTO workshop_versions (id, idea_id, user_id, html, instruction, "
-                "kind, preview_token, approved) VALUES (%s,%s,%s,%s,NULL,'generate',%s,true)",
-                (str(uuid.uuid4()), idea_id, user_id, html, uuid.uuid4().hex))
+                "kind, preview_token, approved, outcome_contract) "
+                "VALUES (%s,%s,%s,%s,NULL,'generate',%s,true,%s)",
+                (str(uuid.uuid4()), idea_id, user_id, html, uuid.uuid4().hex, contract))
+        else:
+            conn.execute(
+                "UPDATE workshop_versions SET outcome_contract = %s WHERE id = %s",
+                (contract, str(existing[0])))
     print(json.dumps({"user_id": user_id, "channel_id": channel_id,
                       "idea_id": idea_id, "demo": str(DEMO.relative_to(ROOT))}))
     return 0

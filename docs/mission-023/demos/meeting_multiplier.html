@@ -19,11 +19,14 @@
            transition:opacity .4s ease, transform .4s ease; }
   body.sent { grid-template-columns:190px 1fr; }
   body.sent .email { padding:12px; }
-  body.sent .email .from, body.sent .email h2, body.sent .email p, body.sent .email .to { display:none; }
+  body.sent .email .from, body.sent .email h2, body.sent .email p, body.sent .email .to, body.sent .email .attendees { display:none; }
   .email .from { font-size:11px; color:#6b675f; text-transform:uppercase; letter-spacing:.12em; }
   .email h2 { font-size:15px; margin:6px 0 10px; font-weight:600; }
   .email p { font-size:13px; line-height:1.5; color:#3d3a34; margin:0 0 14px; }
   .email .to { font-size:11px; color:#6b675f; border-top:1px solid #ddd7c9; padding-top:10px; }
+  .email .attendees { display:flex; flex-wrap:wrap; gap:5px; margin-top:10px; }
+  .email .attendees span { font-size:10px; background:#e6e0d2; color:#4a463e;
+    border-radius:99px; padding:3px 8px; }
   #clipdesk-control { width:100%; margin-top:14px; padding:14px; border:0; border-radius:10px;
     background:var(--lime); color:var(--ink); font-size:15px; font-weight:700; cursor:pointer;
     transition:transform .12s ease, box-shadow .2s ease; box-shadow:0 8px 24px rgba(212,255,69,.22); }
@@ -60,6 +63,9 @@
     <h2>Quick sync — 15 minutes?</h2>
     <p>Hey team, wanted to align on the thing before the thing. Does Tuesday work?</p>
     <div class="to">To: 4 people · Subject: quick sync</div>
+    <div class="attendees">
+      <span>Alice</span><span>Bob</span><span>Charlie</span><span>Dana</span>
+    </div>
     <button id="clipdesk-control">SEND EMAIL</button>
   </div>
 

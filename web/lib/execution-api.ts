@@ -287,6 +287,12 @@ export type WorkshopStatus = {
   idea_id: string;
   current: { html: string } | null;
   versions: WorkshopVersion[];
+  outcome_contract?: {
+    initial: string; action: string; expected: string; progression: string;
+    payoff: string; stop: string; reset: string;
+  } | null;
+  certification?: { ok: boolean; evidence: Record<string, unknown>;
+                    certified_at: string } | null;
 };
 
 export type RecordingProfile = {

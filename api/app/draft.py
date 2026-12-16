@@ -550,7 +550,8 @@ def assemble(plan: dict, source_path, out_dir: str,
         styled_size = [content_w, content_h]
         if style:
             styled = tmp / "styled.mp4"
-            info = styling.apply_style(str(timeline), str(styled), style, str(tmp), FPS)
+            info = styling.apply_style(str(timeline), str(styled), style, str(tmp), FPS,
+                                       source_size=(src_w, src_h))
             styled_size = [info["width"], info["height"]]
             timeline = styled
 
@@ -703,6 +704,15 @@ def draft_status(idea_id: str, request: Request):
 
 def _record_plan_version(cur, idea_id: str, user_id: str, plan: dict,
                          source_draft_id: str | None, reason: str) -> None:
+    # An edit records the AI edit and then the creator's re-render of the same
+    # plan. Two identical versions made undo restore a duplicate and look like it
+    # did nothing, so consecutive identical plans are recorded once.
+    cur.execute(
+        "SELECT plan FROM draft_plan_versions WHERE idea_id = %s "
+        "ORDER BY created_at DESC LIMIT 1", (idea_id,))
+    previous = cur.fetchone()
+    if previous and previous[0] == plan:
+        return
     cur.execute(
         "INSERT INTO draft_plan_versions (idea_id, user_id, plan, source_draft_id, reason) "
         "VALUES (%s, %s, %s, %s, %s)",
@@ -733,6 +743,34 @@ def _store_plan(cur, idea_id: str, user_id: str, plan: dict) -> str:
         (draft_id, idea_id, user_id, json.dumps(plan)),
     )
     return draft_id
+
+
+def _plan_signature(plan: dict) -> str:
+    """The parts of a plan that change what the viewer sees.
+
+    ``revision`` is bookkeeping, not content: an AI edit and the creator's
+    re-render of the same plan differ only there, and undo must skip that
+    duplicate instead of restoring it and looking like it did nothing.
+    """
+    return json.dumps({
+        "items": [{k: i.get(k) for k in
+                   ("source_start", "source_end", "speed", "caption", "narration")}
+                  for i in (plan.get("items") or [])],
+        "style": plan.get("style"), "camera": plan.get("camera"),
+        "graphics": plan.get("graphics"), "cursor": plan.get("cursor"),
+        "webcam": plan.get("webcam"),
+    }, sort_keys=True, default=str)
+
+
+def _distinct_target(history: list[dict], start: int = 1) -> dict | None:
+    """The first older version whose visible plan differs from the newest."""
+    if not history:
+        return None
+    current = _plan_signature(history[0].get("plan") or {})
+    for entry in history[start:]:
+        if _plan_signature(entry.get("plan") or {}) != current:
+            return entry
+    return None
 
 
 def _plan_history(cur, idea_id: str, limit: int = 12) -> list[dict]:
@@ -939,9 +977,9 @@ def draft_undo(idea_id: str, request: Request):
     with db.session() as conn:
         with conn.cursor() as cur:
             history = _plan_history(cur, idea_id)
-            if len(history) < 2:
+            target = _distinct_target(history)
+            if target is None:
                 raise HTTPException(409, "there is no earlier plan to undo to")
-            target = history[1]
             rec = _recording_for_idea(cur, idea)
             if not rec:
                 raise HTTPException(409, "no recording is attached to this idea yet")
@@ -978,9 +1016,9 @@ def draft_redo(idea_id: str, request: Request):
             history = _plan_history(cur, idea_id)
             if not history or history[0].get("reason") != "undo":
                 raise HTTPException(409, "there is nothing to redo")
-            if len(history) < 2:
+            target = _distinct_target(history)
+            if target is None:
                 raise HTTPException(409, "there is nothing to redo")
-            target = history[1]
             rec = _recording_for_idea(cur, idea)
             if not rec:
                 raise HTTPException(409, "no recording is attached to this idea yet")
