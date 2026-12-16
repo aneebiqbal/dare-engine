@@ -346,7 +346,47 @@ REAP_SQL = """
          OR (heartbeat_at IS NULL
              AND updated_at < now() - interval '15 minutes')
        )
+ RETURNING id, payload->>'run_id' AS run_id, heartbeat_at
 """
+
+
+def _read(sql: str, params: tuple):
+    def attempt():
+        with _session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+                return cur.fetchall()
+    return _retrying(attempt)
+
+
+def _credit_reclaimed(rows) -> None:
+    """Give a reclaimed run back the time it spent orphaned.
+
+    A job whose worker died mid-run is not doing model work, but its run's
+    stored deadline keeps ticking; the run then resumes with the budget already
+    spent and dies at the next checkpoint (Mission 028: a 900 s budget, 640 s
+    orphaned by an app restart, zero concepts generated). Only the orphaned
+    interval is credited, never more than one run budget.
+    """
+    from datetime import datetime, timezone
+
+    by_run: dict = {}
+    for row in rows or []:
+        run_id, heartbeat = row[1], row[2]
+        if not run_id or heartbeat is None:
+            continue
+        stale = (datetime.now(timezone.utc) - heartbeat).total_seconds()
+        if stale > 0:
+            by_run[run_id] = max(by_run.get(run_id, 0.0), stale)
+    for run_id, seconds in by_run.items():
+        _write(
+            "UPDATE research_runs SET counters = counters || jsonb_build_object("
+            "'queue_credit_seconds', LEAST("
+            "  COALESCE((counters->>'queue_credit_seconds')::numeric, 0) + %s,"
+            "  3600)) "
+            "WHERE id = %s AND counters ? 'deadline_base_epoch'",
+            (round(seconds, 1), str(run_id)),
+        )
 
 
 # Poison jobs the claim now refuses are failed where an operator sees them.
@@ -761,7 +801,8 @@ def reap() -> None:
     """Return a dead worker's lease to the queue so the run can resume."""
     try:
         kinds, deployment, contract = _scope()
-        _write(REAP_SQL, (kinds, deployment, contract, STALE_SECONDS))
+        _credit_reclaimed(
+            _read(REAP_SQL, (kinds, deployment, contract, STALE_SECONDS)))
         _write(QUARANTINE_SQL, (kinds, POISON_ATTEMPTS, deployment, contract))
     except Exception:
         traceback.print_exc()

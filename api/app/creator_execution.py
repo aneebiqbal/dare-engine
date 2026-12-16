@@ -1147,6 +1147,36 @@ def pick_of_the_day(ideas: list[dict], creator: dict | None = None) -> dict:
     }
 
 
+def _lane(idea: dict) -> str:
+    """Which discovery lane a concept came from, honestly labelled.
+
+    An original experiment asserts no fact a historical source must carry; an
+    evidence-backed concept cites retrieved records. The feed shows which.
+    """
+    concept = idea.get("concept") or {}
+    status = str(concept.get("experiment_status") or "").upper()
+    if status in ("CREATIVE_EXPERIMENT", "PROPOSED_EXPERIMENT") \
+            or idea.get("opportunity_type") == "creative_experiment":
+        return "experiment"
+    if int(idea.get("source_count") or 0) > 0:
+        return "evidence"
+    return "idea"
+
+
+def _freshness(idea: dict) -> dict:
+    """How old the discovery is, labelled so an old idea is never shown as new."""
+    from datetime import datetime, timezone
+
+    raw = idea.get("created_at")
+    try:
+        stamp = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return {"label": "Earlier", "date": None, "days": None}
+    days = (datetime.now(timezone.utc) - stamp).days
+    label = "New today" if days <= 1 else "This week" if days <= 7 else "Earlier"
+    return {"label": label, "date": stamp.date().isoformat(), "days": days}
+
+
 def _pick_payload(film: dict, idea: dict) -> dict:
     return {
         "id": idea.get("id"),
@@ -1173,6 +1203,10 @@ def _pick_payload(film: dict, idea: dict) -> dict:
         "recording_approach": film.get("recording_approach"),
         "has_script": bool((idea.get("script") or {}).get("narrative")),
         "script_state": idea.get("script_state"),
+        "lane": _lane(idea),
+        "freshness": _freshness(idea),
+        "source_count": int(idea.get("source_count") or 0),
+        "preview": idea.get("preview"),
     }
 
 
@@ -1266,7 +1300,14 @@ def _execution_rows(user: dict, channel_id: str | None, limit: int = 60) -> list
         "i.production_effort, i.script_state, i.recording_profile, "
         "CASE WHEN jsonb_typeof(i.claims) = 'array' THEN jsonb_array_length(i.claims) "
         "ELSE 0 END, i.editorial->>'score', i.editorial->>'verdict', "
-        "(i.approved_version IS NOT NULL AND i.approved_version = i.current_version) "
+        "(i.approved_version IS NOT NULL AND i.approved_version = i.current_version), "
+        "i.opportunity_type, "
+        "CASE WHEN jsonb_typeof(i.sources) = 'array' THEN jsonb_array_length(i.sources) "
+        "ELSE 0 END, "
+        # A prepared demonstration is real preview imagery; absent one, the card
+        # shows none rather than a generic stand-in.
+        "(SELECT '/api/execution/workshop-preview/' || w.preview_token "
+        " FROM workshop_versions w WHERE w.idea_id = i.id AND w.approved LIMIT 1) "
         "FROM video_ideas i LEFT JOIN creator_channels cc ON cc.id = i.channel_id "
         f"WHERE {where} ORDER BY i.created_at DESC, i.id DESC LIMIT %(limit)s"
     )
@@ -1282,6 +1323,8 @@ def _execution_rows(user: dict, channel_id: str | None, limit: int = 60) -> list
             "recording_profile": r[11] or {}, "claims_total": int(r[12] or 0),
             "score": float(r[13]) if r[13] not in (None, "") else None,
             "verdict": r[14], "approved": bool(r[15]),
+            "opportunity_type": r[16], "source_count": int(r[17] or 0),
+            "preview": r[18],
         })
     return out
 

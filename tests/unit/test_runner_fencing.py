@@ -109,6 +109,32 @@ def test_permanent_errors_fail_at_once(monkeypatch):
 
 def test_reaper_quarantines_poison_jobs(monkeypatch):
     writes = []
+    monkeypatch.setattr(rw, "_read", lambda sql, params: [])
     monkeypatch.setattr(rw, "_write", lambda sql, params: writes.append((sql, params)))
     rw.reap()
     assert any("quarantined" in sql and rw.POISON_ATTEMPTS in params for sql, params in writes)
+
+
+def test_reaper_credits_orphaned_time(monkeypatch):
+    """A run orphaned by a dead worker gets its stale interval back, capped."""
+    from datetime import datetime, timedelta, timezone
+
+    writes = []
+    stale = datetime.now(timezone.utc) - timedelta(seconds=640)
+    monkeypatch.setattr(rw, "_read", lambda sql, params: [("job-1", "run-1", stale)])
+    monkeypatch.setattr(rw, "_write", lambda sql, params: writes.append((sql, params)))
+    rw.reap()
+    credits = [params for sql, params in writes if "queue_credit_seconds" in sql]
+    assert len(credits) == 1
+    assert credits[0][0] == 640.0 and credits[0][1] == "run-1"
+
+
+def test_reaper_ignores_a_live_heartbeat(monkeypatch):
+    """A job whose worker is still beating is not reclaimed or credited."""
+    from datetime import datetime, timezone
+
+    writes = []
+    monkeypatch.setattr(rw, "_read", lambda sql, params: [])
+    monkeypatch.setattr(rw, "_write", lambda sql, params: writes.append((sql, params)))
+    rw.reap()
+    assert not any("queue_credit_seconds" in sql for sql, _ in writes)

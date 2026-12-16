@@ -8,7 +8,7 @@
  * Recording, Draft) and the Director line is derived from the real project
  * state, not from generic advice.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { executionApi, type RecordingDetail, type Voiceover, type WorkshopStatus } from "@/lib/execution-api";
 import { draftApi, type DraftStatus } from "@/lib/draft-api";
@@ -29,6 +29,9 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
   const [draft, setDraft] = useState<DraftStatus | null>(null);
   const [voiceovers, setVoiceovers] = useState<Voiceover[]>([]);
   const [loading, setLoading] = useState(true);
+  // Open on the next real action, not always on Invent: a prepared idea starts
+  // at Prepare, a demonstrated one at Record.
+  const placed = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -67,6 +70,13 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
           : !draft?.draft || draft.draft.state === "failed"
             ? { step: "Edit" as const, line: "Create your first draft." }
             : { step: "Finish" as const, line: "Your draft is ready to review." };
+
+  useEffect(() => {
+    if (!loading && !placed.current) {
+      placed.current = true;
+      setStep(next.step);
+    }
+  }, [loading, next.step]);
 
   if (loading) return <Skeleton className="h-96" />;
 

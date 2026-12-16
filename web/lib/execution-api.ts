@@ -140,6 +140,12 @@ export type DailyPick = {
   recording_approach?: { id: string; label: string; tradeoff: string } | null;
   has_script: boolean;
   script_state: string | null;
+  /** Which discovery lane: an original experiment or an evidence-backed find. */
+  lane: "evidence" | "experiment" | "idea";
+  freshness: { label: string; date: string | null; days: number | null };
+  source_count: number;
+  /** A prepared demonstration, when one is approved. Never a stand-in. */
+  preview?: string | null;
 };
 
 export type TodayPick = {
