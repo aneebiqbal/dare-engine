@@ -22,5 +22,11 @@ NEXT_PUBLIC_DEV_AUTH="${NEXT_PUBLIC_DEV_AUTH:-0}" npm run build
 cp -R .next/static .next/standalone/.next/static
 rm -rf .next/standalone/public
 cp -R public .next/standalone/public
+# The release manifest is read at request time from <cwd>/releases, and the
+# standalone server's cwd is .next/standalone. Without this the download
+# section renders the previous deploy's manifest (or nothing), because the
+# download URL and checksum live only in this file.
+rm -rf .next/standalone/releases
+cp -R releases .next/standalone/releases
 
 echo "standalone build ready: web/.next/standalone"

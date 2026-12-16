@@ -50,7 +50,12 @@ DIRS=(api shared skills contracts scripts web)
 FILES=(worker/clip/templates.json ecosystem.config.cjs)
 EXCLUDES=(--exclude 'node_modules' --exclude '.next' --exclude '.venv'
           --exclude 'public/downloads' --exclude '*.pyc' --exclude '__pycache__'
-          --exclude '.DS_Store' --exclude 'releases')
+          --exclude '.DS_Store')
+# `web/releases/manifest.json` is NOT excluded: it holds the public download
+# URL and checksum the landing page renders, and it is the only copy of them.
+# (Each item is rsync'd with a trailing slash, so the transfer root is the item
+# itself; an unanchored 'releases' here would drop web/releases and the landing
+# page would keep showing a previous deploy's manifest.)
 
 echo "== preflight =="
 if ! git diff --quiet || [ -n "$(git status --porcelain --untracked-files=no)" ]; then
