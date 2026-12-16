@@ -91,6 +91,12 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     llm_recorded_response: str = "/app/app/llm_recorded.json"
+    # Optional LongCat endpoint (https://api.longcat.chat). Local-first stays the
+    # default; LongCat is used only when it is enabled AND a key is stored, and
+    # only for stages that opt into the fallback. The key is never logged.
+    longcat_base_url: str = "https://api.longcat.chat/openai/v1"
+    longcat_model: str = "LongCat-2.5"
+    longcat_enabled: bool = False
     # Context window for a local Ollama model. Ollama's OpenAI-compatible
     # endpoint ignores `num_ctx` and always allocates the model's full window
     # (qwen3:4b: 65,536 -> 12.56 GB resident); the native endpoint honours it

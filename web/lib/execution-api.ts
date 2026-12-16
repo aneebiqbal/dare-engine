@@ -144,6 +144,8 @@ export type DailyPick = {
   lane: "evidence" | "experiment" | "idea";
   freshness: { label: string; date: string | null; days: number | null };
   source_count: number;
+  /** Preparation still missing (for example "script", "demonstration"). Empty = ready. */
+  ready_blockers?: string[];
   /** A prepared demonstration, when one is approved. Never a stand-in. */
   preview?: string | null;
 };
@@ -378,6 +380,19 @@ export const executionApi = {
       "GET", `/execution/discover${channelId ? `?channel_id=${channelId}` : ""}`),
   today: (channelId?: string) =>
     request<TodayPick>("GET", `/execution/today${channelId ? `?channel_id=${channelId}` : ""}`),
+  prepareDemo: (ideaId: string) =>
+    request<{
+      idea_id: string;
+      version: { id: string; preview_path: string };
+      gates: string[];
+      outcome_gates: string[];
+    }>("POST", `/execution/ideas/${ideaId}/workshop-demo`, {}),
+  approveDemo: (ideaId: string, versionId: string) =>
+    request<{ idea_id: string; approved_id: string }>(
+      "POST",
+      `/execution/ideas/${ideaId}/workshop-demo/approve`,
+      { version_id: versionId },
+    ),
   filmability: (ideaId: string) =>
     request<{ id: string; filmability: Filmability; action_plan: ActionPlan; preferences: Preferences }>(
       "GET",

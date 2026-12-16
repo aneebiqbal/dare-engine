@@ -50,7 +50,7 @@ EVENT_NAMES = frozenset({
     # The nav's app links (data-track on <a href={LINKS.app}>): a click on the
     # product link from the bar and from the mobile menu.
     "nav_use", "menu_use",
-    "hero_get", "hero_watch", "hero_github",
+    "hero_get", "hero_download", "hero_watch", "hero_github",
     "demo_get", "demo_start", "demo_github",
     "finale_get", "finale_star",
     "signup_ok",

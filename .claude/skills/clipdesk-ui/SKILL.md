@@ -1418,7 +1418,16 @@ below apply whenever the task is an editor, timeline, canvas or inspector.
   composition, the compact recording transport, permission states, first run,
   media import, render/export progress, recovery). Parts 1–10 remain in force.
   Triggered by Mission 019.
-- Current version: **9.0.0**.
+- v10.0.0 (2026-12-14): added Part 12 — creative treatment intelligence (a
+  treatment is a persisted decision, camera styles are real configurations,
+  graphics are placed on real evidence, previews are real renders, one
+  reversible transaction). Parts 1–11 remain in force. Triggered by Mission 020.
+- v11.0.0 (2026-12-17): added Part 13 — Discover and the creative feed (one
+  lead then a calm list, a large real preview or an honestly labelled treatment,
+  earned readiness, the wide preview dialog, the evidence denominator) and
+  Part 10 (Desktop startup). Parts 1–12 remain in force. Triggered by
+  Mission 029.
+- Current version: **11.0.0**.
 
 ---
 
@@ -1634,3 +1643,52 @@ the web app renders in a browser.
 - Recovery is surgical: only processes proven to be this app's own orphans are
   reaped, and the owner's database, channels, ideas, recordings and exports are
   never deleted.
+
+---
+
+# Part 13 — Discover and the creative feed (skill v11, 2026-12-17)
+
+Discover is the creator's daily editorial page, not a card grid. The owner's
+feedback on the previous build: text-heavy cards, a narrow preview dialog,
+repeated metadata and a wall of mono labels. The rules below are the replacement.
+
+## BA. One lead, then a calm list
+
+- The best idea gets one large feature: a dominant 16:9 visual area beside the
+  premise, the effort and one primary action. The remaining ideas are a ruled
+  list of compact rows, not a grid of equal cards.
+- Metadata appears once per idea, in readable type. Never a two-column
+  `You show / Effort / Camera / Prep` label grid, and never the same line
+  repeated in the card and the dialog.
+- No mono uppercase label stack. A single quiet line carries lane, freshness and
+  source count.
+
+## BB. A preview is real or it is labelled
+
+- A preview is an approved, certified demonstration (`workshop_versions`.
+  `approved`), shown large. Never a fabricated thumbnail, a generic stand-in or
+  an invented frame.
+- When no demonstration is approved, the visual area is an honest illustrated
+  treatment that says "Demonstration not prepared yet" and offers to prepare it.
+  It must never look like a finished video.
+- The preview dialog is wide (`max-w-3xl`) with a large 16:9 area; it repeats
+  nothing the page already showed.
+
+## BC. Readiness is earned
+
+- An idea is "Ready" only when its script exists and, for a concept that shows
+  something, a certified demonstration is approved. The API exposes the missing
+  pieces as `ready_blockers`; the UI names them ("Needs script", "Needs
+  demonstration") instead of showing a false "Ready".
+- Preparing a demonstration is one action that calls the real workshop
+  generation, never a mock. A generated page must pass the deterministic gates
+  (one file, a real control, a computed visible result, no external resource,
+  no dangling element reference) before it can be approved.
+
+## BD. Evidence
+
+- Capture the lead and the list at 1440×900 and 390×844, light and dark, with
+  real ideas: at least one with a demonstration and at least one without.
+- Inspect the images for congestion, repeated lines, mono-label noise and a
+  primary action that is not obvious. A feed that looks like an admin table is
+  not done.

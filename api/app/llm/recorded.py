@@ -34,3 +34,11 @@ class RecordedLLM(LLM):
         if key in self._by_kind:
             return self._by_kind[key]
         return next(iter(self._by_kind.values()))
+
+    def complete_text(self, system: str, user: str, kind: str | None = None,
+                      model: str | None = None, max_tokens: int | None = None,
+                      think: bool | None = None,
+                      timeout: float | None = None) -> str:
+        # A recorded fixture is JSON; a text caller gets an honest refusal
+        # rather than a JSON wrapper mistaken for the artifact.
+        raise LLMError("the recorded provider has no plain-text fixture")

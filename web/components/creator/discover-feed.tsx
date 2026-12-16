@@ -1,18 +1,17 @@
 "use client";
 
 /**
- * Mission 027 / 028 — Discover.
+ * Mission 029 — Discover.
  *
- * The owner's feedback: the old Today dashboard was a congested admin surface
- * with one recommendation and a pile of operational cards. Discover is the
- * opposite: an editorial daily feed of a few genuinely different video
- * concepts, each with the premise, the effort, the camera need, the lane it
- * came from and one obvious way in.
+ * The owner's feedback: the old feed was a congested grid of text-heavy cards
+ * with a narrow preview dialog. This is the opposite: one large, real visual
+ * preview for the lead idea, then a calm list of the rest. Metadata appears
+ * once, in readable type; the repeated mono label rows are gone.
  *
- * The feed never invents a concept to fill a slot. When the evidence supports
- * fewer than seven, it shows fewer and says why. Every card names whether it
- * is an evidence-backed discovery or an original experiment, and how old it is,
- * so an old idea is never presented as a fresh find.
+ * A preview is never invented. When a concept has an approved, certified
+ * demonstration it is shown large; when it does not, the panel says so and
+ * offers to prepare it. An idea is only "Ready" when its script and
+ * demonstration actually exist (see `ready_blockers` in the API).
  */
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -24,12 +23,6 @@ const FACE: Record<string, string> = {
   required: "Face camera",
   optional: "Camera optional",
   not_needed: "No face camera",
-};
-
-const DIFFICULTY: Record<string, string> = {
-  film_today: "Film today",
-  film_this_week: "This week",
-  future_project: "Future project",
 };
 
 const LANE: Record<string, { label: string; tone: "accent" | "success" | "muted" }> = {
@@ -49,110 +42,161 @@ const FEEDBACK: { label: string; decision: string; note: string }[] = [
 ];
 
 function effort(pick: DailyPick) {
-  return `~${pick.total_minutes} min · ${pick.format.label}`;
+  return `${pick.total_minutes} min · ${pick.format.label}`;
 }
 
+/** One quiet line: lane, freshness, sources. No mono label stack. */
 function Meta({ pick }: { pick: DailyPick }) {
   const lane = LANE[pick.lane] ?? LANE.idea;
   const fresh = pick.freshness;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className={`cd-status`} data-kind={lane.tone === "accent" ? "live" : "done"}>
-        {lane.label}
-      </span>
-      <span className="font-mono text-[0.66rem] uppercase tracking-[0.1em] text-muted">
-        {fresh?.label ?? "Earlier"}
-        {fresh?.date ? ` · ${fresh.date}` : ""}
-      </span>
+    <p className="text-sm text-muted">
+      <span className="font-medium text-text">{lane.label}</span>
+      <span aria-hidden="true"> · </span>
+      {fresh?.label ?? "Earlier"}
+      {fresh?.date ? ` · ${fresh.date}` : ""}
       {pick.source_count ? (
-        <span className="font-mono text-[0.66rem] uppercase tracking-[0.1em] text-muted">
+        <>
+          <span aria-hidden="true"> · </span>
           {pick.source_count} source{pick.source_count === 1 ? "" : "s"}
-        </span>
+        </>
       ) : null}
+    </p>
+  );
+}
+
+/** The large visual area. A real demonstration when one is approved; an honest
+ *  illustrated treatment when one is not. Never a fabricated thumbnail. */
+function Visual({ pick, prepare, busy, compact = false }: { pick: DailyPick; prepare?: () => void; busy?: boolean; compact?: boolean }) {
+  if (pick.preview) {
+    return (
+      <iframe
+        src={pick.preview as string}
+        title={`Prepared demonstration for ${pick.title}`}
+        className="h-full w-full border-0"
+        loading="lazy"
+        sandbox="allow-scripts"
+      />
+    );
+  }
+  if (compact) {
+    return (
+      <div className="flex h-full w-full flex-col justify-between bg-graphite p-3 text-bg">
+        <span className="h-1.5 w-1.5 rounded-full bg-hi" aria-hidden="true" />
+        <p className="text-[0.6875rem] leading-[1.3] text-bg/60">Demonstration not prepared</p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-full w-full flex-col justify-between bg-graphite p-6 text-bg sm:p-8">
+      <div className="flex items-center gap-3">
+        <span className="h-2 w-2 rounded-full bg-hi" aria-hidden="true" />
+        <p className="text-sm text-bg/70">{pick.format.label}</p>
+      </div>
+      <div>
+        <p className="max-w-[22ch] text-2xl font-medium leading-[1.1] tracking-[-0.02em] sm:text-3xl">
+          {pick.viewer_sees ?? pick.title}
+        </p>
+        <p className="mt-4 text-sm text-bg/60">Demonstration not prepared yet.</p>
+        {prepare ? (
+          <Button className="mt-4" onClick={prepare} disabled={busy}>
+            {busy ? "Preparing…" : "Prepare demonstration"}
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-function ConceptCard({
+function Lead({
   pick,
-  lead,
   onMake,
   onPreview,
+  onPrepare,
+  preparing,
 }: {
   pick: DailyPick;
-  lead?: boolean;
   onMake: (id: string) => void;
   onPreview: (pick: DailyPick) => void;
+  onPrepare?: () => void;
+  preparing?: boolean;
 }) {
+  const ready = pick.prep_ready && !(pick.ready_blockers?.length);
   return (
-    <Card className={lead ? "p-5 sm:p-6" : "p-4"}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="folio">{DIFFICULTY[pick.verdict] ?? pick.verdict}</p>
-          <h3 className={`mt-1 font-medium leading-tight tracking-[-0.01em] ${lead ? "text-[1.35rem]" : "text-base"}`}>
-            {pick.title}
-          </h3>
+    <article className="overflow-hidden rounded-lg border border-border bg-surface">
+      <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[1.5fr_1fr] lg:gap-10">
+        <div className="relative aspect-video self-start overflow-hidden rounded-md border border-border bg-graphite">
+          <Visual pick={pick} prepare={onPrepare} busy={preparing} />
         </div>
-        <Status kind={pick.prep_ready ? "done" : "preview"}>
-          {pick.prep_ready ? "Ready" : "Prepare"}
-        </Status>
+        <div className="flex flex-col justify-center gap-5">
+          <div>
+            <Meta pick={pick} />
+            <h3 className="mt-3 text-2xl font-medium leading-[1.1] tracking-[-0.02em] sm:text-[2rem]">
+              {pick.title}
+            </h3>
+          </div>
+          <p className="max-w-[52ch] text-[0.9375rem] leading-[1.55] text-muted">
+            {pick.why_interesting}
+          </p>
+          <p className="text-sm text-muted">
+            <span className="text-text">{effort(pick)}</span>
+            <span aria-hidden="true"> · </span>
+            {FACE[pick.face_camera] ?? pick.face_camera}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={() => onMake(pick.id as string)}>Make this video</Button>
+            <Button variant="outline" onClick={() => onPreview(pick)}>
+              Preview
+            </Button>
+            <Status kind={ready ? "done" : "preview"}>{ready ? "Ready" : "Prepare"}</Status>
+          </div>
+        </div>
       </div>
+    </article>
+  );
+}
 
-      <div className="mt-3">
-        <Meta pick={pick} />
+function Row({
+  pick,
+  onMake,
+  onPreview,
+  onPrepare,
+  preparing,
+}: {
+  pick: DailyPick;
+  onMake: (id: string) => void;
+  onPreview: (pick: DailyPick) => void;
+  onPrepare?: () => void;
+  preparing?: boolean;
+}) {
+  const ready = pick.prep_ready && !(pick.ready_blockers?.length);
+  return (
+    <li className="flex gap-5 border-b border-border py-5 first:pt-0 last:border-b-0">
+      <div className="relative aspect-video w-40 shrink-0 self-start overflow-hidden rounded-md border border-border bg-graphite sm:w-52">
+        <Visual pick={pick} prepare={onPrepare} busy={preparing} compact />
       </div>
-
-      {lead && pick.preview ? (
-        <div className="mt-4 overflow-hidden rounded-md border border-border bg-surface-2">
-          <iframe
-            src={pick.preview as string}
-            title={`Prepared demonstration for ${pick.title}`}
-            className="h-44 w-full border-0"
-            loading="lazy"
-            sandbox="allow-scripts"
-          />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <Meta pick={pick} />
+            <h3 className="mt-1.5 text-lg font-medium leading-tight tracking-[-0.01em]">
+              {pick.title}
+            </h3>
+          </div>
+          <Status kind={ready ? "done" : "preview"}>{ready ? "Ready" : "Prepare"}</Status>
         </div>
-      ) : null}
-
-      <p className={`mt-3 text-muted ${lead ? "text-[0.95rem]" : "text-[0.85rem]"}`}>
-        {pick.why_interesting}
-      </p>
-
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[0.72rem] text-muted">
-        <div>
-          <dt className="folio">You show</dt>
-          <dd className="mt-0.5 text-text">{pick.viewer_sees}</dd>
+        <p className="max-w-[62ch] text-sm leading-[1.5] text-muted">{pick.why_interesting}</p>
+        <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
+          <Button size="sm" onClick={() => onMake(pick.id as string)}>
+            Make this video
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onPreview(pick)}>
+            Preview
+          </Button>
+          <span className="text-sm text-muted">{effort(pick)}</span>
         </div>
-        <div>
-          <dt className="folio">Effort</dt>
-          <dd className="mt-0.5 text-text">{effort(pick)}</dd>
-        </div>
-        <div>
-          <dt className="folio">Camera</dt>
-          <dd className="mt-0.5 text-text">{FACE[pick.face_camera] ?? pick.face_camera}</dd>
-        </div>
-        <div>
-          <dt className="folio">Prep</dt>
-          <dd className="mt-0.5 text-text">
-            {pick.prep_ready ? "Ready" : `${pick.prep_minutes} min`}
-          </dd>
-        </div>
-      </dl>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => onMake(pick.id as string)}>
-          Make this video
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => onPreview(pick)}>
-          Preview
-        </Button>
-        {pick.first_action?.href ? (
-          <Link href={pick.first_action.href} className="text-xs font-medium text-accent underline underline-offset-4">
-            {pick.first_action.label}
-          </Link>
-        ) : null}
       </div>
-    </Card>
+    </li>
   );
 }
 
@@ -162,6 +206,8 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<DailyPick | null>(null);
   const [sent, setSent] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState<string | null>(null);
+  const [prepareError, setPrepareError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!channelId) return;
@@ -196,6 +242,23 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
     window.location.href = `/create?idea=${id}`;
   };
 
+  const prepare = async (pick: DailyPick) => {
+    if (!pick.id) return;
+    setPreparing(pick.id);
+    setPrepareError(null);
+    try {
+      await executionApi.prepareDemo(pick.id);
+      await load();
+      const fresh = await executionApi.discover(channelId ?? undefined);
+      const prepared = (fresh.items ?? []).find((i) => i.id === pick.id);
+      if (prepared?.preview) setOpen(prepared);
+    } catch (e) {
+      setPrepareError(e instanceof Error ? e.message : "Could not prepare the demonstration");
+    } finally {
+      setPreparing(null);
+    }
+  };
+
   const feedback = async (label: string) => {
     if (!open || !channelId) return;
     const choice = FEEDBACK.find((f) => f.label === label);
@@ -213,12 +276,11 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
   if (!channelId) {
     return (
       <Card>
-        <h2 className="text-sm font-semibold">Discover</h2>
-        <p className="mt-1 text-xs text-muted">
-          Add a channel and its interests, then the Brain can find today’s
-          opportunities.
+        <h2 className="text-base font-semibold">Discover</h2>
+        <p className="mt-2 text-sm leading-[1.5] text-muted">
+          Add a channel and its interests, then the Brain can find today’s opportunities.
         </p>
-        <div className="mt-4">
+        <div className="mt-5">
           <Link href="/channels/new" className="inline-block">
             <Button size="sm">Add a channel</Button>
           </Link>
@@ -236,13 +298,14 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
     );
   }
 
+  const [lead, ...rest] = concepts;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="folio">Today’s discoveries</p>
           <h1 className="app-h1 max-w-[24ch]">What is worth making today</h1>
-          <p className="mt-2 max-w-[58ch] text-[0.9375rem] leading-[1.55] text-muted">
+          <p className="mt-3 max-w-[58ch] text-[0.9375rem] leading-[1.55] text-muted">
             {concepts.length
               ? `${concepts.length} ${concepts.length === 1 ? "idea" : "ideas"} checked against what you can actually film today.`
               : "No fresh ideas yet. Run today’s discovery and the Brain will look for opportunities."}
@@ -255,100 +318,106 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
 
       {error ? (
         <Card>
-          <p className="text-xs text-danger">{error}</p>
-          <div className="mt-3">
-            <Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>
+          <p className="text-sm text-danger">{error}</p>
+          <div className="mt-4">
+            <Button size="sm" variant="outline" onClick={() => void load()}>
+              Retry
+            </Button>
           </div>
+        </Card>
+      ) : null}
+
+      {prepareError ? (
+        <Card>
+          <p className="text-sm text-danger">{prepareError}</p>
         </Card>
       ) : null}
 
       {concepts.length === 0 && !error ? (
         <Card>
-          <p className="text-sm text-muted">
-            The Brain has not found a fresh opportunity yet. Run today’s
-            discovery, or open the Library to continue a saved idea.
+          <p className="text-sm leading-[1.5] text-muted">
+            The Brain has not found a fresh opportunity yet. Run today’s discovery, or open the
+            Library to continue a saved idea.
           </p>
         </Card>
       ) : null}
 
-      {concepts.length ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {concepts.map((pick, i) => (
-            <ConceptCard
-              key={pick.id}
-              pick={pick}
-              lead={i === 0}
-              onMake={make}
-              onPreview={setOpen}
-            />
-          ))}
-        </div>
+      {lead ? (
+        <Lead
+          pick={lead}
+          onMake={make}
+          onPreview={setOpen}
+          onPrepare={() => void prepare(lead)}
+          preparing={preparing === lead.id}
+        />
       ) : null}
 
-      <Dialog open={open !== null} onClose={() => { setOpen(null); setSent(null); }} title={open?.title ?? ""}>
+      {rest.length ? (
+        <ul className="flex flex-col" aria-label="More discoveries">
+          {rest.map((pick) => (
+            <Row
+              key={pick.id}
+              pick={pick}
+              onMake={make}
+              onPreview={setOpen}
+              onPrepare={() => void prepare(pick)}
+              preparing={preparing === pick.id}
+            />
+          ))}
+        </ul>
+      ) : null}
+
+      <Dialog
+        open={open !== null}
+        onClose={() => {
+          setOpen(null);
+          setSent(null);
+        }}
+        title={open?.title ?? ""}
+        wide
+      >
         {open ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-5">
+            <div className="relative aspect-video overflow-hidden rounded-md border border-border bg-graphite">
+              <Visual pick={open} />
+            </div>
             <Meta pick={open} />
-            {open.preview ? (
-              <div className="overflow-hidden rounded-md border border-border bg-surface-2">
-                <iframe
-                  src={open.preview as string}
-                  title={`Prepared demonstration for ${open.title}`}
-                  className="h-52 w-full border-0"
-                  sandbox="allow-scripts"
-                />
-              </div>
-            ) : null}
-            <p className="text-sm leading-[1.55] text-muted">{open.why_interesting}</p>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[0.72rem] text-muted">
-              <div>
-                <dt className="folio">You show</dt>
-                <dd className="mt-0.5 text-text">{open.viewer_sees}</dd>
-              </div>
-              <div>
-                <dt className="folio">Effort</dt>
-                <dd className="mt-0.5 text-text">{effort(open)}</dd>
-              </div>
-              <div>
-                <dt className="folio">Camera</dt>
-                <dd className="mt-0.5 text-text">{FACE[open.face_camera] ?? open.face_camera}</dd>
-              </div>
-              <div>
-                <dt className="folio">Prep</dt>
-                <dd className="mt-0.5 text-text">
-                  {open.prep_ready ? "Ready" : `${open.prep_minutes} min`}
-                </dd>
-              </div>
-            </dl>
-            {open.plan?.capture?.length ? (
-              <div>
-                <p className="folio">Recording approach</p>
-                <ul className="mt-1 list-disc pl-4 text-xs leading-[1.5] text-muted">
-                  {open.plan.capture.slice(0, 3).map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
+            <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">
+              {open.why_interesting}
+            </p>
+            <p className="text-sm text-muted">
+              <span className="text-text">{effort(open)}</span>
+              <span aria-hidden="true"> · </span>
+              {FACE[open.face_camera] ?? open.face_camera}
+              <span aria-hidden="true"> · </span>
+              {open.viewer_sees ? `You show: ${open.viewer_sees}` : null}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button onClick={() => make(open.id as string)}>Make this video</Button>
+              <Status kind={open.prep_ready && !open.ready_blockers?.length ? "done" : "preview"}>
+                {open.prep_ready && !open.ready_blockers?.length ? "Ready" : "Prepare"}
+              </Status>
+            </div>
             <div>
-              <p className="folio">Tell the Brain</p>
+              <p className="text-sm text-muted">Tell the Brain</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {FEEDBACK.map((f) => (
                   <button
                     key={f.label}
                     type="button"
                     onClick={() => void feedback(f.label)}
-                    className="rounded-full border border-border px-2.5 py-1 font-mono text-[0.66rem] uppercase tracking-[0.1em] text-muted transition-colors hover:border-text hover:text-text"
+                    className="rounded-full border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-text hover:text-text"
                   >
                     {f.label}
                   </button>
                 ))}
               </div>
               {sent ? (
-                <p className="mt-2 text-xs text-muted">Noted — future discoveries will lean away from this.</p>
+                <p className="mt-2 text-sm text-muted">
+                  Noted — future discoveries will lean away from this.
+                </p>
               ) : null}
             </div>
-            <Button onClick={() => make(open.id as string)}>Make this video</Button>
           </div>
         ) : null}
       </Dialog>

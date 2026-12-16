@@ -118,17 +118,20 @@ class OpenAICompatibleLLM:
               max_tokens: int | None = None,
               think: bool | None = None,
               timeout: float | None = None,
-              kind: str | None = None) -> dict:
+              kind: str | None = None,
+              json_mode: bool = True) -> dict:
         limit = float(self.timeout if timeout is None else timeout)
         if self.native_ollama:
             return self._post_ollama(messages, model=model, max_tokens=max_tokens,
-                                      think=think, limit=limit, kind=kind)
+                                      think=think, limit=limit, kind=kind,
+                                      json_mode=json_mode)
         body = {
             "model": model or self.model,
             "messages": messages,
             "temperature": 0,
-            "response_format": {"type": "json_object"},
         }
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
         # A bounded reply stops a model that keeps explaining from consuming
         # the whole run budget; `think: false` is the equivalent for reasoning
         # models, which otherwise spend hundreds of hidden tokens per premise.
@@ -189,7 +192,8 @@ class OpenAICompatibleLLM:
 
     def _post_ollama(self, messages: list[dict], model: str | None = None,
                      max_tokens: int | None = None, think: bool | None = None,
-                     limit: float = 60.0, kind: str | None = None) -> dict:
+                     limit: float = 60.0, kind: str | None = None,
+                     json_mode: bool = True) -> dict:
         """Native `/api/chat`, the only path that honours a context window.
 
         The reply is normalised to the OpenAI shape so ``_parse`` and the usage
@@ -206,8 +210,9 @@ class OpenAICompatibleLLM:
             "messages": messages,
             "stream": False,
             "temperature": 0,
-            "format": "json",
         }
+        if json_mode:
+            body["format"] = "json"
         if options:
             body["options"] = options
         if think is not None:
@@ -342,4 +347,44 @@ class OpenAICompatibleLLM:
                 last_error = LLMError(f"schema mismatch: {exc.message}")
         self._report(kind, started, True, attempts=attempts,
                      prompt_chars=len(prompt))
+        raise last_error or LLMError("LLM call failed")
+
+    def complete_text(self, system: str, user: str, kind: str | None = None,
+                      model: str | None = None, max_tokens: int | None = None,
+                      think: bool | None = None,
+                      timeout: float | None = None) -> str:
+        """A plain completion for artifacts that are not JSON (a demonstration
+        page, a narration pass). The provider is not asked for JSON, so a model
+        can return the raw artifact instead of a short JSON wrapper."""
+        budget = float(self.timeout if timeout is None
+                       else min(float(self.timeout), float(timeout)))
+        started = time.monotonic()
+        attempts = 0
+        last_error: Exception | None = None
+        for attempt in range(2):
+            attempts = attempt + 1
+            try:
+                data = self._post(
+                    [{"role": "system", "content": system},
+                     {"role": "user", "content": user}],
+                    model=model, max_tokens=max_tokens, think=think,
+                    timeout=budget, kind=kind, json_mode=False)
+                text = ((data.get("choices") or [{}])[0]
+                        .get("message", {}).get("content") or "").strip()
+                if not text:
+                    last_error = LLMError("LLM returned an empty reply")
+                    continue
+                usage = data.get("usage") or {}
+                self._report(
+                    kind, started, False,
+                    int(usage.get("prompt_tokens") or 0),
+                    int(usage.get("completion_tokens") or 0),
+                    model=model, attempts=attempts,
+                    prompt_chars=len(user), completion_chars=len(text),
+                )
+                return text
+            except LLMError as exc:
+                last_error = exc
+        self._report(kind, started, True, attempts=attempts,
+                     prompt_chars=len(user))
         raise last_error or LLMError("LLM call failed")

@@ -385,6 +385,7 @@ def ai_config(request: Request):
     base_url = stored("llm_base_url") or settings.llm_base_url
     model = stored("llm_model") or settings.llm_model
     key = resolve("llm")
+    longcat_key = resolve("longcat")
     return {
         "provider": provider,
         "base_url": base_url,
@@ -396,6 +397,14 @@ def ai_config(request: Request):
             provider == "openai" and base_url and model
             and (key or is_local_base_url(base_url))
         ),
+        "longcat": {
+            "enabled": bool(getattr(settings, "longcat_enabled", False)),
+            "base_url": settings.longcat_base_url,
+            "model": settings.longcat_model,
+            "key_present": bool(longcat_key),
+            "configured": bool(getattr(settings, "longcat_enabled", False)
+                               and longcat_key),
+        },
     }
 
 

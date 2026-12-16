@@ -86,6 +86,12 @@ INTEGRATIONS: dict[str, dict[str, str]] = {
         "docs": "https://opencode.ai/zen",
         "group": "AI",
     },
+    "longcat": {
+        "label": "LongCat (LongCat-2.5)",
+        "env": "longcat_api_key",
+        "docs": "https://longcat.chat/platform/docs/api/chat",
+        "group": "AI",
+    },
 }
 
 RESEARCH_KEYS = ("youtube", "reddit_client", "reddit_secret", "brave", "socialcrawl",
@@ -502,6 +508,22 @@ def _test_llm(key: str) -> tuple[str, str]:
         return "unreachable", f"Could not reach the provider ({type(exc).__name__})."
 
 
+def _test_longcat(key: str) -> tuple[str, str]:
+    """GET /openai/v1/models: reads the model list, generates nothing."""
+    if not key:
+        return "untested", "No LongCat API key saved."
+    code, _data, err = _json_call("GET", "https://api.longcat.chat/openai/v1/models", key)
+    if code == 200:
+        return "connected", "LongCat accepted the key."
+    if code in (401, 403):
+        return "invalid", f"LongCat rejected the key (HTTP {code})."
+    if code == 429:
+        return "connected", "Key accepted; LongCat rate-limited this test call."
+    if code is None:
+        return "unreachable", f"Could not reach LongCat ({err})."
+    return "unreachable", f"LongCat returned HTTP {code}."
+
+
 def run_test(name: str) -> tuple[str, str]:
     if name == "youtube":
         return _test_youtube(resolve("youtube"))
@@ -524,6 +546,8 @@ def run_test(name: str) -> tuple[str, str]:
         return _test_firecrawl(resolve("firecrawl"))
     if name == "llm":
         return _test_llm(resolve("llm"))
+    if name == "longcat":
+        return _test_longcat(resolve("longcat"))
     raise HTTPException(404, "unknown integration")
 
 

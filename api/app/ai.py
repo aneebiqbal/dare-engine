@@ -221,10 +221,67 @@ def _record_usage(params: tuple) -> None:
     db.write_one(_USAGE_SQL, params)
 
 
+def longcat_available() -> bool:
+    """LongCat is used only when it is explicitly enabled and a key exists.
+    Local-first stays the default; this is the authorized opt-in gate."""
+    from .keys import resolve
+
+    return bool(getattr(settings, "longcat_enabled", False) and resolve("longcat"))
+
+
+def longcat_client():
+    from .keys import resolve
+    from .llm.openai_compat import OpenAICompatibleLLM
+
+    return OpenAICompatibleLLM(
+        settings.longcat_base_url,
+        resolve("longcat"),
+        settings.longcat_model,
+        settings.llm_timeout,
+        num_ctx=None,
+        native_ollama=False,
+    )
+
+
+def run_longcat(user: dict, page: str, kind: str, system: str, prompt: str,
+                schema: dict | None = None, max_tokens: int | None = None,
+                think: bool = False, text: bool = False):
+    """One LongCat call, with the same usage bookkeeping as a local call.
+    Returns ``(result, fallback)``; never raises."""
+    if not longcat_available():
+        return None, True
+    llm = longcat_client()
+    started = time.monotonic()
+    error = None
+    try:
+        if text:
+            result = llm.complete_text(system, prompt, kind=kind,
+                                       max_tokens=max_tokens, think=think)
+        else:
+            result = llm.complete_json(system, prompt, schema or _schema(kind),
+                                       kind=kind, max_tokens=max_tokens, think=think)
+        fallback = False
+    except Exception as exc:  # noqa: BLE001 - reported, never silent
+        result, fallback = None, True
+        error = f"{type(exc).__name__}: {exc}"[:500]
+    _last_error.set(error)
+    usage = getattr(llm, "last_usage", {})
+    _record_usage((
+        user["id"], page, kind,
+        usage.get("provider", "longcat"),
+        usage.get("model", settings.longcat_model),
+        usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0),
+        usage.get("latency_ms", int((time.monotonic() - started) * 1000)),
+        fallback, error,
+    ))
+    return result, fallback
+
+
 def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
            schema: dict | None = None, model: str | None = None,
            durable: bool = False, max_tokens: int | None = None,
-           think: bool | None = None):
+           think: bool | None = None, text: bool = False,
+           provider: str | None = None, fallback_provider: str | None = None):
     """Return (result, fallback). Never raises: a failure is a visible fallback.
 
     `model` is an explicit per-stage routing override; the default is the
@@ -240,6 +297,9 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
     """
     if think is None:
         think = False
+    if provider == "longcat":
+        return run_longcat(user, page, kind, system, prompt, schema,
+                           max_tokens=max_tokens, think=bool(think), text=text)
     from .execution import is_remote
 
     if is_remote():
@@ -384,10 +444,18 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
             lock = machine_lock.held(
                 call_timeout or int(getattr(llm, "timeout", None) or settings.llm_timeout))
         with lock:
-            result = llm.complete_json(
-                system, prompt, schema or _schema(kind), kind=kind, model=model,
-                max_tokens=max_tokens, think=think, timeout=call_timeout,
-            )
+            if text:
+                # A raw artifact (a demonstration page) must not be forced into
+                # JSON: the provider returns the artifact itself.
+                result = llm.complete_text(
+                    system, prompt, kind=kind, model=model,
+                    max_tokens=max_tokens, think=think, timeout=call_timeout,
+                )
+            else:
+                result = llm.complete_json(
+                    system, prompt, schema or _schema(kind), kind=kind, model=model,
+                    max_tokens=max_tokens, think=think, timeout=call_timeout,
+                )
         fallback = False
     except LLMError as exc:
         result, fallback = None, True
@@ -395,6 +463,14 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
     except Exception as exc:
         result, fallback = None, True
         error = f"{type(exc).__name__}: {exc}"[:500]
+    # Authorized fallback: only when the caller names LongCat and it is enabled
+    # with a stored key. A local failure never silently becomes a cloud call.
+    if fallback and fallback_provider == "longcat" and longcat_available():
+        alt, alt_fallback = run_longcat(user, page, kind, system, prompt, schema,
+                                        max_tokens=max_tokens, think=bool(think),
+                                        text=text)
+        if not alt_fallback:
+            result, fallback = alt, False
     _last_error.set(error)
     usage = getattr(llm, "last_usage", {})
     with db.session() as conn:

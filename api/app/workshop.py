@@ -154,6 +154,13 @@ def validate_demo(html: str) -> list[str]:
             r"(?:id|class)\s*=\s*['\"][^'\"]*(?:result|out|status|count|log|message)[^'\"]*['\"]",
             html, re.I):
         gates.append("no_visible_result")
+    # A page that reads an element it never created looks fine to the markup
+    # gates and then does nothing when pressed (a real generated demo used
+    # #count while its result element was #clipdesk-result).
+    defined = set(re.findall(r"id\s*=\s*['\"]([^'\"]+)['\"]", html, re.I))
+    used = set(re.findall(r"getElementById\(\s*['\"]([^'\"]+)['\"]\s*\)", html, re.I))
+    if used - defined:
+        gates.append("dangling_element_reference")
     return gates
 
 
@@ -228,7 +235,8 @@ def generate(user: dict, concept: dict, instruction: str | None = None,
         attempts = attempt
         prompt = base if attempt == 1 else repair_prompt(base, html, last_gates)
         result, fallback = run_ai(user, "workshop", "workshop_demo", system,
-                                  prompt, model=settings.creative_model)
+                                  prompt, model=settings.creative_model,
+                                  text=True, fallback_provider="longcat")
         if fallback or not result:
             raise HTTPException(503, "the creative model was unavailable; nothing was generated")
         html = strip_markdown(str(result))

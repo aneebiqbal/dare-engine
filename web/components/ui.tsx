@@ -250,11 +250,13 @@ export function Dialog({
   onClose,
   title,
   children,
+  wide = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  wide?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -307,7 +309,7 @@ export function Dialog({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-sheet border border-border bg-surface p-6 shadow-float outline-none"
+        className={`w-full ${wide ? "max-w-3xl" : "max-w-md"} rounded-sheet border border-border bg-surface p-6 shadow-float outline-none`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

@@ -50,3 +50,31 @@ def test_a_bare_array_is_normalised_for_a_single_property_schema():
 def test_a_non_object_without_a_schema_is_still_refused():
     with pytest.raises(LLMError):
         _ArrayLLM("http://127.0.0.1:1/v1", "k", "m").complete_json("s", "u")
+
+
+class _TextLLM(OpenAICompatibleLLM):
+    def _post(self, messages, model=None, max_tokens=None, think=None,
+              timeout=None, kind=None, json_mode=True):
+        self.last_json_mode = json_mode
+        return {"choices": [{"message": {"content":
+                                          '<!DOCTYPE html><script>1</script>'}}],
+                "usage": {"prompt_tokens": 2, "completion_tokens": 3}}
+
+
+def test_complete_text_is_not_forced_into_json():
+    """A demonstration page is a raw artifact; JSON forcing broke every demo."""
+    llm = _TextLLM("http://127.0.0.1:1/v1", "k", "m")
+    out = llm.complete_text("s", "u")
+    assert out.startswith("<!DOCTYPE")
+    assert llm.last_json_mode is False
+
+
+def test_complete_json_still_forces_json():
+    llm = _TextLLM("http://127.0.0.1:1/v1", "k", "m")
+    llm.complete_json("s", "u")
+    assert llm.last_json_mode is True
+
+
+def test_stub_text_is_refused():
+    with pytest.raises(LLMError):
+        StubLLM().complete_text("s", "u")

@@ -1178,6 +1178,15 @@ def _freshness(idea: dict) -> dict:
 
 
 def _pick_payload(film: dict, idea: dict) -> dict:
+    has_script = bool((idea.get("script") or {}).get("narrative"))
+    # Readiness is earned, not assumed: a concept is only "ready" when the
+    # script exists and, for a concept that shows something, a certified
+    # demonstration is approved. Anything missing is named, never hidden.
+    blockers = []
+    if not has_script:
+        blockers.append("script")
+    if not idea.get("preview"):
+        blockers.append("demonstration")
     return {
         "id": idea.get("id"),
         "title": idea.get("title"),
@@ -1201,8 +1210,10 @@ def _pick_payload(film: dict, idea: dict) -> dict:
         "prep_ready": film.get("prep_ready"),
         "prep_notes": film.get("prep_notes"),
         "recording_approach": film.get("recording_approach"),
-        "has_script": bool((idea.get("script") or {}).get("narrative")),
+        "has_script": has_script,
         "script_state": idea.get("script_state"),
+        "ready_blockers": blockers,
+        "prep_ready": bool(film.get("prep_ready")) and not blockers,
         "lane": _lane(idea),
         "freshness": _freshness(idea),
         "source_count": int(idea.get("source_count") or 0),
