@@ -43,11 +43,16 @@ def test_an_unknown_kind_keeps_the_configured_default():
 
 
 def test_every_direct_ollama_path_sets_a_context_window():
+    import re
+
     offenders = []
     for path in _sources():
         text = path.read_text(errors="replace")
-        if "/api/chat" not in text:
+        # A documentation URL is not a call site: LongCat's docs live under
+        # .../api/chat, and flagging the link would fail CI for the wrong reason.
+        called = re.sub(r"https?://\S+", " ", text)
+        if "/api/chat" not in called:
             continue
-        if "num_ctx" not in text:
+        if "num_ctx" not in called:
             offenders.append(str(path.relative_to(ROOT)))
     assert not offenders, f"these paths call /api/chat without num_ctx: {offenders}"

@@ -145,6 +145,43 @@ Owner decision required (either):
 
 ---
 
+## 5b. Unattended scheduling: measured, and blocked by design
+
+The 09:00 Asia/Karachi schedule is configured. The app's scheduler loop calls
+`daily_pipeline.scan_due()` on a 300 s tick, gated by
+`golden_time.admit("channel_daily.v2", {"priority": PRIORITY_BACKGROUND})`.
+
+Measured on the owner's live database and machine:
+
+```
+mode: balanced
+admit(channel_daily.v2, background): (False,
+  '6 finished videos are waiting for your review; new research waits until you
+   archive, approve or record.')
+resource blockers: ['The computer is on battery power.']
+unreviewed ready scripts: 6
+```
+
+So the scheduled pipeline **does not start**, for two independent, deliberate
+reasons:
+
+1. **Finish-first admission.** Six ideas have a ready script awaiting review
+   (`unreviewed_script_slate` cap is 3). New research yields until the creator
+   archives, approves or records them.
+2. **Golden Time power gate.** The Mac is on battery; heavy background inference
+   is deferred.
+
+A near-future schedule was set up to try to catch a firing (the owner's own
+settings were temporarily moved to the current hour, with the blocking manual
+report marked cancelled, then restored). No scheduled edition was created,
+consistent with the admission result above.
+
+This is not claimed as unattended operation. Firing requires: the creator
+clearing the waiting slate, and the Mac on AC power. Evidence for the restored
+owner state: `run_hour=9`, the manual report back to `done`.
+
+---
+
 ## 6. Production landing page is behind the release
 
 `https://clipdesk.bpulse.dev/#get` currently renders
