@@ -86,9 +86,9 @@
         "Find the starred tab.\nRound 3 of 5 \u00b7 8 tabs",
         "Find the starred tab.\nRound 4 of 5 \u00b7 10 tabs",
         "Find the starred tab.\nRound 5 of 5 \u00b7 12 tabs",
-        "Five rounds. 0 wrong tabs.\nAverage 0.57s per round \u00b7 2.85s total."
+        "Five rounds. 0 wrong tabs.\nAverage 0.59s per round \u00b7 2.94s total."
       ],
-      "result": "Five rounds. 0 wrong tabs.\nAverage 0.57s per round \u00b7 2.85s total."
+      "result": "Five rounds. 0 wrong tabs.\nAverage 0.59s per round \u00b7 2.94s total."
     },
     "console_errors": []
   },
@@ -118,9 +118,9 @@
     },
     "final": {
       "mid": {
-        "transform": "scale(1.0412)",
+        "transform": "scale(1.0411)",
         "breaths": "1",
-        "height": "10.44px"
+        "height": "10.43px"
       },
       "stopped": "Stopped after 1 breath.\nIt is settled now. Nothing is being measured any more.",
       "transform": "scale(1)"

@@ -296,7 +296,7 @@ pid and its two children.
 | T. Desktop lifecycle certification | PARTIALLY VERIFIED | launch/adopt/reap verified; no destructive orphan test |
 | U. Packaged runtime certification | VERIFIED | §12, version-identical runtime, manifest + installed versions |
 | V. Three genuinely complete creative videos | VERIFIED | §10, 29–34s each |
-| W. Independent creative review and correction | VERIFIED | §10, two rounds |
+| W. Independent creative review and correction | VERIFIED | §10, two independent rounds + implementer corrections |
 | X. Full installed-application journey | PARTIALLY VERIFIED | isolated journey through the API + screenshots; not all 25 steps in the installed app |
 | Y. Updated installed application | VERIFIED | §12, new digest, 435 paths |
 | Z. Authorized canonical release | EXTERNALLY BLOCKED | PR #11 merge is owner-gated |
