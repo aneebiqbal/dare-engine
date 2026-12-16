@@ -131,6 +131,11 @@ Each maps to a bounded steer signal (`/execution/feedback` → `creative_signals
 verified end to end: clicking *More like this* recorded a `more_like_this`
 signal and the strategy re-evaluation was queued below threshold.
 
+The feed's own **Run today's discovery** button was calling the endpoint without
+a CSRF token and returned 403; it now goes through `channelApi.runDaily` and
+returned **200**, starting a real pipeline (`30802c43`, `done`, 5 opportunities
+selected).
+
 ---
 
 ## 5. Autonomous scheduling
@@ -150,6 +155,16 @@ nothing ran unless a person clicked. It is now enabled for the owner's channel:
 The existing durable scheduler (`daily_pipeline.scan_due`) starts it; duplicate
 editions are prevented by the existing per-day report guard. This is a
 reversible settings change, not new code.
+
+Verified: `is_due` reports `scheduled for 09:00 Asia/Karachi` now (01:37 local),
+`due` at a simulated 09:30, and `today's pipeline already ran` once a scheduled
+edition exists. The 09:00 firing itself has not been observed in real time.
+
+A manual edition (`POST /me/channels/{id}/daily/run`, the feed's own button) ran
+the full pipeline end to end and reported **`done` / 5 opportunities selected**,
+assembling the three research runs (3 + 3 + 2 ideas) into one daily edition.
+The button returned HTTP 200; before the CSRF fix in this mission it returned
+403. Report `30802c43-65c5-43c2-a79c-9fd0770292cf`.
 
 ---
 
@@ -200,8 +215,8 @@ Evidence: `docs/mission-028/evidence/startup-launches.jsonl`.
 | Fact | Value |
 | --- | --- |
 | DMG | `Clipdesk_0.1.0_aarch64.dmg` |
-| SHA-256 | `1257928888fba988939f8da3a8ce06e53c189b5dcc7fc8a3451d07fb235a9ddf` |
-| Size | 301,474,126 B |
+| SHA-256 | `6920bd3ec350dd65078f12eec87ad3cc4ebb4a610af688b9c459d046e102f64e` |
+| Size | 301,472,652 B |
 | Runtime digest | `db86dd13ada5` |
 | Execution mode | `LOCAL_DIRECT` |
 | Owner data after install | 1 user, 1 channel, 22 ideas, 1 recording, 105 migrations |
@@ -230,7 +245,7 @@ Evidence: `docs/mission-028/evidence/startup-launches.jsonl`.
 | Actual permitted sources are retrieved | **VERIFIED** (HN, Stack Exchange, GitHub issues, RSS) |
 | Factual claims reference valid evidence | **VERIFIED** (1–2 citations each) |
 | Original experiments honestly labelled | **VERIFIED** (lane on every card) |
-| Daily discovery executes autonomously | **PARTIALLY VERIFIED** (schedule enabled; runs executed, but three were driven directly rather than by the scheduler tick) |
+| Daily discovery executes autonomously | **PARTIALLY VERIFIED** (a full edition ran end to end and reported 5 opportunities; the 09:00 scheduler firing is configured and its logic verified, not observed in real time) |
 | Three independent discovery runs evidenced | **VERIFIED** |
 | New qualified concepts genuinely differ | **VERIFIED** |
 | Old fallback ideas not represented as fresh | **VERIFIED** (freshness label + date) |

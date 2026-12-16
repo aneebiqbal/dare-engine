@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { channelApi } from "@/lib/channel-api";
 import { executionApi, type DailyPick } from "@/lib/execution-api";
 import { Button, Card, Dialog, Skeleton, Status } from "@/components/ui";
 
@@ -181,13 +182,11 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
     if (!channelId) return;
     setBusy(true);
     try {
-      await fetch(`/api/me/channels/${channelId}/daily/run`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}",
-      });
+      await channelApi.runDaily(channelId);
       // The pipeline is durable; the feed catches up when it lands.
       setTimeout(() => void load(), 4000);
+    } catch {
+      /* the feed stays as it is; the Brain reports the failure elsewhere */
     } finally {
       setBusy(false);
     }
