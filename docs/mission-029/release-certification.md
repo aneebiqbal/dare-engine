@@ -19,11 +19,18 @@ honesty, and does not duplicate those systems.
 | Published release tag | `v0.1.0-developer-preview` (pre-release) |
 | Published | 2026-12-16T22:08:50Z |
 | Asset | `Clipdesk_0.1.0_aarch64.dmg` |
-| Asset size | 301,472,628 B |
-| Asset SHA-256 | `663c08ee41f88fdb9232d4ad7b5a8b359aa9904aa5e62cadccd424bd28289b64` |
-| GitHub digest header | `sha256:663c08ee…` (matches) |
+| Asset size | 301,469,561 B |
+| Asset SHA-256 | `aaffcddea5ec230621abd2446462b8f716456acb39b1b363b92942769f5ab10d` |
+| GitHub digest header | `sha256:aaffcdde…` (matches) |
 | Repo release manifest | `web/releases/manifest.json` (same size and checksum) |
-| Installed app (owner) | digest `db86dd13ada5`, mode `LOCAL_DIRECT` |
+| Installed app (owner) | digest `db86dd13ada5` at the start of this work; a newer parallel build `4a5baa8c38cb` has since been installed |
+
+**Release-integrity note.** The same download URL served a *different*
+artifact earlier in this session (`301,472,628 B`, `663c08ee…`) and was replaced
+in place with `301,469,561 B` / `aaffcdde…`. A public download URL that changes
+under its own checksum is a real hazard: anyone who recorded the first hash can
+no longer verify what they have. The manifest and the GitHub asset digest agree
+*now*; a stable, immutable release tag per build is the correct fix.
 
 ### Download URL is real
 
@@ -31,7 +38,7 @@ honesty, and does not duplicate those systems.
 https://github.com/aneebiqbal/dare-engine/releases/download/v0.1.0-developer-preview/Clipdesk_0.1.0_aarch64.dmg
 ```
 
-Verified by downloading it: HTTP 200, 301,472,628 bytes, SHA-256 equal to the
+Verified by downloading it: HTTP 200, 301,469,561 bytes, SHA-256 equal to the
 published digest. The manifest's checksum is not invented.
 
 ---
@@ -113,7 +120,9 @@ runtime extraction. Nothing from the owner's machine was reachable.
 | 2 | ready | 28.56 s | 3.68 s | 7.30 s | 17.58 s |
 | 3 | ready | 27.95 s | 3.82 s | 6.77 s | 17.36 s |
 
-**3/3 isolated first launches reached `ready`.** Evidence:
+**3/3 isolated first launches reached `ready`** on the artifact current at the
+start of this work, and a fourth on the artifact current at the end
+(`aaffcdde…`, 28.56 s). Evidence:
 `docs/mission-029/evidence/clean-launches.jsonl`.
 
 Two earlier attempts failed with "the service on port 31xx did not report a
