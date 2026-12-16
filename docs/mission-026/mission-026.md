@@ -87,6 +87,10 @@ one-page brief: five DO/SHOW/DONE WHEN actions, optional narration, a stop
 condition, the treatment, and the path through Today → Record → Understand →
 Moments → Edit.
 
+**The demonstration was driven in the owner’s own Workshop preview:** 0 → 58
+meetings after six presses, ending on “THE CALENDAR IS FULL”. The payoff is real
+and reachable in the installed application (`evidence/owner-workshop-payoff.png`).
+
 ---
 
 ## 5. Friction removed
@@ -137,6 +141,7 @@ marked complete on the owner’s behalf.
 - The installed app: digest `b00f31a9…`, 438 API paths, owner data intact.
 - DMG `a9dbb243e835a298816f4de1910e3b317d2773ee4d4edda854df544c1abda4ab`,
   301,477,164 B.
+- The owner’s Workshop preview reached 58 meetings and “THE CALENDAR IS FULL”.
 - `cargo test --lib`: 13 passed.
 - The real local model generated the demonstration in 39.6 s.
 
