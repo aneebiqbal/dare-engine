@@ -144,7 +144,13 @@ function Lead({
             {FACE[pick.face_camera] ?? pick.face_camera}
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => onMake(pick.id as string)}>Make this video</Button>
+            {ready ? (
+              <Button onClick={() => onMake(pick.id as string)}>Make this video</Button>
+            ) : (
+              <Button onClick={onPrepare} disabled={preparing}>
+                {preparing ? "Preparing…" : "Prepare demonstration"}
+              </Button>
+            )}
             <Button variant="outline" onClick={() => onPreview(pick)}>
               Preview
             </Button>
@@ -187,12 +193,27 @@ function Row({
         </div>
         <p className="max-w-[62ch] text-sm leading-[1.5] text-muted">{pick.why_interesting}</p>
         <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
-          <Button size="sm" onClick={() => onMake(pick.id as string)}>
-            Make this video
-          </Button>
+          {ready ? (
+            <Button size="sm" onClick={() => onMake(pick.id as string)}>
+              Make this video
+            </Button>
+          ) : (
+            <Button size="sm" onClick={onPrepare} disabled={preparing}>
+              {preparing ? "Preparing…" : "Prepare"}
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={() => onPreview(pick)}>
             Preview
           </Button>
+          {!ready ? (
+            <button
+              type="button"
+              onClick={() => onMake(pick.id as string)}
+              className="text-sm font-medium text-muted underline underline-offset-4 transition-colors hover:text-text"
+            >
+              Make this video
+            </button>
+          ) : null}
           <span className="text-sm text-muted">{effort(pick)}</span>
         </div>
       </div>

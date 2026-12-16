@@ -56,8 +56,8 @@ class _TextLLM(OpenAICompatibleLLM):
     def _post(self, messages, model=None, max_tokens=None, think=None,
               timeout=None, kind=None, json_mode=True):
         self.last_json_mode = json_mode
-        return {"choices": [{"message": {"content":
-                                          '<!DOCTYPE html><script>1</script>'}}],
+        content = '{"ok": true}' if json_mode else '<!DOCTYPE html><script>1</script>'
+        return {"choices": [{"message": {"content": content}}],
                 "usage": {"prompt_tokens": 2, "completion_tokens": 3}}
 
 
