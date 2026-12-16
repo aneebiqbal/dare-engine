@@ -13,10 +13,22 @@ export type Download = {
   url: string;
   size: number;
   sha256: string;
+  /** Honest signing/notarization state, shown next to the download. */
+  signing?: string;
   href: string | null;
 };
 
-export type Release = { version: string; downloads: Download[] };
+export type Release = {
+  version: string;
+  downloads: Download[];
+  /** One-line status of the release train itself (e.g. "Developer Preview"). */
+  channel?: string;
+};
+
+/** The download a visitor should use, or null when nothing is published. */
+export function primaryDownload(release: Release): Download | null {
+  return release.downloads.find((d) => d.href) ?? null;
+}
 
 export function readRelease(): Release {
   try {
@@ -29,7 +41,7 @@ export function readRelease(): Release {
       }
       return { ...d, href };
     });
-    return { version: raw.version ?? "", downloads };
+    return { version: raw.version ?? "", downloads, channel: raw.channel ?? "" };
   } catch {
     return { version: "", downloads: [] };
   }

@@ -274,30 +274,48 @@ Evidence: `docs/mission-028/evidence/startup-launches.jsonl`.
 
 ## 10. Exact remaining blockers
 
-1. **Canonical merge is owner-gated** (`fizza04` pull-only). Merge
-   <https://github.com/aneebiqbal/dare-engine/pull/11> so `deploy-vps.yml` can
-   deploy. `main`/production remain `d7c8294`.
-2. **Vercel GitHub authorization pending** — owner account step.
-3. **No approved demonstration exists for the new concepts.** The Workshop
+1. **Vercel's GitHub authorization is pending** — the owner account step. The
+   Vercel check fails the PR, but it is not part of the deploy gate; the VPS
+   deploy proceeded on CI success.
+2. **No approved demonstration exists for the new concepts.** The Workshop
    generation path is intact but was not run for these eight; the feed shows no
    preview rather than a fake one.
-4. **Zero complete scripts.** Each run spent its one script slot; the first
+3. **Zero complete scripts.** Each run spent its one script slot; the first
    script was refused for narrating an unrun experiment as done. The remaining
    ideas have action plans but no narration.
-5. **Native Screen Recording is TCC-blocked**; the owner must grant it. No real
+4. **Native Screen Recording is TCC-blocked**; the owner must grant it. No real
    media, analysis, edit or export was exercised.
-6. **The three runs were executed by the same process code but driven directly
+5. **The three runs were executed by the same process code but driven directly
    for instrumentation**, because the owner's repeated app launches were
    orphaning the in-flight job. The scheduler path is enabled and the reaper now
    credits orphaned time, but an unattended overnight run has not been observed.
-7. **The feed does not show a source's publication date**, only the discovery
+6. **The feed does not show a source's publication date**, only the discovery
    date; a concept resting on an old article is not distinguished at a glance.
-8. **Research prompts, source breadth and the claim verifier were not rebuilt**;
+7. **Research prompts, source breadth and the claim verifier were not rebuilt**;
    only the retrieval root cause and the orchestration defects were fixed.
 
 ---
 
-## 11. Files changed
+## 11. Release (authorised)
+
+The owner authorised pushing to `main` and deploying.
+
+| Step | Result |
+| --- | --- |
+| `origin/main` | `d7c8294` → **`e6be564`** (fast-forward) |
+| PR #11 | **MERGED** at `e6be564` |
+| Licence gate | success |
+| CI (`unit`, `accept`) | **success** (the earlier PR failures were Docker Hub `429`, not code) |
+| Deploy to VPS | **success** (all steps, `Deploy` not skipped) |
+| Production | `GET /api/healthz/runtime` → `commit: e6be564…`, `source_digest: db86dd13ada5…`, `execution_mode: REMOTE_WORKER` |
+
+The earlier `push: false` reported by the REST `permissions` field did not hold
+for the credential that git used: the push was accepted and the canonical
+repository moved. Nothing was forced and no protection was bypassed.
+
+---
+
+## 12. Files changed
 
 - `desktop/src-tauri/src/lib.rs` — CA bundle for engine children.
 - `api/app/research_worker.py` — reaper credits orphaned time.
