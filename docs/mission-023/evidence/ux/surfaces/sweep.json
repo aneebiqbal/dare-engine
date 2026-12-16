@@ -1,0 +1,114 @@
+[
+  {
+    "surface": "today",
+    "path": "/",
+    "status": 200,
+    "url": "http://localhost:22377/",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/today.jpeg"
+  },
+  {
+    "surface": "brain",
+    "path": "/brain",
+    "status": 200,
+    "url": "http://localhost:22377/brain",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/brain.jpeg"
+  },
+  {
+    "surface": "channels",
+    "path": "/channels",
+    "status": 200,
+    "url": "http://localhost:22377/channels",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/channels.jpeg"
+  },
+  {
+    "surface": "ideas",
+    "path": "/ideas",
+    "status": 200,
+    "url": "http://localhost:22377/ideas",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/ideas.jpeg"
+  },
+  {
+    "surface": "research",
+    "path": "/research",
+    "status": 200,
+    "url": "http://localhost:22377/research",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/research.jpeg"
+  },
+  {
+    "surface": "scripts",
+    "path": "/scripts",
+    "status": 200,
+    "url": "http://localhost:22377/scripts",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/scripts.jpeg"
+  },
+  {
+    "surface": "director",
+    "path": "/director",
+    "status": 200,
+    "url": "http://localhost:22377/director",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/director.jpeg"
+  },
+  {
+    "surface": "record",
+    "path": "/record/90941d93-ffe2-4267-9326-3bd27538fa2d",
+    "status": 200,
+    "url": "http://localhost:22377/record/90941d93-ffe2-4267-9326-3bd27538fa2d",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/record.jpeg"
+  },
+  {
+    "surface": "studio",
+    "path": "/studio/90941d93-ffe2-4267-9326-3bd27538fa2d",
+    "status": 200,
+    "url": "http://localhost:22377/studio/90941d93-ffe2-4267-9326-3bd27538fa2d",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/studio.jpeg"
+  },
+  {
+    "surface": "production",
+    "path": "/production",
+    "status": 200,
+    "url": "http://localhost:22377/production",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/production.jpeg"
+  },
+  {
+    "surface": "discover",
+    "path": "/discover",
+    "status": 200,
+    "url": "http://localhost:22377/discover",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/discover.jpeg"
+  },
+  {
+    "surface": "settings",
+    "path": "/settings",
+    "status": 200,
+    "url": "http://localhost:22377/settings",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/settings.jpeg"
+  },
+  {
+    "surface": "library",
+    "path": "/library",
+    "status": 200,
+    "url": "http://localhost:22377/library",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/library.jpeg"
+  },
+  {
+    "surface": "help",
+    "path": "/help",
+    "status": 200,
+    "url": "http://localhost:22377/help",
+    "signed_out": false,
+    "screenshot": "docs/mission-023/evidence/ux/surfaces/help.jpeg"
+  }
+]

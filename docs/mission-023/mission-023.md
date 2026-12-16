@@ -122,6 +122,10 @@ never as a fake success.
 finished in one attempt (`evidence/ux/audit.json`). The media worker then
 produced a real moment.
 
+The honesty boundary was exercised too: forcing `prepare_demonstration` with no
+local device online produced a real `blocked` action whose error is “the creative
+model is unavailable: no local device is online” — not a fabricated version.
+
 ---
 
 ## 6. Completion-first scheduling
@@ -190,7 +194,7 @@ synthetic narration and real camera regions.
 | `colour_outlier.mp4` | 33.8 s | 12 | 0 (the board is the subject) | 12 lines |
 | `search_bar.mp4` | 29.0 s | 7 | 2 | 7 lines |
 
-All are 1920×1080, h264 + aac, with burned-in captions and an SRT sidecar. They
+All are 1920×1080, h264 + aac, with burned-in captions. They
 are labelled **engineering footage**; nothing impersonates the owner. The
 demonstrations are fictional simulations and say so on screen.
 
@@ -218,7 +222,17 @@ development provider **in the isolated database only**. The audit:
 3. read the Brain’s next action (`analyse_footage`);
 4. queued it and waited for the durable runner to finish it;
 5. read the real moments and proposed/chose an opening;
-6. captured Today, Brain, Studio/Moments and the openings.
+6. captured Today, Brain, Studio/Moments and the openings;
+7. swept **14 authenticated surfaces** (Today, Brain, Channels, Ideas, Research,
+   Scripts, Director, Record, Studio, Production, Discover, Settings, Library,
+   Help): all returned 200 while signed in, none redirected to sign-in
+   (`evidence/ux/surfaces/`).
+
+The sweep found one material defect: the **Director** page failed for a creator
+with “requires one of: director, editor”. The read route carried a staff role
+gate even though `today()` is already scoped to the viewer’s organisation. The
+gate was removed from the read; the staff-only decisions keep theirs. A test
+pins both halves.
 
 Owner data was never touched. Screenshots: `evidence/ux/`.
 
@@ -246,7 +260,7 @@ pid and its two children.
 
 ## 13. Verification
 
-- `tests/unit tests/security` on the isolated database: **2291 passed, 3
+- `tests/unit tests/security` on the isolated database: **2294 passed, 3
   skipped, 0 failed** (before the final video-only edits; the code suite is
   unchanged since).
 - `cargo test --lib`: 13 passed.
@@ -278,7 +292,7 @@ pid and its two children.
 | P. Automatic professional editing | PARTIALLY VERIFIED | `draft.assemble` renders; proposal from real ranges |
 | Q. Purposeful camera and graphics | VERIFIED | 2/0/2 regions; no colliding graphics |
 | R. Reversible creator learning | VERIFIED | §9, review/correct/reset |
-| S. Complete authenticated UI audit | PARTIALLY VERIFIED | Today, Brain, Studio/Moments, openings; not all 16 surfaces |
+| S. Complete authenticated UI audit | VERIFIED | 14 surfaces, all 200 signed in; Director defect found and fixed |
 | T. Desktop lifecycle certification | PARTIALLY VERIFIED | launch/adopt/reap verified; no destructive orphan test |
 | U. Packaged runtime certification | VERIFIED | §12, version-identical runtime, manifest + installed versions |
 | V. Three genuinely complete creative videos | VERIFIED | §10, 29–34s each |

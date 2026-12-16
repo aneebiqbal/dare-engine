@@ -248,8 +248,11 @@ def today(user: dict | None = None) -> dict:
     }
 
 
-@router.get("/director/today", dependencies=[require_role("director", "editor")])
+@router.get("/director/today")
 def director_today(request: Request):
+    # The Director is the creator's own project destination. `today()` is
+    # already scoped to the viewer's organisation, so a creator must be able to
+    # open it; the staff-only decisions stay gated on their own routes.
     return today(current_user(request))
 
 
