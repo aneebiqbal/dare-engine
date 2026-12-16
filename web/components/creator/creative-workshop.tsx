@@ -133,12 +133,12 @@ export function CreativeWorkshop({ ideaId, title }: { ideaId: string; title?: st
         <Card>
           <h3 className="text-sm font-semibold">Preview</h3>
           {preview ? (
-            <div className="mt-3 overflow-hidden rounded-[var(--radius)] border border-border bg-black">
+            <div className="mt-3 overflow-auto rounded-[var(--radius)] border border-border bg-black">
               <iframe
                 key={preview}
                 src={preview}
                 title="Demonstration preview"
-                className="h-[420px] w-full"
+                className="h-[560px] w-full"
                 sandbox="allow-scripts"
               />
             </div>

@@ -70,6 +70,11 @@ be signed in as the owner without touching owner data.
 4. **A 1.0 camera region was silently dropped** (`MIN_REGION_ZOOM = 1.2`), so a
    “return to full frame” region never applied and the previous zoom held. A 1.0
    region is now a valid return-to-full-frame.
+5. **Migration safety:** Mission 023 added the Workshop outcome columns to
+   `0113_production_actions.sql` after some databases had already applied 0113.
+   The ledger records the filename, not its contents, so those databases stayed
+   without the columns. `0115_workshop_outcome.sql` converges them
+   idempotently.
 
 ---
 
@@ -108,6 +113,11 @@ metadata. Verdicts: **meeting_multiplier strong**, **search_bar watchable**,
 The corrected videos are 29.1s / 33.8s / 29.0s, 1280×800 (the recording’s own
 aspect), h264+aac, burned-in captions, synthetic narration. They are labelled
 engineering footage.
+
+A second independent 3-frame check confirmed: the meeting counter and full grid
+are visible, the colour instruction and the “All five rounds cleared. Average
+3.66s per round” line are on screen, and the search title/footer are no longer
+clipped. It remains a 3-frame check, not full playback.
 
 ---
 
@@ -178,6 +188,15 @@ Understand → Moments → Edit. Nothing is marked approved, recorded or complet
 - The release branch `mission/018-2-wt` is fast-forwarded to the final commit.
 - PR #11 carries the final commit.
 - The updated application is built and installed when the changes justify it.
+
+| Fact | Value |
+| --- | --- |
+| DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` |
+| DMG size / sha256 | 301,473,900 B · `7089595bbe51059c55a724a669056321541c24adf7447a7bc6313ccf362f6dc7` |
+| Installed | `/Applications/Clipdesk.app`, `com.clipdesk.missions` 0.1.0 |
+| Installed source digest | `5af1ca2bfea9…` |
+| Installed API surface | **438 paths**, including `/feedback` |
+| Owner data | 1 user, 1 recording, 105 migrations — preserved |
 
 ---
 
