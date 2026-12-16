@@ -882,6 +882,15 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         _ => tool_dir.clone(),
     };
 
+    // The standalone app uses the local Ollama when it is reachable. Without
+    // this the API fell back to the recorded fixture and every AI surface
+    // failed with "llm_recorded.json not found" (Mission 026).
+    let local_model = std::net::TcpStream::connect_timeout(
+        &"127.0.0.1:11434".parse().map_err(|e| format!("bad ollama addr: {e}"))?,
+        std::time::Duration::from_millis(300),
+    )
+    .is_ok();
+
     let spawn = |label: &str, program: &Path, args: &[String], cwd: &Path| -> Result<(Child, String), String> {
         let command = format!("{} {}", program.display(), args.join(" "));
         let mut log = log_file.try_clone().map_err(|e| e.to_string())?;
@@ -893,8 +902,8 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             .open(log_dir.join(format!("{label}.log")))
             .map_err(|e| e.to_string())?;
         let err = out.try_clone().map_err(|e| e.to_string())?;
-        Command::new(program)
-            .args(args)
+        let mut cmd = Command::new(program);
+        cmd.args(args)
             .current_dir(cwd)
             .env("DATABASE_URL", database_url.as_str())
             .env("DATABASE_URL_DIRECT", database_url.as_str())
@@ -911,8 +920,14 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             .env("PATH", child_path.as_str())
             .stdin(Stdio::null())
             .stdout(Stdio::from(out))
-            .stderr(Stdio::from(err))
-            .spawn()
+            .stderr(Stdio::from(err));
+        if local_model {
+            cmd.env("EXECUTION_MODE", "LOCAL_DIRECT")
+                .env("LLM_PROVIDER", "openai")
+                .env("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+                .env("LLM_MODEL", "qwen3.6:35b-mlx");
+        }
+        cmd.spawn()
             .map(|child| (child, command))
             .map_err(|e| format!("could not start {}: {e}", program.display()))
     };

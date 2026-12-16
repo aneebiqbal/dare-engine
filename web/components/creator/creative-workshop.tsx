@@ -174,7 +174,11 @@ export function CreativeWorkshop({ ideaId, title }: { ideaId: string; title?: st
                     {v.approved ? "Approved" : `v${status.versions.length - i}`}
                   </Status>
                   <span className="min-w-0 flex-1 truncate text-xs text-muted">
-                    {v.kind === "revise" ? v.instruction : "First build"}
+                    {v.kind === "revise"
+                      ? v.instruction
+                      : v.kind === "repair"
+                        ? "Repair — the contract’s payoff element"
+                        : "First build"}
                   </span>
                   <Button variant="ghost" size="sm" onClick={() => setPreview(v.preview_path)}>
                     Preview

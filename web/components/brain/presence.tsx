@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useActivityFeed } from "@/components/activity-provider";
 import {
   BRAIN_META,
@@ -31,6 +31,39 @@ const MAP: Record<BrainState, OrbState> = {
   offline: "offline",
 };
 
+let _mode: string | null = null;
+const _modeWaiters: ((mode: string | null) => void)[] = [];
+
+/** The runtime's execution mode, fetched once per page. */
+function useExecutionMode() {
+  const [mode, setMode] = useState<string | null>(_mode);
+  useEffect(() => {
+    if (_mode) return;
+    let alive = true;
+    const done = (value: string | null) => {
+      if (alive) setMode(value);
+    };
+    _modeWaiters.push(done);
+    if (_modeWaiters.length === 1) {
+      fetch("/api/healthz/runtime", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          _mode = data?.execution_mode ?? null;
+          _modeWaiters.splice(0).forEach((fn) => fn(_mode));
+        })
+        .catch(() => {
+          _modeWaiters.splice(0).forEach((fn) => fn(null));
+        });
+    }
+    return () => {
+      alive = false;
+      const i = _modeWaiters.indexOf(done);
+      if (i >= 0) _modeWaiters.splice(i, 1);
+    };
+  }, []);
+  return mode;
+}
+
 export function useBrainOrb() {
   const feed = useActivityFeed();
   const snap = feed?.snap ?? null;
@@ -48,6 +81,7 @@ export function BrainPresence({
   className?: string;
 }) {
   const { state, item, ideas, meta } = useBrainOrb();
+  const mode = useExecutionMode();
   const detailed = variant === "detailed";
   const stage = item ? progressLabel(item) : null;
   const title = item ? titleFor(item, ideas as IdeaSummary[]) : null;
@@ -79,7 +113,9 @@ export function BrainPresence({
         ) : (
           <p className="text-[0.8125rem] leading-[1.5] text-muted">
             {state === "offline" || state === "failed"
-              ? "Connect a computer to start work."
+              ? mode === "LOCAL_DIRECT"
+                ? "The local model is ready. Pair a computer for remote jobs."
+                : "Connect a computer to start work."
               : "Research, scripts and media jobs appear here the moment they start."}
           </p>
         )}
