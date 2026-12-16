@@ -35,6 +35,37 @@ writing or changing anything, and follow its latest version exactly.
 - If the skill does not cover something, copy the nearest existing pattern and
   say so in the report instead of improvising a new style.
 
+## Desktop startup (enforceable)
+
+The native app is `desktop/` (Tauri). These rules are release gates, not advice.
+
+- **An indefinite startup screen is a release-blocking defect.** The bundled
+  starting page must report real measured stages (`Preparing local workspace`,
+  `Connecting to database`, `Starting application`) from Rust state, never a
+  static spinner and never invented progress.
+- **Isolated startup success does not certify the owner's actual installation.**
+  A private `HOME`, a development checkout or a clean port block is not the
+  product. Certify by launching `/Applications/Clipdesk.app` against
+  `~/Library/Application Support/com.clipdesk.missions`, with the owner's real
+  database, ports, Docker and Ollama present.
+- **Optional AI services must never prevent essential application access.**
+  Ollama, a large language model, the research worker and the network are
+  optional. The window opens as soon as PostgreSQL, the API and the web server
+  are serving; the worker and model probe start afterwards and only annotate
+  the UI ("local AI offline") when unavailable. Browsing, recording, importing,
+  editing and exporting must work without them.
+- **Every startup operation is bounded.** No unbounded `wait`, no indefinite
+  readiness poll. A failed essential service surfaces an actionable error with
+  the failing stage, the log tail and working **Retry**, **Restart local
+  engine**, **View diagnostics** and **Copy error report** controls.
+- **Recovery is surgical.** Reap only processes proven to be this app's own
+  orphans (recorded pid + matching command line + reparented to launchd).
+  Never kill by name or pattern. Never delete the owner's database, channels,
+  ideas, recordings or exports.
+- **The bundled runtime extraction stamp is content-based.** An install changes
+  archive mtimes; a size-and-content fingerprint prevents a 230 MB re-extraction
+  on every update while still detecting a changed or interrupted archive.
+
 ## Upstream licence and provenance (enforceable)
 
 - **Clipdesk is MIT.** Never import AGPL, GPL, SSPL, EPL, CDDL or CC-BY-NC

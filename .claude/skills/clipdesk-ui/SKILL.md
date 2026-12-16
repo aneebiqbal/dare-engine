@@ -1587,3 +1587,50 @@ intelligent — a label, a chat reply, a swatch — is not done.
   and says so, rather than inventing timing.
 
 
+
+# Part 10 — Desktop startup (skill v8, 2026-12-17)
+
+These rules govern the native Tauri application's launch and the bundled
+starting page (`desktop/dist/starting.html` + `starting.js`). They are
+release gates. A build that violates them is not done, even if it compiles and
+the web app renders in a browser.
+
+## BC. The starting page reports measured reality
+
+- The three stages are exactly `Preparing local workspace`, `Connecting to
+  database`, `Starting application`. Each shows its real state (pending, active,
+  done, failed) and its measured duration, read from the Rust `startup_status`
+  command. Never a static spinner, never a progress bar that moves without a
+  real event, never "Starting…" with no stage.
+- While starting, the page polls the real state. When the engine reports ready
+  it opens the app; when another live instance owns the engine it says so and
+  opens that instance.
+- On failure the page names the failing service, shows the real error and log
+  tail, and offers working **Retry**, **Restart local engine**, **View
+  diagnostics** and **Copy error report** controls. It never navigates to a URL
+  that is not serving.
+- If the Rust side stops answering, the page says so plainly instead of spinning
+  forever.
+
+## BD. Optional AI is optional
+
+- Ollama, a large language model, the research worker and the network must never
+  be on the critical path to a usable window. PostgreSQL, the API and the web
+  server are essential and start first; the worker and the model probe start
+  afterwards.
+- When the local model is offline, the app still browses, records, imports,
+  edits and exports, and the UI says the model is offline rather than blocking or
+  pretending.
+
+## BE. Certification is the owner's installation
+
+- Isolated success does not certify the product. A private `HOME`, a development
+  checkout or a clean port block is not the owner's machine.
+- Startup is certified by launching `/Applications/Clipdesk.app` against
+  `~/Library/Application Support/com.clipdesk.missions` with the owner's real
+  database, ports, Docker and Ollama present, across cold, warm and
+  unexpectedly terminated launches, with and without Ollama, and with occupied
+  ports. Record the measured times and the real logs.
+- Recovery is surgical: only processes proven to be this app's own orphans are
+  reaped, and the owner's database, channels, ideas, recordings and exports are
+  never deleted.

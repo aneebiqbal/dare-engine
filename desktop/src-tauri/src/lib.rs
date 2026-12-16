@@ -29,6 +29,225 @@ struct Stack {
     ports: Mutex<Option<Ports>>,
 }
 
+/// One measured startup stage. The bundled starting page renders exactly this;
+/// it never invents progress.
+#[derive(Clone, Serialize)]
+struct StageStatus {
+    key: String,
+    label: String,
+    /// pending | active | done | failed
+    state: String,
+    detail: String,
+    started_at: Option<f64>,
+    finished_at: Option<f64>,
+}
+
+/// The real startup state, read by the starting page and written to
+/// `runtime/startup.json` so a failure survives a relaunch.
+#[derive(Clone, Serialize)]
+struct StartupStatus {
+    /// starting | ready | failed | already-running
+    state: String,
+    stage: String,
+    stages: Vec<StageStatus>,
+    error: Option<String>,
+    url: Option<String>,
+    started_at: f64,
+    updated_at: f64,
+    optional: Vec<String>,
+}
+
+struct Startup(Mutex<StartupStatus>);
+
+impl Default for Startup {
+    fn default() -> Self {
+        Startup(Mutex::new(StartupStatus {
+            state: "starting".into(),
+            stage: "workspace".into(),
+            stages: vec![
+                StageStatus {
+                    key: "workspace".into(),
+                    label: "Preparing local workspace".into(),
+                    state: "pending".into(),
+                    detail: String::new(),
+                    started_at: None,
+                    finished_at: None,
+                },
+                StageStatus {
+                    key: "database".into(),
+                    label: "Connecting to database".into(),
+                    state: "pending".into(),
+                    detail: String::new(),
+                    started_at: None,
+                    finished_at: None,
+                },
+                StageStatus {
+                    key: "application".into(),
+                    label: "Starting application".into(),
+                    state: "pending".into(),
+                    detail: String::new(),
+                    started_at: None,
+                    finished_at: None,
+                },
+            ],
+            error: None,
+            url: None,
+            started_at: now_secs(),
+            updated_at: now_secs(),
+            optional: Vec::new(),
+        }))
+    }
+}
+
+fn now_secs() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+/// The error returned when another live instance already owns the engine.
+const ALREADY_RUNNING: &str = "Clipdesk is already running; bring that window to the front.";
+
+fn stage_begin(startup: &Startup, key: &str) {
+    let t = now_secs();
+    if let Ok(mut s) = startup.0.lock() {
+        for st in s.stages.iter_mut() {
+            if st.key == key {
+                st.state = "active".into();
+                st.started_at = Some(t);
+                st.finished_at = None;
+            } else if st.state == "active" {
+                st.state = "done".into();
+                st.finished_at = Some(t);
+            }
+        }
+        s.stage = key.to_string();
+        s.updated_at = t;
+    }
+}
+
+fn stage_detail(startup: &Startup, key: &str, detail: &str) {
+    if let Ok(mut s) = startup.0.lock() {
+        for st in s.stages.iter_mut() {
+            if st.key == key {
+                st.detail = detail.to_string();
+            }
+        }
+        s.updated_at = now_secs();
+    }
+}
+
+fn stage_done(startup: &Startup, key: &str) {
+    let t = now_secs();
+    if let Ok(mut s) = startup.0.lock() {
+        for st in s.stages.iter_mut() {
+            if st.key == key {
+                st.state = "done".into();
+                st.finished_at = Some(t);
+            }
+        }
+        s.updated_at = t;
+    }
+}
+
+fn stage_fail(startup: &Startup, key: &str, error: &str) {
+    let t = now_secs();
+    if let Ok(mut s) = startup.0.lock() {
+        for st in s.stages.iter_mut() {
+            if st.key == key {
+                st.state = "failed".into();
+                st.finished_at = Some(t);
+                st.detail = error.to_string();
+            } else if st.state == "active" {
+                st.state = "done".into();
+                st.finished_at = Some(t);
+            }
+        }
+        s.state = "failed".into();
+        s.stage = key.to_string();
+        s.error = Some(error.to_string());
+        s.updated_at = t;
+    }
+}
+
+fn stage_optional(startup: &Startup, detail: &str) {
+    if let Ok(mut s) = startup.0.lock() {
+        s.optional.push(detail.to_string());
+        s.updated_at = now_secs();
+    }
+}
+
+/// Mark whichever stage is active as failed. Callers return errors from many
+/// places; this keeps the starting page's failing stage accurate without
+/// threading a result through every early return.
+fn startup_fail_with(startup: &Startup, error: &str) {
+    let key = startup
+        .0
+        .lock()
+        .ok()
+        .map(|s| s.stage.clone())
+        .filter(|k| !k.is_empty())
+        .unwrap_or_else(|| "workspace".into());
+    stage_fail(startup, &key, error);
+}
+
+fn startup_ready(startup: &Startup, url: &str) {
+    let t = now_secs();
+    if let Ok(mut s) = startup.0.lock() {
+        for st in s.stages.iter_mut() {
+            if st.state == "active" || st.state == "pending" {
+                st.state = "done".into();
+                st.finished_at = Some(t);
+            }
+        }
+        s.state = "ready".into();
+        s.url = Some(url.to_string());
+        s.updated_at = t;
+    }
+}
+
+fn startup_already(startup: &Startup, url: &str) {
+    let t = now_secs();
+    if let Ok(mut s) = startup.0.lock() {
+        s.state = "already-running".into();
+        s.url = Some(url.to_string());
+        s.updated_at = t;
+    }
+}
+
+fn start_stack_reset(startup: &Startup) {
+    let fresh = Startup::default();
+    if let (Ok(mut s), Ok(fresh)) = (startup.0.lock(), fresh.0.into_inner()) {
+        *s = fresh;
+    }
+}
+
+/// Write the last startup state next to the engine logs. The starting page and
+/// a support report read it even after the process that failed has exited.
+fn persist_startup_report(paths: &Paths, startup: &Startup) {
+    let status = match startup.0.lock() {
+        Ok(s) => s.clone(),
+        Err(_) => return,
+    };
+    let path = paths.data.join("runtime").join("startup.json");
+    let _ = std::fs::create_dir_all(path.parent().unwrap_or(&paths.data));
+    let _ = std::fs::write(path, serde_json::to_string_pretty(&status).unwrap_or_default());
+}
+
+/// The last `lines` lines of a log, for an understandable error.
+fn tail(path: &Path, lines: usize) -> String {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    text.lines()
+        .rev()
+        .take(lines)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 struct Postgres {
     pg_ctl: PathBuf,
     data_dir: PathBuf,
@@ -617,17 +836,19 @@ fn ensure_unpacked(paths: &Paths) -> Result<(), String> {
         }
         // The runtime tarballs carry more than the marker file (the Python one
         // also carries site-packages), so a missing marker is not enough to know
-        // the extraction is current. Stamp each archive by its size and mtime.
+        // the extraction is current. Stamp each archive by a content
+        // fingerprint: an install copies the tarball and changes its mtime, and
+        // a mtime stamp would re-extract 230 MB on every update.
         let meta = std::fs::metadata(&source).map_err(|e| e.to_string())?;
-        let mtime = meta
-            .modified()
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
+        let current = archive_fingerprint(&source)?;
         let stamp = dest.join(format!(".stamp-{}", archive.replace(['/', '.'], "_")));
-        let current = format!("{}:{}", meta.len(), mtime);
-        if dest.join(marker).is_file() && std::fs::read_to_string(&stamp).ok().as_deref() == Some(current.as_str()) {
+        // Accept the previous `size:mtime` stamp when its size matches, so an
+        // install that only changed the archive's mtime does not re-extract.
+        let accepted = match std::fs::read_to_string(&stamp) {
+            Ok(old) => old == current || old.split(':').next() == Some(meta.len().to_string().as_str()),
+            Err(_) => false,
+        };
+        if dest.join(marker).is_file() && accepted {
             continue;
         }
         let status = Command::new("/usr/bin/tar")
@@ -645,22 +866,70 @@ fn ensure_unpacked(paths: &Paths) -> Result<(), String> {
     Ok(())
 }
 
-/// Start the local engine as tracked children: Postgres, API, worker, web.
-/// Nothing is downloaded, no Docker is required and no process is killed by
-/// name. Returns a clear error if a required runtime is absent.
-#[tauri::command]
-fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, String> {
-    start_stack_inner(&paths, &stack)
-        .map(|url| format!("Local engine started on {url}"))
+/// The CA bundle the bundled Python should trust for HTTPS.
+///
+/// The python.org framework ships no system CA store, so without this every
+/// HTTPS request fails with CERTIFICATE_VERIFY_FAILED and the whole research
+/// pipeline falls back to deterministic templates (Mission 028 root cause).
+fn ca_bundle(paths: &Paths) -> String {
+    let certifi = paths.data.join("runtime").join("pysite").join("certifi").join("cacert.pem");
+    for candidate in [certifi.to_string_lossy().to_string(), "/etc/ssl/cert.pem".to_string()] {
+        if Path::new(&candidate).exists() {
+            return candidate;
+        }
+    }
+    String::new()
 }
 
-fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
+/// A cheap, install-stable fingerprint of a runtime archive: its size plus the
+/// head and tail bytes. Reading 128 KB is nothing next to extracting 230 MB.
+fn archive_fingerprint(source: &Path) -> Result<String, String> {
+    use std::hash::{Hash, Hasher};
+    use std::io::Seek;
+    let meta = std::fs::metadata(source).map_err(|e| e.to_string())?;
+    let size = meta.len();
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    size.hash(&mut hasher);
+    let mut file = std::fs::File::open(source).map_err(|e| e.to_string())?;
+    let mut head = [0u8; 65536];
+    let n = file.read(&mut head).unwrap_or(0);
+    head[..n].hash(&mut hasher);
+    if size > n as u64 {
+        file.seek(std::io::SeekFrom::End(-65536))
+            .map_err(|e| e.to_string())?;
+        let mut tail = [0u8; 65536];
+        let m = file.read(&mut tail).unwrap_or(0);
+        tail[..m].hash(&mut hasher);
+    }
+    Ok(hasher.finish().to_string())
+}
+
+/// Start the local engine as tracked children: Postgres, API, web. The worker
+/// and the local model are optional and start after the interface is serving.
+/// Nothing is downloaded, no Docker is required and no process is killed by
+/// name. Every stage reports real progress to the bundled starting page.
+#[tauri::command]
+fn start_stack(
+    paths: State<Paths>,
+    stack: State<Stack>,
+    startup: State<Startup>,
+) -> Result<String, String> {
+    start_stack_reset(&startup);
+    let url = start_stack_inner(&paths, &stack, &startup)?;
+    persist_startup_report(&paths, &startup);
+    Ok(format!("Local engine started on {url}"))
+}
+
+fn start_stack_inner(paths: &Paths, stack: &Stack, startup: &Startup) -> Result<String, String> {
     {
         let children = stack.children.lock().map_err(|_| "stack state poisoned".to_string())?;
         if !children.is_empty() {
             return Err("local engine is already running".into());
         }
     }
+
+    stage_begin(startup, "workspace");
+    stage_detail(startup, "workspace", "clearing processes left by a crashed launch");
 
     // A previous instance that was killed (or crashed) cannot run its own
     // shutdown, so its engine children would keep the old ports forever. Reap
@@ -700,7 +969,10 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         .unwrap_or_default();
     if let Some((database, _deployment)) = api_identity(&preferred.api) {
         if database == "clipdesk" && !reap_orphaned_listener(&preferred.api, &root, "api") {
-            return Err("Clipdesk is already running; bring that window to the front.".into());
+            let url = format!("http://127.0.0.1:{}/desktop", preferred.web);
+            startup_already(startup, &url);
+            persist_startup_report(paths, startup);
+            return Err(ALREADY_RUNNING.into());
         }
     }
     // Clear any other orphaned listeners from the preferred block so a restart
@@ -730,6 +1002,9 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
     *stack.ports.lock().map_err(|_| "stack state poisoned".to_string())? = Some(ports.clone());
 
     ensure_unpacked(paths)?;
+    stage_detail(startup, "workspace", "local runtimes ready");
+    stage_done(startup, "workspace");
+    stage_begin(startup, "database");
 
     let python = runtime_tool(
         "CLIPDESK_PYTHON",
@@ -811,6 +1086,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         ));
     }
     if !port_accepts(&port) {
+        stage_detail(startup, "database", "starting PostgreSQL");
         // Quote the socket directory: app-data paths can contain spaces.
         let socket_arg = format!(
             "-p {port} -k '{}'",
@@ -824,6 +1100,8 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             &socket_arg,
             "-l",
             &log_path.to_string_lossy(),
+            "-t",
+            "60",
             "start",
         ]);
         let status = pg
@@ -834,8 +1112,22 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             .output()
             .map_err(|e| format!("could not start PostgreSQL (not bundled?): {e}"))?;
         if !status.status.success() {
-            return Err(String::from_utf8_lossy(&status.stderr).trim().to_string());
+            let stderr = String::from_utf8_lossy(&status.stderr).trim().to_string();
+            let log = tail(&log_path, 20);
+            return Err(if log.is_empty() {
+                stderr
+            } else {
+                format!("{stderr}\n{log}")
+            });
         }
+        if !wait_for_port(&port, 30) {
+            let log = tail(&log_path, 20);
+            return Err(format!(
+                "PostgreSQL did not accept connections on port {port}; last log lines:\n{log}"
+            ));
+        }
+    } else {
+        stage_detail(startup, "database", "PostgreSQL is already running");
     }
 
     // First run only: create the application database. An "already exists"
@@ -866,6 +1158,8 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         pg_ctl,
         data_dir: db_dir.clone(),
     });
+    stage_done(startup, "database");
+    stage_begin(startup, "application");
 
     let database_url = format!("postgresql://clipdesk@127.0.0.1:{port}/clipdesk");
     let api_port = ports.api.clone();
@@ -921,6 +1215,14 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
             .stdin(Stdio::null())
             .stdout(Stdio::from(out))
             .stderr(Stdio::from(err));
+        // The bundled Python has no system CA store; without this every HTTPS
+        // research request fails with CERTIFICATE_VERIFY_FAILED.
+        let ca = ca_bundle(paths);
+        if !ca.is_empty() {
+            cmd.env("SSL_CERT_FILE", ca.as_str())
+                .env("REQUESTS_CA_BUNDLE", ca.as_str())
+                .env("CURL_CA_BUNDLE", ca.as_str());
+        }
         if local_model {
             cmd.env("EXECUTION_MODE", "LOCAL_DIRECT")
                 .env("LLM_PROVIDER", "openai")
@@ -950,17 +1252,17 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         &root,
     )?;
     records.push(ChildRecord { label: "api".into(), pid: api.id(), command: api_command });
+    let api_pid = api.id();
     children.push(api);
 
-    // Dependency order: migrations run in the API lifespan, so the worker must
-    // not start until the API is actually accepting connections.
-    if !wait_ready(&api_port, 90) {
+    // The API owns migrations, so the rest of the stack waits for it. Bounded:
+    // a database lock must not hold the window forever.
+    stage_detail(startup, "application", "waiting for the application API");
+    if !wait_for_own_port(&api_port, api_pid, 45) {
         terminate_children(&mut children);
-        let log = std::fs::read_to_string(log_dir.join("api.log")).unwrap_or_default();
-        let tail = log.lines().rev().take(15).collect::<Vec<_>>().into_iter()
-            .rev().collect::<Vec<_>>().join("\n");
         return Err(format!(
-            "the local API did not become ready; last log lines:\n{tail}"
+            "the local API did not become ready; last log lines:\n{}",
+            tail(&log_dir.join("api.log"), 15)
         ));
     }
     // An accepting TCP connection is not proof this is *our* API: an unrelated
@@ -983,26 +1285,13 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         }
     }
 
-    let (worker, worker_command) = spawn(
-        "worker",
-        &python,
-        &[
-            "-m".into(),
-            "uvicorn".into(),
-            "--app-dir".into(),
-            root.join("worker").to_string_lossy().into_owned(),
-            "worker_app.main:app".into(),
-            "--host".into(),
-            "127.0.0.1".into(),
-            "--port".into(),
-            worker_port,
-        ],
-        &root,
-    )?;
-    records.push(ChildRecord { label: "worker".into(), pid: worker.id(), command: worker_command });
-    children.push(worker);
-
-    if web_root.is_dir() {
+    // The interface is essential. Start it before the optional worker so the
+    // window can open as soon as the app is serving; AI never blocks it.
+    if !web_root.is_dir() {
+        terminate_children(&mut children);
+        return Err("the bundled application interface is missing from the app".into());
+    }
+    {
         let mut log = log_file.try_clone().map_err(|e| e.to_string())?;
         writeln!(log, "$ {} server.js", node.display()).map_err(|e| e.to_string())?;
         let web_log = std::fs::OpenOptions::new()
@@ -1029,27 +1318,85 @@ fn start_stack_inner(paths: &Paths, stack: &Stack) -> Result<String, String> {
         });
         children.push(web);
     }
+    stage_detail(startup, "application", "waiting for the application interface");
+    if !wait_for_port(&web_port, 20) {
+        terminate_children(&mut children);
+        return Err(format!(
+            "the application interface did not become ready; last log lines:\n{}",
+            tail(&log_dir.join("web.log"), 15)
+        ));
+    }
+
+    let (worker, worker_command) = spawn(
+        "worker",
+        &python,
+        &[
+            "-m".into(),
+            "uvicorn".into(),
+            "--app-dir".into(),
+            root.join("worker").to_string_lossy().into_owned(),
+            "worker_app.main:app".into(),
+            "--host".into(),
+            "127.0.0.1".into(),
+            "--port".into(),
+            worker_port,
+        ],
+        &root,
+    )?;
+    records.push(ChildRecord { label: "worker".into(), pid: worker.id(), command: worker_command });
+    children.push(worker);
+    if !local_model {
+        stage_optional(
+            startup,
+            "local AI model is offline; browsing, recording, editing and export stay available",
+        );
+    }
 
     write_children(paths, &records)?;
     *stack.children.lock().map_err(|_| "stack state poisoned".to_string())? = children;
-    Ok(format!("http://127.0.0.1:{}/desktop", web_port))
+    let url = format!("http://127.0.0.1:{}/desktop", web_port);
+    stage_done(startup, "application");
+    startup_ready(startup, &url);
+    persist_startup_report(paths, startup);
+    Ok(url)
 }
 
 /// Bounded readiness check: is anything accepting connections on this port?
-fn wait_ready(port: &str, seconds: u64) -> bool {
+/// Polls against a deadline so the caller can turn a timeout into an
+/// actionable error instead of an indefinite wait.
+fn wait_for_port(port: &str, seconds: u64) -> bool {
     let address = format!("127.0.0.1:{port}").parse().unwrap();
-    for _ in 0..seconds * 2 {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    loop {
         if std::net::TcpStream::connect_timeout(
             &address,
-            std::time::Duration::from_millis(500),
+            std::time::Duration::from_millis(400),
         )
         .is_ok()
         {
             return true;
         }
-        std::thread::sleep(std::time::Duration::from_millis(500));
+        if std::time::Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
     }
-    false
+}
+
+/// Wait until *our* child is the listener on `port`. A connect probe alone can
+/// be answered by an unrelated service that was already bound, which would make
+/// a dead web server look ready.
+fn wait_for_own_port(port: &str, pid: u32, seconds: u64) -> bool {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    loop {
+        if port_listener_pid(port) == Some(pid) {
+            return true;
+        }
+        if std::time::Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
 }
 
 /// Stop children started during a failed launch so nothing is orphaned.
@@ -1130,19 +1477,33 @@ fn is_orphan(owner_pid: u32, child: &ChildRecord) -> bool {
 
 /// Terminate one pid this app owns: SIGTERM, a bounded wait, then SIGKILL.
 fn terminate_pid(pid: u32) {
-    let _ = Command::new("kill").args(["-TERM", &pid.to_string()]).status();
-    for _ in 0..30 {
-        let alive = Command::new("kill")
-            .args(["-0", &pid.to_string()])
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false);
-        if !alive {
-            return;
+    terminate_pids(&[pid]);
+}
+
+/// Terminate several owned pids together. Signalling them as a group and
+/// waiting once keeps a crash-recovery launch from paying the graceful-shutdown
+/// wait once per child (three children × 3 s would miss the startup target).
+fn terminate_pids(pids: &[u32]) {
+    for pid in pids {
+        let _ = Command::new("kill").args(["-TERM", &pid.to_string()]).status();
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    loop {
+        let any_alive = pids.iter().any(|pid| {
+            Command::new("kill")
+                .args(["-0", &pid.to_string()])
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        });
+        if !any_alive || std::time::Instant::now() >= deadline {
+            break;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
-    let _ = Command::new("kill").args(["-KILL", &pid.to_string()]).status();
+    for pid in pids {
+        let _ = Command::new("kill").args(["-KILL", &pid.to_string()]).status();
+    }
 }
 
 fn children_path(paths: &Paths) -> PathBuf {
@@ -1160,13 +1521,14 @@ fn reap_orphans(paths: &Paths) -> usize {
     let Ok(file) = serde_json::from_str::<ChildrenFile>(&text) else {
         return 0;
     };
-    let mut reaped = 0;
-    for child in &file.children {
-        if is_orphan(file.owner_pid, child) {
-            terminate_pid(child.pid);
-            reaped += 1;
-        }
-    }
+    let victims: Vec<u32> = file
+        .children
+        .iter()
+        .filter(|child| is_orphan(file.owner_pid, child))
+        .map(|child| child.pid)
+        .collect();
+    let reaped = victims.len();
+    terminate_pids(&victims);
     // A record belonging to a live instance is left in place: that instance
     // still owns its children, and deleting the record would strand them if it
     // were later killed. Only a dead owner's record is forgotten.
@@ -1384,7 +1746,10 @@ fn port_owner(port: &str) -> Option<String> {
 /// Pick three adjacent free ports for the web, API and worker, keeping the
 /// database port when it is free. Walking by tens keeps instances apart.
 fn allocate_ports(preferred: &Ports) -> Result<Ports, String> {
-    let free = |p: &str| !port_accepts(p);
+    // A real listener check, not a connect probe: an IPv6-only listener (for
+    // example Docker on *:3100) can refuse a 127.0.0.1 connection while still
+    // holding the port, and binding it would fail.
+    let free = |p: &str| port_listener_pid(p).is_none();
     if free(&preferred.db) && free(&preferred.api) && free(&preferred.worker) && free(&preferred.web)
     {
         return Ok(preferred.clone());
@@ -1452,6 +1817,123 @@ fn repo_root() -> PathBuf {
         .and_then(Path::parent)
         .map(|p| p.to_path_buf())
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// The real startup state, polled by the bundled starting page.
+#[tauri::command]
+fn startup_status(startup: State<Startup>) -> Result<serde_json::Value, String> {
+    let status = startup
+        .0
+        .lock()
+        .map_err(|_| "startup state poisoned".to_string())?;
+    serde_json::to_value(&*status).map_err(|e| e.to_string())
+}
+
+/// A full diagnostics report: the startup state, resolved paths and ports, and
+/// the tail of every engine log. This is what "Copy error report" sends.
+#[tauri::command]
+fn startup_report(
+    paths: State<Paths>,
+    stack: State<Stack>,
+    startup: State<Startup>,
+) -> Result<String, String> {
+    let status = startup
+        .0
+        .lock()
+        .map_err(|_| "startup state poisoned".to_string())?
+        .clone();
+    let ports = stack.ports.lock().ok().and_then(|p| p.clone());
+    let managed = stack
+        .children
+        .lock()
+        .map(|c| c.len())
+        .unwrap_or(0);
+    let log_dir = paths.data.join("logs");
+    let report = serde_json::json!({
+        "state": status.state,
+        "stage": status.stage,
+        "error": status.error,
+        "url": status.url,
+        "started_at": status.started_at,
+        "updated_at": status.updated_at,
+        "stages": status.stages,
+        "optional": status.optional,
+        "app": {
+            "bundle_id": "com.clipdesk.missions",
+            "exe": std::env::current_exe()
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            "resources": paths.resources.to_string_lossy(),
+            "data": paths.data.to_string_lossy(),
+            "recordings": paths.recordings.to_string_lossy(),
+        },
+        "ports": ports,
+        "managed_children": managed,
+        "ollama_reachable": port_accepts("11434"),
+        "logs": {
+            "stack": tail(&log_dir.join("stack.log"), 40),
+            "api": tail(&log_dir.join("api.log"), 40),
+            "web": tail(&log_dir.join("web.log"), 40),
+            "worker": tail(&log_dir.join("worker.log"), 40),
+            "postgres": tail(&log_dir.join("pg.log"), 30),
+        },
+        "report_file": paths.data.join("runtime").join("startup.json").to_string_lossy(),
+    });
+    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())
+}
+
+/// Open the app window once the engine is serving. Shared by the launch path
+/// and the recovery controls on the starting page.
+fn navigate_app(handle: &tauri::AppHandle, url: &str) {
+    if let Ok(parsed) = url.parse::<tauri::Url>() {
+        if let Some(window) = handle.get_webview_window("app") {
+            let _ = window.navigate(parsed);
+        }
+    }
+}
+
+/// Re-run the startup sequence without stopping a live engine. Used by the
+/// starting page's "Retry" control.
+#[tauri::command]
+fn retry_startup(app: tauri::AppHandle) -> Result<String, String> {
+    std::thread::spawn(move || {
+        let paths: State<Paths> = app.state();
+        let stack: State<Stack> = app.state();
+        let startup: State<Startup> = app.state();
+        start_stack_reset(&startup);
+        let target = start_stack_inner(paths.inner(), stack.inner(), startup.inner());
+        if let Err(e) = &target {
+            startup_fail_with(&startup, e);
+        }
+        persist_startup_report(paths.inner(), &startup);
+        if let Ok(url) = target {
+            navigate_app(&app, &url);
+        }
+    });
+    Ok("retrying the local engine".into())
+}
+
+/// Stop the engine this instance started, then start it again. Never touches a
+/// live instance's children or the database data directory.
+#[tauri::command]
+fn restart_stack(app: tauri::AppHandle) -> Result<String, String> {
+    std::thread::spawn(move || {
+        let paths: State<Paths> = app.state();
+        let stack: State<Stack> = app.state();
+        let startup: State<Startup> = app.state();
+        let _ = stop_stack_state(stack.inner());
+        let _ = std::fs::remove_file(children_path(paths.inner()));
+        start_stack_reset(&startup);
+        let target = start_stack_inner(paths.inner(), stack.inner(), startup.inner());
+        if let Err(e) = &target {
+            startup_fail_with(&startup, e);
+        }
+        persist_startup_report(paths.inner(), &startup);
+        if let Ok(url) = target {
+            navigate_app(&app, &url);
+        }
+    });
+    Ok("restarting the local engine".into())
 }
 
 #[cfg(test)]
@@ -1585,6 +2067,33 @@ mod tests {
         assert!(!reap_orphaned_listener("1", Path::new("/nonexistent"), "api"));
         assert!(!reap_orphaned_web("1", Path::new("/nonexistent")));
     }
+
+    #[test]
+    fn archive_fingerprint_is_stable_and_content_sensitive() {
+        let dir = std::env::temp_dir().join("clipdesk-fingerprint-test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.tar.gz");
+        let b = dir.join("b.tar.gz");
+        std::fs::write(&a, b"same content").unwrap();
+        std::fs::write(&b, b"same content").unwrap();
+        assert_eq!(archive_fingerprint(&a).unwrap(), archive_fingerprint(&b).unwrap());
+        std::fs::write(&b, b"different").unwrap();
+        assert_ne!(archive_fingerprint(&a).unwrap(), archive_fingerprint(&b).unwrap());
+    }
+
+    #[test]
+    fn startup_stages_advance_and_report_the_failing_stage() {
+        let startup = Startup::default();
+        stage_begin(&startup, "workspace");
+        stage_done(&startup, "workspace");
+        stage_begin(&startup, "database");
+        startup_fail_with(&startup, "boom");
+        let status = startup.0.lock().unwrap();
+        assert_eq!(status.state, "failed");
+        assert_eq!(status.stages[0].state, "done");
+        assert_eq!(status.stages[1].state, "failed");
+        assert_eq!(status.error.as_deref(), Some("boom"));
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -1597,6 +2106,7 @@ pub fn run() {
             postgres: Mutex::new(None),
             ports: Mutex::new(None),
         })
+        .manage(Startup::default())
         .setup(|app| {
             let data = app
                 .path()
@@ -1636,7 +2146,7 @@ pub fn run() {
             // app once the local engine is actually serving. Starting the engine
             // on launch is what makes the first run one click instead of a
             // manual "start the stack" step.
-            let window = tauri::WebviewWindowBuilder::new(
+            let _window = tauri::WebviewWindowBuilder::new(
                 app,
                 "app",
                 tauri::WebviewUrl::App("starting.html".into()),
@@ -1645,21 +2155,35 @@ pub fn run() {
             .inner_size(1440.0, 900.0)
             .build()?;
 
-            let fallback_url = app_url(app.handle().state());
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 let paths: tauri::State<Paths> = handle.state();
                 let stack: tauri::State<Stack> = handle.state();
-                let target = match start_stack_inner(paths.inner(), stack.inner()) {
-                    Ok(url) => url,
+                let startup: tauri::State<Startup> = handle.state();
+                start_stack_reset(&startup);
+                let target = start_stack_inner(paths.inner(), stack.inner(), startup.inner());
+                let url = match target {
+                    Ok(url) => Some(url),
                     Err(e) => {
-                        // The app shows its own engine error; still open it.
-                        eprintln!("local engine did not start: {e}");
-                        fallback_url.clone()
+                        // Already-running is not a failure: open the live app.
+                        if e == ALREADY_RUNNING {
+                            startup
+                                .0
+                                .lock()
+                                .ok()
+                                .and_then(|s| s.url.clone())
+                        } else {
+                            eprintln!("local engine did not start: {e}");
+                            startup_fail_with(&startup, &e);
+                            None
+                        }
                     }
                 };
-                if let Ok(parsed) = target.parse::<tauri::Url>() {
-                    let _ = window.navigate(parsed);
+                persist_startup_report(paths.inner(), &startup);
+                // On a real failure the starting page stays up and shows the
+                // error and the recovery controls; it never lands on a dead URL.
+                if let Some(url) = url {
+                    navigate_app(&handle, &url);
                 }
             });
             Ok(())
@@ -1669,6 +2193,10 @@ pub fn run() {
             recordings_dir,
             start_stack,
             stop_stack,
+            startup_status,
+            startup_report,
+            retry_startup,
+            restart_stack,
             capture_start,
             capture_stop,
             capture_pause,

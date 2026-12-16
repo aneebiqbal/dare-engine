@@ -1,0 +1,35 @@
+{
+  "state": "ready",
+  "stage": "application",
+  "stages": [
+    {
+      "key": "workspace",
+      "label": "Preparing local workspace",
+      "state": "done",
+      "detail": "local runtimes ready",
+      "started_at": 1797449768.347292,
+      "finished_at": 1797449769.003149
+    },
+    {
+      "key": "database",
+      "label": "Connecting to database",
+      "state": "done",
+      "detail": "PostgreSQL is already running",
+      "started_at": 1797449769.003149,
+      "finished_at": 1797449769.021832
+    },
+    {
+      "key": "application",
+      "label": "Starting application",
+      "state": "done",
+      "detail": "waiting for the application interface",
+      "started_at": 1797449769.021832,
+      "finished_at": 1797449770.331934
+    }
+  ],
+  "error": null,
+  "url": "http://127.0.0.1:3180/desktop",
+  "started_at": 1797449768.347286,
+  "updated_at": 1797449770.331934,
+  "optional": []
+}

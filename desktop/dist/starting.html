@@ -5,27 +5,121 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Clipdesk</title>
     <style>
+      :root {
+        --bg: #151515;
+        --surface: #1f1f1d;
+        --surface-2: #2b2a27;
+        --border: #3a3935;
+        --text: #f5f2ea;
+        --muted: #a9a49b;
+        --hi: #d4ff45;
+        --hi-ink: #151515;
+        --danger: #ff725e;
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      * { box-sizing: border-box; }
       body {
         margin: 0;
-        font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-        background: #151515;
-        color: #f5f2ea;
+        min-height: 100dvh;
         display: grid;
         place-items: center;
-        height: 100vh;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
       }
-      main { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+      main {
+        width: min(30rem, 100%);
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        padding: 28px;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        background: var(--surface);
+      }
+      .brand { display: flex; align-items: center; gap: 12px; }
       .mark {
-        width: 44px; height: 44px; border-radius: 12px;
-        background: #d4ff45;
+        width: 40px; height: 40px; border-radius: 12px;
+        background: var(--hi); color: var(--hi-ink);
+        display: grid; place-items: center;
+        font-weight: 800; font-size: 18px; letter-spacing: -0.02em;
       }
-      p { margin: 0; font-size: 14px; letter-spacing: 0.02em; color: #a9a49b; }
+      h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+      .state { margin: 0; font-size: 14px; color: var(--muted); min-height: 1.25em; }
+      .stages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+      .stage {
+        display: flex; flex-direction: column; gap: 4px;
+        padding: 12px 0;
+        border-top: 1px solid var(--border);
+        transition: opacity 240ms var(--ease);
+      }
+      .stage:first-child { border-top: 0; }
+      .stage-head { display: flex; align-items: center; gap: 10px; }
+      .dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        border: 1px solid var(--muted); flex-shrink: 0;
+        transition: background 240ms var(--ease), border-color 240ms var(--ease);
+      }
+      .stage.active .dot { background: var(--hi); border-color: var(--hi); }
+      .stage.done .dot { background: var(--text); border-color: var(--text); }
+      .stage.failed .dot { background: var(--danger); border-color: var(--danger); }
+      .stage-label { font-size: 14px; font-weight: 560; }
+      .stage.pending .stage-label { color: var(--muted); font-weight: 500; }
+      .stage-meta { margin-left: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); }
+      .stage-detail { margin: 0; font-size: 12px; color: var(--muted); }
+      .error {
+        margin: 0; padding: 12px 14px;
+        border: 1px solid var(--danger);
+        border-radius: 12px;
+        background: #331c18;
+        color: var(--danger);
+        font-size: 13px; line-height: 1.5;
+        white-space: pre-wrap; word-break: break-word;
+      }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      button {
+        appearance: none; border: 1.5px solid var(--text);
+        background: transparent; color: var(--text);
+        border-radius: 999px; padding: 9px 16px;
+        font: inherit; font-size: 13px; font-weight: 560;
+        cursor: pointer;
+        transition: background 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease);
+      }
+      button:hover { background: var(--text); color: var(--bg); }
+      button:active { transform: scale(0.98); }
+      button:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+      button.primary { background: var(--hi); border-color: var(--hi); color: var(--hi-ink); }
+      button.primary:hover { background: var(--hi-ink); border-color: var(--hi-ink); color: var(--hi); }
+      .diag {
+        margin: 0; max-height: 16rem; overflow: auto;
+        padding: 12px; border-radius: 12px;
+        background: var(--surface-2); color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+      }
+      .note { margin: 0; font-size: 12px; color: var(--muted); }
     </style>
   </head>
   <body>
     <main>
-      <div class="mark"></div>
-      <p>Starting your local engine…</p>
+      <div class="brand">
+        <div class="mark" aria-hidden="true">C</div>
+        <h1>Clipdesk</h1>
+      </div>
+      <p class="state" id="state" aria-live="polite">Starting your local engine…</p>
+      <ul class="stages" id="stages"></ul>
+      <p class="error" id="error" role="alert" hidden></p>
+      <div class="actions" id="actions" hidden>
+        <button class="primary" id="retry" type="button">Retry</button>
+        <button id="restart" type="button">Restart local engine</button>
+        <button id="diagnostics" type="button">View diagnostics</button>
+        <button id="copy" type="button">Copy error report</button>
+      </div>
+      <pre class="diag" id="diag" hidden></pre>
+      <p class="note" id="note"></p>
     </main>
+    <script src="./starting.js"></script>
   </body>
 </html>
