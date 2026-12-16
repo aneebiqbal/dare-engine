@@ -168,6 +168,17 @@ The button returned HTTP 200; before the CSRF fix in this mission it returned
 
 ---
 
+## 5b. Brain activity
+
+The top-bar Brain indicator now reports real state: during the edition it read
+`1 running`, and afterwards `5 needs you` — the five opportunities the daily
+edition selected. It does not count the four stale `CREATIVE_INFERENCE` rows
+left by a December build (their lease is NULL, so the activity query excludes
+them). No new machinery was added; the indicator reads the existing durable
+state.
+
+---
+
 ## 6. Desktop startup reliability
 
 The bundled starting page reports real Rust state (no static spinner) and
