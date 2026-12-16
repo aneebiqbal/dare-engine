@@ -243,10 +243,10 @@ Owner data was never touched. Screenshots: `evidence/ux/`.
 | Fact | Value |
 | --- | --- |
 | DMG | `desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` |
-| DMG size / sha256 | 301,420,947 B · `0bcafa3a21e9b5751f987e550d9f53f724baf9f49ffa95c5c0d0e7998c6788a1` |
+| DMG size / sha256 | 301,470,332 B · `a90789a4b0173da4ce75b17228cc23a0b2c1208794c5217ce84207c1b3ac19b8` |
 | Installed | `/Applications/Clipdesk.app`, `com.clipdesk.missions` 0.1.0 |
-| Installed source digest | `a3acc11e804b4b9ef200d5bf832e2507cc70fa3bfb393af38e7640da398dd4f7` |
-| Previous digest | `632d10a3…` — the new bundle is provably different |
+| Installed source digest | `67897fa2881c…` (final build, includes the Director fix) |
+| Previous digest | `632d10a3…` (Mission 022.1) — the new bundle is provably different |
 | Installed API surface | **435 paths**, including the moments, openings, learning, brain-activity and certification routes |
 | Owner data | 1 user, 1 recording, 103 migrations — preserved |
 | Runtime | Python 3.14.6, FFmpeg 7.1.1, PostgreSQL 17.12 (the version-identical certified Mission 021 runtime; **not** a fresh source build) |
