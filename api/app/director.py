@@ -83,7 +83,8 @@ def _ideas(cur, where: str, params, limit: int = 50,
     cur.execute(
         "SELECT id, channel_id, title, angle, promise, editorial, qualification, "
         "status, production_status, assignee_id, due_date, priority, "
-        "opportunity_type, concept FROM video_ideas "
+        "opportunity_type, concept, "
+        "(script IS NOT NULL AND script::text NOT IN ('', '{}', 'null')) FROM video_ideas "
         + where + " AND " + _IDEA_SCOPE
         + " ORDER BY (editorial->>'score')::numeric DESC NULLS LAST, "
         "created_at DESC LIMIT %s",
@@ -105,6 +106,7 @@ def _ideas(cur, where: str, params, limit: int = 50,
             "due_date": r[10].isoformat() if r[10] else None,
             "priority": r[11], "opportunity_type": r[12],
             "experiment_status": (r[13] or {}).get("experiment_status"),
+            "has_script": bool(r[14]),
         })
     return out
 
@@ -150,10 +152,17 @@ def today(user: dict | None = None) -> dict:
                 })
 
             needs_review = [i for i in candidates if i["gates"] or i["creative_defects"]]
+            # An approved idea with a recording or a draft is an active video,
+            # even if its production_status label has not advanced yet. The
+            # Director must not say "no video in the pipeline" while the
+            # creator has one open.
             unassigned = _ideas(
                 cur,
                 "WHERE status = 'approved' AND assignee_id IS NULL "
-                "AND production_status IN ('approved', 'ready_to_record')",
+                "AND (production_status IN ('approved', 'ready_to_record') "
+                "  OR EXISTS (SELECT 1 FROM idea_recordings ir "
+                "             WHERE ir.idea_id = video_ideas.id) "
+                "  OR EXISTS (SELECT 1 FROM drafts d WHERE d.idea_id = video_ideas.id))",
                 (), peers=peers,
             )
             active = _ideas(

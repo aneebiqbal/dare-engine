@@ -129,9 +129,13 @@ def build(idea: dict, *, channel: dict | None = None,
         for b in narrative if isinstance(b, dict)
     ]
     scene_beats = [b for b in narrative if isinstance(b, dict)]
+    from . import creator_execution
+    prefs = creator_execution.normalize_prefs(
+        (creator or {}).get("persona") or creator or {})
+    face = creator_execution.face_state(idea, prefs, script)
     directions = []
     for index, beat in enumerate(scene_beats):
-        card = scene_direction(beat, index, len(scene_beats))
+        card = scene_direction(beat, index, len(scene_beats), face=face)
         # Spoken words stay on spoken_script. This card is how to record.
         directions.append({
             "beat": card["beat"],

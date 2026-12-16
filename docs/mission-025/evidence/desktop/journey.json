@@ -1,0 +1,67 @@
+[
+  {
+    "step": "draft.create",
+    "result": {
+      "state": "ready",
+      "duration": 24.033,
+      "clips": 3,
+      "seconds": 3.64
+    }
+  },
+  {
+    "step": "director.proposal",
+    "result": {
+      "treatment": "Creative challenge",
+      "changes": 4,
+      "seconds": 0.17
+    }
+  },
+  {
+    "step": "director.apply",
+    "result": {
+      "applied": 7,
+      "before": 24.0,
+      "after": 24.0
+    }
+  },
+  {
+    "step": "editor.undo",
+    "result": {
+      "state": "ready",
+      "duration": 24.033
+    }
+  },
+  {
+    "step": "editor.redo",
+    "result": {
+      "state": "ready",
+      "duration": 23.233
+    }
+  },
+  {
+    "step": "export",
+    "result": {
+      "bytes": 4258685,
+      "duration": "23.233333",
+      "streams": [
+        [
+          "h264",
+          1080,
+          1920
+        ],
+        [
+          "aac",
+          null,
+          null
+        ]
+      ]
+    }
+  },
+  {
+    "step": "reopen",
+    "result": {
+      "state": "ready",
+      "duration": 23.233
+    }
+  }
+]

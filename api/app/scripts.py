@@ -77,7 +77,8 @@ def assemble_compact_script(raw: dict, candidate: dict | None = None) -> dict:
     title = candidate.get("title") or raw.get("title") or ""
     hook = raw.get("hook") or ""
     angle = raw.get("angle") or ""
-    narrative = finish_narrative(raw.get("narrative") or [])
+    narrative = finish_narrative(raw.get("narrative") or [],
+                                 face=_face_for(candidate, raw))
     effort = str(raw.get("production_effort") or "").strip().lower()
     # Packaging is assembled deterministically, but it is still specific to this
     # opportunity: a hardcoded thumbnail or "a practical guide" title would be
@@ -1629,6 +1630,61 @@ _ROLE_NOTES = {
 }
 
 
+# A screen-only demonstration must not be told to look into the lens. These are
+# the same beats, written for a face that is not in the frame (Mission 025).
+_SCREEN_ROLE_NOTES = {
+    "curiosity": {
+        "action": "Show the before state on screen, then stop.",
+        "camera": "Full screen. Hold the before state long enough to read.",
+        "editing": "Cut before the answer.",
+        "sound": "Room tone. No music under the question.",
+        "transition": "Hard cut to the setup.",
+    },
+    "setup": {
+        "action": "Open the thing you will use. Name it in one line.",
+        "camera": "Full screen, the setup filling the frame.",
+        "editing": "One setup shot. No montage.",
+        "sound": "Light room tone.",
+        "transition": "Cut to the first discovery.",
+    },
+    "discovery": {
+        "action": "Do the step on screen. Let the result appear.",
+        "camera": "The screen, large enough to read.",
+        "editing": "Cut on the action. Hold on what appears.",
+        "sound": "Keep the room. No whoosh.",
+        "transition": "Cut to the next step.",
+    },
+    "escalation": {
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "sound": "Drop any music under this step.",
+        "transition": "Cut into the turn.",
+    },
+    "humor": {
+        "action": "One dry aside, then back to the point.",
+        "camera": "Same frame as the previous shot.",
+        "editing": "Leave the pause. Cut any explanation of the joke.",
+        "sound": "Humor cue. One dry aside, then silence.",
+        "transition": "Cut back to the point.",
+    },
+    "twist": {
+        "action": "Show the thing that changes it. Say the turn in one line.",
+        "camera": "The reveal fills the frame.",
+        "editing": "Hold the reveal. No cutaway during the line.",
+        "sound": "Quiet under the turn.",
+        "transition": "Cut to the payoff.",
+    },
+    "payoff": {
+        "action": "Show what the viewer can do now. Show it once.",
+        "camera": "The result fills the frame.",
+        "editing": "End on the result, not on a goodbye.",
+        "sound": "Let the last line sit. No button sting.",
+        "transition": "End.",
+    },
+}
+
+
 def _clean_line(value) -> str:
     return " ".join(str(value or "").split())
 
@@ -1649,14 +1705,19 @@ def _on_screen_text(beat: dict) -> str:
     return ""
 
 
-def scene_direction(beat: dict, index: int, total: int, role: str | None = None) -> dict:
-    """Production card for one scene. Spoken narration is not copied onto it."""
+def scene_direction(beat: dict, index: int, total: int, role: str | None = None,
+                    face: str = "optional") -> dict:
+    """Production card for one scene. Spoken narration is not copied onto it.
+
+    ``face`` is the concept's face-camera state. A screen-only demonstration is
+    never told to look into the lens.
+    """
     beat = beat or {}
     roles = scene_roles(total)
     chosen = _clean_line(role or beat.get("role"))
     if chosen not in _ROLE_NOTES:
         chosen = roles[index] if 0 <= index < len(roles) else "payoff"
-    notes = _ROLE_NOTES[chosen]
+    notes = (_SCREEN_ROLE_NOTES if face == "not_needed" else _ROLE_NOTES)[chosen]
     visual = _clean_line(beat.get("show") or beat.get("visual"))
     purpose = _clean_line(beat.get("purpose") or beat.get("point") or beat.get("beat"))
     return {
@@ -1937,7 +1998,16 @@ def shape_spoken(source) -> str:
     return "\n".join(kept)
 
 
-def finish_narrative(beats: list[dict]) -> list[dict]:
+def _face_for(candidate: dict | None, script: dict | None = None) -> str:
+    from . import creator_execution
+
+    candidate = candidate or {}
+    prefs = creator_execution.normalize_prefs(candidate.get("persona") or {})
+    body = script if script is not None else (candidate.get("script") or {})
+    return creator_execution.face_state(candidate, prefs, body)
+
+
+def finish_narrative(beats: list[dict], face: str = "optional") -> list[dict]:
     """Spoken lines plus the production card. Narration stays out of the card."""
     usable = [b for b in beats or [] if isinstance(b, dict)]
     total = len(usable)
@@ -1945,7 +2015,7 @@ def finish_narrative(beats: list[dict]) -> list[dict]:
     out = []
     for index, beat in enumerate(usable):
         narration = shape_spoken(beat.get("narration") or "")
-        card = scene_direction(beat, index, total, role=roles[index])
+        card = scene_direction(beat, index, total, role=roles[index], face=face)
         row = {
             "beat": beat.get("beat") or card["beat"],
             "narration": narration,
@@ -2641,7 +2711,8 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         (candidate.get("concept") or {}).get("experiment_status")
         or "PROPOSED_EXPERIMENT"
     )
-    body = {**outline, "hook": hook, "narrative": finish_narrative(beats),
+    body = {**outline, "hook": hook,
+            "narrative": finish_narrative(beats, face=_face_for(candidate, outline)),
             "experiment_status": experiment_status}
     missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]
     if missing:
@@ -2671,7 +2742,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
             user, topic, candidate, outline, beats, shortest,
             min(per_beat + TOP_UP_EXTRA_LINES * top_ups, MAX_BEAT_LINES),
             facts, creator, shared, words=(14, 18)) or topped_up
-        body["narrative"] = finish_narrative(beats)
+        body["narrative"] = finish_narrative(beats, face=_face_for(candidate, body))
         body = repair_unrun_narration(body)
     body = repair_unrun_narration(body)
     if invented_unrun_narration(body):

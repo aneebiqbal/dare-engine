@@ -244,3 +244,47 @@ def test_the_production_pool_is_part_of_the_existing_runner():
 
     assert research_worker.KIND_PRODUCTION in research_worker.KINDS
     assert research_worker.POOLS["production"][0] == (research_worker.KIND_PRODUCTION,)
+
+
+@needs_db
+def test_the_production_dispatch_finishes_the_job(monkeypatch):
+    """A production job must not stay 'running' after its action completes.
+
+    The dispatch returned before the generic finish(), so the reaper re-claimed
+    the same job forever and the UI showed a step that was already done.
+    """
+    user_id, idea_id = _seed()
+    try:
+        from app import db, research_worker as rw
+
+        import psycopg
+
+        dsn = os.environ.get("DATABASE_URL_DIRECT") or os.environ["DATABASE_URL"]
+        rw._connect = lambda: psycopg.connect(dsn)
+        rw._local.conn = None
+        # The ownership fence is tested elsewhere; this test is about the finish.
+        monkeypatch.setattr(rw, "owns", lambda payload: True)
+        finished = []
+        monkeypatch.setattr(rw, "finish", lambda job_id: finished.append(job_id))
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, title, concept, script FROM video_ideas WHERE id = %s",
+                            (idea_id,))
+                r = cur.fetchone()
+        idea = {"id": str(r[0]), "title": r[1], "concept": r[2], "script": r[3]}
+        action = pa.enqueue({"id": user_id}, idea, "prepare_recording")
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT payload FROM jobs WHERE id = %s", (action["job_id"],))
+                payload = cur.fetchone()[0]
+        rw._execute_claimed(action["job_id"], rw.KIND_PRODUCTION, payload)
+        assert finished == [action["job_id"]], "the dispatch must finish the job"
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT state FROM production_actions WHERE id = %s",
+                            (action["id"],))
+                assert cur.fetchone()[0] == "done"
+    finally:
+        _cleanup(user_id, idea_id)

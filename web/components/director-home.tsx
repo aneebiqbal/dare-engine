@@ -63,7 +63,7 @@ function nextOf(idea: VideoIdea): { label: string; href: string } {
       return { label: "View the publish package", href: director };
     default:
       // No script yet: the honest next step is the idea, not an empty Director.
-      return idea.script
+      return (idea.has_script ?? idea.script)
         ? { label: "Open Director", href: director }
         : { label: "Develop the script", href: ideaPage };
   }
@@ -222,8 +222,8 @@ export function DirectorHome() {
         ) : (
           <Card>
             <EmptyState
-              title="No video in the pipeline yet"
-              body="Run research for a channel, develop the best idea into a script, and it will appear here with its Director."
+              title="No new opportunity to develop"
+              body="Run research for a channel. Your active videos stay in the list below."
               action={
                 <Link href="/research" className="text-sm text-accent hover:underline">
                   Run research

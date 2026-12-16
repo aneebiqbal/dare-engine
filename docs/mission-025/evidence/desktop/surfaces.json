@@ -1,0 +1,86 @@
+[
+  {
+    "surface": "today",
+    "path": "/",
+    "status": 200,
+    "load_seconds": 1.779,
+    "screenshot": "docs/mission-025/evidence/desktop/today.jpeg"
+  },
+  {
+    "surface": "brain",
+    "path": "/brain",
+    "status": 200,
+    "load_seconds": 2.436,
+    "screenshot": "docs/mission-025/evidence/desktop/brain.jpeg"
+  },
+  {
+    "surface": "channels",
+    "path": "/channels",
+    "status": 200,
+    "load_seconds": 2.42,
+    "screenshot": "docs/mission-025/evidence/desktop/channels.jpeg"
+  },
+  {
+    "surface": "ideas",
+    "path": "/ideas",
+    "status": 200,
+    "load_seconds": 2.421,
+    "screenshot": "docs/mission-025/evidence/desktop/ideas.jpeg"
+  },
+  {
+    "surface": "research",
+    "path": "/research",
+    "status": 200,
+    "load_seconds": 2.418,
+    "screenshot": "docs/mission-025/evidence/desktop/research.jpeg"
+  },
+  {
+    "surface": "scripts",
+    "path": "/scripts",
+    "status": 200,
+    "load_seconds": 2.418,
+    "screenshot": "docs/mission-025/evidence/desktop/scripts.jpeg"
+  },
+  {
+    "surface": "director",
+    "path": "/director",
+    "status": 200,
+    "load_seconds": 2.431,
+    "screenshot": "docs/mission-025/evidence/desktop/director.jpeg"
+  },
+  {
+    "surface": "record",
+    "path": "/record/8ba83771-e174-4f38-9a48-a2a16cea0cc5",
+    "status": 200,
+    "load_seconds": 2.42,
+    "screenshot": "docs/mission-025/evidence/desktop/record.jpeg"
+  },
+  {
+    "surface": "studio",
+    "path": "/studio/8ba83771-e174-4f38-9a48-a2a16cea0cc5",
+    "status": 200,
+    "load_seconds": 2.422,
+    "screenshot": "docs/mission-025/evidence/desktop/studio.jpeg"
+  },
+  {
+    "surface": "production",
+    "path": "/production",
+    "status": 200,
+    "load_seconds": 2.419,
+    "screenshot": "docs/mission-025/evidence/desktop/production.jpeg"
+  },
+  {
+    "surface": "discover",
+    "path": "/discover",
+    "status": 200,
+    "load_seconds": 2.422,
+    "screenshot": "docs/mission-025/evidence/desktop/discover.jpeg"
+  },
+  {
+    "surface": "settings",
+    "path": "/settings",
+    "status": 200,
+    "load_seconds": 2.422,
+    "screenshot": "docs/mission-025/evidence/desktop/settings.jpeg"
+  }
+]

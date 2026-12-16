@@ -357,7 +357,7 @@ def execute(job_id: str, payload: dict) -> bool:
     action_id = str((payload or {}).get("action_id") or "")
     if not action_id:
         return True
-    with db.session() as conn:
+    with db.session(direct=True) as conn:
         with conn.cursor() as cur:
             row = _row(cur, action_id)
             if row["state"] != "queued":
@@ -367,13 +367,13 @@ def execute(job_id: str, payload: dict) -> bool:
                 "updated_at = now() WHERE id = %s", (action_id,))
     spec = ACTIONS.get(row["action"])
     if spec is None:
-        with db.session() as conn:
+        with db.session(direct=True) as conn:
             with conn.cursor() as cur:
                 cur.execute("UPDATE production_actions SET state = 'failed', "
                             "error = %s, updated_at = now() WHERE id = %s",
                             (f"unknown action {row['action']}", action_id))
         return True
-    with db.session() as conn:
+    with db.session(direct=True) as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT id, concept, script FROM video_ideas WHERE id = %s",
                         (row["idea_id"],))
@@ -381,7 +381,7 @@ def execute(job_id: str, payload: dict) -> bool:
             cur.execute("SELECT id FROM users WHERE id = %s", (row["user_id"],))
             user_row = cur.fetchone()
     if not idea_row or not user_row:
-        with db.session() as conn:
+        with db.session(direct=True) as conn:
             with conn.cursor() as cur:
                 cur.execute("UPDATE production_actions SET state = 'failed', "
                             "error = 'the idea or its owner no longer exists', "
@@ -397,7 +397,7 @@ def execute(job_id: str, payload: dict) -> bool:
         result, state, error = None, "blocked", str(exc)
     except Exception as exc:  # noqa: BLE001 - recorded, then retried by the job
         result, state, error = None, "failed", f"{type(exc).__name__}: {exc}"
-    with db.session() as conn:
+    with db.session(direct=True) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 "UPDATE production_actions SET state = %s, result = %s, error = %s, "

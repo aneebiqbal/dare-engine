@@ -647,7 +647,11 @@ def _execute_claimed(job_id: str, kind: str, payload: dict) -> bool:
     if kind == KIND_PRODUCTION:
         from . import production_actions
 
-        return production_actions.execute(job_id, payload)
+        # The early return below skips the generic finish(), so a production
+        # job stayed 'running' forever and the reaper re-claimed it in a loop.
+        if production_actions.execute(job_id, payload):
+            finish(job_id)
+        return True
     if kind in CHANNEL_KINDS:
         return _run_channel_job(job_id, kind, payload)
     # A topic run may park cooperatively when its model call is not picked up

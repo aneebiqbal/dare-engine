@@ -2421,7 +2421,8 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
     # The honesty repair can add words to a line; shape again so the gate reads
     # the stored teleprompter lines, not a flattened paragraph.
     if isinstance(repaired.get("narrative"), list):
-        repaired["narrative"] = scripts.finish_narrative(repaired["narrative"])
+        repaired["narrative"] = scripts.finish_narrative(
+            repaired["narrative"], face=scripts._face_for(candidate, repaired))
     # The repair runs after the writer's own condensation, so it can push a
     # script that already fit back over the runtime ceiling. Condense again
     # rather than failing a script the condenser has already proven recordable.

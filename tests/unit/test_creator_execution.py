@@ -306,3 +306,21 @@ def test_avoiding_camera_gates_a_concept_that_explicitly_needs_one():
                         "visible_result": "A clear explanation."})
     film = ce.filmability(row, {"persona": {"recording": {"face_camera": "avoid"}}})
     assert any(g["code"] == "face_camera_conflict" for g in film["hard_gates"])
+
+
+# --- Mission 025: a screen-only concept is never told to look into the lens ---
+
+def test_a_screen_only_concept_is_not_told_to_look_into_the_lens():
+    from app import scripts
+
+    card = scripts.scene_direction({"beat": "The send", "role": "curiosity"},
+                                   0, 4, face="not_needed")
+    assert "lens" not in card["action"].lower()
+    assert "screen" in card["action"].lower()
+
+
+def test_a_face_concept_keeps_the_lens_direction():
+    from app import scripts
+
+    card = scripts.scene_direction({"role": "curiosity"}, 0, 1, face="required")
+    assert "lens" in card["action"].lower()

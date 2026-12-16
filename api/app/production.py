@@ -378,13 +378,14 @@ def recording_plan(idea: dict, prefs: dict | None = None) -> dict:
 
     from .scripts import scene_direction
 
+    face = creator_execution.face_state(idea, prefs, script)
     scenes = []
     start = 0
     for i, beat in enumerate(beats, start=1):
         dur = int(beat.get("duration_seconds") or 0)
         narration = (beat.get("narration") or "").strip()
         key = scene_key(i, beat)
-        card = scene_direction(beat, i - 1, len(beats))
+        card = scene_direction(beat, i - 1, len(beats), face=face)
         scenes.append({
             "key": key, "index": i, "beat": beat.get("beat") or f"Beat {i}",
             "narration": narration, "visual": (beat.get("visual") or card["visual"] or "").strip(),

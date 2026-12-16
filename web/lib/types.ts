@@ -999,6 +999,8 @@ export type VideoIdea = {
   rules_applied: { slug: string; version: number }[];
   claims: Claim[];
   script: VideoScript | null;
+  /** The Director list only needs to know a script exists. */
+  has_script?: boolean;
   status: "candidate" | "approved" | "rejected" | "archived";
   current_version: number;
   edited_fields: string[];
