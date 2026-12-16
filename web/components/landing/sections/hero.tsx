@@ -6,12 +6,14 @@ import { LINKS } from "../content";
 import { Arrow, GitHubMark } from "../primitives";
 import "./hero.css";
 
+export type HeroDownload = { url: string; label: string } | null;
+
 /**
  * 01 — Cinematic hero.
  * The headline and actions are plain HTML and paint immediately; the Brain
  * stage is decoration layered beside them and can be paused.
  */
-export function Hero() {
+export function Hero({ download }: { download?: HeroDownload }) {
   const [paused, setPaused] = useState(false);
 
   return (
@@ -46,9 +48,21 @@ export function Hero() {
             premises into one selected video, writes the script and prepares it for production.
           </p>
           <div className="cd-hero__actions">
-            <a className="cd-btn cd-btn--lime" href="#get" data-magnetic data-track="hero_get">
-              Get Clipdesk <Arrow />
-            </a>
+            {download ? (
+              <a
+                className="cd-btn cd-btn--lime"
+                href={download.url}
+                download
+                data-magnetic
+                data-track="hero_download"
+              >
+                {download.label} <Arrow />
+              </a>
+            ) : (
+              <a className="cd-btn cd-btn--lime" href="#get" data-magnetic data-track="hero_get">
+                Get Clipdesk <Arrow />
+              </a>
+            )}
             <a className="cd-btn cd-btn--ghost" href={LINKS.film} data-magnetic data-track="hero_watch">
               <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                 <path d="M3 1.5v11l9-5.5-9-5.5Z" fill="currentColor" />

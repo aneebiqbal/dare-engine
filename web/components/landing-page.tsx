@@ -1,7 +1,7 @@
 import { LICENSE_NAME } from "@/components/landing/content";
 import { MotionRoot } from "@/components/landing/motion";
 import { Nav } from "@/components/landing/nav";
-import { readRelease, readRepo } from "@/components/landing/release";
+import { readRelease, readRepo, primaryDownload, formatSize } from "@/components/landing/release";
 import { Footer } from "@/components/landing/sections/footer";
 import { Hero } from "@/components/landing/sections/hero";
 import { Problem } from "@/components/landing/sections/problem";
@@ -22,6 +22,7 @@ import { Finale } from "@/components/landing/sections/finale";
 export async function LandingPage() {
   const release = readRelease();
   const repo = await readRepo();
+  const download = primaryDownload(release);
   // A star count is shown only when it is real and worth showing.
   const repoMeta =
     repo.stars !== null && repo.stars >= 25 ? `★ ${repo.stars.toLocaleString("en-US")}` : repo.license ?? LICENSE_NAME;
@@ -33,7 +34,16 @@ export async function LandingPage() {
       </a>
       <Nav repoMeta={repoMeta} />
       <main id="cd-main">
-        <Hero />
+        <Hero
+          download={
+            download
+              ? {
+                  url: download.href as string,
+                  label: `Download for macOS${formatSize(download.size) ? ` · ${formatSize(download.size)}` : ""}`,
+                }
+              : null
+          }
+        />
         <Problem />
         <MeetBrain />
         <Ideas />

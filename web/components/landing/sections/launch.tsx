@@ -1,6 +1,6 @@
 import { LINKS } from "../content";
 import { Arrow, GitHubMark, Kinetic, Logo, Status } from "../primitives";
-import { formatSize, type Release } from "../release";
+import { formatSize, primaryDownload, type Release } from "../release";
 import { Commands } from "./launch-client";
 import { LaunchForm } from "./launch-form";
 import "./launch.css";
@@ -58,7 +58,7 @@ export function Launch({ release }: { release: Release }) {
             <div className="cd-ln__pathhead">
               <span className="cd-ln__num">2</span>
               <h4>macOS app{release.version ? ` ${release.version}` : ""}</h4>
-              <Status kind="preview" />
+              <Status kind="preview">{release.channel || "Preview"}</Status>
             </div>
             {release.downloads.length > 0 ? (
               <ul className="cd-ln__dl">
@@ -67,11 +67,11 @@ export function Launch({ release }: { release: Release }) {
                     <div>
                       <strong>{d.title}</strong>
                       <span>{d.requirements}</span>
-                      {d.sha256 && (
+                      {d.sha256 ? (
                         <span className="cd-ln__sha" title={`sha256 ${d.sha256}`}>
                           sha256 {d.sha256.slice(0, 12)}…{d.sha256.slice(-6)}
                         </span>
-                      )}
+                      ) : null}
                     </div>
                     {d.href ? (
                       <a className="cd-btn cd-btn--ghost cd-btn--sm" href={d.href} download data-track={`get_download_${d.id}`}>
@@ -89,7 +89,8 @@ export function Launch({ release }: { release: Release }) {
               <p className="cd-ln__note">No installer is published yet.</p>
             )}
             <p className="cd-ln__note">
-              This build is unsigned and not notarized, so macOS asks you to confirm the first time you open it.
+              {primaryDownload(release)?.signing ??
+                "This build is unsigned and not notarized, so macOS asks you to confirm the first time you open it."}
             </p>
           </article>
 
