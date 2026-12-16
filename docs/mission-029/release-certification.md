@@ -1,0 +1,201 @@
+# Mission 029 — Public Developer Preview: release certification
+
+Date: 2026-12-17 · branch `mission/029-public-release` · canonical
+`aneebiqbal/dare-engine` · protected fork `fizza04/dare-engine`.
+
+This report certifies the **publicly downloadable artifact** — the thing a
+stranger actually gets — rather than the source tree. A parallel specialist owns
+the LongCat provider, the landing page and the Discover/editorial work on the
+same branch; this file covers distribution, clean installation and release
+honesty, and does not duplicate those systems.
+
+---
+
+## 1. Identities (verified, not assumed)
+
+| Fact | Value |
+| --- | --- |
+| Canonical `main` at start of this work | `bb6b915` (then advancing under parallel work) |
+| Published release tag | `v0.1.0-developer-preview` (pre-release) |
+| Published | 2026-12-16T22:08:50Z |
+| Asset | `Clipdesk_0.1.0_aarch64.dmg` |
+| Asset size | 301,472,628 B |
+| Asset SHA-256 | `663c08ee41f88fdb9232d4ad7b5a8b359aa9904aa5e62cadccd424bd28289b64` |
+| GitHub digest header | `sha256:663c08ee…` (matches) |
+| Repo release manifest | `web/releases/manifest.json` (same size and checksum) |
+| Installed app (owner) | digest `db86dd13ada5`, mode `LOCAL_DIRECT` |
+
+### Download URL is real
+
+```
+https://github.com/aneebiqbal/dare-engine/releases/download/v0.1.0-developer-preview/Clipdesk_0.1.0_aarch64.dmg
+```
+
+Verified by downloading it: HTTP 200, 301,472,628 bytes, SHA-256 equal to the
+published digest. The manifest's checksum is not invented.
+
+---
+
+## 2. Artifact audit (mounted, read-only)
+
+Bundle: `Contents/Resources/{app,node,web-standalone,runtime-python.tar.gz,
+runtime-postgres.tar.gz,runtime-ffmpeg.tar.gz}`.
+
+| Checked | Result |
+| --- | --- |
+| Owner database / `postgres` data dir | **absent** |
+| Owner recordings / `storage` / `exports` | **absent** |
+| Owner identifiers (user, channel, idea ids, session) | **absent** |
+| Owner e-mail / channel names / idea titles | **absent** |
+| API keys (`sk-`, `ghp_`, `AKIA`) | **absent** |
+| `.env`, `.p12`, `.mobileprovision`, `.pem`, `.key` | **absent** |
+| GitHub credentials | **absent** |
+
+The only `aneebiqbal` strings in the bundle are the public repository URL in the
+landing page's own links.
+
+### Findings that must be fixed or stated
+
+1. **Recorded AI fixtures ship in the artifact.**
+   `app/api/app/llm_recorded.json` (12 KB of canned card answers) and
+   `app/api/app/research_sample.json` are bundled, along with every
+   `__pycache__` directory. Nothing loads them in normal use, but a public
+   artifact should not carry development fixtures.
+2. **The default provider was `recorded`, pointing at a container path.**
+   With no local model the app resolved
+   `RecordedLLM("/app/app/llm_recorded.json")` — a path that does not exist in
+   the bundle — so the first AI call died with `FileNotFoundError` instead of
+   saying no model is configured. Reproduced against the published bundle.
+   **Fixed** in `api/app/config.py`: the default is now `stub`, so an
+   unconfigured install refuses honestly. Regression test added.
+3. **Hardcoded credential in a shipped default.**
+   `api/app/config.py` still ships
+   `database_url = "postgresql://clipdesk:clipdesk@db:5432/clipdesk"`. The
+   packaged app always overrides `DATABASE_URL`, so it is inert here, but it is
+   a credential in a distributed default and should move to the container env.
+
+---
+
+## 3. Signing and Gatekeeper (measured)
+
+```
+Signature=adhoc
+TeamIdentifier=not set
+codesign --verify: code has no resources but signature indicates they must be present
+spctl --assess --type execute: REJECTED (same reason), also rejected with a
+  simulated download quarantine flag
+```
+
+The published app is **adhoc-signed and not notarized**. A fresh download will
+be stopped by Gatekeeper. Available signing material on this machine is two
+**Apple Development** certificates (`ifizzaiq@gmail.com`, `Robert Struthers`) —
+development identities, not a **Developer ID Application** identity — and there
+are **no notary credentials** (`xcrun notarytool history` → "Must provide
+credentials").
+
+So a Developer ID signature and notarization are **not available**. The artifact
+must be labelled honestly and the first-open instruction must be a per-app
+approval (right-click → Open, or remove the app's quarantine attribute) — never a
+global Gatekeeper disable. The current manifest wording ("macOS asks you to
+confirm the first open") understates this.
+
+---
+
+## 4. Clean installation (isolated, fresh data directory)
+
+Method: the published DMG's app was copied to a clean path and launched with
+`HOME=/tmp/cleanhome029-*`, so it built a brand-new data directory, database and
+runtime extraction. Nothing from the owner's machine was reachable.
+
+| Cycle | State | Total | workspace | database | application |
+| --- | --- | --- | --- | --- | --- |
+| 1 | ready | 28.45 s | 3.67 s | 6.78 s | 18.00 s |
+| 2 | ready | 28.56 s | 3.68 s | 7.30 s | 17.58 s |
+| 3 | ready | 27.95 s | 3.82 s | 6.77 s | 17.36 s |
+
+**3/3 isolated first launches reached `ready`.** Evidence:
+`docs/mission-029/evidence/clean-launches.jsonl`.
+
+Two earlier attempts failed with "the service on port 31xx did not report a
+Clipdesk runtime identity". Those runs were made while **leftover test
+processes from previous launches were still holding ports**; after killing the
+whole test process tree the failures did not recur. Recorded here so the
+measurement is not mistaken for an artifact defect.
+
+First-run route: `/` serves the public landing page; `/desktop` redirects a new
+user to `/signin`. Screenshots: `clean-first-run.png` (landing),
+`clean-first-run-desktop.png` (sign-in).
+
+---
+
+## 5. Public first-run blocker: an invite code is required
+
+`api/app/config.py` ships `invite_required: bool = True`, and `POST
+/auth/sign-up` refuses without a code. The first-run screen confirms it:
+"New here? **Sign up with an invite code**".
+
+A stranger who downloads the preview from the landing page **cannot create an
+account**. The landing page does not mention an invite requirement, so the
+download is a dead end for a new user. This is the single largest gap between
+"downloadable" and "usable".
+
+Owner decision required (either):
+- turn off `invite_required` for the public preview, or
+- keep it invite-only and state that on the landing page plus issue codes.
+
+---
+
+## 6. Production landing page is behind the release
+
+`https://clipdesk.bpulse.dev/#get` currently renders
+"macOS (Apple Silicon) · sha256 `315e9d0430db…` · **NOT PUBLISHED YET**" — an
+older manifest and a checksum that does not match the real artifact
+(`663c08ee…`). The repository's `web/releases/manifest.json` is correct; the
+deployed page is not. Until a deploy of the current `main` lands, the public
+site must not be claimed to offer a download.
+
+---
+
+## 7. Fixes made in this pass
+
+| File | Change |
+| --- | --- |
+| `api/app/config.py` | Default `llm_provider` `recorded` → `stub` (honest offline refusal) |
+| `tests/unit/test_execution.py` | Regression test: the default provider must not be a recorded fixture |
+| `docs/mission-029/evidence/` | Downloaded-artifact hash, clean-launch measurements, screenshots |
+
+---
+
+## 8. Acceptance gates
+
+| Gate | Classification |
+| --- | --- |
+| Real public landing download section | **PARTIALLY VERIFIED** — correct in the repo manifest; production deploy is stale |
+| Actual downloadable certified artifact | **VERIFIED** — URL, size and SHA-256 all match |
+| Clean artifact without private owner data | **VERIFIED** (with findings: dev fixtures, inert credential default) |
+| Verified installation | **VERIFIED** — 3/3 isolated first launches |
+| Accurate platform support | **VERIFIED** — Apple Silicon only; Intel listed as not published |
+| Secure optional LongCat integration | Owned by the parallel specialist; not re-certified here |
+| Beautiful Discover / redesigned preview | Owned by the parallel specialist |
+| Public first-run usable | **FAILED** — invite code required |
+| Signed / notarized | **EXTERNALLY BLOCKED** — no Developer ID, no notary credentials |
+| Production page offers the real download | **FAILED** — stale deploy |
+
+---
+
+## 9. Exact remaining blockers and owner actions
+
+1. **No Apple Developer ID certificate and no notary credentials.** Action:
+   add a *Developer ID Application* identity and notary App Store Connect
+   credentials, then rebuild and notarize; until then keep the honest label and
+   the per-app first-open instruction.
+2. **`invite_required` is on.** Action: decide public-signup vs invite-only and
+   make the landing page match.
+3. **Production landing deploy is behind the release.** Action: land the current
+   `main` through the authorized CI → deploy workflow.
+4. **Development fixtures and `__pycache__` ship in the artifact.** Action:
+   exclude them from `desktop/runtime-dist` packaging.
+5. **Hardcoded `clipdesk:clipdesk@db:5432` default.** Action: move to container
+   env only.
+6. **Screen Recording is TCC-blocked** for this process; no real recording,
+   analysis, edit or export was exercised in the clean install.

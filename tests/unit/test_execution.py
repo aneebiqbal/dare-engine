@@ -33,6 +33,19 @@ def test_local_base_url_needs_no_key():
     assert not is_local_base_url("")
 
 
+def test_default_provider_is_not_a_recorded_fixture():
+    """A public install with no model must refuse honestly, not load a dev fixture.
+
+    The packaged app runs without LLM_PROVIDER when no local model is reachable.
+    Defaulting to `recorded` sent it looking for /app/app/llm_recorded.json, a
+    container path that does not exist in the bundle, so the first AI call died
+    with FileNotFoundError instead of "no provider configured".
+    """
+    from app.config import Settings
+
+    assert Settings.model_fields["llm_provider"].default != "recorded"
+
+
 def test_explicit_remote_worker_mode(monkeypatch):
     monkeypatch.setattr(settings, "execution_mode", "remote_worker")
     assert execution.mode() == execution.REMOTE_WORKER

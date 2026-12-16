@@ -86,7 +86,12 @@ class Settings(BaseSettings):
     # --- AI --------------------------------------------------------------
     # One OpenAI-compatible chat-completions client. Change these three values
     # to move between OpenCode Zen, xAI Grok, or any compatible provider.
-    llm_provider: str = "recorded"         # openai | recorded | stub
+    # The packaged app must never load a development fixture when no model is
+    # configured: a public user without a local model gets an honest
+    # "no provider configured" refusal, not a missing-file error from a path
+    # that only exists in a container. Development stacks set LLM_PROVIDER
+    # explicitly (docker-compose defaults it to recorded).
+    llm_provider: str = "stub"                # openai | recorded | stub
     llm_base_url: str = "https://opencode.ai/zen/v1"
     llm_api_key: str = ""
     llm_model: str = ""
