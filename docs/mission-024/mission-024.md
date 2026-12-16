@@ -1,6 +1,6 @@
 # Mission 024 — Real Creator Beta
 
-Date: 2026-12-16 · branch `mission/024-beta` · canonical `aneebiqbal/dare-engine`
+Date: 2026-12-16 · branch `mission/023-primary` · canonical `aneebiqbal/dare-engine`
 · protected fork `fizza04/dare-engine` · PR #11 open and owner-gated.
 
 This mission closed production, exercised the real creator journey, completed the
@@ -174,7 +174,7 @@ Understand → Moments → Edit. Nothing is marked approved, recorded or complet
 
 ## 10. Release
 
-- Branch `mission/024-beta` from `a9229b9`.
+- Branch `mission/023-primary` continues from `a9229b9`.
 - The release branch `mission/018-2-wt` is fast-forwarded to the final commit.
 - PR #11 carries the final commit.
 - The updated application is built and installed when the changes justify it.
