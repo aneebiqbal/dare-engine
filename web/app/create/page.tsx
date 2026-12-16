@@ -1,9 +1,18 @@
 import { AppPage } from "@/components/app-page";
 import { Create } from "@/components/create";
+import { StudioWorkspace } from "@/components/creator/studio-workspace";
 import { requireUser } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Create (Mission 027).
+ *
+ * With an idea, this is the one unified production workspace: preparation,
+ * recording, analysis, moments, narration, editing and export are contextual
+ * states of one project, not separate destinations. Without an idea it is the
+ * place to choose what to make next.
+ */
 export default async function CreatePage({
   searchParams,
 }: {
@@ -11,9 +20,18 @@ export default async function CreatePage({
 }) {
   const user = await requireUser();
   const { channel, idea } = await searchParams;
+
+  if (idea) {
+    return (
+      <AppPage user={user} eyebrow="Create" title="Your video" header={false}>
+        <StudioWorkspace ideaId={idea} />
+      </AppPage>
+    );
+  }
+
   return (
     <AppPage user={user} eyebrow="Create" title="What is worth creating today?" header={false}>
-      <Create initialChannel={channel ?? ""} initialIdea={idea ?? ""} />
+      <Create initialChannel={channel ?? ""} initialIdea="" />
     </AppPage>
   );
 }

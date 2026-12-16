@@ -1176,6 +1176,31 @@ def _pick_payload(film: dict, idea: dict) -> dict:
     }
 
 
+def discover_feed(ideas: list[dict], creator: dict | None = None,
+                  limit: int = 7) -> list[dict]:
+    """Up to `limit` filmable concepts, best first, for the Discover feed.
+
+    The daily pick is one recommendation; Discover is the editorial feed. The
+    ranking is the same (filmability first, editorial score as the tie-break),
+    and an impractical idea is never offered as today's video.
+    """
+    scored = []
+    for idea in ideas:
+        film = filmability(idea, creator)
+        try:
+            editorial = float(idea.get("_editorial_score") or 0)
+        except (TypeError, ValueError):
+            editorial = 0.0
+        scored.append((film, editorial, idea))
+    # A low editorial score is a real quality signal: the feed never fills a
+    # slot with a generic candidate just to reach a number.
+    filmable = [s for s in scored
+                if s[0]["verdict"] != "future_project" and s[1] >= 50]
+    filmable.sort(key=lambda s: (s[0]["score"], s[1], -s[0]["total_minutes"]),
+                  reverse=True)
+    return [_pick_payload(f, i) for f, _e, i in filmable[:limit]]
+
+
 def _why(film: dict, idea: dict) -> str:
     if film["verdict"] == "future_project":
         gates = "; ".join(g["label"] for g in film["hard_gates"]) or "a better fit another day"
@@ -1375,6 +1400,26 @@ def execution_today(request: Request, channel_id: str | None = None):
     if isinstance(first, dict) and first.get("idea_id"):
         result["first_video"] = first
     return result
+
+
+@router.get("/execution/discover")
+def execution_discover(request: Request, channel_id: str | None = None):
+    """The editorial daily feed: up to seven filmable concepts, best first."""
+    user = current_user(request)
+    if channel_id:
+        channel_id = _owned_channel(user, channel_id)
+    ideas = _execution_rows(user, channel_id)
+    creator = _creator_context(user, channel_id) if channel_id else {"persona": {}}
+    for idea in ideas:
+        try:
+            idea["_editorial_score"] = float(idea.get("score") or 0)
+        except (TypeError, ValueError):
+            idea["_editorial_score"] = 0.0
+    return {
+        "items": discover_feed(ideas, creator),
+        "generated_at": db.read("SELECT now()")[0][0].isoformat(),
+        "preferences": normalize_prefs(creator.get("persona")),
+    }
 
 
 @router.get("/execution/ideas/{idea_id}/filmability")

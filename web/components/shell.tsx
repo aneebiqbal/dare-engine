@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, type Me } from "@/lib/api";
 import { Tour } from "./tour";
 import { ActivityProvider } from "./activity-provider";
-import { ActivityButton, ContextRail } from "./chrome/activity";
+import { ActivityButton } from "./chrome/activity";
 import { AssistantDock } from "./assistant-dock";
 import { FeedbackButton } from "./feedback-button";
 import { RailContextProvider } from "./right-rail";
@@ -220,10 +220,9 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
           </main>
         </div>
 
-        {/* What the AI is doing, on every page. */}
-        {!focusEditor ? <ContextRail /> : null}
-
-        {/* Chat with the assistant from anywhere. */}
+        {/* Mission 027: the permanent right rail is gone. Activity is a
+            temporary panel from the top bar; the assistant is a floating dock.
+            The creative canvas owns the width. */}
         {!focusEditor ? <AssistantDock /> : null}
 
         {tourOpen && <Tour tourId={user.role === "admin" ? "admin" : "creator"} onClose={() => setTourOpen(false)} />}

@@ -367,6 +367,9 @@ export type Voiceover = {
 };
 
 export const executionApi = {
+  discover: (channelId?: string) =>
+    request<{ items: DailyPick[]; generated_at: string; preferences: Record<string, unknown> }>(
+      "GET", `/execution/discover${channelId ? `?channel_id=${channelId}` : ""}`),
   today: (channelId?: string) =>
     request<TodayPick>("GET", `/execution/today${channelId ? `?channel_id=${channelId}` : ""}`),
   filmability: (ideaId: string) =>

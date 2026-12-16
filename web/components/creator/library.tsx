@@ -75,6 +75,7 @@ export function Library() {
   const [clips, setClips] = useState<Part<Clip>>(empty());
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Kind>("all");
+  const [stage, setStage] = useState<"all" | "progress" | "finished" | "saved">("all");
 
   const loadScripts = useCallback(async () => {
     try {
@@ -108,6 +109,18 @@ export function Library() {
   const q = query.trim().toLowerCase();
   const hit = useCallback((...texts: (string | null | undefined)[]) => !q || texts.some((t) => (t ?? "").toLowerCase().includes(q)), [q]);
 
+  const IN_PROGRESS = new Set([
+    "approved", "assigned", "preparing", "ready_to_record", "recorded",
+    "editing", "review_required", "changes_requested",
+  ]);
+  const inProgress = useMemo(
+    () => ideas.items.filter((i) => IN_PROGRESS.has(i.status ?? "") && hit(i.title, i.channel_name)),
+    [ideas.items, hit],
+  );
+  const saved = useMemo(
+    () => ideas.items.filter((i) => (i.status === "candidate" || i.status === "qualified") && hit(i.title, i.channel_name)),
+    [ideas.items, hit],
+  );
   const scripts = useMemo(() => ideas.items.filter((i) => isReady(i) && hit(i.title, i.channel_name)), [ideas.items, hit]);
   const published = useMemo(
     () => ideas.items.filter((i) => i.display_status === "ready_to_publish" && hit(i.title, i.channel_name)),
@@ -129,10 +142,10 @@ export function Library() {
         index="Library"
         title={
           <>
-            Everything you have <Mark>finished</Mark>
+            Everything you are <Mark>making</Mark>
           </>
         }
-        lede="Scripts you can record, recordings you can cut, and Shorts you can post. Nothing in progress lives here."
+        lede="Everything you are making and everything you have finished, in one place."
       />
 
       <div className="flex flex-col gap-4 animate-entry">
@@ -150,6 +163,16 @@ export function Library() {
         <Tabs
           tabs={[
             { id: "all", label: "All" },
+            { id: "progress", label: "In progress" },
+            { id: "finished", label: "Finished" },
+            { id: "saved", label: "Saved" },
+          ]}
+          active={stage}
+          onChange={(id) => setStage(id as typeof stage)}
+        />
+        <Tabs
+          tabs={[
+            { id: "all", label: "Everything" },
             { id: "scripts", label: "Scripts" },
             { id: "recordings", label: "Recordings" },
             { id: "shorts", label: "Shorts" },
@@ -161,6 +184,56 @@ export function Library() {
       </div>
 
       <div className="flex flex-col gap-12">
+        {stage === "progress" ? (
+          <Group
+            index="01"
+            title="In progress"
+            part={ideas}
+            count={inProgress.length}
+            onRetry={() => void loadScripts()}
+            emptyText={none("projects", "Nothing is in progress. Choose an idea in Discover.")}
+            action={!searching ? <Go href="/discover" variant="secondary">Discover</Go> : null}
+          >
+            <Ledger label="Projects in progress">
+              {inProgress.map((i) => (
+                <LedgerRow
+                  key={i.id}
+                  href={`/create?idea=${i.id}`}
+                  title={i.title}
+                  detail={[i.display_status, i.channel_name, relativeTime(i.updated_at ?? i.created_at)].filter(Boolean).join(" · ")}
+                  actions={<Go href={`/create?idea=${i.id}`}>Continue</Go>}
+                />
+              ))}
+            </Ledger>
+          </Group>
+        ) : null}
+
+        {stage === "saved" ? (
+          <Group
+            index="01"
+            title="Saved"
+            part={ideas}
+            count={saved.length}
+            onRetry={() => void loadScripts()}
+            emptyText={none("saved ideas", "No saved ideas yet.")}
+            action={!searching ? <Go href="/discover" variant="secondary">Discover</Go> : null}
+          >
+            <Ledger label="Saved ideas">
+              {saved.map((i) => (
+                <LedgerRow
+                  key={i.id}
+                  href={`/research/ideas/${i.id}`}
+                  title={i.title}
+                  detail={[i.channel_name, relativeTime(i.updated_at ?? i.created_at)].filter(Boolean).join(" · ")}
+                  actions={<Go href={`/create?idea=${i.id}`}>Make it</Go>}
+                />
+              ))}
+            </Ledger>
+          </Group>
+        ) : null}
+
+        {stage === "all" || stage === "finished" ? (
+        <>
         {show("scripts") ? (
           <Group
             index="01"
@@ -270,6 +343,8 @@ export function Library() {
               ))}
             </Ledger>
           </Group>
+        ) : null}
+        </>
         ) : null}
       </div>
     </div>

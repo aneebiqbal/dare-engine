@@ -54,20 +54,9 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      // /create?idea=… was the idea detail; /create?channel=… a channel's ideas.
-      {
-        source: "/create",
-        has: [{ type: "query", key: "idea", value: "(?<idea>[^/&]+)" }],
-        destination: "/research/ideas/:idea",
-        permanent: false,
-      },
-      {
-        source: "/create",
-        has: [{ type: "query", key: "channel", value: "(?<channel>[^/&]+)" }],
-        destination: "/research?channel_id=:channel",
-        permanent: false,
-      },
-      to("/create", "/"),
+      // Mission 027: /create?idea=… is the unified production workspace, not a
+      // redirect to the idea detail. /create without an idea is the place to
+      // choose what to make next.
       to("/today", "/"),
       // /director is the creator's project destination (Mission 008); the old
       // operations board lives in the production page's team panel.
