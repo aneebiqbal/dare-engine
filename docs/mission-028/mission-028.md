@@ -1,11 +1,14 @@
 # Mission 028 — Autonomous Creative Intelligence
 
-Date: 2026-12-17 · branch `mission/023-primary` · canonical `aneebiqbal/dare-engine`
+Date: 2026-12-17 · branch `fix/desktop-startup-p0` (off `mission/023-primary`,
+which is PR #11's head `mission/018-2-wt`) · canonical `aneebiqbal/dare-engine`
 · protected fork `fizza04/dare-engine` · PR #11 open, owner-gated.
 
 The Mission 027 feed showed five old creative experiments because the research
 pipeline produced nothing else. This mission found out why, fixed it, and made
-the intelligence produce real, evidence-backed concepts again.
+the intelligence produce real, evidence-backed concepts again. Desktop startup
+reliability (P0) was owned in parallel on the same branch; see
+`docs/desktop-startup-p0/report.md`.
 
 ---
 
@@ -152,20 +155,41 @@ reversible settings change, not new code.
 
 ## 6. Desktop startup reliability
 
-The bundled starting page already reports real Rust state (no static spinner)
-and offers Retry, Restart local engine, View diagnostics and Copy error report.
-Measured on the installed app:
+The bundled starting page reports real Rust state (no static spinner) and
+offers Retry, Restart local engine, View diagnostics and Copy error report.
+A parallel specialist owned this P0 on the same branch; its full measured
+certification is `docs/desktop-startup-p0/report.md` and
+`docs/desktop-startup-p0/evidence/`.
 
-| Launch | State | Total | workspace | database | application |
-| --- | --- | --- | --- | --- | --- |
-| captured | ready | 1.8 s | 0.55 s | 0.02 s | 1.24 s |
-| installed app | ready | 2.43 s | 0.52 s | 0.08 s | 1.83 s |
+Measured on the owner's real installation (`/Applications/Clipdesk.app`
+against `~/Library/Application Support/com.clipdesk.missions`):
 
-All startup operations are bounded: runtime extraction is fingerprint-gated,
-PostgreSQL start is `pg_ctl -t 60` plus a 30 s port wait, the API port wait is
-45 s, and the Ollama probe is a 300 ms connect. Optional inference is decided
-after the essential stack is serving; with no local model the app still opens in
-`UNAVAILABLE` and browsing, recording, importing and exporting work.
+| Scenario | Result | Total |
+| --- | --- | --- |
+| Cold (kill -9 app + children) | ready | 2.50 s |
+| Warm (app quit, engine alive) | ready | 3.06 s |
+| Unexpected termination (orphans) | ready | 3.09 s |
+| Preferred ports occupied | ready | 4.11 s |
+| Ollama unavailable | ready (`UNAVAILABLE`) | 2.46 s |
+| Network unavailable (dead proxy) | ready | 2.48 s |
+| Second instance while live | `already-running`, opens live app | — |
+| Isolated first run (fresh data, no runtime) | ready | 30.4 s |
+
+20-cycle certification: **20 passed, median 2.87 s, max 5.02 s, 19/20 under
+5 s**. The isolated first run pays one-time extraction + fresh-database setup;
+a reinstall pays a one-time Gatekeeper check (7.04 s) and then launches in
+2.8–3.3 s.
+
+All startup operations are bounded: runtime extraction is content-fingerprinted
+(size + head/tail bytes), PostgreSQL start is `pg_ctl -t 60` plus a 30 s port
+wait, the API port wait is 45 s, the web wait 20 s, and the Ollama probe is a
+300 ms connect. Readiness waits for **our own child** on the port, so a foreign
+listener cannot make a dead server look ready. The window opens as soon as
+PostgreSQL, the API and web serve; the worker and model probe run afterwards and
+only annotate the UI.
+
+Owner data after the certification: 1 user, 1 channel, 1 recording, 105
+migrations — nothing deleted or rewritten.
 
 Evidence: `docs/mission-028/evidence/startup-launches.jsonl`.
 
@@ -201,7 +225,7 @@ Evidence: `docs/mission-028/evidence/startup-launches.jsonl`.
 
 | Gate | Classification |
 | --- | --- |
-| Desktop startup is reliable | **VERIFIED** (bounded, real stages, ~2 s) |
+| Desktop startup is reliable | **VERIFIED** (20-cycle certification, median 2.87 s; see `docs/desktop-startup-p0/report.md`) |
 | Exact fabricated-evidence root cause identified and fixed | **VERIFIED** (CA store) |
 | Actual permitted sources are retrieved | **VERIFIED** (HN, Stack Exchange, GitHub issues, RSS) |
 | Factual claims reference valid evidence | **VERIFIED** (1–2 citations each) |
@@ -258,3 +282,5 @@ Evidence: `docs/mission-028/evidence/startup-launches.jsonl`.
 - `web/lib/execution-api.ts` — payload types.
 - `tests/unit/test_runner_fencing.py` — reaper credit tests.
 - `docs/mission-028/` — report and evidence.
+- `docs/desktop-startup-p0/` — the parallel P0 startup certification (already
+  on this branch; referenced, not rewritten).
