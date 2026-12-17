@@ -275,7 +275,31 @@ artifacts; the reviewer states what it sampled).
 
 ---
 
-## 12. What is not done
+## 12. The owner's workspace (§19)
+
+Read-only inspection of the owner's database (`clipdesk`, port 55432) found six
+genuinely prepared concepts, all with a complete script and an approved status
+or a VIABLE editorial verdict. Nothing was archived, approved, rewritten or
+deleted; the owner's app is still running (`pid 93840`, ports
+3410/3411/3412/55432) and the counts are unchanged (1 user, 1 channel, 22 ideas,
+1 recording, 105 migrations).
+
+| Concept | Verdict | Script | What the viewer sees |
+| --- | --- | --- | --- |
+| The Email That Became a Meeting (`8ad91d63…`) | INVENTED 88 | ready | A send button that schedules a meeting instead of sending email |
+| The Patent That Was Just A Story (`1ce5399b…`) | VIABLE 86.25 | failed | A software-invention patent read as a story |
+| The Colour That Should Not Exist (`3307e21b…`) | INVENTED 80 | ready | Sixty-four tiles, one a slightly different shade, found before the bar empties |
+| The Polite Search Bar (`14a3f03f…`) | INVENTED 80 | ready | A search bar that refuses a rude query and answers a polite one |
+| The Run-On Sentence Surgeon (`5979a08c…`) | INVENTED 80 | ready | One 63-word run-on sentence, cut into readable sentences |
+| How Many Tabs Can You Search? (`6c4d8963…`) | INVENTED 80 | ready | One starred tab, found as the tab count grows from four to twelve |
+
+These are the owner's existing work, not engineering footage and not a new
+approval. The strongest prepared choice for Breakthrough Pulse is
+**The Email That Became a Meeting** (88, ready): it is a real interactive
+invention, it has a complete script, and it is already approved. The five
+80-score concepts are the next genuine choices.
+
+## 13. What is not done
 
 | Gate | Classification | Why |
 | --- | --- | --- |
@@ -291,7 +315,7 @@ implementation, not external blockers.
 
 ---
 
-## 13. Suite and licence
+## 14. Suite and licence
 
 - Full unit + security suite on the shared tree: **2395 passed, 3 skipped,
   0 failed**.
@@ -300,7 +324,7 @@ implementation, not external blockers.
 
 ---
 
-## 14. Exact remaining blockers
+## 15. Exact remaining blockers
 
 1. **No 0.3.0 artifact.** Build `scripts/package-desktop.sh`, verify
    `codesign --verify`, then install through the authorized workflow.
