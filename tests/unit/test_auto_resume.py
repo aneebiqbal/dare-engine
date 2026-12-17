@@ -159,3 +159,33 @@ def test_a_run_that_cannot_be_resumed_does_not_count(monkeypatch):
     import json
 
     assert json.loads(_updates(db)[-1][0])["auto_resumes"] == 1
+
+
+def test_a_resource_blocked_machine_does_not_resume_or_count(monkeypatch):
+    """A run deferred by the machine's resources is not stuck.
+
+    Resuming it while the deferral is in force would burn a progress stall and
+    could mark it attention_required, so a battery deferral would become a
+    permanent stop (Mission 030.1).
+    """
+    from app import golden_time
+
+    monkeypatch.setattr(golden_time, "resource_limit_blockers",
+                        lambda sample=None: ["The computer is on battery power."])
+    db, calls = _wire(monkeypatch, [_row(counters={"auto_resumes": 1})])
+
+    assert intelligence.auto_resume_device_stops() == 0
+    assert calls == [] and _updates(db) == []
+
+
+def test_a_resource_park_is_not_a_progress_stall(monkeypatch):
+    stalled = {"auto_resumes": 3, "stalled_resumes": 1, "progress_at_resume": 7,
+               "park_reason": "resources"}
+    db, calls = _wire(monkeypatch, [_row(counters=stalled, ideas=1, checkpoints=6)])
+
+    assert intelligence.auto_resume_device_stops() == 1
+    assert calls == [("run-1", {"id": "user-1"})]
+    import json
+
+    counters = json.loads(_updates(db)[-1][0])
+    assert counters["stalled_resumes"] == 0
