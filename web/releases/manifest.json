@@ -1,6 +1,6 @@
 {
-  "version": "0.1.0",
-  "channel": "Developer Preview",
+  "version": "0.2.0",
+  "channel": "Public Creator Beta",
   "web_portal_url": "https://clipdesk.bpulse.dev",
   "demo_clip": {
     "file": "",
@@ -10,20 +10,20 @@
     {
       "id": "mac-arm64",
       "title": "macOS (Apple Silicon)",
-      "body": "The local engine: capture, SSD import, MLX Whisper, models and rendering. Nothing heavy leaves the Mac.",
+      "body": "The local engine: capture, SSD import, MLX Whisper, models and rendering. Nothing heavy leaves the Mac. Local signup, no invite.",
       "requirements": "macOS 13+, Apple Silicon (M1 and later)",
-      "file": "Clipdesk_0.1.0_aarch64.dmg",
-      "url": "https://github.com/aneebiqbal/dare-engine/releases/download/v0.1.0-developer-preview/Clipdesk_0.1.0_aarch64.dmg",
-      "size": 301469561,
-      "sha256": "aaffcddea5ec230621abd2446462b8f716456acb39b1b363b92942769f5ab10d",
-      "signing": "Developer Preview — unsigned and not notarized. Gatekeeper stops the first open; right-click the app and choose Open to approve it once. No Intel, Windows or Linux build is published."
+      "file": "Clipdesk_0.2.0_aarch64.dmg",
+      "url": "https://github.com/aneebiqbal/dare-engine/releases/download/v0.2.0-public-beta/Clipdesk_0.2.0_aarch64.dmg",
+      "size": 298919250,
+      "sha256": "b7f612e273ae3b1ed3546c3a74a2e263e0a7c81f3db634ed79c2d0a43afef4b2",
+      "signing": "Unsigned and not notarized \u2014 macOS asks you to confirm the first open."
     },
     {
       "id": "mac-x86_64",
       "title": "macOS (Intel)",
-      "body": "Not published in this preview.",
+      "body": "Not published in this release.",
       "requirements": "macOS 13+, Intel",
-      "file": "Clipdesk_0.1.0_x86_64.dmg",
+      "file": "Clipdesk_0.2.0_x86_64.dmg",
       "url": "",
       "size": 0,
       "sha256": ""
