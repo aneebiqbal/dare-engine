@@ -1,0 +1,1108 @@
+{
+  "id": "1597f793-9983-4292-8efb-1e470566e770",
+  "topic_id": "016a995d-ed3b-4fd2-9ad7-3b93d06b9dad",
+  "run_id": "06227e3c-6a2b-4380-a67c-5f0b2558eb82",
+  "fingerprint": "9cd377dfea48a2f4c8b55492055212789a21e51efcb468a630853705ffe3e77c",
+  "title": "Why Apple's New Mac App Could Change Local AI Forever",
+  "angle": "Explaining the hidden potential of Apple's Harbor app for local AI",
+  "audience": "Software developers",
+  "why_now": "Apple's new Harbor app is making running local AI models easier than ever",
+  "hook": "Apple is about to make running local AI models on Macs way simpler \u2014 but what does that mean for developers?",
+  "promise": "A look at how Harbor could shift the future of AI development on macOS",
+  "platform": "youtube_long",
+  "duration_seconds": 6,
+  "language": "en",
+  "production_effort": "medium",
+  "thumbnail_concept": "A close-up of a Mac screen showing the Harbor app interface with AI model icons and code snippets",
+  "alternative_titles": [
+    "Apple's Harbor App and the Future of Local AI",
+    "How Harbor Could Transform Local AI Development"
+  ],
+  "sources": [
+    "https://9to5mac.com/2026/11/10/apple-has-new-mac-app-coming-to-make-running-local-ai-models-easy/"
+  ],
+  "editorial": {
+    "score": 87.5,
+    "verdict": "VIABLE",
+    "coverage": 0.6,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 3.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 3.75,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 4.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 20.0,
+        "evidenced": true
+      },
+      "viewer_value_payoff": {
+        "rating": 3.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 11.25,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 1.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 2.5,
+        "evidenced": false
+      },
+      "verified_current_demand": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 15.0,
+        "evidenced": true
+      },
+      "hook_packaging_potential": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 15.0,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.4,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 3,
+        "observed": 10,
+        "demand_match": true
+      },
+      "signals": [
+        "14b61d51-b324-4200-a345-8f8d8a62abd3",
+        "d57893f0-3946-49b7-a737-55b926cab527",
+        "93c4f6f1-8db4-42e5-b5a9-cf63faf1f41c",
+        "3b9cfcb3-2594-4386-bd30-c5169f752087",
+        "47df8f22-c2d7-4ccd-ad98-5d2bc8f5cfdf",
+        "2cd0dbd3-d108-4240-a310-9ea4f0061ce1",
+        "bc02d22f-d90b-46f1-8578-8c7942111b1b",
+        "5a4bc5c4-9fe1-4e47-9165-327c632f5a2f",
+        "d61687b4-13aa-4098-9da1-b1dbbb55b358",
+        "49f67dcf-868b-439b-9636-0973518f1b9d",
+        "e221c1c9-e1cb-45a3-8e44-92e4a05e2acb",
+        "2082bd81-195f-41aa-ba59-109b5277f9e0"
+      ],
+      "creative": {
+        "defects": [],
+        "concept_score": 4,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "ai",
+          "development",
+          "tool"
+        ],
+        "format_match": null,
+        "production_match": false
+      },
+      "specificity": {
+        "hook": 4,
+        "title": 3,
+        "payoff": 3
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e1",
+          "url": "https://9to5mac.com/2026/11/10/apple-has-new-mac-app-coming-to-make-running-local-ai-models-easy/",
+          "title": "Apple has new Mac app coming to make running local AI models easy",
+          "summary": "Leaker Aaron Perris has discovered evidence of a new Mac app in the works at Apple called Harbor, which makes it easy to run local AI models across one or more Macs. New \u2018Harbor\u2019 a",
+          "provider": "hackernews",
+          "authority": "social",
+          "published_at": "2026-11-10T21:25:03Z"
+        }
+      ],
+      "classification": "EVERGREEN_OPPORTUNITY",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [],
+        "scores": {
+          "payoff": {
+            "score": 1,
+            "reasons": [
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 3,
+            "reasons": [
+              "premise or hook holds a tension ('but')",
+              "title names a concrete subject and act",
+              "names the unknown the video resolves"
+            ],
+            "evidence_ids": []
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "quick to produce: hidden discovery baseline: quick"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 3,
+            "reasons": [
+              "no opportunity lens"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 1,
+            "reasons": [
+              "curiosity 3/4: a real open question"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 2,
+            "reasons": [
+              "matches the channel's niche/audience/pillars on: develo"
+            ],
+            "evidence_ids": []
+          }
+        },
+        "defects": [],
+        "version": "creative-quality-2",
+        "defect_codes": [],
+        "primary_lens": null,
+        "near_duplicates": []
+      },
+      "deferred_reasons": [
+        "craft_concept_cites_audience_evidence"
+      ],
+      "opportunity_lens": null,
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 0,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 1
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [
+    {
+      "slug": "platform_access_policy",
+      "version": 1
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "version": 1
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "version": 1
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "version": 1
+    },
+    {
+      "slug": "yt_live_discovery",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_originality",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "version": 1
+    }
+  ],
+  "claims": [
+    {
+      "id": "cc817210432",
+      "kind": "factual",
+      "text": "Apple's new Harbor app is making running local AI models easier than ever",
+      "reason": "only a video or social post says this; confirm it against an official or news source",
+      "source": {
+        "id": "e1",
+        "url": "https://9to5mac.com/2026/11/10/apple-has-new-mac-app-coming-to-make-running-local-ai-models-easy/",
+        "title": "Apple has new Mac app coming to make running local AI models easy",
+        "relation": "supports",
+        "authority": "social",
+        "published_at": "2026-11-10T21:25:03+00:00"
+      },
+      "status": "PARTIALLY_SUPPORTED",
+      "excerpt": "Apple has new Mac app coming to make running local AI models easy.",
+      "location": "why_now",
+      "sentence": "Apple's new Harbor app is making running local AI models easier than ever",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Keep to what the source states: \"Apple has new Mac app coming to make running local AI models easy.\"",
+      "normalized": "Apple's new Harbor app is making running local AI models easier than ever.",
+      "source_ids": [
+        "e1"
+      ],
+      "explanation": "only a video or social post says this; confirm it against an official or news source",
+      "script_version": 1,
+      "evidence_overlap": 0.667,
+      "source_authority": "social",
+      "related_source_ids": [],
+      "script_fingerprint": "2b4af3a07852d9130198724e349c3c44846432c7e169fd61b770fb1a5f514fc7"
+    },
+    {
+      "id": "cda202de9cb",
+      "kind": "factual",
+      "text": "Apple just released a new app called Harbor.",
+      "reason": "only a video or social post says this; confirm it against an official or news source",
+      "source": {
+        "id": "e1",
+        "url": "https://9to5mac.com/2026/11/10/apple-has-new-mac-app-coming-to-make-running-local-ai-models-easy/",
+        "title": "Apple has new Mac app coming to make running local AI models easy",
+        "relation": "supports",
+        "authority": "social",
+        "published_at": "2026-11-10T21:25:03+00:00"
+      },
+      "status": "PARTIALLY_SUPPORTED",
+      "excerpt": "Leaker Aaron Perris has discovered evidence of a new Mac app in the works at Apple called Harbor, which makes it easy to run local AI models across one or more",
+      "location": "beat:0",
+      "sentence": "Apple just released a new app called Harbor.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Keep to what the source states: \"Leaker Aaron Perris has discovered evidence of a new Mac app in the works at Apple called Harbor, which makes it easy to run local AI models across one or more\"",
+      "normalized": "Apple just released a new app called Harbor.",
+      "source_ids": [
+        "e1",
+        "e6"
+      ],
+      "explanation": "only a video or social post says this; confirm it against an official or news source",
+      "script_version": 1,
+      "evidence_overlap": 0.8,
+      "source_authority": "social",
+      "related_source_ids": [
+        "e6"
+      ],
+      "script_fingerprint": "2b4af3a07852d9130198724e349c3c44846432c7e169fd61b770fb1a5f514fc7"
+    },
+    {
+      "id": "c269e16cc12",
+      "kind": "factual",
+      "text": "Harbor is a tool that lets developers run local AI models on their Macs without the usual setup headaches.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:1",
+      "sentence": "Harbor is a tool that lets developers run local AI models on their Macs without the usual setup headaches.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Harbor is a tool that lets developers run local AI models on their Macs without the usual setup headaches.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "2b4af3a07852d9130198724e349c3c44846432c7e169fd61b770fb1a5f514fc7"
+    },
+    {
+      "id": "cc5dced13c1",
+      "kind": "factual",
+      "text": "Local AI models have been tricky to run on Macs because of the environment setup.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:4",
+      "sentence": "Local AI models have been tricky to run on Macs because of the environment setup.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Local AI models have been tricky to run on Macs because of the environment setup.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "2b4af3a07852d9130198724e349c3c44846432c7e169fd61b770fb1a5f514fc7"
+    },
+    {
+      "id": "cf023504acb",
+      "kind": "factual",
+      "text": "It\u2019s about how Apple is shifting the conversation around local AI.",
+      "reason": "a source confirms part of it (25% of its terms)",
+      "source": {
+        "id": "e1",
+        "url": "https://9to5mac.com/2026/11/10/apple-has-new-mac-app-coming-to-make-running-local-ai-models-easy/",
+        "title": "Apple has new Mac app coming to make running local AI models easy",
+        "relation": "supports",
+        "authority": "social",
+        "published_at": "2026-11-10T21:25:03+00:00"
+      },
+      "status": "PARTIALLY_SUPPORTED",
+      "excerpt": "Apple has new Mac app coming to make running local AI models easy.",
+      "location": "beat:7",
+      "sentence": "It\u2019s about how Apple is shifting the conversation around local AI.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Keep to what the source states: \"Apple has new Mac app coming to make running local AI models easy.\"",
+      "normalized": "It\u2019s about how Apple is shifting the conversation around local AI.",
+      "source_ids": [
+        "e1",
+        "e7",
+        "e14",
+        "e22"
+      ],
+      "explanation": "a source confirms part of it (25% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.25,
+      "source_authority": "social",
+      "related_source_ids": [
+        "e7",
+        "e14",
+        "e22"
+      ],
+      "script_fingerprint": "2b4af3a07852d9130198724e349c3c44846432c7e169fd61b770fb1a5f514fc7"
+    }
+  ],
+  "script": {
+    "hook": "Apple is about to make running local AI models on Macs way simpler \u2014 but what does that mean for developers?",
+    "angle": "Explaining the hidden potential of Apple's Harbor app for local AI",
+    "title": "Why Apple's New Mac App Could Change Local AI Forever",
+    "payoff": "Harbor could be the key to making local AI development on Macs more practical and accessible for developers.",
+    "shorts": [
+      {
+        "hook": "Harbor is a tool that lets developers run local AI models on their Macs without the usual setup headaches.",
+        "title": "2",
+        "script": "Harbor is a tool that lets developers run local AI models on their Macs without the usual setup headaches. It handles the dependencies, the environment, and even the performance tuning. That\u2019s a big deal for people who want to experiment without getting stuck in the weeds.",
+        "source": "script_excerpt",
+        "from_beat": "2"
+      },
+      {
+        "hook": "Local AI models have been tricky to run on Macs because of the environment setup.",
+        "title": "5",
+        "script": "Local AI models have been tricky to run on Macs because of the environment setup. Harbor is making that easier. That means developers can focus on the AI itself instead of the infrastructure. It\u2019s a shift in how we approach local AI development. I\u2019ll try running a local AI model using Harbor.",
+        "source": "script_excerpt",
+        "from_beat": "5"
+      }
+    ],
+    "why_now": "Apple's new Harbor app is making running local AI models easier than ever",
+    "audience": "Software developers",
+    "narrative": [
+      {
+        "beat": "1",
+        "role": "curiosity",
+        "show": "Show the Harbor app interface on a Mac",
+        "broll": "Capture this. Show the Harbor app interface on a Mac",
+        "sound": "Room tone. No music under the question.",
+        "action": "Ask the question to the lens and stop.",
+        "camera": "Close-up. Eyes to the lens, then the object.",
+        "visual": "Show the Harbor app interface on a Mac",
+        "editing": "Cut before the answer.",
+        "purpose": "Introducing Apple's Harbor app",
+        "narration": "Apple just released a new app called Harbor.\nIt's not a new operating system.\nIt's not a new hardware.\nIt's a tool for developers.\nAnd it's changing how we think about local AI on Macs.",
+        "transition": "Hard cut to the setup.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "2",
+        "role": "setup",
+        "show": "Show a developer using Harbor to run a local AI model",
+        "broll": "Capture this. Show a developer using Harbor to run a local AI model",
+        "sound": "Light room tone.",
+        "action": "Show the setup you will use. Name it in one line.",
+        "camera": "Medium shot, then the setup filling the frame.",
+        "visual": "Show a developer using Harbor to run a local AI model",
+        "editing": "One setup shot. No montage.",
+        "purpose": "What is Harbor really doing?",
+        "narration": "Harbor is a tool that lets developers run local AI models on their Macs without the usual setup headaches.\nIt handles the dependencies, the environment, and even the performance tuning.\nThat\u2019s a big deal for people who want to experiment without getting stuck in the weeds.",
+        "transition": "Cut to the first discovery.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "3",
+        "role": "discovery",
+        "show": "Show a developer working on a project with Harbor",
+        "broll": "Capture this. Show a developer working on a project with Harbor",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "Show a developer working on a project with Harbor",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "Why is this important for developers?",
+        "narration": "For developers, this means less time spent on configuration and more time actually building things.\nIf you\u2019re working on something like a machine learning model or a custom AI tool, Harbor could cut down the setup time\nby a lot.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "4",
+        "role": "escalation",
+        "show": "Show Harbor's interface with model loading and execution",
+        "broll": "Capture this. Show Harbor's interface with model loading and execution",
+        "sound": "Drop any music under this step.",
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "visual": "Show Harbor's interface with model loading and execution",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "purpose": "How does Harbor handle AI models?",
+        "narration": "Harbor abstracts a lot of the complexity.\nYou don\u2019t have to manage the environment manually.\nIt automatically handles the versions and dependencies.\nThat\u2019s a huge will test whether for people who want to try out AI models without dealing with the setup.",
+        "transition": "Cut into the turn.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "5",
+        "role": "discovery",
+        "show": "Show a developer running a model on a Mac with Harbor",
+        "broll": "Capture this. Show a developer running a model on a Mac with Harbor",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "Show a developer running a model on a Mac with Harbor",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "What does this mean for local AI?",
+        "narration": "Local AI models have been tricky to run on Macs because of the environment setup.\nHarbor is making that easier.\nThat means developers can focus on the AI itself instead of the infrastructure.\nIt\u2019s a shift in how we approach local AI development.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "6",
+        "role": "escalation",
+        "show": "Show the creator setting up a test with Harbor",
+        "broll": "Capture this. Show the creator setting up a test with Harbor",
+        "sound": "Drop any music under this step.",
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "visual": "Show the creator setting up a test with Harbor",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "purpose": "What will we try next?",
+        "narration": "I\u2019ll try running a local AI model using Harbor.\nI\u2019ll time each rebuild and see how it compares to the usual setup.\nWe\u2019ll see whether this tool really simplifies the process or if there are still some roadblocks.",
+        "transition": "Cut into the turn.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "7",
+        "role": "humor",
+        "show": "Show the creator working with Harbor and the model",
+        "broll": "Capture this. Show the creator working with Harbor and the model",
+        "sound": "Humor cue. One dry aside, then silence.",
+        "action": "One dry aside, then back to the point.",
+        "camera": "Same frame as the previous shot.",
+        "visual": "Show the creator working with Harbor and the model",
+        "editing": "Leave the pause. Cut any explanation of the joke.",
+        "purpose": "What should we watch for?",
+        "narration": "We should watch for how smooth the experience is.\nAre there any hidden costs or performance issues?\nHow does it compare to running models on other platforms?\nThat\u2019s what I\u2019ll be looking at as I work through this.",
+        "transition": "Cut back to the point.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "8",
+        "role": "twist",
+        "show": "Show a developer using Harbor in their workflow",
+        "broll": "Capture this. Show a developer using Harbor in their workflow",
+        "sound": "Quiet under the turn.",
+        "action": "Say the turn in one line. Show the thing that changes it.",
+        "camera": "The reveal fills the frame.",
+        "visual": "Show a developer using Harbor in their workflow",
+        "editing": "Hold the reveal. No cutaway during the line.",
+        "purpose": "What\u2019s the bigger picture?",
+        "narration": "This isn\u2019t just about one app.\nIt\u2019s about how Apple is shifting the conversation around local AI.\nIf Harbor works well, it could set a new standard for how developers build and run AI models on macOS.",
+        "transition": "Cut to the payoff.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "9",
+        "role": "payoff",
+        "show": "Show the creator looking at the screen with Harbor running",
+        "broll": "Capture this. Show the creator looking at the screen with Harbor running",
+        "sound": "Let the last line sit. No button sting.",
+        "action": "State what the viewer can do now. Show it once.",
+        "camera": "You and the result in one frame.",
+        "visual": "Show the creator looking at the screen with Harbor running",
+        "editing": "End on the result, not on a goodbye.",
+        "purpose": "What\u2019s next for local AI?",
+        "narration": "If Harbor proves to be a solid tool, it could change the way we approach AI development on Macs.\nIt\u2019s a step toward making local AI more accessible and more practical for developers.\nAnd that\u2019s something worth watching.",
+        "transition": "End.",
+        "duration_seconds": 15
+      }
+    ],
+    "shot_list": [
+      "1: Show the Harbor app interface on a Mac",
+      "2: Show a developer using Harbor to run a local AI model",
+      "3: Show a developer working on a project with Harbor",
+      "4: Show Harbor's interface with model loading and execution",
+      "5: Show a developer running a model on a Mac with Harbor",
+      "6: Show the creator setting up a test with Harbor",
+      "7: Show the creator working with Harbor and the model",
+      "8: Show a developer using Harbor in their workflow",
+      "9: Show the creator looking at the screen with Harbor running"
+    ],
+    "structure": [
+      {
+        "beat": "1",
+        "point": "Introducing Apple's Harbor app",
+        "fact_ids": []
+      },
+      {
+        "beat": "2",
+        "point": "What is Harbor really doing?",
+        "fact_ids": []
+      },
+      {
+        "beat": "3",
+        "point": "Why is this important for developers?",
+        "fact_ids": []
+      },
+      {
+        "beat": "4",
+        "point": "How does Harbor handle AI models?",
+        "fact_ids": []
+      },
+      {
+        "beat": "5",
+        "point": "What does this mean for local AI?",
+        "fact_ids": []
+      },
+      {
+        "beat": "6",
+        "point": "What will we try next?",
+        "fact_ids": []
+      },
+      {
+        "beat": "7",
+        "point": "What should we watch for?",
+        "fact_ids": []
+      },
+      {
+        "beat": "8",
+        "point": "What\u2019s the bigger picture?",
+        "fact_ids": []
+      },
+      {
+        "beat": "9",
+        "point": "What\u2019s next for local AI?",
+        "fact_ids": []
+      }
+    ],
+    "topped_up": false,
+    "plan_bound": true,
+    "word_count": 357,
+    "model_calls": 1,
+    "next_action": "Fact-check 2 flagged claim(s): correct, re-source or remove each one before approval.",
+    "claim_review": {
+      "version": "clipdesk-claim-review-1",
+      "excluded": {
+        "framing": 22,
+        "opinion": 4,
+        "question": 3
+      }
+    },
+    "package_error": null,
+    "used_fact_ids": [
+      "f1"
+    ],
+    "package_source": "deterministic+model",
+    "recording_prep": [
+      "Set up and rehearse the demonstration: Exploring Apple's Harbor app and how it handles local AI models",
+      "Make sure the end result is captured on camera: Understanding how Harbor could change the way developers work with local AI",
+      "Prepare the on-screen visuals in order: Show the Harbor app interface on a Mac; Show a developer using Harbor to run a local AI model; Show a developer working on a project with Harbor; Show Harbor's interface with model loading and execution",
+      "Rehearse the opening line: Apple is about to make running local AI models on Macs way simpler \u2014 but what does that mean for developers?"
+    ],
+    "repaired_beats": [],
+    "package_missing": [],
+    "package_pending": [],
+    "honesty_repaired": true,
+    "alternative_hooks": [
+      "Apple is about to make running local AI models on Macs way simpler \u2014 but what does that mean for developers?"
+    ],
+    "demo_requirements": [
+      "Exploring Apple's Harbor app and how it handles local AI models"
+    ],
+    "estimated_minutes": 6,
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "production_effort": "medium",
+    "repaired_sections": [],
+    "thumbnail_concept": "A close-up of a Mac screen showing the Harbor app interface with AI model icons and code snippets",
+    "alternative_titles": [
+      "Apple's Harbor App and the Future of Local AI",
+      "How Harbor Could Transform Local AI Development"
+    ],
+    "broll_requirements": [
+      "Show the Harbor app interface on a Mac",
+      "Show a developer using Harbor to run a local AI model",
+      "Show a developer working on a project with Harbor",
+      "Show Harbor's interface with model loading and execution",
+      "Show a developer running a model on a Mac with Harbor",
+      "Show the creator setting up a test with Harbor",
+      "Show the creator working with Harbor and the model",
+      "Show a developer using Harbor in their workflow"
+    ],
+    "publishing_description": "This video explores Apple's Harbor app and its potential impact on local AI development for software developers. It covers how Harbor handles AI models and what this means for the future of local AI."
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-17T19:04:22.451738+00:00",
+  "updated_at": "2026-12-17T19:25:02.749512+00:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": null,
+  "owner_id": "3600ec75-da3c-4454-89b9-9d544b782c6c",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "05fd016c-9643-4464-9621-1c7596b28d52",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "EVERGREEN_OPPORTUNITY",
+  "demand_signal_ids": [
+    "3b9cfcb3-2594-4386-bd30-c5169f752087",
+    "70fe05aa-e25f-408d-a77e-2c561011629e",
+    "47df8f22-c2d7-4ccd-ad98-5d2bc8f5cfdf",
+    "2cd0dbd3-d108-4240-a310-9ea4f0061ce1",
+    "bc02d22f-d90b-46f1-8578-8c7942111b1b",
+    "14b61d51-b324-4200-a345-8f8d8a62abd3",
+    "d57893f0-3946-49b7-a737-55b926cab527",
+    "93c4f6f1-8db4-42e5-b5a9-cf63faf1f41c",
+    "5a4bc5c4-9fe1-4e47-9165-327c632f5a2f",
+    "d61687b4-13aa-4098-9da1-b1dbbb55b358",
+    "49f67dcf-868b-439b-9636-0973518f1b9d",
+    "e221c1c9-e1cb-45a3-8e44-92e4a05e2acb",
+    "2082bd81-195f-41aa-ba59-109b5277f9e0",
+    "39ed28c7-2046-463e-bdbc-8874a9b8f305"
+  ],
+  "angles": [
+    {
+      "angle": "Open on this frustration: Developers struggling to run local AI models on Macs. Show one fix a stranger can follow in one sitting",
+      "source": "deterministic_fallback",
+      "approach": "audience_frustration",
+      "why_original": "the video starts from a problem a person hit, not a spec sheet"
+    },
+    {
+      "angle": "Make Why Apple's New Mac App Could Change Local AI Forever visible and entertaining in one sitting, with one payoff a stranger understands",
+      "source": "deterministic_fallback",
+      "approach": "accessible_demonstration",
+      "why_original": "accessible and filmable, not a technical comparison"
+    }
+  ],
+  "gaps": [
+    {
+      "gaps": [],
+      "added": 0,
+      "round": 1,
+      "skipped": "gdelt already failed this run's retrieval (network)",
+      "sources": [
+        "gdelt"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 3,
+      "observed": 10,
+      "demand_match": true
+    },
+    "signals": [
+      "14b61d51-b324-4200-a345-8f8d8a62abd3",
+      "d57893f0-3946-49b7-a737-55b926cab527",
+      "93c4f6f1-8db4-42e5-b5a9-cf63faf1f41c",
+      "3b9cfcb3-2594-4386-bd30-c5169f752087",
+      "47df8f22-c2d7-4ccd-ad98-5d2bc8f5cfdf",
+      "2cd0dbd3-d108-4240-a310-9ea4f0061ce1",
+      "bc02d22f-d90b-46f1-8578-8c7942111b1b",
+      "5a4bc5c4-9fe1-4e47-9165-327c632f5a2f",
+      "d61687b4-13aa-4098-9da1-b1dbbb55b358",
+      "49f67dcf-868b-439b-9636-0973518f1b9d",
+      "e221c1c9-e1cb-45a3-8e44-92e4a05e2acb",
+      "2082bd81-195f-41aa-ba59-109b5277f9e0"
+    ],
+    "creative": {
+      "defects": [],
+      "concept_score": 4,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "repairable": [],
+    "channel_fit": {
+      "gates": [],
+      "matched": [
+        "ai",
+        "development",
+        "tool"
+      ],
+      "format_match": null,
+      "production_match": false
+    },
+    "specificity": {
+      "hook": 4,
+      "title": 3,
+      "payoff": 3
+    },
+    "uncertainty": [],
+    "evidence_refs": [
+      {
+        "id": "e1",
+        "url": "https://9to5mac.com/2026/11/10/apple-has-new-mac-app-coming-to-make-running-local-ai-models-easy/",
+        "title": "Apple has new Mac app coming to make running local AI models easy",
+        "summary": "Leaker Aaron Perris has discovered evidence of a new Mac app in the works at Apple called Harbor, which makes it easy to run local AI models across one or more Macs. New \u2018Harbor\u2019 a",
+        "provider": "hackernews",
+        "authority": "social",
+        "published_at": "2026-11-10T21:25:03Z"
+      }
+    ],
+    "classification": "EVERGREEN_OPPORTUNITY",
+    "outcome_pending": false,
+    "creative_quality": {
+      "lenses": [],
+      "scores": {
+        "payoff": {
+          "score": 1,
+          "reasons": [
+            "no vague-promise or walkthrough defect"
+          ],
+          "evidence_ids": []
+        },
+        "curiosity": {
+          "score": 3,
+          "reasons": [
+            "premise or hook holds a tension ('but')",
+            "title names a concrete subject and act",
+            "names the unknown the video resolves"
+          ],
+          "evidence_ids": []
+        },
+        "feasibility": {
+          "score": 4,
+          "reasons": [
+            "quick to produce: hidden discovery baseline: quick"
+          ],
+          "evidence_ids": []
+        },
+        "originality": {
+          "score": 3,
+          "reasons": [
+            "no opportunity lens"
+          ],
+          "evidence_ids": []
+        },
+        "reach_potential": {
+          "score": 1,
+          "reasons": [
+            "curiosity 3/4: a real open question"
+          ],
+          "evidence_ids": []
+        },
+        "audience_relevance": {
+          "score": 2,
+          "reasons": [
+            "matches the channel's niche/audience/pillars on: develo"
+          ],
+          "evidence_ids": []
+        }
+      },
+      "defects": [],
+      "version": "creative-quality-2",
+      "defect_codes": [],
+      "primary_lens": null,
+      "near_duplicates": []
+    },
+    "deferred_reasons": [
+      "craft_concept_cites_audience_evidence"
+    ],
+    "opportunity_lens": null,
+    "algorithm_version": "ccie-qualification-2",
+    "evidence_authority": {
+      "news": 0,
+      "total": 1,
+      "video": 0,
+      "official": 0,
+      "authoritative": 0,
+      "social_discussion": 1
+    }
+  },
+  "concept": {
+    "effort": "quick",
+    "premise": "Apple's new Harbor app is making local AI models more accessible \u2014 but what does that mean for developers?",
+    "surprise": "Apple's new tool is making local AI easier than expected",
+    "archetype": "HIDDEN_DISCOVERY",
+    "mechanism": "HIDDEN_DISCOVERY",
+    "demonstration": "Exploring Apple's Harbor app and how it handles local AI models",
+    "creator_action": "Exploring the app and its features on camera",
+    "visible_result": "Understanding how Harbor could change the way developers work with local AI",
+    "humor_mechanism": "Unexpected combination",
+    "audience_problem": "Developers struggling to run local AI models on Macs",
+    "existing_coverage": [],
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "why_keep_watching": "Discover how Apple is making local AI more accessible than ever",
+    "unique_contribution": "A practical look at Apple's new tool for local AI that no other video covers",
+    "viewer_transformation": "A developer who once struggled with local AI now sees a new path"
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "high",
+  "channel_name": "Mission 031",
+  "versions": [
+    {
+      "id": "538c050f-a0d4-4b61-a42b-0f0d5bb9512b",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-17T19:08:49.997619+00:00"
+    }
+  ],
+  "blocking_claims": [
+    {
+      "id": "c269e16cc12",
+      "kind": "factual",
+      "text": "Harbor is a tool that lets developers run local AI models on their Macs without the usual setup headaches.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:1",
+      "sentence": "Harbor is a tool that lets developers run local AI models on their Macs without the usual setup headaches.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Harbor is a tool that lets developers run local AI models on their Macs without the usual setup headaches.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "2b4af3a07852d9130198724e349c3c44846432c7e169fd61b770fb1a5f514fc7"
+    },
+    {
+      "id": "cc5dced13c1",
+      "kind": "factual",
+      "text": "Local AI models have been tricky to run on Macs because of the environment setup.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:4",
+      "sentence": "Local AI models have been tricky to run on Macs because of the environment setup.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Local AI models have been tricky to run on Macs because of the environment setup.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "2b4af3a07852d9130198724e349c3c44846432c7e169fd61b770fb1a5f514fc7"
+    }
+  ],
+  "readiness": "NEEDS_FACT_CHECK",
+  "tier": "viable_recommendation",
+  "tier_label": "Viable \u00b7 below the qualified bar",
+  "delivery": {
+    "narration": "ready",
+    "package": "complete",
+    "recordable": true,
+    "pending_fields": []
+  },
+  "recommendation": {
+    "state": "complete",
+    "missing": [],
+    "checks": {
+      "title": true,
+      "premise": true,
+      "audience": true,
+      "evidence": true,
+      "hook": true,
+      "spoken_script": true,
+      "narrative": true,
+      "scenes": true,
+      "examples": true,
+      "visual_instructions": true,
+      "shot_list": true,
+      "recording_prep": true,
+      "thumbnail_concepts": true,
+      "publishing_description": true,
+      "shorts": true
+    }
+  },
+  "viewer": {
+    "role": "creator"
+  },
+  "rules": [
+    {
+      "slug": "platform_access_policy",
+      "format": "all",
+      "version": 1,
+      "platform": "all",
+      "statement": "Use official APIs within their terms and quotas; do not circumvent restrictions or scrape in place of a restricted API.",
+      "limitations": "Applies to every platform adapter, including future ones.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/developer-policies"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "format": "reels",
+      "version": 1,
+      "platform": "instagram",
+      "statement": "Publish Reels as vertical, natively presented video; watermarked re-uploads from other apps are treated as lower quality.",
+      "limitations": "General platform guidance; specifics change, re-verify at review date.",
+      "source_urls": [
+        "https://developers.facebook.com/docs/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "format": "short_video",
+      "version": 1,
+      "platform": "tiktok",
+      "statement": "TikTok documents interest-based delivery; the opening must signal who the video is for.",
+      "limitations": "Creator-support documentation is general; no algorithmic detail.",
+      "source_urls": [
+        "https://support.tiktok.com/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Creating additional derived metrics or retaining data beyond ordinary conditions requires the applicable approval; standard mode shows authorised native statistics only.",
+      "limitations": "Mandatory gate; cannot be disabled by an editorial preference.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/derived-metrics-policy"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Synthetic or AI-generated content that could be mistaken for real may require a disclosure label.",
+      "limitations": "Mandatory gate; disclosure requirements evolve, re-verify at review date.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/14328491"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_live_discovery",
+      "format": "live",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Live streams appear in dedicated live surfaces as well as in recommendations; state clearly what a live session will cover before it starts.",
+      "limitations": "Same source as long-form discovery; live-specific detail is limited.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Match the video to the viewers it is meant for: YouTube documents that recommendations and search results are personalised from watch and search history.",
+      "limitations": "Platform description, not a published weight or formula.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_originality",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Do not rebroadcast or lightly repackage existing content; monetisation policies distinguish original work with added value from repeats.",
+      "limitations": "Policy text is high level; case-by-case decisions belong to the platform.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/1311392"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Shorts are discovered in a separate feed; make the subject understandable in the first moments without external context.",
+      "limitations": "Documentation describes discovery surfaces, not ranking weights.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/11914225"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Clipdesk editorial hypothesis: a Short that resolves its promise inside itself is more useful than one that points at another video.",
+      "limitations": "Hypothesis awaiting human-labelled validation; no official confirmation.",
+      "source_urls": [],
+      "evidence_level": "E",
+      "enforcement_type": "EXPERIMENTAL_HYPOTHESIS"
+    }
+  ]
+}

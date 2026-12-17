@@ -1,0 +1,930 @@
+{
+  "id": "bb738e2e-132e-4b07-b508-ff94fb1bc051",
+  "topic_id": "f1435eb0-a716-4805-a629-d57713a9fe26",
+  "run_id": "2792d539-6ed3-47e2-98d6-8a5fe227915c",
+  "fingerprint": "c390d1ffd0131d0dac5e54761cf650f2b23631ccf0a109c8b1a77054bae09dbe",
+  "title": "Why Developers Are Getting Paid to Improve Productivity",
+  "angle": "Missing Resource",
+  "audience": "Software Developers",
+  "why_now": "Figure AI and Stripe are hiring for developer productivity roles, showing it's a growing priority",
+  "hook": "Developer productivity isn't just about writing code\u2014it's about driving business value.",
+  "promise": "We uncover the hidden value in developer productivity roles",
+  "platform": "youtube_long",
+  "duration_seconds": 1,
+  "language": "en",
+  "production_effort": "medium",
+  "thumbnail_concept": "A developer reviewing job postings with a focus on productivity roles",
+  "alternative_titles": [
+    "Understanding Developer Productivity Roles",
+    "The Business Impact of Developer Productivity",
+    "Why Productivity Matters for Developers"
+  ],
+  "sources": [
+    "https://github.com/AbhirajTiwari12/iship-scan/issues/1402",
+    "https://github.com/AbhirajTiwari12/iship-scan/issues/1395",
+    "https://github.com/rameshtarini/mba-internship-engine/issues/115227"
+  ],
+  "editorial": {
+    "score": 76.25,
+    "verdict": "VIABLE",
+    "coverage": 0.6,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 3.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 3.75,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 4.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 20.0,
+        "evidenced": true
+      },
+      "viewer_value_payoff": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 7.5,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 1.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 2.5,
+        "evidenced": false
+      },
+      "verified_current_demand": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 15.0,
+        "evidenced": true
+      },
+      "hook_packaging_potential": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 7.5,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.4,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 4,
+        "demand_match": true
+      },
+      "signals": [
+        "d1eb06df-bc84-4aa5-b8a5-af2f6caa771b",
+        "5641dcb3-82be-4075-8470-9cff8c8456aa",
+        "81c5b434-625d-49e1-b48e-5d05bbe39f57",
+        "1ca3c71f-47d4-4eaa-ad74-64b1b4943a8e"
+      ],
+      "creative": {
+        "defects": [],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "ai"
+        ],
+        "format_match": null,
+        "production_match": false
+      },
+      "specificity": {
+        "hook": 2,
+        "title": 2,
+        "payoff": 2
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e1",
+          "url": "https://github.com/AbhirajTiwari12/iship-scan/issues/1402",
+          "title": "\ud83d\udea8 Figure AI \u2014 Developer Productivity Intern",
+          "summary": "## \ud83d\udea8 1 priority posting(s) just detected \u2014 apply now - **Figure AI** \u2014 [Developer Productivity Intern](https://go.vansh.nyc/235) San Jose, CA \u00b7 posted 2026-12-16 18:09 ET \u00b7 B+ \u00b7 SW",
+          "provider": "github_issues",
+          "authority": "social",
+          "published_at": "2026-12-16T23:47:36Z"
+        },
+        {
+          "id": "e4",
+          "url": "https://github.com/AbhirajTiwari12/iship-scan/issues/1395",
+          "title": "\ud83d\udea8 Figure \u2014 Developer Productivity Intern [Summer 2027]",
+          "summary": "## \ud83d\udea8 1 priority posting(s) just detected \u2014 apply now - **Figure** \u2014 [Developer Productivity Intern [Summer 2027]](https://job-boards.greenhouse.io/figureai/jobs/4736955006) San Jos",
+          "provider": "github_issues",
+          "authority": "social",
+          "published_at": "2026-12-16T23:06:50Z"
+        },
+        {
+          "id": "e7",
+          "url": "https://github.com/rameshtarini/mba-internship-engine/issues/115227",
+          "title": "[New] Stripe \u2014 Software Engineer, Terminal Developer Productivity (Tier 2)",
+          "summary": "**Stripe** (Tier 2) just posted a new role. | Field | Value | |-------|-------| | Role | Software Engineer, Terminal Developer Productivity | | Track | other_mba_tech | | MBA | mba",
+          "provider": "github_issues",
+          "authority": "social",
+          "published_at": "2026-12-15T04:33:05Z"
+        }
+      ],
+      "classification": "CONTENT_GAP_HYPOTHESIS",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "AUDIENCE_QUESTION",
+            "fields": [
+              "sources"
+            ],
+            "reason": "cites a viewer question: e7 '[New] Stripe \u2014 Software Engineer, Terminal Developer Productivity (Tie'",
+            "evidence_ids": [
+              "e7"
+            ]
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 2,
+            "reasons": [
+              "promise names a reusable takeaway ('value')",
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 2,
+            "reasons": [
+              "rests on an open question: AUDIENCE_QUESTION",
+              "names the unknown the video resolves"
+            ],
+            "evidence_ids": [
+              "e7"
+            ]
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "quick to produce: missing educational resource baseline: quick"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 4,
+            "reasons": [
+              "no copy, near-duplicate or generic format found"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 2,
+            "reasons": [
+              "curiosity 2/4: a real open question",
+              "a payoff that travels without a trade audience"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 3,
+            "reasons": [
+              "matches the channel's niche/audience/pillars on: develo",
+              "cites a viewer question: e7 '[New] Stripe \u2014 Software Engineer, Terminal Developer Productivity (Tie'"
+            ],
+            "evidence_ids": [
+              "e7"
+            ]
+          }
+        },
+        "defects": [],
+        "version": "creative-quality-2",
+        "defect_codes": [],
+        "primary_lens": "AUDIENCE_QUESTION",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [
+        "craft_concept_cites_audience_evidence"
+      ],
+      "opportunity_lens": "AUDIENCE_QUESTION",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 0,
+        "total": 3,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 3
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [
+    {
+      "slug": "platform_access_policy",
+      "version": 1
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "version": 1
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "version": 1
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "version": 1
+    },
+    {
+      "slug": "yt_live_discovery",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_originality",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "version": 1
+    }
+  ],
+  "claims": [
+    {
+      "id": "c3d9906136d",
+      "kind": "factual",
+      "text": "Figure AI and Stripe are hiring for developer productivity roles, showing it's a growing priority",
+      "reason": "a source mentions Stripe, but not what this sentence says about it",
+      "source": {
+        "id": "e1",
+        "url": "https://github.com/rameshtarini/mba-internship-engine/issues/116850",
+        "title": "[New] Stripe \u2014 Staff Software Engineer, Terminal Developer Productivity (Tier 2)",
+        "relation": "supports",
+        "authority": "social",
+        "published_at": "2026-12-17T01:21:27+00:00"
+      },
+      "status": "UNSUPPORTED",
+      "excerpt": "[New] Stripe \u2014 Staff Software Engineer, Terminal Developer Productivity (Tier 2).",
+      "location": "why_now",
+      "sentence": "Figure AI and Stripe are hiring for developer productivity roles, showing it's a growing priority",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Figure AI and Stripe are hiring for developer productivity roles, showing it's a growing priority.",
+      "source_ids": [
+        "e1",
+        "e17",
+        "e18",
+        "e19"
+      ],
+      "explanation": "a source mentions Stripe, but not what this sentence says about it",
+      "script_version": 1,
+      "evidence_overlap": 0.143,
+      "source_authority": "social",
+      "related_source_ids": [
+        "e17",
+        "e18",
+        "e19"
+      ],
+      "script_fingerprint": "86af66553df170a0233c392a653bc454c7243d9a7858741ff1597c4470333262"
+    },
+    {
+      "id": "c06edb4daeb",
+      "kind": "factual",
+      "text": "The test will show how improving productivity can lead to faster delivery, better quality, and stronger business results.",
+      "reason": "no stored source supports this comparison",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:2",
+      "sentence": "The test will show how improving productivity can lead to faster delivery, better quality, and stronger business results.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "The test will show how improving productivity can lead to faster delivery, better quality, and stronger business results.",
+      "source_ids": [],
+      "explanation": "no stored source supports this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "86af66553df170a0233c392a653bc454c7243d9a7858741ff1597c4470333262"
+    }
+  ],
+  "script": {
+    "hook": "Developer productivity isn't just about writing code\u2014it's about driving business value.",
+    "angle": "Missing Resource",
+    "title": "Why Developers Are Getting Paid to Improve Productivity",
+    "payoff": "Understanding these roles can help you shape your career and impact your team's success.",
+    "shorts": [],
+    "concise": true,
+    "why_now": "Figure AI and Stripe are hiring for developer productivity roles, showing it's a growing priority",
+    "audience": "Software Developers",
+    "narrative": [
+      {
+        "beat": "Job Postings Analysis",
+        "role": "curiosity",
+        "show": "",
+        "broll": "No separate B-roll. Stay on the action.",
+        "sound": "Room tone. No music under the question.",
+        "action": "Ask the question to the lens and stop.",
+        "camera": "Close-up. Eyes to the lens, then the object.",
+        "visual": "",
+        "editing": "Cut before the answer.",
+        "purpose": "Job Postings Analysis",
+        "narration": "We're going to look at job postings for developer productivity roles and see what skills are being sought after.",
+        "transition": "Hard cut to the setup.",
+        "duration_seconds": 8
+      },
+      {
+        "beat": "Why It Matters",
+        "role": "discovery",
+        "show": "",
+        "broll": "No separate B-roll. Stay on the action.",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "Why It Matters",
+        "narration": "We'll see whether these roles are shaping the future of how software is built and how teams operate.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 8
+      },
+      {
+        "beat": "The Business Angle",
+        "role": "payoff",
+        "show": "",
+        "broll": "No separate B-roll. Stay on the action.",
+        "sound": "Let the last line sit. No button sting.",
+        "action": "State what the viewer can do now. Show it once.",
+        "camera": "You and the result in one frame.",
+        "visual": "",
+        "editing": "End on the result, not on a goodbye.",
+        "purpose": "The Business Angle",
+        "narration": "The test will show how improving productivity can lead to faster delivery, better quality, and stronger business results.",
+        "transition": "End.",
+        "duration_seconds": 8
+      }
+    ],
+    "shot_list": [
+      "Job Postings Analysis: Job Postings Analysis",
+      "Why It Matters: Why It Matters",
+      "The Business Angle: The Business Angle"
+    ],
+    "word_count": 55,
+    "next_action": "Fact-check 2 flagged claim(s): correct, re-source or remove each one before approval.",
+    "claim_review": {
+      "version": "clipdesk-claim-review-1",
+      "excluded": {
+        "framing": 2,
+        "proposed_experiment": 2
+      }
+    },
+    "package_error": null,
+    "used_fact_ids": [],
+    "package_source": "deterministic+model",
+    "recording_prep": [
+      "Set up and rehearse the demonstration: We analyze job postings for developer productivity roles and explain why they matter",
+      "Make sure the end result is captured on camera: A clear understanding of how productivity impacts business outcomes",
+      "Rehearse the opening line: Developer productivity isn't just about writing code\u2014it's about driving business value."
+    ],
+    "target_seconds": 45.0,
+    "package_missing": [
+      "broll_requirements",
+      "shorts"
+    ],
+    "package_pending": [],
+    "alternative_hooks": [
+      "Developer productivity isn't just about writing code\u2014it's about driving business value.",
+      "Why are companies paying developers to improve their own productivity?"
+    ],
+    "demo_requirements": [
+      "We analyze job postings for developer productivity roles and explain why they matter"
+    ],
+    "estimated_minutes": 1,
+    "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+    "production_effort": "medium",
+    "thumbnail_concept": "A developer reviewing job postings with a focus on productivity roles",
+    "alternative_titles": [
+      "Understanding Developer Productivity Roles",
+      "The Business Impact of Developer Productivity",
+      "Why Productivity Matters for Developers"
+    ],
+    "broll_requirements": [],
+    "publishing_description": "This video explores how developer productivity roles influence business outcomes and career growth. It analyzes job postings to explain the significance of these positions in driving value and team success."
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-17T19:01:44.731183+00:00",
+  "updated_at": "2026-12-17T19:15:32.500269+00:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": null,
+  "owner_id": "3600ec75-da3c-4454-89b9-9d544b782c6c",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "05fd016c-9643-4464-9621-1c7596b28d52",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+  "demand_signal_ids": [
+    "d1eb06df-bc84-4aa5-b8a5-af2f6caa771b",
+    "5641dcb3-82be-4075-8470-9cff8c8456aa",
+    "81c5b434-625d-49e1-b48e-5d05bbe39f57",
+    "1ca3c71f-47d4-4eaa-ad74-64b1b4943a8e"
+  ],
+  "angles": [
+    {
+      "angle": "Open on this frustration: Developers seeking to understand the business value of productivity. Show one fix a stranger can follow in one sitting",
+      "source": "deterministic_fallback",
+      "approach": "audience_frustration",
+      "why_original": "the video starts from a problem a person hit, not a spec sheet"
+    },
+    {
+      "angle": "Make Why Developers Are Getting Paid to Improve Productivity visible and entertaining in one sitting, with one payoff a stranger understands",
+      "source": "deterministic_fallback",
+      "approach": "accessible_demonstration",
+      "why_original": "accessible and filmable, not a technical comparison"
+    }
+  ],
+  "gaps": [
+    {
+      "gaps": [],
+      "added": 0,
+      "round": 1,
+      "skipped": "gdelt already failed this run's retrieval (unavailable)",
+      "sources": [
+        "gdelt"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 0,
+      "observed": 4,
+      "demand_match": true
+    },
+    "signals": [
+      "d1eb06df-bc84-4aa5-b8a5-af2f6caa771b",
+      "5641dcb3-82be-4075-8470-9cff8c8456aa",
+      "81c5b434-625d-49e1-b48e-5d05bbe39f57",
+      "1ca3c71f-47d4-4eaa-ad74-64b1b4943a8e"
+    ],
+    "creative": {
+      "defects": [],
+      "concept_score": 3,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "repairable": [],
+    "channel_fit": {
+      "gates": [],
+      "matched": [
+        "ai"
+      ],
+      "format_match": null,
+      "production_match": false
+    },
+    "specificity": {
+      "hook": 2,
+      "title": 2,
+      "payoff": 2
+    },
+    "uncertainty": [],
+    "evidence_refs": [
+      {
+        "id": "e1",
+        "url": "https://github.com/AbhirajTiwari12/iship-scan/issues/1402",
+        "title": "\ud83d\udea8 Figure AI \u2014 Developer Productivity Intern",
+        "summary": "## \ud83d\udea8 1 priority posting(s) just detected \u2014 apply now - **Figure AI** \u2014 [Developer Productivity Intern](https://go.vansh.nyc/235) San Jose, CA \u00b7 posted 2026-12-16 18:09 ET \u00b7 B+ \u00b7 SW",
+        "provider": "github_issues",
+        "authority": "social",
+        "published_at": "2026-12-16T23:47:36Z"
+      },
+      {
+        "id": "e4",
+        "url": "https://github.com/AbhirajTiwari12/iship-scan/issues/1395",
+        "title": "\ud83d\udea8 Figure \u2014 Developer Productivity Intern [Summer 2027]",
+        "summary": "## \ud83d\udea8 1 priority posting(s) just detected \u2014 apply now - **Figure** \u2014 [Developer Productivity Intern [Summer 2027]](https://job-boards.greenhouse.io/figureai/jobs/4736955006) San Jos",
+        "provider": "github_issues",
+        "authority": "social",
+        "published_at": "2026-12-16T23:06:50Z"
+      },
+      {
+        "id": "e7",
+        "url": "https://github.com/rameshtarini/mba-internship-engine/issues/115227",
+        "title": "[New] Stripe \u2014 Software Engineer, Terminal Developer Productivity (Tier 2)",
+        "summary": "**Stripe** (Tier 2) just posted a new role. | Field | Value | |-------|-------| | Role | Software Engineer, Terminal Developer Productivity | | Track | other_mba_tech | | MBA | mba",
+        "provider": "github_issues",
+        "authority": "social",
+        "published_at": "2026-12-15T04:33:05Z"
+      }
+    ],
+    "classification": "CONTENT_GAP_HYPOTHESIS",
+    "outcome_pending": false,
+    "creative_quality": {
+      "lenses": [
+        {
+          "lens": "AUDIENCE_QUESTION",
+          "fields": [
+            "sources"
+          ],
+          "reason": "cites a viewer question: e7 '[New] Stripe \u2014 Software Engineer, Terminal Developer Productivity (Tie'",
+          "evidence_ids": [
+            "e7"
+          ]
+        }
+      ],
+      "scores": {
+        "payoff": {
+          "score": 2,
+          "reasons": [
+            "promise names a reusable takeaway ('value')",
+            "no vague-promise or walkthrough defect"
+          ],
+          "evidence_ids": []
+        },
+        "curiosity": {
+          "score": 2,
+          "reasons": [
+            "rests on an open question: AUDIENCE_QUESTION",
+            "names the unknown the video resolves"
+          ],
+          "evidence_ids": [
+            "e7"
+          ]
+        },
+        "feasibility": {
+          "score": 4,
+          "reasons": [
+            "quick to produce: missing educational resource baseline: quick"
+          ],
+          "evidence_ids": []
+        },
+        "originality": {
+          "score": 4,
+          "reasons": [
+            "no copy, near-duplicate or generic format found"
+          ],
+          "evidence_ids": []
+        },
+        "reach_potential": {
+          "score": 2,
+          "reasons": [
+            "curiosity 2/4: a real open question",
+            "a payoff that travels without a trade audience"
+          ],
+          "evidence_ids": []
+        },
+        "audience_relevance": {
+          "score": 3,
+          "reasons": [
+            "matches the channel's niche/audience/pillars on: develo",
+            "cites a viewer question: e7 '[New] Stripe \u2014 Software Engineer, Terminal Developer Productivity (Tie'"
+          ],
+          "evidence_ids": [
+            "e7"
+          ]
+        }
+      },
+      "defects": [],
+      "version": "creative-quality-2",
+      "defect_codes": [],
+      "primary_lens": "AUDIENCE_QUESTION",
+      "near_duplicates": []
+    },
+    "deferred_reasons": [
+      "craft_concept_cites_audience_evidence"
+    ],
+    "opportunity_lens": "AUDIENCE_QUESTION",
+    "algorithm_version": "ccie-qualification-2",
+    "evidence_authority": {
+      "news": 0,
+      "total": 3,
+      "video": 0,
+      "official": 0,
+      "authoritative": 0,
+      "social_discussion": 3
+    }
+  },
+  "concept": {
+    "effort": "quick",
+    "premise": "Developer productivity is no longer just a personal goal\u2014it's a business investment",
+    "surprise": "Productivity is now a business investment, not just a personal goal",
+    "archetype": "MISSING_RESOURCE",
+    "mechanism": "MISSING_RESOURCE",
+    "demonstration": "We analyze job postings for developer productivity roles and explain why they matter",
+    "creator_action": "Analyze job postings and explain their significance",
+    "visible_result": "A clear understanding of how productivity impacts business outcomes",
+    "humor_mechanism": "Unexpected combination of business and tech",
+    "audience_problem": "Developers seeking to understand the business value of productivity",
+    "existing_coverage": [],
+    "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+    "why_keep_watching": "See how productivity is reshaping the developer role in 2026",
+    "unique_contribution": "Shows how productivity is now a business metric, not just a developer goal",
+    "viewer_transformation": "Shift from seeing productivity as personal to understanding it as strategic"
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "medium",
+  "channel_name": "Mission 031",
+  "versions": [
+    {
+      "id": "426e1e14-7ccc-4da8-964a-d3cfbd74b434",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-17T19:07:44.145484+00:00"
+    }
+  ],
+  "blocking_claims": [
+    {
+      "id": "c3d9906136d",
+      "kind": "factual",
+      "text": "Figure AI and Stripe are hiring for developer productivity roles, showing it's a growing priority",
+      "reason": "a source mentions Stripe, but not what this sentence says about it",
+      "source": {
+        "id": "e1",
+        "url": "https://github.com/rameshtarini/mba-internship-engine/issues/116850",
+        "title": "[New] Stripe \u2014 Staff Software Engineer, Terminal Developer Productivity (Tier 2)",
+        "relation": "supports",
+        "authority": "social",
+        "published_at": "2026-12-17T01:21:27+00:00"
+      },
+      "status": "UNSUPPORTED",
+      "excerpt": "[New] Stripe \u2014 Staff Software Engineer, Terminal Developer Productivity (Tier 2).",
+      "location": "why_now",
+      "sentence": "Figure AI and Stripe are hiring for developer productivity roles, showing it's a growing priority",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Figure AI and Stripe are hiring for developer productivity roles, showing it's a growing priority.",
+      "source_ids": [
+        "e1",
+        "e17",
+        "e18",
+        "e19"
+      ],
+      "explanation": "a source mentions Stripe, but not what this sentence says about it",
+      "script_version": 1,
+      "evidence_overlap": 0.143,
+      "source_authority": "social",
+      "related_source_ids": [
+        "e17",
+        "e18",
+        "e19"
+      ],
+      "script_fingerprint": "86af66553df170a0233c392a653bc454c7243d9a7858741ff1597c4470333262"
+    },
+    {
+      "id": "c06edb4daeb",
+      "kind": "factual",
+      "text": "The test will show how improving productivity can lead to faster delivery, better quality, and stronger business results.",
+      "reason": "no stored source supports this comparison",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:2",
+      "sentence": "The test will show how improving productivity can lead to faster delivery, better quality, and stronger business results.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "The test will show how improving productivity can lead to faster delivery, better quality, and stronger business results.",
+      "source_ids": [],
+      "explanation": "no stored source supports this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "86af66553df170a0233c392a653bc454c7243d9a7858741ff1597c4470333262"
+    }
+  ],
+  "readiness": "NEEDS_FACT_CHECK",
+  "tier": "viable_recommendation",
+  "tier_label": "Viable \u00b7 below the qualified bar",
+  "delivery": {
+    "narration": "ready",
+    "package": "complete",
+    "recordable": true,
+    "pending_fields": []
+  },
+  "recommendation": {
+    "state": "incomplete",
+    "missing": [
+      {
+        "item": "narrative",
+        "reason": "no beat-by-beat narrative"
+      },
+      {
+        "item": "scenes",
+        "reason": "fewer scenes than beats needed"
+      },
+      {
+        "item": "visual_instructions",
+        "reason": "beat(s) without visual instructions: Job Postings Analysis, Why It Matters, The Business Angle"
+      },
+      {
+        "item": "shorts",
+        "reason": "no Shorts opportunity"
+      }
+    ],
+    "checks": {
+      "title": true,
+      "premise": true,
+      "audience": true,
+      "evidence": true,
+      "hook": true,
+      "spoken_script": true,
+      "narrative": false,
+      "scenes": false,
+      "examples": true,
+      "visual_instructions": false,
+      "shot_list": true,
+      "recording_prep": true,
+      "thumbnail_concepts": true,
+      "publishing_description": true,
+      "shorts": false
+    }
+  },
+  "viewer": {
+    "role": "creator"
+  },
+  "rules": [
+    {
+      "slug": "platform_access_policy",
+      "format": "all",
+      "version": 1,
+      "platform": "all",
+      "statement": "Use official APIs within their terms and quotas; do not circumvent restrictions or scrape in place of a restricted API.",
+      "limitations": "Applies to every platform adapter, including future ones.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/developer-policies"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "format": "reels",
+      "version": 1,
+      "platform": "instagram",
+      "statement": "Publish Reels as vertical, natively presented video; watermarked re-uploads from other apps are treated as lower quality.",
+      "limitations": "General platform guidance; specifics change, re-verify at review date.",
+      "source_urls": [
+        "https://developers.facebook.com/docs/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "format": "short_video",
+      "version": 1,
+      "platform": "tiktok",
+      "statement": "TikTok documents interest-based delivery; the opening must signal who the video is for.",
+      "limitations": "Creator-support documentation is general; no algorithmic detail.",
+      "source_urls": [
+        "https://support.tiktok.com/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Creating additional derived metrics or retaining data beyond ordinary conditions requires the applicable approval; standard mode shows authorised native statistics only.",
+      "limitations": "Mandatory gate; cannot be disabled by an editorial preference.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/derived-metrics-policy"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Synthetic or AI-generated content that could be mistaken for real may require a disclosure label.",
+      "limitations": "Mandatory gate; disclosure requirements evolve, re-verify at review date.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/14328491"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_live_discovery",
+      "format": "live",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Live streams appear in dedicated live surfaces as well as in recommendations; state clearly what a live session will cover before it starts.",
+      "limitations": "Same source as long-form discovery; live-specific detail is limited.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Match the video to the viewers it is meant for: YouTube documents that recommendations and search results are personalised from watch and search history.",
+      "limitations": "Platform description, not a published weight or formula.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_originality",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Do not rebroadcast or lightly repackage existing content; monetisation policies distinguish original work with added value from repeats.",
+      "limitations": "Policy text is high level; case-by-case decisions belong to the platform.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/1311392"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Shorts are discovered in a separate feed; make the subject understandable in the first moments without external context.",
+      "limitations": "Documentation describes discovery surfaces, not ranking weights.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/11914225"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Clipdesk editorial hypothesis: a Short that resolves its promise inside itself is more useful than one that points at another video.",
+      "limitations": "Hypothesis awaiting human-labelled validation; no official confirmation.",
+      "source_urls": [],
+      "evidence_level": "E",
+      "enforcement_type": "EXPERIMENTAL_HYPOTHESIS"
+    }
+  ]
+}

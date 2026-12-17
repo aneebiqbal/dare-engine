@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Game Awards Analysis</title>
+  <style>
+    body {
+      background-color: #151515;
+      color: #D4ff45;
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+    }
+    #clipdesk-control {
+      padding: 20px 40px;
+      font-size: 24px;
+      background-color: #222;
+      border: 2px solid #D4ff45;
+      color: #D4ff45;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+    #clipdesk-result {
+      font-size: 20px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <button id="clipdesk-control">Analyze Awards</button>
+  <div id="clipdesk-result">Press the button to analyze.</div>
+
+  <script>
+    const button = document.getElementById('clipdesk-control');
+    const result = document.getElementById('clipdesk-result');
+
+    let analysisCount = 0;
+
+    button.addEventListener('click', () => {
+      analysisCount++;
+      const analysis = [
+        "The 2026 Game Awards highlighted a strong push for political representation in game narratives.",
+        "Several nominees addressed social justice themes, reflecting a growing trend in the industry.",
+        "The political tone was subtle but present, with many winners acknowledging real-world issues.",
+        "This shift indicates a broader cultural movement within gaming.",
+        "The awards served as a platform for meaningful discourse beyond entertainment."
+      ];
+      result.textContent = analysis[analysisCount % analysis.length];
+    });
+  </script>
+</body>
+</html>

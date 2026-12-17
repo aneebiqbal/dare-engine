@@ -1,0 +1,94 @@
+{
+  "items": [
+    {
+      "id": "ea257bd6-5ad7-4ae7-b073-ad96dcb1ff7b",
+      "user_id": "3600ec75-da3c-4454-89b9-9d544b782c6c",
+      "idea_id": "7423fabc-dad1-4a8e-9f81-c02c4b83def0",
+      "action": "prepare_recording",
+      "input_revision": "fbb006646a9621ff",
+      "state": "done",
+      "attempts": 1,
+      "job_id": "1e60ea52-13d6-4267-b216-afadfae32ef9",
+      "result": {
+        "package": {
+          "demo": {
+            "why": "This mechanism needs a person, a live model or an external site, so the package ships the build prompt and steps instead of a fake demo.",
+            "kind": null,
+            "label": null,
+            "available": false
+          },
+          "title": "",
+          "tools": [
+            "A code editor",
+            "A browser",
+            "Screen recording"
+          ],
+          "outcome": "We will see \u2014 the demo shows what actually happens, never a promised result.",
+          "language": "en",
+          "mechanism": null,
+          "face_camera": "optional",
+          "functionality": [
+            "One screen. If it needs a second view, it is too big for a first video.",
+            "One input the creator controls live (a button, a text field, a slider).",
+            "One visible output that changes when the input changes.",
+            "The demonstration is: A developer reviews the 2026 Game Awards and discusses their political implications.",
+            "The viewer must be able to see: The developer shares their analysis of the political tone of the awards."
+          ],
+          "visual_design": {
+            "layout": "One centred column on a plain background; the control sits above the result.",
+            "motion": "Instant state change on press; one short transition (150\u2013250 ms) so the cause and effect read on screen.",
+            "palette": "Dark background, one high-contrast accent, no decoration that does not carry meaning.",
+            "elements": [
+              "A title in plain words (the premise).",
+              "One large control the creator can press on camera.",
+              "One large result area that changes state.",
+              "A small counter or status line that proves something happened."
+            ],
+            "reference": "The concept's own demonstration description."
+          },
+          "test_procedure": [
+            "Open the file with no internet connection; it must still work.",
+            "Press the control three times in a row. It must respond every time.",
+            "Try one input you know is wrong. It must not crash or hang.",
+            "Read the result out loud in one sentence. If you cannot, simplify before filming."
+          ],
+          "coding_agent_prompt": "Build a tiny, self-contained demonstration for a short video. Scope: ONE HTML file, no backend, no dependencies, no network calls, under ~200 lines, runnable by double-clicking. Do not invent a result; the page must show whatever actually happens.\nTitle: \nPremise: A developer analyzes the 2026 Game Awards and their political undertones.\nDemonstrate: A developer reviews the 2026 Game Awards and discusses their political implications.\nThe viewer should see: The developer shares their analysis of the political tone of the awards.\nDeliver the file and the exact steps to reproduce the demonstration.",
+          "demonstration_steps": [
+            "Open the prepared demo (or the file the coding agent returned) in a browser.",
+            "Set the window to the recording size before you start; do not resize mid-take.",
+            "Press the control once and let the result settle \u2014 do not narrate over the change.",
+            "Repeat once so you have a clean second take.",
+            "If it fails, keep the failure and say what you expected instead."
+          ],
+          "recording_opportunities": [
+            "A 3-second before/after: the screen unchanged, then the result.",
+            "Your hand on the control and the result in the same frame, if you show hands.",
+            "A quiet 2-second hold on the result so the edit has somewhere to land."
+          ],
+          "minimum_viable_invention": "Build the smallest thing that shows \u201cA developer analyzes the 2026 Game Awards and their political undertones.\u201d on screen, then capture it happening."
+        }
+      },
+      "error": null,
+      "created_at": "2026-12-17T19:24:11.450962+00:00",
+      "updated_at": "2026-12-17T19:24:11.549521+00:00"
+    },
+    {
+      "id": "95e3b496-1468-4459-962b-f0a3daec47d2",
+      "user_id": "3600ec75-da3c-4454-89b9-9d544b782c6c",
+      "idea_id": "7423fabc-dad1-4a8e-9f81-c02c4b83def0",
+      "action": "prepare_demonstration",
+      "input_revision": "43cf9914408c6d11",
+      "state": "done",
+      "attempts": 1,
+      "job_id": "28a215a3-90ee-4a01-9e7c-246625649646",
+      "result": {
+        "bytes": 1699,
+        "gates": [],
+        "version_id": "e59df26f-694d-423e-806b-fd3f28587b98"
+      },
+      "error": null,
+      "created_at": "2026-12-17T19:21:12.775542+00:00",
+      "updated_at": "2026-12-17T19:21:56.022145+00:00"
+    }
+  ]
+}

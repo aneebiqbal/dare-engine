@@ -1,0 +1,62 @@
+[
+    {
+        "angle": "Explaining the hidden potential of Apple's Harbor app for local AI",
+        "score": 87.5,
+        "title": "Why Apple's New Mac App Could Change Local AI Forever",
+        "run_id": "06227e3c-6a2b-4380-a67c-5f0b2558eb82",
+        "idea_id": "1597f793-9983-4292-8efb-1e470566e770",
+        "verdict": "VIABLE",
+        "why_now": "Apple's new Harbor app is making running local AI models easier than ever",
+        "evidence": 1,
+        "interest": "Local AI models",
+        "interest_id": "6e41f783-aba7-4159-8eef-41afb9289523"
+    },
+    {
+        "angle": "Focuses on real-world, non-technical frustrations with embedded AI tools",
+        "score": 76.25,
+        "title": "Why AI Coding Tools Fail When You're Not in the Terminal",
+        "run_id": "dda3de79-26f0-4b0c-9b71-9e721f9e19e8",
+        "idea_id": "c1d2e678-4819-489d-9688-7d0c0510e5e8",
+        "verdict": "VIABLE",
+        "why_now": "",
+        "evidence": 1,
+        "interest": "AI coding tools",
+        "interest_id": "be5b3816-8861-4aae-808f-07d65122a79f"
+    },
+    {
+        "angle": "Missing Resource",
+        "score": 76.25,
+        "title": "Why Developers Are Getting Paid to Improve Productivity",
+        "run_id": "2792d539-6ed3-47e2-98d6-8a5fe227915c",
+        "idea_id": "bb738e2e-132e-4b07-b508-ff94fb1bc051",
+        "verdict": "VIABLE",
+        "why_now": "Figure AI and Stripe are hiring for developer productivity roles, showing it's a growing priority",
+        "evidence": 3,
+        "interest": "Developer productivity",
+        "interest_id": "be33c351-ef3d-46da-83f2-2f597e39e24e"
+    },
+    {
+        "angle": "Audience Question",
+        "score": 73.75,
+        "title": "Is 2026 the Year Games Awards Finally Got Political?",
+        "run_id": "2792d539-6ed3-47e2-98d6-8a5fe227915c",
+        "idea_id": "7423fabc-dad1-4a8e-9f81-c02c4b83def0",
+        "verdict": "VIABLE",
+        "why_now": "e6: Is 2026 the year games awards finally got political? At the glitzed Gam",
+        "evidence": 1,
+        "interest": "Developer productivity",
+        "interest_id": "be33c351-ef3d-46da-83f2-2f597e39e24e"
+    },
+    {
+        "angle": "Investigating the growing political influence at game awards",
+        "score": 70.0,
+        "title": "What's the Real Answer to the Game Awards Political Shift?",
+        "run_id": "06227e3c-6a2b-4380-a67c-5f0b2558eb82",
+        "idea_id": "f463170a-31b4-4e46-935c-c9123c2c3d70",
+        "verdict": "VIABLE",
+        "why_now": "Game developers are increasingly using awards shows to express political views",
+        "evidence": 2,
+        "interest": "Local AI models",
+        "interest_id": "6e41f783-aba7-4159-8eef-41afb9289523"
+    }
+]

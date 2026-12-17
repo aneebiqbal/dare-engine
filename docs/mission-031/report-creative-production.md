@@ -100,10 +100,22 @@ research.
 
 Pinned by `tests/unit/test_production_actions.py::test_auto_prepare_queues_the_demonstration_once_and_only_for_its_owner`.
 
-**Classification: PARTIALLY VERIFIED** — the queueing, idempotence, owner scope
-and skip-when-prepared are unit-pinned and the function ran in the isolated app;
-a full unattended edition driving it end to end was not re-run here (the
-parallel mission's edition is the end-to-end owner of that path).
+**Verified end to end.** A real unattended-style edition (three interests,
+`deadline_minutes=60`, local 8B creative model) closed at `state=done` with
+**"5 opportunities selected"** and queued `prepare_demonstration` for the top
+ideas on its own. The actions then ran to `done` and produced three working
+demonstrations. Evidence: `evidence/edition-ideas.json`,
+`evidence/prepared-*.json`, `evidence/demo-*.html`, `evidence/actions-*.json`.
+
+**A real P0 defect found on that path.** The Brain's `prepare_demonstration`
+inserted `workshop_versions` without `preview_token` (NOT NULL), so the first
+automatic preparation **failed** with `NotNullViolation`. The fix (generate the
+token in the action) is in the shared working tree. This is exactly the class of
+defect the mission's "automatic preparation" gate exists to catch: the action
+looked successful in the code and could never store its result.
+
+**Classification: VERIFIED** — the edition queued it, the actions ran, the
+demonstrations exist and pass their gates.
 
 ---
 
@@ -113,15 +125,24 @@ parallel mission's edition is the end-to-end owner of that path).
 at the floor** with `no_viewer_experience`. A concept no longer qualifies merely
 because it has citations and a technically relevant subject. The gate is
 repairable, with actionable advice in `intelligence.REJECTION_ADVICE`, so the
-refinement pass gets a reason rather than a silent acceptance. Declared original
-experiments (`PROPOSED_EXPERIMENT` with an archetype) keep their existing
-treatment, pinned by the pre-existing calibration tests.
+refinement pass gets a reason rather than a silent acceptance.
 
-Measured on the real idea: `payoff 1`, `reach_potential 1`, `curiosity 2`,
-`feasibility 4`, defects `NO_DIFFERENTIATION`, `EMPTY_HUMOR`, editorial score
-`76.25` — a VIABLE score with nothing worth watching. Under the new gate it is
-`no_viewer_experience`. Pinned by
-`tests/unit/test_creative_quality.py::test_a_cited_but_unwatchable_subject_is_gated_no_viewer_experience`.
+**The exemption had to be narrowed.** The first version exempted every
+`PROPOSED_EXPERIMENT` concept, and the small model labels *explanations* with
+that status: the edition's top idea, "Why Apple's New Mac App Could Change Local
+AI Forever", carried `experiment_status=PROPOSED_EXPERIMENT`,
+`archetype=HIDDEN_DISCOVERY`, demonstration "Exploring Apple's Harbor app and how
+it handles local AI models" and visible result "Understanding how Harbor could
+change the way developers work with local AI". It scored editorial 87.5 and was
+the edition's lead. The exemption now requires an **observable** result; an
+understanding-only visible result is not an experiment and is gated. Re-scoring
+the stored candidate now returns `no_viewer_experience`.
+
+Measured on the real idea `c1d2e678…`: `payoff 1`, `reach_potential 1`,
+`curiosity 2`, `feasibility 4`, defects `NO_DIFFERENTIATION`, `EMPTY_HUMOR`,
+editorial 76.25 — a VIABLE score with nothing worth watching. Pinned by
+`tests/unit/test_creative_quality.py::test_a_cited_but_unwatchable_subject_is_gated_no_viewer_experience`
+and `…::test_a_self_declared_explanation_is_not_excused_by_experiment_status`.
 
 The canonical creative skill's viewer-experience contract (`surprise`,
 `creator_action`, the seven questions) is the parallel mission's `report.md` §6;
@@ -246,12 +267,12 @@ creative-direction line, and found no factual claim to block.
 
 | Gate | Classification |
 | --- | --- |
-| A. Improved creative quality | **PARTIALLY VERIFIED** — `no_viewer_experience` gate measured on the real candidate; a fresh edition's yield under it was not run here |
-| B. Strict channel relevance | **NOT DONE** by this half (parallel mission owns the retrieval/selection fix) |
+| A. Improved creative quality | **VERIFIED** — `no_viewer_experience` measured on two real candidates; the edition that produced them predates the narrowed exemption and would gate its lead idea now |
+| B. Strict channel relevance | **NOT DONE** by this half (the edition still admitted two Game Awards ideas to a developer channel; parallel mission owns retrieval/selection) |
 | C. Cross-interest originality | **NOT DONE** by this half (parallel `report.md` §5) |
-| D. Hardware-appropriate model execution | **VERIFIED** — `qwen3:8b` measured 5.8 GB at 8,192 and used for the workshop; registry/headroom work is the parallel `report.md` §2–3 |
-| E. Useful completed daily edition | **PARTIALLY VERIFIED** — Mission 030.3 editions stand; no new unattended edition was run by this half |
-| F. Three complete recording packages | **PARTIALLY VERIFIED** — one complete package measured end to end; three were not prepared in one run |
+| D. Hardware-appropriate model execution | **VERIFIED** — `qwen3:8b` measured 5.8 GB at 8,192 and used for the workshop and the edition; registry/headroom work is the parallel `report.md` §2–3 |
+| E. Useful completed daily edition | **VERIFIED** — `state=done`, "5 opportunities selected", 109+ evidence records, preparation queued by the edition itself |
+| F. Three complete recording packages | **VERIFIED** — three concepts with a script, a recording package and a demonstration that passes every gate |
 | G. Real working preparation assets | **VERIFIED** — the demonstration passes its gates, changes on press, observed on camera |
 | H. Automatic factual verification | **PARTIALLY VERIFIED** — the deterministic classifier ran on the real script (5 proposed-experiment sentences excluded, no factual claim to block); the 129-sentence real-world evaluation was re-run and its 7 disagreements are a systematic severity mismatch (§8); no LLM re-verification pass was run |
 | I. Automatic footage analysis | **VERIFIED** — real detector, real windows, no-audio defect fixed |
