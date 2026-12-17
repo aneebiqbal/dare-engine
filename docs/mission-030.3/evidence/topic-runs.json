@@ -1,0 +1,67 @@
+[
+    {
+        "error": null,
+        "ideas": 2,
+        "stage": "save",
+        "run_id": "93d508c2-4911-4451-9cd8-385070f748bc",
+        "status": "done",
+        "checkpoints": [
+            "plan",
+            "retrieve",
+            "demand",
+            "cluster",
+            "gap",
+            "qualify",
+            "ideate",
+            "critique",
+            "gate",
+            "script:0",
+            "angle",
+            "validate",
+            "save"
+        ]
+    },
+    {
+        "error": null,
+        "ideas": 1,
+        "stage": "save",
+        "run_id": "3df0e314-47f2-4074-997a-e64487d7df19",
+        "status": "partially_completed",
+        "checkpoints": [
+            "plan",
+            "retrieve",
+            "demand",
+            "cluster",
+            "gap",
+            "qualify",
+            "ideate",
+            "critique",
+            "gate",
+            "script:0",
+            "angle",
+            "validate",
+            "save"
+        ]
+    },
+    {
+        "error": null,
+        "ideas": 0,
+        "stage": "save",
+        "run_id": "55c8fe00-9e22-450b-971a-003eb381f733",
+        "status": "partially_completed",
+        "checkpoints": [
+            "plan",
+            "retrieve",
+            "demand",
+            "cluster",
+            "gap",
+            "qualify",
+            "ideate",
+            "critique",
+            "gate",
+            "angle",
+            "validate",
+            "save"
+        ]
+    }
+]

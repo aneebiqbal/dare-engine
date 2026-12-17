@@ -1,0 +1,18 @@
+[
+    {
+        "count": 28,
+        "provider": "github_issues"
+    },
+    {
+        "count": 45,
+        "provider": "hackernews"
+    },
+    {
+        "count": 12,
+        "provider": "rss"
+    },
+    {
+        "count": 24,
+        "provider": "stackexchange"
+    }
+]

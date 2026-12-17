@@ -1,0 +1,29 @@
+[
+    {
+        "angle": "Real World Story",
+        "score": "72.5",
+        "title": "Why 2026’s Game Awards Were Political (But You Didn’t Notice)",
+        "verdict": "VIABLE",
+        "why_now": "Breaking news from the 2026 Game Awards",
+        "evidence": 1,
+        "interest": "8226ae7a-ccde-4f18-b0a2-bf4954922e94"
+    },
+    {
+        "angle": "Developer productivity tools",
+        "score": "82.5",
+        "title": "Why Your Code Breaks on Edge AI Without Changing Anything",
+        "verdict": "VIABLE",
+        "why_now": "e3",
+        "evidence": 1,
+        "interest": "8226ae7a-ccde-4f18-b0a2-bf4954922e94"
+    },
+    {
+        "angle": "COUNTERINTUITIVE_EXPLANATION",
+        "score": "86.25",
+        "title": "Local AI Models Don’t Need the Internet (Here’s Why)",
+        "verdict": "VIABLE",
+        "why_now": "This week",
+        "evidence": 1,
+        "interest": "d8d3d6d8-f8ab-4cd2-a1fb-d1558df9f997"
+    }
+]

@@ -1,0 +1,139 @@
+{
+    "runs": [
+        {
+            "ideas": 2,
+            "label": "Developer productivity tools",
+            "run_id": "93d508c2-4911-4451-9cd8-385070f748bc",
+            "status": "done",
+            "topic_id": "8226ae7a-ccde-4f18-b0a2-bf4954922e94",
+            "started_at": "2026-12-17T14:39:40.245844+00:00",
+            "interest_id": "ffffffff-6666-4444-3333-222222222222",
+            "started_by_pipeline": true
+        },
+        {
+            "ideas": 1,
+            "label": "Local AI models",
+            "run_id": "3df0e314-47f2-4074-997a-e64487d7df19",
+            "status": "partially_completed",
+            "topic_id": "d8d3d6d8-f8ab-4cd2-a1fb-d1558df9f997",
+            "started_at": "2026-12-17T14:39:40.257563+00:00",
+            "interest_id": "eeeeeeee-5555-4444-3333-222222222222",
+            "started_by_pipeline": true
+        },
+        {
+            "ideas": 0,
+            "label": "AI coding tools",
+            "run_id": "55c8fe00-9e22-450b-971a-003eb381f733",
+            "status": "partially_completed",
+            "topic_id": "2e0bea08-b91f-4e8f-aa79-b50668f8dd46",
+            "started_at": "2026-12-17T14:42:21.482329+00:00",
+            "interest_id": "dddddddd-4444-4444-4444-444444444444",
+            "started_by_pipeline": true
+        }
+    ],
+    "ideas": [
+        {
+            "angle": "COUNTERINTUITIVE_EXPLANATION",
+            "score": 86.25,
+            "title": "Local AI Models Don’t Need the Internet (Here’s Why)",
+            "run_id": "3df0e314-47f2-4074-997a-e64487d7df19",
+            "idea_id": "c6e7e665-ff0e-48e1-b2bd-fa7f46a79639",
+            "verdict": "VIABLE",
+            "why_now": "This week",
+            "evidence": 1,
+            "interest": "Local AI models",
+            "interest_id": "eeeeeeee-5555-4444-3333-222222222222"
+        },
+        {
+            "angle": "Developer productivity tools",
+            "score": 82.5,
+            "title": "Why Your Code Breaks on Edge AI Without Changing Anything",
+            "run_id": "93d508c2-4911-4451-9cd8-385070f748bc",
+            "idea_id": "5d5844a7-2171-4550-804a-95ac0c1c8d8b",
+            "verdict": "VIABLE",
+            "why_now": "e3",
+            "evidence": 1,
+            "interest": "Developer productivity tools",
+            "interest_id": "ffffffff-6666-4444-3333-222222222222"
+        },
+        {
+            "angle": "Real World Story",
+            "score": 72.5,
+            "title": "Why 2026’s Game Awards Were Political (But You Didn’t Notice)",
+            "run_id": "93d508c2-4911-4451-9cd8-385070f748bc",
+            "idea_id": "4ea7bad7-4208-41d9-a958-daab644117a8",
+            "verdict": "VIABLE",
+            "why_now": "Breaking news from the 2026 Game Awards",
+            "evidence": 1,
+            "interest": "Developer productivity tools",
+            "interest_id": "ffffffff-6666-4444-3333-222222222222"
+        }
+    ],
+    "notes": [
+    ],
+    "limits": {
+        "parallel": 2,
+        "max_ideas": 5,
+        "queue_limit": 8,
+        "max_interests": 3,
+        "daily_run_budget": 4,
+        "deadline_minutes": 60
+    },
+    "context": {
+        "note": "the context refresh did not finish in time (queued); the last saved context was used",
+        "model": null,
+        "state": "queued",
+        "detail": null,
+        "job_id": "f246d971-0d85-43ee-bd0c-06ef3fe6f2db",
+        "reused": false,
+        "version": 0,
+        "youtube": null,
+        "requested_at": "2026-12-17T14:35:38.182138+00:00"
+    },
+    "dropped": [
+    ],
+    "interests": [
+        {
+            "ideas": 0,
+            "label": "Developer productivity tools",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "ffffffff-6666-4444-3333-222222222222",
+            "last_researched_at": null
+        },
+        {
+            "ideas": 0,
+            "label": "Local AI models",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "eeeeeeee-5555-4444-3333-222222222222",
+            "last_researched_at": null
+        },
+        {
+            "ideas": 2,
+            "label": "AI coding tools",
+            "reason": "researched 1 h ago; evidence is recent",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": "2e0bea08-b91f-4e8f-aa79-b50668f8dd46",
+            "interest_id": "dddddddd-4444-4444-4444-444444444444",
+            "last_researched_at": "2026-12-17T14:26:41.583286+00:00"
+        }
+    ],
+    "generated_at": "2026-12-17T14:53:48.178530+00:00",
+    "opportunities": {
+        "state": "failed",
+        "detail": "deferred: the qwen3:4b model needs about 12.6 GB but only 12.0 GB is free",
+        "slate_id": "da81acd1-7d2f-4ee5-915b-507b6fe0b4ac",
+        "reason_fewer": "deferred",
+        "requested_at": "2026-12-17T14:53:48.176223+00:00"
+    },
+    "elapsed_seconds": 1090
+}
