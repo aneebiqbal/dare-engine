@@ -132,10 +132,14 @@ def main() -> None:
     ap.add_argument("--tasks",
                     default=str(ROOT / "benchmarks" / "datasets" / "model_router_tasks.json"))
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--capability", default="",
+                    help="only tasks with this capability (e.g. creative)")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
     tasks = json.load(open(args.tasks, encoding="utf-8"))["tasks"]
+    if args.capability:
+        tasks = [t for t in tasks if t.get("capability") == args.capability]
     if args.limit:
         tasks = tasks[:args.limit]
     rows = []
