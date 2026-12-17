@@ -41,6 +41,9 @@ with it.
 | `70b6a196` | strict relevance, the viewer critic, experiment classes, mechanism cap, readiness contract |
 | `462c92bb` | the gates the real edition exposed (rescue, skeletal demo, warm admission, audit reclassification) |
 | `dc3ee624` | certified demos, the fresh video, the claim closure |
+| `a8b6d592` | the independent review's real defects (jump physics, frozen video, matched concepts) |
+| `b9612a75` | the 0.3.0 version bump |
+| `722056c1` | the sealed 0.3.0 DMG and the owner's updated application |
 
 **Gate A: VERIFIED.** The working tree is one release candidate; no specialist's
 work was overwritten. The parallel half's report (`report.md`) and evidence are
