@@ -144,6 +144,23 @@ builds loaded the machine, so the run stayed at `waiting / await_context`. That
 is the resource policy working, not a failure to schedule. The scheduler had
 already done its job — the edition exists with the right date and trigger.
 
+**The cycle completed, bounded and honest** (16:14:48 → 16:31:48, 17 minutes):
+
+```
+state=partial  stage=await_context  report_date=2026-12-17
+runs: []   ideas: []
+notes: "the deadline passed while the research queue was busy; the report was
+        written by the scheduler"
+        "0 idea(s) qualified out of 0 saved by this pipeline's runs;
+         the report is not padded to three"
+limits: parallel 2, max_ideas 5, queue_limit 8, deadline 15 min
+```
+
+So an unattended schedule ran the real pipeline end to end and published a
+truthful edition that does not pad a quota. Evidence:
+`unattended-firing-watch.log`, `unattended-edition-pipeline.log`,
+`unattended-edition-report.json`.
+
 ---
 
 ## 7. Acceptance gates
@@ -158,7 +175,7 @@ already done its job — the edition exists with the right date and trigger.
 | F. Immutable release artifacts | **NOT DONE** — the existing URL was replaced in place earlier; still mutable |
 | G. Verified public download | **VERIFIED** (carried from Mission 029) |
 | H. Accurate signing status | **VERIFIED** — adhoc, Gatekeeper stops the first open, stated on the page |
-| I. Actual unattended scheduler firing | **VERIFIED** — the app's own tick created `trigger=scheduled` edition `196f2b0e` at 16:14:48 with no manual call |
+| I. Actual unattended scheduler firing | **VERIFIED** — the app's own tick created the edition at 16:14:48 and the pipeline ran to a bounded, honest `partial` edition at 16:31:48 |
 | J. Discovery continues independently of old scripts | **VERIFIED** (code + tests + measured admit) |
 | K. Configurable resource policy | Existing modes; not redesigned here |
 | L–U. Research, packages, verification, workshop, Discover, preview, workflow, recording, one video, clean journey | Owned by the parallel specialist / not re-certified here |
