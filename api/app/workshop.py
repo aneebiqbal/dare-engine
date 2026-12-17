@@ -225,6 +225,13 @@ def validate_demo(html: str) -> list[str]:
     # JSON, so a wrapper is never stored as if it were the artifact.
     if html.lstrip()[:1] in "{[":
         gates.append("json_not_html")
+    # A page that ships a literal placeholder ("... our CSS ...") is a sketch,
+    # not a demonstration. Measured 2026-12-17 on qwen3:4b: the extracted page
+    # had a <style> block containing only an ellipsis and a crash counter, so
+    # every structural gate passed on an artifact that was never built.
+    if re.search(r"<style\b[^>]*>\s*(?:\.\.\.|…)\s*</style>", html, re.I | re.S) \
+            or re.search(r"\bour CSS\b", html, re.I):
+        gates.append("placeholder_content")
     # The result element must be reachable from the script: a control that does
     # not update the result is exactly the "press does nothing" failure.
     scripts = " ".join(re.findall(r"<script\b[^>]*>(.*?)</script>", html, re.I | re.S))

@@ -59,6 +59,15 @@ def test_a_repeated_id_is_renamed_deterministically():
     assert 'id="clipdesk-result"' in fixed
 
 
+def test_a_page_that_ships_a_placeholder_stylesheet_is_refused():
+    """Measured 2026-12-17: the extracted page's <style> was only an ellipsis.
+
+    Every structural gate passed, so a sketch was stored as a demonstration.
+    """
+    html = VALID.replace("<script>", "<style>... our CSS ...</style><script>")
+    assert "placeholder_content" in gates(html)
+
+
 def test_reasoning_prose_around_the_page_is_not_stored():
     """Measured 2026-12-17: the 4B answered with its reasoning, then the page.
 

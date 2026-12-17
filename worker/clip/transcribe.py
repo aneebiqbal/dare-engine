@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import dataclasses
 import gc
+import pathlib
+import shutil
+import subprocess
 import threading
 
 _lock = threading.Lock()
@@ -127,6 +130,30 @@ def unload() -> None:
         gc.collect()
 
 
+def _has_audio(path: str) -> bool:
+    """Whether the file carries an audio stream at all.
+
+    A screen recording captured without a microphone has no audio track, and
+    faster-whisper's decoder raises ``IndexError: tuple index out of range``
+    rather than an empty result (measured 2026-12-17 on a Playwright capture).
+    There is nothing to transcribe, so the caller reports no words instead of
+    failing the whole analysis.
+    """
+    probe = shutil.which("ffprobe")
+    if not probe:
+        return True
+    if not pathlib.Path(path).exists():
+        # A missing file is the caller's error, not a silent one: keep the old
+        # path so the failure is the model's, not a silent empty transcript.
+        return True
+    out = subprocess.run(
+        [probe, "-v", "error", "-select_streams", "a",
+         "-show_entries", "stream=index", "-of", "csv=p=0", path],
+        capture_output=True, text=True,
+    )
+    return bool(out.stdout.strip())
+
+
 def transcribe(path: str, language: str | None = None) -> list[Word]:
     """Word-level timestamps, in seconds from the start of `path`.
 
@@ -137,6 +164,10 @@ def transcribe(path: str, language: str | None = None) -> list[Word]:
     from worker_app.config import settings
 
     global _last_compute, _last_language
+    if not _has_audio(path):
+        # No track, no words. The visual half of the analysis still runs.
+        _last_compute = _cpu_compute(settings)
+        return []
     if settings.mlx_whisper_url:
         try:
             words, detected = _mlx_bridge_words(path, language)

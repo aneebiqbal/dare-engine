@@ -1,0 +1,120 @@
+{
+  "source": {
+    "recording_id": "22975bb6-dbbc-4af2-b710-414373e9e71e",
+    "filename": "capture.mp4",
+    "duration_seconds": 55.68
+  },
+  "plan": {
+    "basis": "planned scene timings",
+    "items": [
+      {
+        "index": 1,
+        "scene": "The Web Trap",
+        "speed": 1.0,
+        "caption": "I'm going to show you how AI coding tools fail when you're not in the terminal.",
+        "clamped": false,
+        "narration": "I'm going to show you how AI coding tools fail when you're not in the terminal.",
+        "source_end": 15.0,
+        "source_start": 0.0,
+        "timeline_end": 15.0,
+        "timeline_start": 0
+      },
+      {
+        "index": 2,
+        "scene": "The Silent Failure",
+        "speed": 1.0,
+        "caption": "The test will will test whether that embedding these tools in web applications creates rendering issues.",
+        "clamped": false,
+        "narration": "The test will will test whether that embedding these tools in web applications creates rendering issues.",
+        "source_end": 30.0,
+        "source_start": 15.0,
+        "timeline_end": 30.0,
+        "timeline_start": 15.0
+      },
+      {
+        "index": 3,
+        "scene": "The Real Problem",
+        "speed": 1.0,
+        "caption": "I'm going to reveal how this problem affects real-world adoption.",
+        "clamped": false,
+        "narration": "I'm going to reveal how this problem affects real-world adoption.",
+        "source_end": 45.0,
+        "source_start": 30.0,
+        "timeline_end": 45.0,
+        "timeline_start": 30.0
+      }
+    ],
+    "title": "Why AI Coding Tools Fail When You're Not in the Terminal",
+    "source": {
+      "filename": "capture.mp4",
+      "recording_id": "22975bb6-dbbc-4af2-b710-414373e9e71e",
+      "duration_seconds": 55.68
+    },
+    "idea_id": "c1d2e678-4819-489d-9688-7d0c0510e5e8",
+    "missing": [],
+    "captions": true,
+    "language": "en",
+    "planned_duration_seconds": 45.0
+  },
+  "draft": {
+    "id": "5c86a564-cec6-48e1-a496-8e3460a1b936",
+    "idea_id": "c1d2e678-4819-489d-9688-7d0c0510e5e8",
+    "state": "ready",
+    "video_key": "drafts/c1d2e678-4819-489d-9688-7d0c0510e5e8/5c86a564-cec6-48e1-a496-8e3460a1b936.mp4",
+    "duration_seconds": 45.033,
+    "error": null,
+    "plan": {
+      "basis": "planned scene timings",
+      "items": [
+        {
+          "index": 1,
+          "scene": "The Web Trap",
+          "speed": 1.0,
+          "caption": "I'm going to show you how AI coding tools fail when you're not in the terminal.",
+          "clamped": false,
+          "narration": "I'm going to show you how AI coding tools fail when you're not in the terminal.",
+          "source_end": 15.0,
+          "source_start": 0.0,
+          "timeline_end": 15.0,
+          "timeline_start": 0
+        },
+        {
+          "index": 2,
+          "scene": "The Silent Failure",
+          "speed": 1.0,
+          "caption": "The test will will test whether that embedding these tools in web applications creates rendering issues.",
+          "clamped": false,
+          "narration": "The test will will test whether that embedding these tools in web applications creates rendering issues.",
+          "source_end": 30.0,
+          "source_start": 15.0,
+          "timeline_end": 30.0,
+          "timeline_start": 15.0
+        },
+        {
+          "index": 3,
+          "scene": "The Real Problem",
+          "speed": 1.0,
+          "caption": "I'm going to reveal how this problem affects real-world adoption.",
+          "clamped": false,
+          "narration": "I'm going to reveal how this problem affects real-world adoption.",
+          "source_end": 45.0,
+          "source_start": 30.0,
+          "timeline_end": 45.0,
+          "timeline_start": 30.0
+        }
+      ],
+      "title": "Why AI Coding Tools Fail When You're Not in the Terminal",
+      "source": {
+        "filename": "capture.mp4",
+        "recording_id": "22975bb6-dbbc-4af2-b710-414373e9e71e",
+        "duration_seconds": 55.68
+      },
+      "idea_id": "c1d2e678-4819-489d-9688-7d0c0510e5e8",
+      "missing": [],
+      "captions": true,
+      "language": "en",
+      "planned_duration_seconds": 45.0
+    },
+    "created_at": "2026-12-17T18:37:08.269199+00:00"
+  }
+}

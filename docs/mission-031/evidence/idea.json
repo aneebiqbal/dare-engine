@@ -1,0 +1,842 @@
+{
+  "id": "c1d2e678-4819-489d-9688-7d0c0510e5e8",
+  "topic_id": "ccc55c4e-f292-4d43-8053-f93d54830275",
+  "run_id": "dda3de79-26f0-4b0c-9b71-9e721f9e19e8",
+  "fingerprint": "9cb990837c029c1b0cbdf63207b13d9d559ad49441a83468f44ad6ba71e50b2f",
+  "title": "Why AI Coding Tools Fail When You're Not in the Terminal",
+  "angle": "Focuses on real-world, non-technical frustrations with embedded AI tools",
+  "audience": "",
+  "why_now": "",
+  "hook": "Why do AI coding tools crash when you're not in the terminal?",
+  "promise": "",
+  "platform": "youtube_long",
+  "duration_seconds": 1,
+  "language": "en",
+  "production_effort": "medium",
+  "thumbnail_concept": "Broken AI coding interface with no color output in a web browser",
+  "alternative_titles": [
+    "AI Coding Tools Crash Without Terminal Access",
+    "Why AI Code Tools Fail in Web Browsers",
+    "AI Coding Tools Break When Not in Terminal"
+  ],
+  "sources": [
+    "https://github.com/charmbracelet/glow/issues/968"
+  ],
+  "editorial": {
+    "score": 76.25,
+    "verdict": "VIABLE",
+    "coverage": 0.6,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 3.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 3.75,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 4.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 20.0,
+        "evidenced": true
+      },
+      "viewer_value_payoff": {
+        "rating": 0.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 0.0,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 1.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 2.5,
+        "evidenced": false
+      },
+      "verified_current_demand": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 15.0,
+        "evidenced": true
+      },
+      "hook_packaging_potential": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 15.0,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.4,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 5,
+        "observed": 8,
+        "demand_match": true
+      },
+      "signals": [
+        "32a626e1-6004-4199-b702-7ed4eb226fbf",
+        "a33e5934-7b48-4201-a045-85e9107a8256",
+        "971a23df-0783-4e23-96a7-4413b6173db8",
+        "51fda0bd-7af5-4246-9ef9-9246c342ccd7",
+        "973024b6-2564-4c7d-9678-b949f6aa3cd5",
+        "70fe05aa-e25f-408d-a77e-2c561011629e",
+        "009d071b-43fd-41f8-b194-2e49c21ba17f",
+        "bd762c03-75b1-4497-9468-dca7268504c1",
+        "51b16ce9-a34e-40d3-ae2f-527cc241d9eb",
+        "48bebe4e-7777-4efb-b652-a91fd13d5b6c",
+        "3ab7b5c9-0265-461f-8938-15bd98d0a359",
+        "6066e546-eff1-4c0b-9fd5-33dee2222463"
+      ],
+      "creative": {
+        "defects": [
+          "NO_DIFFERENTIATION",
+          "EMPTY_HUMOR"
+        ],
+        "concept_score": 4,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [
+        "video_only_evidence"
+      ],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "ai",
+          "tool"
+        ],
+        "format_match": null,
+        "production_match": true
+      },
+      "specificity": {
+        "hook": 4,
+        "title": 3,
+        "payoff": 0
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e1",
+          "url": "https://github.com/charmbracelet/glow/issues/968",
+          "title": "Feature request: support --color=always / CLICOLOR_FORCE for non-TTY rendering (e.g. embedded in AI coding tools)",
+          "summary": "## Is your feature request related to a problem? Please describe. I am using glow as a markdown renderer embedded within **Claude Code** (an AI coding CLI tool). Claude Code has a ",
+          "provider": "github_issues",
+          "authority": "social",
+          "published_at": "2026-06-01T02:40:01Z"
+        }
+      ],
+      "classification": "EVERGREEN_OPPORTUNITY",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "AUDIENCE_QUESTION",
+            "fields": [
+              "sources"
+            ],
+            "reason": "cites a viewer question: e1 'Feature request: support --color=always / CLICOLOR_FORCE for non-TTY r'",
+            "evidence_ids": [
+              "e1"
+            ]
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 1,
+            "reasons": [
+              "the payoff happens on camera (fix)",
+              "payoff defect: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 3,
+            "reasons": [
+              "rests on an open question: AUDIENCE_QUESTION",
+              "title names a concrete subject and act",
+              "names the unknown the video resolves",
+              "flat premise, but the hook asks a real question"
+            ],
+            "evidence_ids": [
+              "e1"
+            ]
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "a single-session screen or camera recording"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 2,
+            "reasons": [
+              "generic format: EMPTY_HUMOR"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 1,
+            "reasons": [
+              "curiosity 3/4: a real open question"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 3,
+            "reasons": [
+              "matches the channel's niche/audience/pillars on: develo, tool",
+              "cites a viewer question: e1 'Feature request: support --color=always / CLICOLOR_FORCE for non-TTY r'"
+            ],
+            "evidence_ids": [
+              "e1"
+            ]
+          }
+        },
+        "defects": [
+          {
+            "code": "NO_DIFFERENTIATION",
+            "field": "unique_contribution",
+            "reason": "the unique contribution is missing or filler",
+            "fixable": false,
+            "evidence_ids": []
+          },
+          {
+            "code": "EMPTY_HUMOR",
+            "field": "humor_mechanism",
+            "reason": "humor has no mechanism ('empty')",
+            "fixable": false,
+            "evidence_ids": []
+          }
+        ],
+        "version": "creative-quality-2",
+        "defect_codes": [
+          "NO_DIFFERENTIATION",
+          "EMPTY_HUMOR"
+        ],
+        "primary_lens": "AUDIENCE_QUESTION",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [],
+      "opportunity_lens": "AUDIENCE_QUESTION",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 0,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 1
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [
+    {
+      "slug": "platform_access_policy",
+      "version": 1
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "version": 1
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "version": 1
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "version": 1
+    },
+    {
+      "slug": "yt_live_discovery",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_originality",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "version": 1
+    }
+  ],
+  "claims": [],
+  "script": {
+    "hook": "Why do AI coding tools crash when you're not in the terminal?",
+    "angle": "Focuses on real-world, non-technical frustrations with embedded AI tools",
+    "title": "Why AI Coding Tools Fail When You're Not in the Terminal",
+    "payoff": "You'll see the broken interface live in the next 10 seconds.",
+    "shorts": [],
+    "concise": true,
+    "why_now": "",
+    "audience": "",
+    "narrative": [
+      {
+        "beat": "The Web Trap",
+        "role": "curiosity",
+        "show": "",
+        "broll": "No separate B-roll. Stay on the action.",
+        "sound": "Room tone. No music under the question.",
+        "action": "Show the before state on screen, then stop.",
+        "camera": "Full screen. Hold the before state long enough to read.",
+        "visual": "",
+        "editing": "Cut before the answer.",
+        "purpose": "The Web Trap",
+        "narration": "I'm going to show you how AI coding tools fail when you're not in the terminal.\nWe'll see whether the tool crashes or will test whether a broken interface when used in a web browser.",
+        "transition": "Hard cut to the setup.",
+        "duration_seconds": 15.0
+      },
+      {
+        "beat": "The Silent Failure",
+        "role": "discovery",
+        "show": "",
+        "broll": "No separate B-roll. Stay on the action.",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on screen. Let the result appear.",
+        "camera": "The screen, large enough to read.",
+        "visual": "",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "The Silent Failure",
+        "narration": "The test will will test whether that embedding these tools in web applications creates rendering issues.\nWe'll see whether the interface becomes unresponsive or loses color output.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 15.0
+      },
+      {
+        "beat": "The Real Problem",
+        "role": "payoff",
+        "show": "",
+        "broll": "No separate B-roll. Stay on the action.",
+        "sound": "Let the last line sit. No button sting.",
+        "action": "Show what the viewer can do now. Show it once.",
+        "camera": "The result fills the frame.",
+        "visual": "",
+        "editing": "End on the result, not on a goodbye.",
+        "purpose": "The Real Problem",
+        "narration": "I'm going to reveal how this problem affects real-world adoption.\nWe'll see whether teams abandon the tool after one will test whether attempt or struggle to fix the interface.",
+        "transition": "End.",
+        "duration_seconds": 15.0
+      }
+    ],
+    "shot_list": [
+      "The Web Trap: The Web Trap",
+      "The Silent Failure: The Silent Failure",
+      "The Real Problem: The Real Problem"
+    ],
+    "word_count": 91,
+    "next_action": "No sourced claim was found. Confirm this is a claim-free format, or add a sourced claim, before approval.",
+    "claim_review": {
+      "version": "clipdesk-claim-review-1",
+      "excluded": {
+        "framing": 1,
+        "question": 1,
+        "creative_direction": 1,
+        "proposed_experiment": 5
+      }
+    },
+    "package_error": null,
+    "used_fact_ids": [],
+    "package_source": "deterministic+model",
+    "recording_prep": [
+      "Set up and rehearse the demonstration: Shows a developer trying to use an AI coding tool embedded in a web browser with no color output",
+      "Make sure the end result is captured on camera: The tool crashes or shows a broken interface",
+      "Rehearse the opening line: Why do AI coding tools crash when you're not in the terminal?"
+    ],
+    "target_seconds": 45.0,
+    "package_missing": [
+      "broll_requirements",
+      "shorts"
+    ],
+    "package_pending": [],
+    "honesty_repaired": true,
+    "alternative_hooks": [
+      "Why do AI coding tools crash when you're not in the terminal?",
+      "Ever tried to run AI coding tools outside of your terminal and got a blank screen?"
+    ],
+    "demo_requirements": [
+      "Shows a developer trying to use an AI coding tool embedded in a web browser with no color output"
+    ],
+    "estimated_minutes": 1,
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "production_effort": "medium",
+    "thumbnail_concept": "Broken AI coding interface with no color output in a web browser",
+    "alternative_titles": [
+      "AI Coding Tools Crash Without Terminal Access",
+      "Why AI Code Tools Fail in Web Browsers",
+      "AI Coding Tools Break When Not in Terminal"
+    ],
+    "broll_requirements": [],
+    "publishing_description": "This video shows how AI coding tools crash when used outside terminal environments. The demonstration reveals a broken interface with no color output. You'll see the failure live within the next 10 seconds."
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-17T16:42:02.808368+00:00",
+  "updated_at": "2026-12-17T18:37:08.250000+00:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": "22975bb6-dbbc-4af2-b710-414373e9e71e",
+  "owner_id": "3600ec75-da3c-4454-89b9-9d544b782c6c",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "05fd016c-9643-4464-9621-1c7596b28d52",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "EVERGREEN_OPPORTUNITY",
+  "demand_signal_ids": [
+    "32a626e1-6004-4199-b702-7ed4eb226fbf",
+    "70fe05aa-e25f-408d-a77e-2c561011629e",
+    "009d071b-43fd-41f8-b194-2e49c21ba17f",
+    "bd762c03-75b1-4497-9468-dca7268504c1",
+    "a33e5934-7b48-4201-a045-85e9107a8256",
+    "971a23df-0783-4e23-96a7-4413b6173db8",
+    "51fda0bd-7af5-4246-9ef9-9246c342ccd7",
+    "51b16ce9-a34e-40d3-ae2f-527cc241d9eb",
+    "48bebe4e-7777-4efb-b652-a91fd13d5b6c",
+    "973024b6-2564-4c7d-9678-b949f6aa3cd5",
+    "3ab7b5c9-0265-461f-8938-15bd98d0a359",
+    "6066e546-eff1-4c0b-9fd5-33dee2222463",
+    "a8b954e8-4db1-4985-8432-d8f414523420"
+  ],
+  "angles": [],
+  "gaps": [
+    {
+      "gaps": [],
+      "added": 0,
+      "round": 1,
+      "skipped": "gdelt already failed this run's retrieval (network)",
+      "sources": [
+        "gdelt"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 5,
+      "observed": 8,
+      "demand_match": true
+    },
+    "rescued": true,
+    "signals": [
+      "32a626e1-6004-4199-b702-7ed4eb226fbf",
+      "a33e5934-7b48-4201-a045-85e9107a8256",
+      "971a23df-0783-4e23-96a7-4413b6173db8",
+      "51fda0bd-7af5-4246-9ef9-9246c342ccd7",
+      "973024b6-2564-4c7d-9678-b949f6aa3cd5",
+      "70fe05aa-e25f-408d-a77e-2c561011629e",
+      "009d071b-43fd-41f8-b194-2e49c21ba17f",
+      "bd762c03-75b1-4497-9468-dca7268504c1",
+      "51b16ce9-a34e-40d3-ae2f-527cc241d9eb",
+      "48bebe4e-7777-4efb-b652-a91fd13d5b6c",
+      "3ab7b5c9-0265-461f-8938-15bd98d0a359",
+      "6066e546-eff1-4c0b-9fd5-33dee2222463"
+    ],
+    "creative": {
+      "defects": [
+        "NO_DIFFERENTIATION",
+        "EMPTY_HUMOR"
+      ],
+      "concept_score": 4,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "repairable": [
+      "video_only_evidence"
+    ],
+    "channel_fit": {
+      "gates": [],
+      "matched": [
+        "ai",
+        "tool"
+      ],
+      "format_match": null,
+      "production_match": true
+    },
+    "specificity": {
+      "hook": 4,
+      "title": 3,
+      "payoff": 0
+    },
+    "uncertainty": [],
+    "evidence_refs": [
+      {
+        "id": "e1",
+        "url": "https://github.com/charmbracelet/glow/issues/968",
+        "title": "Feature request: support --color=always / CLICOLOR_FORCE for non-TTY rendering (e.g. embedded in AI coding tools)",
+        "summary": "## Is your feature request related to a problem? Please describe. I am using glow as a markdown renderer embedded within **Claude Code** (an AI coding CLI tool). Claude Code has a ",
+        "provider": "github_issues",
+        "authority": "social",
+        "published_at": "2026-06-01T02:40:01Z"
+      }
+    ],
+    "classification": "EVERGREEN_OPPORTUNITY",
+    "outcome_pending": false,
+    "creative_quality": {
+      "lenses": [
+        {
+          "lens": "AUDIENCE_QUESTION",
+          "fields": [
+            "sources"
+          ],
+          "reason": "cites a viewer question: e1 'Feature request: support --color=always / CLICOLOR_FORCE for non-TTY r'",
+          "evidence_ids": [
+            "e1"
+          ]
+        }
+      ],
+      "scores": {
+        "payoff": {
+          "score": 1,
+          "reasons": [
+            "the payoff happens on camera (fix)",
+            "payoff defect: EMPTY_HUMOR"
+          ],
+          "evidence_ids": []
+        },
+        "curiosity": {
+          "score": 3,
+          "reasons": [
+            "rests on an open question: AUDIENCE_QUESTION",
+            "title names a concrete subject and act",
+            "names the unknown the video resolves",
+            "flat premise, but the hook asks a real question"
+          ],
+          "evidence_ids": [
+            "e1"
+          ]
+        },
+        "feasibility": {
+          "score": 4,
+          "reasons": [
+            "a single-session screen or camera recording"
+          ],
+          "evidence_ids": []
+        },
+        "originality": {
+          "score": 2,
+          "reasons": [
+            "generic format: EMPTY_HUMOR"
+          ],
+          "evidence_ids": []
+        },
+        "reach_potential": {
+          "score": 1,
+          "reasons": [
+            "curiosity 3/4: a real open question"
+          ],
+          "evidence_ids": []
+        },
+        "audience_relevance": {
+          "score": 3,
+          "reasons": [
+            "matches the channel's niche/audience/pillars on: develo, tool",
+            "cites a viewer question: e1 'Feature request: support --color=always / CLICOLOR_FORCE for non-TTY r'"
+          ],
+          "evidence_ids": [
+            "e1"
+          ]
+        }
+      },
+      "defects": [
+        {
+          "code": "NO_DIFFERENTIATION",
+          "field": "unique_contribution",
+          "reason": "the unique contribution is missing or filler",
+          "fixable": false,
+          "evidence_ids": []
+        },
+        {
+          "code": "EMPTY_HUMOR",
+          "field": "humor_mechanism",
+          "reason": "humor has no mechanism ('empty')",
+          "fixable": false,
+          "evidence_ids": []
+        }
+      ],
+      "version": "creative-quality-2",
+      "defect_codes": [
+        "NO_DIFFERENTIATION",
+        "EMPTY_HUMOR"
+      ],
+      "primary_lens": "AUDIENCE_QUESTION",
+      "near_duplicates": []
+    },
+    "deferred_reasons": [
+      "rescued_defect:NO_DIFFERENTIATION",
+      "rescued_defect:EMPTY_HUMOR",
+      "rescued_after_hard_gates"
+    ],
+    "opportunity_lens": "AUDIENCE_QUESTION",
+    "algorithm_version": "ccie-qualification-2",
+    "evidence_authority": {
+      "news": 0,
+      "total": 1,
+      "video": 0,
+      "official": 0,
+      "authoritative": 0,
+      "social_discussion": 1
+    }
+  },
+  "concept": {
+    "effort": null,
+    "premise": "Developers using AI tools in non-TTY environments (like web apps) face rendering issues",
+    "archetype": null,
+    "mechanism": null,
+    "demonstration": "Shows a developer trying to use an AI coding tool embedded in a web browser with no color output",
+    "visible_result": "The tool crashes or shows a broken interface",
+    "humor_mechanism": null,
+    "audience_problem": null,
+    "existing_coverage": [],
+    "experiment_status": null,
+    "why_keep_watching": null,
+    "unique_contribution": null,
+    "viewer_transformation": null
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "high",
+  "channel_name": "Mission 031",
+  "versions": [
+    {
+      "id": "9fb5bc2d-bc60-4f74-8fdd-fb192a115066",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-17T18:03:19.281992+00:00"
+    }
+  ],
+  "blocking_claims": [],
+  "readiness": "NEEDS_FACT_CHECK",
+  "tier": "evidence_supported_opportunity",
+  "tier_label": "Evidence-supported opportunity",
+  "delivery": {
+    "narration": "ready",
+    "package": "complete",
+    "recordable": true,
+    "pending_fields": []
+  },
+  "recommendation": {
+    "state": "incomplete",
+    "missing": [
+      {
+        "item": "audience",
+        "reason": "no audience"
+      },
+      {
+        "item": "narrative",
+        "reason": "no beat-by-beat narrative"
+      },
+      {
+        "item": "scenes",
+        "reason": "fewer scenes than beats needed"
+      },
+      {
+        "item": "visual_instructions",
+        "reason": "beat(s) without visual instructions: The Web Trap, The Silent Failure, The Real Problem"
+      },
+      {
+        "item": "shorts",
+        "reason": "no Shorts opportunity"
+      }
+    ],
+    "checks": {
+      "title": true,
+      "premise": true,
+      "audience": false,
+      "evidence": true,
+      "hook": true,
+      "spoken_script": true,
+      "narrative": false,
+      "scenes": false,
+      "examples": true,
+      "visual_instructions": false,
+      "shot_list": true,
+      "recording_prep": true,
+      "thumbnail_concepts": true,
+      "publishing_description": true,
+      "shorts": false
+    }
+  },
+  "viewer": {
+    "role": "creator"
+  },
+  "rules": [
+    {
+      "slug": "platform_access_policy",
+      "format": "all",
+      "version": 1,
+      "platform": "all",
+      "statement": "Use official APIs within their terms and quotas; do not circumvent restrictions or scrape in place of a restricted API.",
+      "limitations": "Applies to every platform adapter, including future ones.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/developer-policies"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "format": "reels",
+      "version": 1,
+      "platform": "instagram",
+      "statement": "Publish Reels as vertical, natively presented video; watermarked re-uploads from other apps are treated as lower quality.",
+      "limitations": "General platform guidance; specifics change, re-verify at review date.",
+      "source_urls": [
+        "https://developers.facebook.com/docs/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "format": "short_video",
+      "version": 1,
+      "platform": "tiktok",
+      "statement": "TikTok documents interest-based delivery; the opening must signal who the video is for.",
+      "limitations": "Creator-support documentation is general; no algorithmic detail.",
+      "source_urls": [
+        "https://support.tiktok.com/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Creating additional derived metrics or retaining data beyond ordinary conditions requires the applicable approval; standard mode shows authorised native statistics only.",
+      "limitations": "Mandatory gate; cannot be disabled by an editorial preference.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/derived-metrics-policy"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Synthetic or AI-generated content that could be mistaken for real may require a disclosure label.",
+      "limitations": "Mandatory gate; disclosure requirements evolve, re-verify at review date.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/14328491"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_live_discovery",
+      "format": "live",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Live streams appear in dedicated live surfaces as well as in recommendations; state clearly what a live session will cover before it starts.",
+      "limitations": "Same source as long-form discovery; live-specific detail is limited.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Match the video to the viewers it is meant for: YouTube documents that recommendations and search results are personalised from watch and search history.",
+      "limitations": "Platform description, not a published weight or formula.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_originality",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Do not rebroadcast or lightly repackage existing content; monetisation policies distinguish original work with added value from repeats.",
+      "limitations": "Policy text is high level; case-by-case decisions belong to the platform.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/1311392"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Shorts are discovered in a separate feed; make the subject understandable in the first moments without external context.",
+      "limitations": "Documentation describes discovery surfaces, not ranking weights.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/11914225"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Clipdesk editorial hypothesis: a Short that resolves its promise inside itself is more useful than one that points at another video.",
+      "limitations": "Hypothesis awaiting human-labelled validation; no official confirmation.",
+      "source_urls": [],
+      "evidence_level": "E",
+      "enforcement_type": "EXPERIMENTAL_HYPOTHESIS"
+    }
+  ]
+}

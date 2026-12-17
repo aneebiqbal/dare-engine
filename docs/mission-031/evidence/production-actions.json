@@ -1,0 +1,169 @@
+{
+  "items": [
+    {
+      "id": "02ffb886-0c2f-4e53-8357-962b347944f0",
+      "user_id": "3600ec75-da3c-4454-89b9-9d544b782c6c",
+      "idea_id": "c1d2e678-4819-489d-9688-7d0c0510e5e8",
+      "action": "prepare_edit",
+      "input_revision": "f7f158af4d345cf4",
+      "state": "done",
+      "attempts": 1,
+      "job_id": "a3727cba-0b47-44c9-971b-1c91722892f6",
+      "result": {
+        "plan": {
+          "basis": "planned scene timings",
+          "items": [
+            {
+              "index": 1,
+              "scene": "The Web Trap",
+              "speed": 1.0,
+              "caption": "I'm going to show you how AI coding tools fail when you're not in the terminal.",
+              "clamped": false,
+              "narration": "I'm going to show you how AI coding tools fail when you're not in the terminal.",
+              "source_end": 15.0,
+              "source_start": 0.0,
+              "timeline_end": 15.0,
+              "timeline_start": 0
+            },
+            {
+              "index": 2,
+              "scene": "The Silent Failure",
+              "speed": 1.0,
+              "caption": "The test will will test whether that embedding these tools in web applications creates rendering issues.",
+              "clamped": false,
+              "narration": "The test will will test whether that embedding these tools in web applications creates rendering issues.",
+              "source_end": 30.0,
+              "source_start": 15.0,
+              "timeline_end": 30.0,
+              "timeline_start": 15.0
+            },
+            {
+              "index": 3,
+              "scene": "The Real Problem",
+              "speed": 1.0,
+              "caption": "I'm going to reveal how this problem affects real-world adoption.",
+              "clamped": false,
+              "narration": "I'm going to reveal how this problem affects real-world adoption.",
+              "source_end": 45.0,
+              "source_start": 30.0,
+              "timeline_end": 45.0,
+              "timeline_start": 30.0
+            }
+          ],
+          "title": "",
+          "source": {
+            "filename": "capture.mp4",
+            "recording_id": "22975bb6-dbbc-4af2-b710-414373e9e71e",
+            "duration_seconds": 55.68
+          },
+          "idea_id": "c1d2e678-4819-489d-9688-7d0c0510e5e8",
+          "missing": [],
+          "captions": true,
+          "language": "en",
+          "planned_duration_seconds": 45.0
+        },
+        "items": 3,
+        "missing": []
+      },
+      "error": null,
+      "created_at": "2026-12-17T18:42:36.045524+00:00",
+      "updated_at": "2026-12-17T18:42:36.694206+00:00"
+    },
+    {
+      "id": "4f45e11f-0c3f-49a5-8588-6559780bf925",
+      "user_id": "3600ec75-da3c-4454-89b9-9d544b782c6c",
+      "idea_id": "c1d2e678-4819-489d-9688-7d0c0510e5e8",
+      "action": "prepare_treatment",
+      "input_revision": "f7f158af4d345cf4",
+      "state": "done",
+      "attempts": 1,
+      "job_id": "ca4373f4-b6d3-407f-ae53-1a6bc15fa15d",
+      "result": {
+        "label": "Technology discovery",
+        "evidence": [
+          {
+            "signal": "keyword",
+            "weight": 2.0,
+            "matched": "tool"
+          },
+          {
+            "signal": "keyword",
+            "weight": 2.0,
+            "matched": "ai"
+          },
+          {
+            "signal": "aspect",
+            "weight": 1.5,
+            "matched": "16:9"
+          }
+        ],
+        "format_id": "tech_discovery",
+        "rationale": "because the idea says “tool”; the idea says “ai”; you asked for 16:9",
+        "treatment": {
+          "tone": "curious, measured, a little wonder",
+          "audio": "keep the source; duck under narration",
+          "label": "Technology discovery",
+          "style": {
+            "aspect": "16:9",
+            "padding": 0.1,
+            "background": {
+              "kind": "gradient",
+              "angle": 135,
+              "stops": [
+                {
+                  "at": 0.0,
+                  "color": "#151515"
+                },
+                {
+                  "at": 1.0,
+                  "color": "#242A12"
+                }
+              ]
+            },
+            "cornerRadius": 16
+          },
+          "ending": "state what it means, then a title card",
+          "output": {
+            "aspect": "16:9"
+          },
+          "pacing": "let the discovery breathe; cut only repeated navigation",
+          "opening": "the discovery itself, not a logo",
+          "captions": "short observational lines",
+          "graphics": [
+            "highlight",
+            "label"
+          ],
+          "narration": "what was tried and what happened, plainly",
+          "camera_style": "natural",
+          "viewer_experience": "someone genuine finding something new and showing you"
+        },
+        "confidence": 0.95,
+        "alternatives": [
+          "entertaining_invention",
+          "before_after"
+        ]
+      },
+      "error": null,
+      "created_at": "2026-12-17T18:42:36.028978+00:00",
+      "updated_at": "2026-12-17T18:42:36.651573+00:00"
+    },
+    {
+      "id": "b0e3f318-a053-4ca4-8370-20aae31b74e6",
+      "user_id": "3600ec75-da3c-4454-89b9-9d544b782c6c",
+      "idea_id": "c1d2e678-4819-489d-9688-7d0c0510e5e8",
+      "action": "analyse_footage",
+      "input_revision": "f7f158af4d345cf4",
+      "state": "done",
+      "attempts": 1,
+      "job_id": "c05df456-d5b5-4cbc-86e0-43c9380da316",
+      "result": {
+        "state": "queued",
+        "detect_job": "b7fa7ee7-1979-4652-8228-6bc16729965d",
+        "recording_id": "22975bb6-dbbc-4af2-b710-414373e9e71e"
+      },
+      "error": null,
+      "created_at": "2026-12-17T18:38:09.336959+00:00",
+      "updated_at": "2026-12-17T18:38:09.524692+00:00"
+    }
+  ]
+}

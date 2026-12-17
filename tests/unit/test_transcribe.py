@@ -69,6 +69,31 @@ def test_unload_drops_the_resident_model():
     assert transcribe_mod._model is None
 
 
+def test_a_recording_with_no_audio_track_has_no_words(tmp_path):
+    """A screen capture without a microphone has no audio stream at all.
+
+    faster-whisper's decoder raises ``IndexError: tuple index out of range`` on
+    one (measured 2026-12-17 on a Playwright capture), which failed the whole
+    footage analysis. There is nothing to transcribe: report no words.
+    """
+    with_audio = tmp_path / "with_audio.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error",
+         "-f", "lavfi", "-i", "color=c=black:s=320x240:d=2",
+         "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+         "-shortest", "-c:v", "libx264", "-c:a", "aac", str(with_audio)],
+        check=True, capture_output=True,
+    )
+    no_audio = tmp_path / "no_audio.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(with_audio),
+         "-c", "copy", "-an", str(no_audio)],
+        check=True, capture_output=True,
+    )
+    assert transcribe_mod._has_audio(str(no_audio)) is False
+    assert transcribe(str(no_audio)) == []
+
+
 def test_window_transcript_keeps_speech():
     if not TRAILER.exists():
         return
