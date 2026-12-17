@@ -16,7 +16,7 @@
       "url": "https://github.com/aneebiqbal/dare-engine/releases/download/v0.1.0-developer-preview/Clipdesk_0.1.0_aarch64.dmg",
       "size": 301469561,
       "sha256": "aaffcddea5ec230621abd2446462b8f716456acb39b1b363b92942769f5ab10d",
-      "signing": "Unsigned and not notarized \u2014 macOS asks you to confirm the first open."
+      "signing": "Developer Preview — unsigned and not notarized. Gatekeeper stops the first open; right-click the app and choose Open to approve it once. No Intel, Windows or Linux build is published."
     },
     {
       "id": "mac-x86_64",
