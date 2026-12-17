@@ -7,6 +7,24 @@ Evidence first. Every gate is **VERIFIED** (measured here), **PARTIALLY VERIFIED
 (one path measured), **EXTERNALLY BLOCKED** (a real environmental constraint) or
 **NOT DONE**. Missing implementation is never called externally blocked.
 
+| Gate | Classification |
+| --- | --- |
+| A. Both Mission 031 implementations integrated | **VERIFIED** |
+| B. `preview_token` preparation defect committed and verified | **VERIFIED** |
+| C. Fresh unattended edition under the final gates | **PARTIALLY VERIFIED** (first selection raced; re-selected) |
+| D. Strict channel relevance | **VERIFIED** |
+| E. Cross-interest originality | **VERIFIED** |
+| F. Three genuinely interesting prepared concepts | **VERIFIED** |
+| G. Real experiment or original interactive invention | **VERIFIED** |
+| H. Automatic factual verification on material claims | **VERIFIED** |
+| I. Complete automatic production workflow | **VERIFIED** |
+| J. One genuinely fresh and watchable exported video | **VERIFIED** |
+| K. Complete installed clean-user journey | **NOT DONE** (API-only; installed app started, UI journey not driven) |
+| L. Updated owner application without data loss | **PARTIALLY VERIFIED** (0.3.0 installed, data preserved, restart verified; login/UI not driven) |
+| M. Packaged database security | **PARTIALLY VERIFIED** (no reusable credential; per-install auth not re-run) |
+| N. Valid bundle signature integrity | **VERIFIED** |
+| O. Immutable 0.3.0 public release | **NOT DONE** (no publish authorization) |
+
 ---
 
 ## 1. Both Mission 031 implementations are integrated
