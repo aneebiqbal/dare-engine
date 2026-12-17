@@ -55,7 +55,7 @@ DEFAULTS = {
     "daily_run_budget": 4,
 }
 LIMITS = {
-    "run_hour": (0, 23), "max_interests": (1, 5), "max_ideas": (3, 6),
+    "run_hour": (0, 23), "max_interests": (1, 5), "max_ideas": (3, 5),
     # A topic run needs MIN_RUN_SECONDS (300) to start; a 5-minute deadline is
     # exactly that, so the pipeline always skipped its only run and reported
     # "0 opportunities". The minimum is one minute above the reserve.

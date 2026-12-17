@@ -45,7 +45,8 @@ def test_settings_are_validated_never_silently_clamped():
                              "quiet_start": "22", "quiet_end": ""})
     assert out["enabled"] and out["max_ideas"] == 4 and out["quiet_start"] == 22
     assert out["quiet_end"] is None and out["deadline_minutes"] == 15
-    for bad in ({"max_ideas": 9}, {"max_ideas": 2}, {"deadline_minutes": 120},
+    for bad in ({"max_ideas": 9}, {"max_ideas": 6}, {"max_ideas": 2},
+                {"deadline_minutes": 120},
                 {"deadline_minutes": 5},  # cannot fit one MIN_RUN_SECONDS topic run
                 {"timezone": "Mars/Base"}, {"quiet_start": 30}, {"run_hour": "x"}):
         with pytest.raises(HTTPException):

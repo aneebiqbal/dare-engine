@@ -1,0 +1,544 @@
+{
+  "version": "real-world-1",
+  "generated_by": "scripts/build_real_world_claims.py",
+  "policy": {
+    "label": "pending_human_review",
+    "accuracy": "excluded until a human certifies each label",
+    "heuristic_status": "triage only; never reported as human-certified",
+    "slices": "development (may be reviewed) and held_out (must not be tuned against)"
+  },
+  "counts": {
+    "total": 24,
+    "development": 12,
+    "held_out": 12
+  },
+  "sources": [
+    {
+      "id": "pg18",
+      "title": "PostgreSQL 18 Release Notes",
+      "url": "https://www.postgresql.org/docs/18/release-18.html",
+      "published_at": "2025-09-25",
+      "quote": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+    },
+    {
+      "id": "py314",
+      "title": "Python 3.14.0 release",
+      "url": "https://www.python.org/downloads/release/python-3140/",
+      "published_at": "2025-10-07",
+      "quote": "Release date: Oct. 7, 2025. This is the stable release of Python 3.14.0. Note: Python 3.14.0 has been superseded by Python 3.14.11. Major new features of the 3.14 series, compared to 3.13: PEP 779: Free-threaded Python is officially supported. PEP 750: Template string literals (t-strings) for custom string processing. PEP 734: Multiple interpreters in the stdlib. PEP 784: A new module compression.zstd."
+    },
+    {
+      "id": "ffmpeg",
+      "title": "FFmpeg License and Legal Considerations",
+      "url": "https://www.ffmpeg.org/legal.html",
+      "published_at": null,
+      "quote": "FFmpeg is licensed under the GNU Lesser General Public License (LGPL) version 2.1 or later. However, FFmpeg incorporates several optional parts and optimizations that are covered by the GNU General Public License (GPL) version 2 or later. If those parts get used the GPL applies to all of FFmpeg. Note that FFmpeg is not available under any other licensing terms, especially not proprietary/commercial ones, not even in exchange for payment."
+    }
+  ],
+  "items": [
+    {
+      "id": "rw-001",
+      "category": "technical_product_claim",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "PostgreSQL 18 adds an asynchronous I/O subsystem.",
+      "source_ids": [
+        "pg18"
+      ],
+      "evidence": [
+        {
+          "id": "pg18",
+          "title": "PostgreSQL 18 Release Notes",
+          "url": "https://www.postgresql.org/docs/18/release-18.html",
+          "published_at": "2025-09-25",
+          "summary": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-002",
+      "category": "technical_product_claim",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "PostgreSQL 18 removes OAuth authentication support.",
+      "source_ids": [
+        "pg18"
+      ],
+      "evidence": [
+        {
+          "id": "pg18",
+          "title": "PostgreSQL 18 Release Notes",
+          "url": "https://www.postgresql.org/docs/18/release-18.html",
+          "published_at": "2025-09-25",
+          "summary": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-003",
+      "category": "current_release",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "PostgreSQL 18 was released on 25 September 2025.",
+      "source_ids": [
+        "pg18"
+      ],
+      "evidence": [
+        {
+          "id": "pg18",
+          "title": "PostgreSQL 18 Release Notes",
+          "url": "https://www.postgresql.org/docs/18/release-18.html",
+          "published_at": "2025-09-25",
+          "summary": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-004",
+      "category": "temporal",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "PostgreSQL 18 was released in 2024.",
+      "source_ids": [
+        "pg18"
+      ],
+      "evidence": [
+        {
+          "id": "pg18",
+          "title": "PostgreSQL 18 Release Notes",
+          "url": "https://www.postgresql.org/docs/18/release-18.html",
+          "published_at": "2025-09-25",
+          "summary": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-005",
+      "category": "scope_mismatch",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "PostgreSQL 18 adds asynchronous I/O and removes every index type.",
+      "source_ids": [
+        "pg18"
+      ],
+      "evidence": [
+        {
+          "id": "pg18",
+          "title": "PostgreSQL 18 Release Notes",
+          "url": "https://www.postgresql.org/docs/18/release-18.html",
+          "published_at": "2025-09-25",
+          "summary": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-006",
+      "category": "unsupported_extrapolation",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "PostgreSQL 18's asynchronous I/O means every query will be twice as fast.",
+      "source_ids": [
+        "pg18"
+      ],
+      "evidence": [
+        {
+          "id": "pg18",
+          "title": "PostgreSQL 18 Release Notes",
+          "url": "https://www.postgresql.org/docs/18/release-18.html",
+          "published_at": "2025-09-25",
+          "summary": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-007",
+      "category": "statistic",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "PostgreSQL 18 raises the default effective_io_concurrency to 16.",
+      "source_ids": [
+        "pg18"
+      ],
+      "evidence": [
+        {
+          "id": "pg18",
+          "title": "PostgreSQL 18 Release Notes",
+          "url": "https://www.postgresql.org/docs/18/release-18.html",
+          "published_at": "2025-09-25",
+          "summary": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-008",
+      "category": "comparison",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "pg_upgrade now retains optimizer statistics in PostgreSQL 18.",
+      "source_ids": [
+        "pg18"
+      ],
+      "evidence": [
+        {
+          "id": "pg18",
+          "title": "PostgreSQL 18 Release Notes",
+          "url": "https://www.postgresql.org/docs/18/release-18.html",
+          "published_at": "2025-09-25",
+          "summary": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-009",
+      "category": "prediction",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "PostgreSQL 19 will remove the asynchronous I/O subsystem.",
+      "source_ids": [
+        "pg18"
+      ],
+      "evidence": [
+        {
+          "id": "pg18",
+          "title": "PostgreSQL 18 Release Notes",
+          "url": "https://www.postgresql.org/docs/18/release-18.html",
+          "published_at": "2025-09-25",
+          "summary": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-010",
+      "category": "opinion",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "PostgreSQL 18 is the best database release of the year.",
+      "source_ids": [
+        "pg18"
+      ],
+      "evidence": [
+        {
+          "id": "pg18",
+          "title": "PostgreSQL 18 Release Notes",
+          "url": "https://www.postgresql.org/docs/18/release-18.html",
+          "published_at": "2025-09-25",
+          "summary": "Release date: 2025-09-25. PostgreSQL 18 contains many new features and enhancements, including: An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations. pg_upgrade now retains optimizer statistics. uuidv7() function for generating timestamp-ordered UUIDs. OAuth authentication support. Increase server variables effective_io_concurrency's and maintenance_io_concurrency's default values to 16."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-011",
+      "category": "current_release",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "Python 3.14.0 was released on 7 October 2025.",
+      "source_ids": [
+        "py314"
+      ],
+      "evidence": [
+        {
+          "id": "py314",
+          "title": "Python 3.14.0 release",
+          "url": "https://www.python.org/downloads/release/python-3140/",
+          "published_at": "2025-10-07",
+          "summary": "Release date: Oct. 7, 2025. This is the stable release of Python 3.14.0. Note: Python 3.14.0 has been superseded by Python 3.14.11. Major new features of the 3.14 series, compared to 3.13: PEP 779: Free-threaded Python is officially supported. PEP 750: Template string literals (t-strings) for custom string processing. PEP 734: Multiple interpreters in the stdlib. PEP 784: A new module compression.zstd."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-012",
+      "category": "technical_product_claim",
+      "slice": "development",
+      "provenance": "real_world_pending_human_review",
+      "claim": "Python 3.14 officially supports free-threaded Python.",
+      "source_ids": [
+        "py314"
+      ],
+      "evidence": [
+        {
+          "id": "py314",
+          "title": "Python 3.14.0 release",
+          "url": "https://www.python.org/downloads/release/python-3140/",
+          "published_at": "2025-10-07",
+          "summary": "Release date: Oct. 7, 2025. This is the stable release of Python 3.14.0. Note: Python 3.14.0 has been superseded by Python 3.14.11. Major new features of the 3.14 series, compared to 3.13: PEP 779: Free-threaded Python is officially supported. PEP 750: Template string literals (t-strings) for custom string processing. PEP 734: Multiple interpreters in the stdlib. PEP 784: A new module compression.zstd."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-013",
+      "category": "technical_product_claim",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "Python 3.14 removes the uuid module.",
+      "source_ids": [
+        "py314"
+      ],
+      "evidence": [
+        {
+          "id": "py314",
+          "title": "Python 3.14.0 release",
+          "url": "https://www.python.org/downloads/release/python-3140/",
+          "published_at": "2025-10-07",
+          "summary": "Release date: Oct. 7, 2025. This is the stable release of Python 3.14.0. Note: Python 3.14.0 has been superseded by Python 3.14.11. Major new features of the 3.14 series, compared to 3.13: PEP 779: Free-threaded Python is officially supported. PEP 750: Template string literals (t-strings) for custom string processing. PEP 734: Multiple interpreters in the stdlib. PEP 784: A new module compression.zstd."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-014",
+      "category": "temporal",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "Python 3.14.0 is the newest Python 3.14 release.",
+      "source_ids": [
+        "py314"
+      ],
+      "evidence": [
+        {
+          "id": "py314",
+          "title": "Python 3.14.0 release",
+          "url": "https://www.python.org/downloads/release/python-3140/",
+          "published_at": "2025-10-07",
+          "summary": "Release date: Oct. 7, 2025. This is the stable release of Python 3.14.0. Note: Python 3.14.0 has been superseded by Python 3.14.11. Major new features of the 3.14 series, compared to 3.13: PEP 779: Free-threaded Python is officially supported. PEP 750: Template string literals (t-strings) for custom string processing. PEP 734: Multiple interpreters in the stdlib. PEP 784: A new module compression.zstd."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-015",
+      "category": "partial_support",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "Python 3.14 adds template string literals and removes annotations.",
+      "source_ids": [
+        "py314"
+      ],
+      "evidence": [
+        {
+          "id": "py314",
+          "title": "Python 3.14.0 release",
+          "url": "https://www.python.org/downloads/release/python-3140/",
+          "published_at": "2025-10-07",
+          "summary": "Release date: Oct. 7, 2025. This is the stable release of Python 3.14.0. Note: Python 3.14.0 has been superseded by Python 3.14.11. Major new features of the 3.14 series, compared to 3.13: PEP 779: Free-threaded Python is officially supported. PEP 750: Template string literals (t-strings) for custom string processing. PEP 734: Multiple interpreters in the stdlib. PEP 784: A new module compression.zstd."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-016",
+      "category": "comparison",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "Python 3.14 is a major release compared with Python 3.13.",
+      "source_ids": [
+        "py314"
+      ],
+      "evidence": [
+        {
+          "id": "py314",
+          "title": "Python 3.14.0 release",
+          "url": "https://www.python.org/downloads/release/python-3140/",
+          "published_at": "2025-10-07",
+          "summary": "Release date: Oct. 7, 2025. This is the stable release of Python 3.14.0. Note: Python 3.14.0 has been superseded by Python 3.14.11. Major new features of the 3.14 series, compared to 3.13: PEP 779: Free-threaded Python is officially supported. PEP 750: Template string literals (t-strings) for custom string processing. PEP 734: Multiple interpreters in the stdlib. PEP 784: A new module compression.zstd."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-017",
+      "category": "multilingual_number",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "Python 3.14 \u0645\u06cc\u06ba \u0641\u0631\u06cc \u062a\u06be\u0631\u06cc\u0688\u0688 \u067e\u0627\u0626\u06cc\u062a\u06be\u0646 \u0633\u0631\u06a9\u0627\u0631\u06cc \u0637\u0648\u0631 \u067e\u0631 Supported \u06c1\u06d2\u06d4",
+      "source_ids": [
+        "py314"
+      ],
+      "evidence": [
+        {
+          "id": "py314",
+          "title": "Python 3.14.0 release",
+          "url": "https://www.python.org/downloads/release/python-3140/",
+          "published_at": "2025-10-07",
+          "summary": "Release date: Oct. 7, 2025. This is the stable release of Python 3.14.0. Note: Python 3.14.0 has been superseded by Python 3.14.11. Major new features of the 3.14 series, compared to 3.13: PEP 779: Free-threaded Python is officially supported. PEP 750: Template string literals (t-strings) for custom string processing. PEP 734: Multiple interpreters in the stdlib. PEP 784: A new module compression.zstd."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-018",
+      "category": "multilingual_number",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "\u067e\u0627\u0626\u06cc\u062a\u06be\u0646 3.14.0 \u06a9\u0648 7 \u0627\u06a9\u062a\u0648\u0628\u0631 2025 \u06a9\u0648 \u062c\u0627\u0631\u06cc \u06a9\u06cc\u0627 \u06af\u06cc\u0627 \u062a\u06be\u0627\u06d4",
+      "source_ids": [
+        "py314"
+      ],
+      "evidence": [
+        {
+          "id": "py314",
+          "title": "Python 3.14.0 release",
+          "url": "https://www.python.org/downloads/release/python-3140/",
+          "published_at": "2025-10-07",
+          "summary": "Release date: Oct. 7, 2025. This is the stable release of Python 3.14.0. Note: Python 3.14.0 has been superseded by Python 3.14.11. Major new features of the 3.14 series, compared to 3.13: PEP 779: Free-threaded Python is officially supported. PEP 750: Template string literals (t-strings) for custom string processing. PEP 734: Multiple interpreters in the stdlib. PEP 784: A new module compression.zstd."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-019",
+      "category": "technical_product_claim",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "FFmpeg is licensed under the LGPL version 2.1 or later.",
+      "source_ids": [
+        "ffmpeg"
+      ],
+      "evidence": [
+        {
+          "id": "ffmpeg",
+          "title": "FFmpeg License and Legal Considerations",
+          "url": "https://www.ffmpeg.org/legal.html",
+          "published_at": null,
+          "summary": "FFmpeg is licensed under the GNU Lesser General Public License (LGPL) version 2.1 or later. However, FFmpeg incorporates several optional parts and optimizations that are covered by the GNU General Public License (GPL) version 2 or later. If those parts get used the GPL applies to all of FFmpeg. Note that FFmpeg is not available under any other licensing terms, especially not proprietary/commercial ones, not even in exchange for payment."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-020",
+      "category": "technical_product_claim",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "FFmpeg is available under a proprietary commercial licence.",
+      "source_ids": [
+        "ffmpeg"
+      ],
+      "evidence": [
+        {
+          "id": "ffmpeg",
+          "title": "FFmpeg License and Legal Considerations",
+          "url": "https://www.ffmpeg.org/legal.html",
+          "published_at": null,
+          "summary": "FFmpeg is licensed under the GNU Lesser General Public License (LGPL) version 2.1 or later. However, FFmpeg incorporates several optional parts and optimizations that are covered by the GNU General Public License (GPL) version 2 or later. If those parts get used the GPL applies to all of FFmpeg. Note that FFmpeg is not available under any other licensing terms, especially not proprietary/commercial ones, not even in exchange for payment."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-021",
+      "category": "partial_support",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "FFmpeg is entirely GPL-licensed.",
+      "source_ids": [
+        "ffmpeg"
+      ],
+      "evidence": [
+        {
+          "id": "ffmpeg",
+          "title": "FFmpeg License and Legal Considerations",
+          "url": "https://www.ffmpeg.org/legal.html",
+          "published_at": null,
+          "summary": "FFmpeg is licensed under the GNU Lesser General Public License (LGPL) version 2.1 or later. However, FFmpeg incorporates several optional parts and optimizations that are covered by the GNU General Public License (GPL) version 2 or later. If those parts get used the GPL applies to all of FFmpeg. Note that FFmpeg is not available under any other licensing terms, especially not proprietary/commercial ones, not even in exchange for payment."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-022",
+      "category": "unsupported_extrapolation",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "FFmpeg's licence means you may never link it into a paid product.",
+      "source_ids": [
+        "ffmpeg"
+      ],
+      "evidence": [
+        {
+          "id": "ffmpeg",
+          "title": "FFmpeg License and Legal Considerations",
+          "url": "https://www.ffmpeg.org/legal.html",
+          "published_at": null,
+          "summary": "FFmpeg is licensed under the GNU Lesser General Public License (LGPL) version 2.1 or later. However, FFmpeg incorporates several optional parts and optimizations that are covered by the GNU General Public License (GPL) version 2 or later. If those parts get used the GPL applies to all of FFmpeg. Note that FFmpeg is not available under any other licensing terms, especially not proprietary/commercial ones, not even in exchange for payment."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-023",
+      "category": "opinion",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "FFmpeg is the best multimedia framework available.",
+      "source_ids": [
+        "ffmpeg"
+      ],
+      "evidence": [
+        {
+          "id": "ffmpeg",
+          "title": "FFmpeg License and Legal Considerations",
+          "url": "https://www.ffmpeg.org/legal.html",
+          "published_at": null,
+          "summary": "FFmpeg is licensed under the GNU Lesser General Public License (LGPL) version 2.1 or later. However, FFmpeg incorporates several optional parts and optimizations that are covered by the GNU General Public License (GPL) version 2 or later. If those parts get used the GPL applies to all of FFmpeg. Note that FFmpeg is not available under any other licensing terms, especially not proprietary/commercial ones, not even in exchange for payment."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    },
+    {
+      "id": "rw-024",
+      "category": "conflicting_sources",
+      "slice": "held_out",
+      "provenance": "real_world_pending_human_review",
+      "claim": "FFmpeg is available under proprietary terms for a fee.",
+      "source_ids": [
+        "ffmpeg"
+      ],
+      "evidence": [
+        {
+          "id": "ffmpeg",
+          "title": "FFmpeg License and Legal Considerations",
+          "url": "https://www.ffmpeg.org/legal.html",
+          "published_at": null,
+          "summary": "FFmpeg is licensed under the GNU Lesser General Public License (LGPL) version 2.1 or later. However, FFmpeg incorporates several optional parts and optimizations that are covered by the GNU General Public License (GPL) version 2 or later. If those parts get used the GPL applies to all of FFmpeg. Note that FFmpeg is not available under any other licensing terms, especially not proprietary/commercial ones, not even in exchange for payment."
+        }
+      ],
+      "label": "pending_human_review",
+      "heuristic_status": null
+    }
+  ]
+}

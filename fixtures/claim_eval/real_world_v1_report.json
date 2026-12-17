@@ -1,0 +1,211 @@
+{
+  "synthetic": "see scripts/evaluate_claim_validator.py (mechanics, not real-world)",
+  "real_labelled": {
+    "n": 129,
+    "exact": 0.946,
+    "false_positives": 6,
+    "false_negatives": 1,
+    "fp_rate": 0.047,
+    "fn_rate": 0.008,
+    "provenance": "Real claims stored on video_ideas in the managed database, read from the local snapshot backups/clipdesk-20261203T130835Z.sql.gz (17 ideas with scripts, 209 stored claims). Evidence per item is the idea's own cited evidence_refs, enriched with the stored summary by URL. Labels written by hand by the script-reliability workstream, each with a reason. NOT_A_CLAIM means the sentence is a question, opinion, creative direction, planned test or framing and must not be listed as a claim."
+  },
+  "real_world_heldout": {
+    "n": 24,
+    "slices": {
+      "development": 12,
+      "held_out": 12
+    },
+    "categories": {
+      "technical_product_claim": 6,
+      "current_release": 2,
+      "temporal": 2,
+      "scope_mismatch": 1,
+      "unsupported_extrapolation": 2,
+      "statistic": 1,
+      "comparison": 2,
+      "prediction": 1,
+      "opinion": 2,
+      "partial_support": 2,
+      "multilingual_number": 2,
+      "conflicting_sources": 1
+    },
+    "heuristic_status_counts": {
+      "SUPPORTED": 11,
+      "DISPUTED": 3,
+      "UNSUPPORTED": 6,
+      "PARTIALLY_SUPPORTED": 3,
+      "NOT_A_CLAIM": 1
+    },
+    "accuracy": "not reported: every label is pending human review",
+    "rows": [
+      {
+        "id": "rw-001",
+        "category": "technical_product_claim",
+        "slice": "development",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-002",
+        "category": "technical_product_claim",
+        "slice": "development",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-003",
+        "category": "current_release",
+        "slice": "development",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-004",
+        "category": "temporal",
+        "slice": "development",
+        "heuristic_status": "DISPUTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-005",
+        "category": "scope_mismatch",
+        "slice": "development",
+        "heuristic_status": "UNSUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-006",
+        "category": "unsupported_extrapolation",
+        "slice": "development",
+        "heuristic_status": "UNSUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-007",
+        "category": "statistic",
+        "slice": "development",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-008",
+        "category": "comparison",
+        "slice": "development",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-009",
+        "category": "prediction",
+        "slice": "development",
+        "heuristic_status": "UNSUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-010",
+        "category": "opinion",
+        "slice": "development",
+        "heuristic_status": "UNSUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-011",
+        "category": "current_release",
+        "slice": "development",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-012",
+        "category": "technical_product_claim",
+        "slice": "development",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-013",
+        "category": "technical_product_claim",
+        "slice": "held_out",
+        "heuristic_status": "PARTIALLY_SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-014",
+        "category": "temporal",
+        "slice": "held_out",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-015",
+        "category": "partial_support",
+        "slice": "held_out",
+        "heuristic_status": "PARTIALLY_SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-016",
+        "category": "comparison",
+        "slice": "held_out",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-017",
+        "category": "multilingual_number",
+        "slice": "held_out",
+        "heuristic_status": "PARTIALLY_SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-018",
+        "category": "multilingual_number",
+        "slice": "held_out",
+        "heuristic_status": "UNSUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-019",
+        "category": "technical_product_claim",
+        "slice": "held_out",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-020",
+        "category": "technical_product_claim",
+        "slice": "held_out",
+        "heuristic_status": "DISPUTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-021",
+        "category": "partial_support",
+        "slice": "held_out",
+        "heuristic_status": "SUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-022",
+        "category": "unsupported_extrapolation",
+        "slice": "held_out",
+        "heuristic_status": "NOT_A_CLAIM",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-023",
+        "category": "opinion",
+        "slice": "held_out",
+        "heuristic_status": "UNSUPPORTED",
+        "label": "pending_human_review"
+      },
+      {
+        "id": "rw-024",
+        "category": "conflicting_sources",
+        "slice": "held_out",
+        "heuristic_status": "DISPUTED",
+        "label": "pending_human_review"
+      }
+    ]
+  }
+}
