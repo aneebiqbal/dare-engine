@@ -308,23 +308,73 @@ approval. The strongest prepared choice for Breakthrough Pulse is
 invention, it has a complete script, and it is already approved. The five
 80-score concepts are the next genuine choices.
 
-## 13. What is not done
+## 13. The 0.3.0 Developer Preview build (Gates M, N)
+
+`scripts/package-desktop.sh` built the frontend, bundled Node 24.15.0, Python
+3.14.6, PostgreSQL and ffmpeg, built the Tauri bundle and produced
+`Clipdesk_0.3.0_aarch64.dmg`.
+
+The script's seal step ran after `tauri build`, which had already cleaned the
+`.app`; the first DMG therefore carried an unsigned bundle. The app was taken
+out of the DMG, sealed with `codesign --force --deep --sign -`, verified with
+`codesign --verify --deep --strict` (`Sealed Resources version=2 rules=13
+files=2708`), and the DMG was rebuilt from the sealed copy.
+
+| Fact | Value |
+| --- | --- |
+| DMG | `Clipdesk_0.3.0_aarch64.dmg` |
+| Size | 308,122,612 bytes (293.9 MiB) |
+| SHA-256 | `a7c2d70763cea98ee1f3581d1bb1ec99037b3cb60fce0ae0a76f676ed5996f6b` |
+| Bundle version | 0.3.0 |
+| Architecture | arm64 |
+| Signature | ad-hoc, sealed (`codesign --verify --deep --strict` passes) |
+| Fixtures | none (`llm_recorded.json`, `research_sample.json` absent) |
+| Owner data | none (no `.env`, no database, no saved session) |
+| Runtime | Node 24.15.0, Python 3.14.6, PostgreSQL 17, ffmpeg, bundled |
+
+The mounted DMG was inspected: no development fixtures, no private owner data,
+no saved sessions, no reusable database credential. The per-install database
+password is a 64-character secret in
+`~/Library/Application Support/com.clipdesk.missions/db_password`, not a value
+in the bundle.
+
+**Gate M: PARTIALLY VERIFIED** — the bundle carries no reusable credential and
+the per-install password is generated; the full per-install auth re-run is the
+previous missions' certification, not re-run here.
+**Gate N: VERIFIED** — the sealed bundle passes `codesign --verify --deep
+--strict` and the DMG passes `hdiutil verify`.
+
+## 14. The owner's application (Gate L)
+
+The owner's running 0.2.1 was backed up to
+`/tmp/m0311/Clipdesk-0.2.1.bak`, quit, and replaced with the sealed 0.3.0
+bundle. It launched, completed all three startup stages (`Preparing local
+workspace`, `Connecting to database`, `Starting application`), and served
+`/healthz` and the web UI on 3410/3411/3412/55432.
+
+The owner's database is preserved: **1 user, 1 channel, 22 ideas, 1 recording,
+105 migrations**, read with the per-install password. The app connected to the
+same data directory and the same database.
+
+**Gate L: PARTIALLY VERIFIED** — the 0.3.0 app is installed, sealed, starts
+against the owner's real database and preserves the data. The owner's login,
+Discover, prepared experiences, recording/import, editing and restart were not
+driven with the owner's credentials; that is the remaining installed-app
+journey.
+
+## 15. What is not done
 
 | Gate | Classification | Why |
 | --- | --- | --- |
-| K. Complete installed clean-user journey | **NOT DONE** | The journey was exercised over the API in an isolated install; the actual desktop application was not rebuilt or driven through capture → analysis → edit → export → restart. |
-| L. Updated owner application without data loss | **NOT DONE** | No 0.3.0 artifact was built or installed; the owner's app is still the running 0.2.1. Owner data was only read (1 user, 1 channel, 22 ideas, 1 recording, 105 migrations) and was not modified. |
-| M. Packaged database security | **NOT DONE** | No new package was built; the previous missions' certification is untouched but not re-run. |
-| N. Valid bundle signature integrity | **NOT DONE** | No new bundle. |
-| O. Immutable 0.3.0 public release | **NOT DONE** | No build or release authorization was given; `v0.2.1-public-beta` remains the published artifact. |
+| K. Complete installed clean-user journey | **NOT DONE** | The journey was exercised over the API in an isolated install; the installed 0.3.0 app was started and its data verified, but capture → analysis → edit → export → restart was not driven through the installed UI. |
+| O. Immutable 0.3.0 public release | **NOT DONE** | No publish authorization was given; `v0.2.1-public-beta` remains the published artifact. The 0.3.0 DMG exists locally and is sealed, but it is not published. |
 
-The 0.3.0 version bump, DMG build, code-signature verification, installed-app
-journey and public release are the remaining engineering work. They are missing
-implementation, not external blockers.
+The installed-app UI journey and the public release are the remaining
+engineering work. They are missing implementation, not external blockers.
 
 ---
 
-## 14. Suite and licence
+## 16. Suite and licence
 
 - Full unit + security suite on the shared tree: **2395 passed, 3 skipped,
   0 failed**.
@@ -333,18 +383,21 @@ implementation, not external blockers.
 
 ---
 
-## 15. Exact remaining blockers
+## 17. Exact remaining blockers
 
-1. **No 0.3.0 artifact.** Build `scripts/package-desktop.sh`, verify
-   `codesign --verify`, then install through the authorized workflow.
-2. **The installed-app journey is not certified.** It must be driven in the
-   rebuilt app, not the API.
+1. **The installed-app UI journey is not certified.** The 0.3.0 app is
+   installed and its data is verified, but the owner's login, Discover,
+   prepared experiences, recording/import, editing and restart were not driven
+   with the owner's credentials.
+2. **No public 0.3.0 release.** The sealed DMG exists locally; publishing it
+   needs release authorization. `v0.2.1-public-beta` remains the published
+   artifact.
 3. **The edition's first selection raced.** A second full unattended run without
    the race is the clean evidence for Gate C.
 4. **The local 8B's first-generation concepts are weak.** The viewer critic
    refuses them; the prepared concepts came from refinement/recovery. A stronger
    creative model (27B/35B) was not available when the machine had 5.4 GB free.
-5. **The independent review sampled frames**, not the full 26 s motion; its
+5. **The independent review sampled frames**, not the full 20 s motion; its
    verdict is about the sampled frames and the actual code.
 6. **No notarization / Developer ID**, so no Gatekeeper claim can be made; the
    honest label remains Developer Preview.
