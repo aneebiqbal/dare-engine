@@ -1,0 +1,63 @@
+{
+    "runs": [
+        {
+            "ideas": 0,
+            "label": "AI coding tools",
+            "run_id": "5410dc32-b905-41a9-a459-83a11a645e52",
+            "status": "interrupted",
+            "topic_id": "a6ff512f-1ec7-43b3-94c3-49b62113fb66",
+            "started_at": "2026-12-17T13:27:04.539411+00:00",
+            "interest_id": "896b9a20-1386-4206-9fca-87a3bb233fed",
+            "started_by_pipeline": true
+        }
+    ],
+    "ideas": [
+    ],
+    "notes": [
+        "the 15-minute deadline was reached; unfinished topic runs were stopped and their finished ideas kept",
+        "0 idea(s) qualified out of 0 saved by this pipeline's runs; the report is not padded to three"
+    ],
+    "limits": {
+        "parallel": 2,
+        "max_ideas": 5,
+        "queue_limit": 8,
+        "max_interests": 3,
+        "daily_run_budget": 4,
+        "deadline_minutes": 15
+    },
+    "context": {
+        "note": null,
+        "model": "ok",
+        "state": "done",
+        "detail": null,
+        "job_id": "e277aa3b-b007-42d1-9dce-e8b07004037c",
+        "reused": true,
+        "version": 1,
+        "youtube": "not_connected",
+        "requested_at": "2026-12-17T13:27:04.509043+00:00"
+    },
+    "dropped": [
+    ],
+    "interests": [
+        {
+            "ideas": 0,
+            "label": "AI coding tools",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "896b9a20-1386-4206-9fca-87a3bb233fed",
+            "last_researched_at": null
+        }
+    ],
+    "generated_at": "2026-12-17T13:42:30.104714+00:00",
+    "opportunities": {
+        "state": "done",
+        "detail": "4 opportunities from 7 proposed",
+        "slate_id": "5c23f12b-9f09-4aaf-a20d-b704febf1bfb",
+        "reason_fewer": "4 distinct, producible opportunities out of 7 proposed (3 failed the creative gates). Fewer is honest: the rest were weak or the same video.",
+        "requested_at": "2026-12-17T13:42:30.103030+00:00"
+    },
+    "elapsed_seconds": 925
+}

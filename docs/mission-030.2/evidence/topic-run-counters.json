@@ -1,0 +1,298 @@
+{
+    "stored": 35,
+    "queries": 4,
+    "skipped": {
+    },
+    "clusters": 12,
+    "coverage": {
+        "news": 5,
+        "total": 38,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 33
+    },
+    "evidence": 38,
+    "failures": {
+        "gdelt": {
+            "count": 1,
+            "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+            "reason": "network"
+        }
+    },
+    "requests": 12,
+    "freshness": {
+        "label": "INSUFFICIENT_EVIDENCE",
+        "current_version": null,
+        "outdated_records": 0,
+        "versioned_records": 0
+    },
+    "gap_added": 0,
+    "parked_at": 1797512180.241,
+    "providers": {
+        "rss": 5,
+        "hackernews": 15,
+        "github_issues": 10,
+        "stackexchange": 8
+    },
+    "retrieved": 38,
+    "gap_rounds": 0,
+    "gap_skipped": "gdelt already failed this run's retrieval (network)",
+    "park_reason": "resources",
+    "source_plan": [
+        {
+            "role": "news",
+            "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+            "source": "gdelt"
+        },
+        {
+            "role": "facts",
+            "feeds": 8,
+            "reason": "0 official and research feed(s) and 8 news feed(s) for technology, programming",
+            "source": "rss",
+            "categories": [
+                "technology",
+                "programming"
+            ],
+            "feed_classes": {
+                "news": 8
+            }
+        },
+        {
+            "role": "audience",
+            "reason": "public GitHub issues naming this tool or topic (audience problems; keyless, rate limited)",
+            "source": "github_issues"
+        },
+        {
+            "role": "audience",
+            "reason": "Stack Overflow questions on this subject (audience problems; keyless, rate limited)",
+            "source": "stackexchange"
+        },
+        {
+            "role": "audience",
+            "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+            "source": "hackernews"
+        }
+    ],
+    "unavailable": [
+    ],
+    "video_counts": {
+    },
+    "fallback_used": 0,
+    "parked_job_id": "14e21f48-c41e-4027-b093-5cf6b6589303",
+    "stage_seconds": {
+        "gap": 0.0,
+        "plan": 0.0,
+        "demand": 0.01,
+        "cluster": 0.0,
+        "qualify": 0.0,
+        "retrieve": 8.69
+    },
+    "started_epoch": 1797512171.453578,
+    "active_seconds": 8.77,
+    "budget_seconds": 900,
+    "deadline_epoch": 1797513071.466862,
+    "demand_sources": [
+        {
+            "found": 38,
+            "label": "Retrieved titles",
+            "detail": "question-shaped titles among retrieved records",
+            "source": "titles",
+            "outcome": "ok"
+        },
+        {
+            "label": "YouTube comment under a top video",
+            "detail": "no retrieved YouTube video, or YouTube unavailable",
+            "source": "youtube_comments",
+            "outcome": "skipped"
+        },
+        {
+            "label": "Reddit (official API)",
+            "detail": "no Reddit app credentials configured",
+            "source": "reddit",
+            "outcome": "skipped"
+        },
+        {
+            "label": "Quora (indexed via Brave; not an official Quora API)",
+            "detail": "needs a Brave Search key (Quora has no official API)",
+            "source": "quora_indexed",
+            "outcome": "skipped"
+        },
+        {
+            "found": 10,
+            "label": "GitHub issue (public search)",
+            "source": "github_issues",
+            "outcome": "ok"
+        }
+    ],
+    "time_breakdown": {
+        "queue": 0.0,
+        "parked": null,
+        "admission": 0.01,
+        "inference": 0.0,
+        "retrieval": 8.7
+    },
+    "demand_indirect": 5,
+    "demand_observed": 8,
+    "extracted_pages": 3,
+    "sources_queried": [
+        {
+            "failed": 1,
+            "source": "gdelt",
+            "evidence": 0,
+            "requests": 1,
+            "successful": 0
+        },
+        {
+            "failed": 0,
+            "source": "rss",
+            "evidence": 5,
+            "requests": 8,
+            "successful": 8
+        },
+        {
+            "failed": 0,
+            "source": "github_issues",
+            "evidence": 10,
+            "requests": 1,
+            "successful": 1
+        },
+        {
+            "failed": 0,
+            "source": "stackexchange",
+            "evidence": 8,
+            "requests": 1,
+            "successful": 1
+        },
+        {
+            "failed": 0,
+            "source": "hackernews",
+            "evidence": 15,
+            "requests": 1,
+            "successful": 1
+        }
+    ],
+    "sources_skipped": [
+        {
+            "reason": "no YouTube Data API key configured",
+            "source": "youtube"
+        },
+        {
+            "reason": "no YouTube Data API key and no channel seed: a video lane needs either a key or a channel id. Add a reference channel (a youtube.com/channel/UC… URL resolves with no key) or configure a YouTube key.",
+            "source": "keyless_video"
+        },
+        {
+            "reason": "no credentials",
+            "source": "socialcrawl"
+        },
+        {
+            "reason": "no credentials",
+            "source": "reddit"
+        },
+        {
+            "reason": "no credentials",
+            "source": "web_search"
+        },
+        {
+            "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+            "source": "quora"
+        },
+        {
+            "reason": "software topic with no mapped project release feed",
+            "source": "github_releases"
+        },
+        {
+            "reason": "no private SearXNG instance configured (SEARXNG_URL)",
+            "source": "searxng"
+        },
+        {
+            "reason": "no credentials",
+            "source": "tavily"
+        },
+        {
+            "reason": "no credentials",
+            "source": "exa"
+        },
+        {
+            "reason": "no credentials",
+            "source": "firecrawl"
+        },
+        {
+            "reason": "not integrated",
+            "source": "x"
+        },
+        {
+            "reason": "not integrated",
+            "source": "instagram"
+        },
+        {
+            "reason": "not integrated",
+            "source": "tiktok"
+        },
+        {
+            "reason": "no documented public RSS or export; scraping is not used",
+            "source": "google_trends"
+        }
+    ],
+    "admission_seconds": 0.01,
+    "passages_attached": 3,
+    "duplicates_removed": 0,
+    "evidence_by_source": {
+        "hackernews": 15,
+        "github_issues": 10,
+        "stackexchange": 8,
+        "rss:stackoverflow.blog/feed": 3,
+        "rss:www.theguardian.com/technology/rss": 1,
+        "rss:feeds.arstechnica.com/arstechnica/index": 1
+    },
+    "deadline_base_epoch": 1797513071.466862,
+    "missing_credentials": [
+        {
+            "reason": "no YouTube Data API key configured",
+            "source": "youtube"
+        },
+        {
+            "reason": "no YouTube Data API key and no channel seed: a video lane needs either a key or a channel id. Add a reference channel (a youtube.com/channel/UC… URL resolves with no key) or configure a YouTube key.",
+            "source": "keyless_video"
+        },
+        {
+            "reason": "no credentials",
+            "source": "socialcrawl"
+        },
+        {
+            "reason": "no credentials",
+            "source": "reddit"
+        },
+        {
+            "reason": "no credentials",
+            "source": "web_search"
+        },
+        {
+            "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+            "source": "quora"
+        },
+        {
+            "reason": "no credentials",
+            "source": "tavily"
+        },
+        {
+            "reason": "no credentials",
+            "source": "exa"
+        },
+        {
+            "reason": "no credentials",
+            "source": "firecrawl"
+        }
+    ],
+    "successful_requests": 11,
+    "requests_by_provider": {
+        "rss": 8,
+        "gdelt": 1,
+        "hackernews": 1,
+        "github_issues": 1,
+        "stackexchange": 1
+    },
+    "demand_search_skipped": null,
+    "enriched_by_firecrawl": 0,
+    "skipped_for_sufficiency": 0
+}

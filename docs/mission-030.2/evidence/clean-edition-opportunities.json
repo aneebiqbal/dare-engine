@@ -1,0 +1,26 @@
+[
+    {
+        "rank": 1,
+        "title": "Why AI coding tools ignore your terminal colors",
+        "why_now": "Evergreen",
+        "archetype": "HIDDEN_DISCOVERY"
+    },
+    {
+        "rank": 2,
+        "title": "Why do AI coding tools fail in real-world projects?",
+        "why_now": "Evergreen",
+        "archetype": "UNANSWERED_QUESTION"
+    },
+    {
+        "rank": 3,
+        "title": "Test if AI coding tools work better with simple prompts",
+        "why_now": "Evergreen",
+        "archetype": "USEFUL_EXPERIMENT"
+    },
+    {
+        "rank": 4,
+        "title": "AI coding tools don’t need more features to be useful",
+        "why_now": "Evergreen",
+        "archetype": "COUNTERINTUITIVE_EXPLANATION"
+    }
+]

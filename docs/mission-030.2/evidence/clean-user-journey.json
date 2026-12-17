@@ -1,0 +1,41 @@
+{
+  "policy_before": {
+    "signup_open": true,
+    "invite_required": true
+  },
+  "signup": {
+    "user": {
+      "id": "147df42a-56f9-496f-a8be-426e3fe82b9b",
+      "email": "cleanuser@example.com",
+      "display_name": "Clean User",
+      "role": "creator",
+      "email_verified": false,
+      "organization_id": "bfd85782-ac77-4023-8b89-01c51a064e1a"
+    }
+  },
+  "policy_after": {
+    "signup_open": false,
+    "invite_required": true
+  },
+  "channel_id": "bea7846e-80d7-4c87-8830-deb2733981e2",
+  "interest": {
+    "id": "896b9a20-1386-4206-9fca-87a3bb233fed",
+    "channel_id": "bea7846e-80d7-4c87-8830-deb2733981e2",
+    "label": "AI coding tools",
+    "question": "which AI coding tools are developers actually using in 2026?",
+    "research_questions": [],
+    "priority": 0,
+    "status": "active",
+    "source": "user",
+    "topic_id": null,
+    "last_researched_at": null,
+    "created_at": "2026-12-17T13:22:35.934102+00:00",
+    "updated_at": "2026-12-17T13:22:35.934102+00:00"
+  },
+  "schedule": {
+    "due": true,
+    "reason": "due",
+    "local_time": "2026-12-17T13:22:35.943671+00:00"
+  },
+  "run_hour": 13
+}

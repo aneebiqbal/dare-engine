@@ -1,0 +1,20 @@
+[
+    {
+        "rank": 1,
+        "title": "Why AI code tools silently break your embedded markdown",
+        "why_now": "Evergreen",
+        "archetype": "HIDDEN_DISCOVERY"
+    },
+    {
+        "rank": 2,
+        "title": "Why AI tools fail when you’re not using them",
+        "why_now": "Evergreen",
+        "archetype": "UNANSWERED_QUESTION"
+    },
+    {
+        "rank": 3,
+        "title": "AI coding tools can’t fix code that’s not broken",
+        "why_now": "Evergreen",
+        "archetype": "COUNTERINTUITIVE_EXPLANATION"
+    }
+]

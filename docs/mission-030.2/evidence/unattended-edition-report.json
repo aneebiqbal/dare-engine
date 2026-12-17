@@ -1,0 +1,61 @@
+{
+    "runs": [
+        {
+            "ideas": 0,
+            "label": "AI coding tools",
+            "run_id": "259fa2c6-df68-4df2-a231-889e84735503",
+            "status": "interrupted",
+            "interest_id": "44444444-4444-4444-4444-444444444444",
+            "started_by_pipeline": false
+        }
+    ],
+    "ideas": [
+    ],
+    "notes": [
+        "0 idea(s) qualified out of 0 saved by this pipeline's runs; the report is not padded to three"
+    ],
+    "limits": {
+        "parallel": 2,
+        "max_ideas": 5,
+        "queue_limit": 8,
+        "max_interests": 3,
+        "daily_run_budget": 4,
+        "deadline_minutes": 15
+    },
+    "context": {
+        "note": null,
+        "model": "ok",
+        "state": "done",
+        "detail": null,
+        "job_id": "537d0b9b-4403-40fa-9b20-2679745d6dac",
+        "reused": true,
+        "version": 1,
+        "youtube": "not_connected",
+        "requested_at": "2026-12-17T12:57:46.877449+00:00"
+    },
+    "dropped": [
+    ],
+    "interests": [
+        {
+            "ideas": 0,
+            "label": "AI coding tools",
+            "reason": "a research run for it is already going; it is reused",
+            "run_id": "259fa2c6-df68-4df2-a231-889e84735503",
+            "verdict": "reuse",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": "7a3bfbea-a7c1-46d6-a17c-282949801ef4",
+            "interest_id": "44444444-4444-4444-4444-444444444444",
+            "last_researched_at": "2026-12-17T12:56:11.458200+00:00"
+        }
+    ],
+    "generated_at": "2026-12-17T13:02:35.832327+00:00",
+    "opportunities": {
+        "state": "done",
+        "detail": "3 opportunities from 7 proposed",
+        "slate_id": "4555d75d-8d62-41d0-92ae-392cee574d50",
+        "reason_fewer": "3 distinct, producible opportunities out of 7 proposed (3 failed the creative gates; 1 were the same video as a stronger card). Fewer is honest: the rest were weak or the same video.",
+        "requested_at": "2026-12-17T13:02:35.830296+00:00"
+    },
+    "elapsed_seconds": 288
+}
