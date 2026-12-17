@@ -1,0 +1,28 @@
+[01-cold] ok=True state=ready elapsed=45.31s stages={'workspace': 5.65, 'database': 8.53, 'application': 27.82} api_db=clipdesk web=200
+[02-warm] ok=True state=ready elapsed=3.04s stages={'workspace': 1.3, 'database': 0.02, 'application': 1.25} api_db=clipdesk web=200
+[03-kill9-orphans] ok=True state=ready elapsed=3.08s stages={'workspace': 1.41, 'database': 0.02, 'application': 1.23} api_db=clipdesk web=200
+[04-cold] ok=True state=ready elapsed=2.44s stages={'workspace': 0.63, 'database': 0.02, 'application': 1.24} api_db=clipdesk web=200
+[05-warm] ok=True state=ready elapsed=2.89s stages={'workspace': 1.18, 'database': 0.02, 'application': 1.27} api_db=clipdesk web=200
+[06-port-conflict] ok=True state=ready elapsed=6.02s stages={'workspace': 2.72, 'database': 0.02, 'application': 2.08} api_db=clipdesk web=200
+[07-cold] ok=True state=ready elapsed=4.3s stages={'workspace': 1.16, 'database': 0.04, 'application': 1.92} api_db=clipdesk web=200
+[08-warm] ok=True state=ready elapsed=3.97s stages={'workspace': 1.08, 'database': 0.03, 'application': 1.72} api_db=clipdesk web=200
+[09-cold] ok=True state=ready elapsed=5.53s stages={'workspace': 2.34, 'database': 0.03, 'application': 2.13} api_db=clipdesk web=200
+[10-warm] ok=True state=ready elapsed=3.91s stages={'workspace': 1.23, 'database': 0.02, 'application': 1.72} api_db=clipdesk web=200
+[11-cold] ok=True state=ready elapsed=6.75s stages={'workspace': 3.45, 'database': 0.03, 'application': 2.2} api_db=clipdesk web=200
+[12-warm] ok=True state=ready elapsed=3.74s stages={'workspace': 1.89, 'database': 0.02, 'application': 1.3} api_db=clipdesk web=200
+[13-cold] ok=True state=ready elapsed=2.46s stages={'workspace': 0.64, 'database': 0.02, 'application': 1.24} api_db=clipdesk web=200
+[14-warm] ok=True state=ready elapsed=2.44s stages={'workspace': 0.63, 'database': 0.02, 'application': 1.25} api_db=clipdesk web=200
+[15-cold] ok=True state=ready elapsed=2.86s stages={'workspace': 1.16, 'database': 0.02, 'application': 1.26} api_db=clipdesk web=200
+[16-warm] ok=True state=ready elapsed=2.48s stages={'workspace': 0.64, 'database': 0.02, 'application': 1.24} api_db=clipdesk web=200
+[17-cold] ok=True state=ready elapsed=4.53s stages={'workspace': 2.69, 'database': 0.02, 'application': 1.25} api_db=clipdesk web=200
+[18-warm] ok=True state=ready elapsed=3.08s stages={'workspace': 1.28, 'database': 0.02, 'application': 1.24} api_db=clipdesk web=200
+[19-cold] ok=True state=ready elapsed=2.46s stages={'workspace': 0.64, 'database': 0.02, 'application': 1.24} api_db=clipdesk web=200
+[20-warm] ok=True state=ready elapsed=2.46s stages={'workspace': 0.63, 'database': 0.02, 'application': 1.24} api_db=clipdesk web=200
+{
+  "cycles": 20,
+  "passed": 20,
+  "failed": [],
+  "median_seconds": 3.08,
+  "max_seconds": 45.31,
+  "under_5s": 16
+}

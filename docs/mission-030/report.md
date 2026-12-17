@@ -83,11 +83,25 @@ The `v0.1.0-developer-preview` binary is untouched.
 | --- | --- | --- |
 | 0.1.0 Developer Preview | `v0.1.0-developer-preview` | kept |
 | 0.2.0 Public Creator Beta | `v0.2.0-public-beta` | **withdrawn** (fresh-install startup race) |
-| 0.2.1 Public Creator Beta | `v0.2.1-public-beta` | current |
+| 0.2.1 Public Creator Beta | `v0.2.1-public-beta` | **current** |
+
+| Field | Value |
+| --- | --- |
+| Artifact | `Clipdesk_0.2.1_aarch64.dmg` |
+| Size | 298,920,431 bytes (285.1 MiB) |
+| SHA-256 | `37be539f78dced4b38f3a362acd4d166b1f07db2f420db7a253126b5b31e6d13` |
+| Bundle version | 0.2.1 (`CFBundleShortVersionString`) |
+| Installed binary | `41c132fa401e99481925799560788f663a7bac368462f914ecb7045002521463` |
+| Download | https://github.com/aneebiqbal/dare-engine/releases/download/v0.2.1-public-beta/Clipdesk_0.2.1_aarch64.dmg |
+| Signing | Unsigned, not notarized — Developer Preview label and guidance |
 
 The 0.2.0 release was withdrawn with a note pointing at 0.2.1; it was never
-certified. The landing page reads `web/releases/manifest.json` (version, size,
-SHA-256, signing state) and the download was verified unauthenticated.
+certified. v0.2.1 was published with a first asset, then finalized to the
+certified build above (same code, corrected bundle version and filename) within
+the hour; the landing page reads `web/releases/manifest.json` (version, size,
+SHA-256, signing state) and the download was verified unauthenticated (HTTP
+200). The installed app's own landing page links to the same URL
+(`evidence/installed-landing.png`).
 
 ---
 
@@ -168,16 +182,20 @@ fabricated.
 
 - Fresh install (isolated HOME): reaches `ready`; signup open; signup without
   invite succeeds.
-- Startup certification on the consolidated artifact: see §11.
+- Startup certification on the consolidated artifact: **20/20 passed, median
+  3.08 s, max 45.31 s** (`evidence/20-cycle-output.txt`,
+  `evidence/20-cycle-results.json`). The first cold launch paid the reinstall
+  Gatekeeper check plus a 27.8 s application stage under a concurrent package
+  build; cycles 2–20 were 2.4–6.8 s. Installed binary
+  `95ad4647cc84d266e3d9d708ac1868537cd80324b5535a75d3da933834fe9ca6`.
 - Owner data preserved throughout.
 
 ---
 
 ## 11. Exact remaining blockers
 
-1. **The final artifact identity is being rebuilt** by the concurrent packaging
-   job; the landing manifest and this report are updated to the certified DMG
-   before release.
+1. **The final artifact is certified** (0.2.1, `37be539f…`); the landing page
+   and the installed app both link to it. The cloud landing deploy is CI-gated.
 2. **Installation-specific database credentials are not yet implemented.** The
    local engine still uses trust auth on loopback. A per-install password would
    require a Keychain or 0600 file plus an initdb change, and must not break the

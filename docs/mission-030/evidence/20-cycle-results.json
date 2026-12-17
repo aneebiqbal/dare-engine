@@ -1,0 +1,1142 @@
+[
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 45.31,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507122.672651,
+          "finished_at": 1797507128.321094
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507128.321094,
+          "finished_at": 1797507136.853668
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507136.853669,
+          "finished_at": 1797507164.674651
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3370/desktop",
+      "started_at": 1797507122.672606,
+      "updated_at": 1797507164.674653,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "01-cold",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3371",
+        "worker": "3372",
+        "web": "3370"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 5.65,
+      "database": 8.53,
+      "application": 27.82
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 3.04,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507165.885528,
+          "finished_at": 1797507167.181924
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507167.181924,
+          "finished_at": 1797507167.205786
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507167.205787,
+          "finished_at": 1797507168.451031
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3370/desktop",
+      "started_at": 1797507165.885523,
+      "updated_at": 1797507168.451032,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "02-warm",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3371",
+        "worker": "3372",
+        "web": "3370"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 1.3,
+      "database": 0.02,
+      "application": 1.25
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 3.08,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507169.044248,
+          "finished_at": 1797507170.450348
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507170.450348,
+          "finished_at": 1797507170.469896
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507170.469897,
+          "finished_at": 1797507171.704659
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3370/desktop",
+      "started_at": 1797507169.044244,
+      "updated_at": 1797507171.70466,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "03-kill9-orphans",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3371",
+        "worker": "3372",
+        "web": "3370"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 1.41,
+      "database": 0.02,
+      "application": 1.23
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 2.44,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507172.583001,
+          "finished_at": 1797507173.212844
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507173.212844,
+          "finished_at": 1797507173.230626
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507173.230627,
+          "finished_at": 1797507174.47155
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3370/desktop",
+      "started_at": 1797507172.582996,
+      "updated_at": 1797507174.47155,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "04-cold",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3371",
+        "worker": "3372",
+        "web": "3370"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 0.63,
+      "database": 0.02,
+      "application": 1.24
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 2.89,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507175.149236,
+          "finished_at": 1797507176.328627
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507176.328627,
+          "finished_at": 1797507176.346262
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507176.346263,
+          "finished_at": 1797507177.611272
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3370/desktop",
+      "started_at": 1797507175.14923,
+      "updated_at": 1797507177.611273,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "05-warm",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3371",
+        "worker": "3372",
+        "web": "3370"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 1.18,
+      "database": 0.02,
+      "application": 1.27
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 6.02,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507179.041158,
+          "finished_at": 1797507181.75635
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507181.75635,
+          "finished_at": 1797507181.775713
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507181.775714,
+          "finished_at": 1797507183.852575
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3380/desktop",
+      "started_at": 1797507179.041154,
+      "updated_at": 1797507183.852576,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "06-port-conflict",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3381",
+        "worker": "3382",
+        "web": "3380"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 2.72,
+      "database": 0.02,
+      "application": 2.08
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 4.3,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507185.735833,
+          "finished_at": 1797507186.894408
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507186.894408,
+          "finished_at": 1797507186.933778
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507186.933779,
+          "finished_at": 1797507188.857691
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3380/desktop",
+      "started_at": 1797507185.735829,
+      "updated_at": 1797507188.857692,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "07-cold",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3381",
+        "worker": "3382",
+        "web": "3380"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 1.16,
+      "database": 0.04,
+      "application": 1.92
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 3.97,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507190.61681,
+          "finished_at": 1797507191.700075
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507191.700075,
+          "finished_at": 1797507191.732739
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507191.732741,
+          "finished_at": 1797507193.452968
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3380/desktop",
+      "started_at": 1797507190.616805,
+      "updated_at": 1797507193.452968,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "08-warm",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3381",
+        "worker": "3382",
+        "web": "3380"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 1.08,
+      "database": 0.03,
+      "application": 1.72
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 5.53,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507194.909161,
+          "finished_at": 1797507197.251913
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507197.251913,
+          "finished_at": 1797507197.282915
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507197.282916,
+          "finished_at": 1797507199.415384
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3380/desktop",
+      "started_at": 1797507194.909156,
+      "updated_at": 1797507199.415384,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "09-cold",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3381",
+        "worker": "3382",
+        "web": "3380"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 2.34,
+      "database": 0.03,
+      "application": 2.13
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 3.91,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507200.996864,
+          "finished_at": 1797507202.227137
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507202.227137,
+          "finished_at": 1797507202.250877
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507202.250879,
+          "finished_at": 1797507203.969072
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3380/desktop",
+      "started_at": 1797507200.996854,
+      "updated_at": 1797507203.969073,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "10-warm",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3381",
+        "worker": "3382",
+        "web": "3380"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 1.23,
+      "database": 0.02,
+      "application": 1.72
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 6.75,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507206.010042,
+          "finished_at": 1797507209.459285
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507209.459285,
+          "finished_at": 1797507209.486037
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507209.486038,
+          "finished_at": 1797507211.687416
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3390/desktop",
+      "started_at": 1797507206.010037,
+      "updated_at": 1797507211.687417,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "11-cold",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3391",
+        "worker": "3392",
+        "web": "3390"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 3.45,
+      "database": 0.03,
+      "application": 2.2
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 3.74,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507213.059525,
+          "finished_at": 1797507214.9471
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507214.9471,
+          "finished_at": 1797507214.970086
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507214.970087,
+          "finished_at": 1797507216.273231
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3390/desktop",
+      "started_at": 1797507213.059516,
+      "updated_at": 1797507216.273232,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "12-warm",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3391",
+        "worker": "3392",
+        "web": "3390"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 1.89,
+      "database": 0.02,
+      "application": 1.3
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 2.46,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507217.216984,
+          "finished_at": 1797507217.853527
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507217.853527,
+          "finished_at": 1797507217.870547
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507217.870547,
+          "finished_at": 1797507219.105883
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3390/desktop",
+      "started_at": 1797507217.216979,
+      "updated_at": 1797507219.105884,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "13-cold",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3391",
+        "worker": "3392",
+        "web": "3390"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 0.64,
+      "database": 0.02,
+      "application": 1.24
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 2.44,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507220.110249,
+          "finished_at": 1797507220.740509
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507220.740509,
+          "finished_at": 1797507220.757894
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507220.757895,
+          "finished_at": 1797507222.005049
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3390/desktop",
+      "started_at": 1797507220.110244,
+      "updated_at": 1797507222.00505,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "14-warm",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3391",
+        "worker": "3392",
+        "web": "3390"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 0.63,
+      "database": 0.02,
+      "application": 1.25
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 2.86,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507222.684403,
+          "finished_at": 1797507223.841893
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507223.841893,
+          "finished_at": 1797507223.85871
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507223.858711,
+          "finished_at": 1797507225.119502
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3390/desktop",
+      "started_at": 1797507222.684399,
+      "updated_at": 1797507225.119503,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "15-cold",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3391",
+        "worker": "3392",
+        "web": "3390"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 1.16,
+      "database": 0.02,
+      "application": 1.26
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 2.48,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507226.031058,
+          "finished_at": 1797507226.670341
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507226.670341,
+          "finished_at": 1797507226.689943
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507226.689944,
+          "finished_at": 1797507227.930679
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3390/desktop",
+      "started_at": 1797507226.031053,
+      "updated_at": 1797507227.93068,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "16-warm",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3391",
+        "worker": "3392",
+        "web": "3390"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 0.64,
+      "database": 0.02,
+      "application": 1.24
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 4.53,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507229.461492,
+          "finished_at": 1797507232.156448
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507232.156448,
+          "finished_at": 1797507232.174108
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507232.174108,
+          "finished_at": 1797507233.425099
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3400/desktop",
+      "started_at": 1797507229.461486,
+      "updated_at": 1797507233.4251,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "17-cold",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3401",
+        "worker": "3402",
+        "web": "3400"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 2.69,
+      "database": 0.02,
+      "application": 1.25
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 3.08,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507234.112024,
+          "finished_at": 1797507235.395299
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507235.395299,
+          "finished_at": 1797507235.412461
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507235.412462,
+          "finished_at": 1797507236.651423
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3400/desktop",
+      "started_at": 1797507234.112019,
+      "updated_at": 1797507236.651423,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "18-warm",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3401",
+        "worker": "3402",
+        "web": "3400"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 1.28,
+      "database": 0.02,
+      "application": 1.24
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 2.46,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507237.626303,
+          "finished_at": 1797507238.26702
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507238.26702,
+          "finished_at": 1797507238.283926
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507238.283926,
+          "finished_at": 1797507239.526514
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3400/desktop",
+      "started_at": 1797507237.626297,
+      "updated_at": 1797507239.526514,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "19-cold",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3401",
+        "worker": "3402",
+        "web": "3400"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 0.64,
+      "database": 0.02,
+      "application": 1.24
+    }
+  },
+  {
+    "ok": true,
+    "state": "ready",
+    "elapsed": 2.46,
+    "report": {
+      "state": "ready",
+      "stage": "application",
+      "stages": [
+        {
+          "key": "workspace",
+          "label": "Preparing local workspace",
+          "state": "done",
+          "detail": "local runtimes ready",
+          "started_at": 1797507240.550143,
+          "finished_at": 1797507241.177756
+        },
+        {
+          "key": "database",
+          "label": "Connecting to database",
+          "state": "done",
+          "detail": "PostgreSQL is already running",
+          "started_at": 1797507241.177757,
+          "finished_at": 1797507241.195852
+        },
+        {
+          "key": "application",
+          "label": "Starting application",
+          "state": "done",
+          "detail": "waiting for the application interface",
+          "started_at": 1797507241.195852,
+          "finished_at": 1797507242.434635
+        }
+      ],
+      "error": null,
+      "url": "http://127.0.0.1:3400/desktop",
+      "started_at": 1797507240.550139,
+      "updated_at": 1797507242.434636,
+      "optional": []
+    },
+    "app_alive": true,
+    "label": "20-warm",
+    "verify": {
+      "api_database": "clipdesk",
+      "web_status": "200",
+      "ports": {
+        "db": "55432",
+        "api": "3401",
+        "worker": "3402",
+        "web": "3400"
+      }
+    },
+    "stage_seconds": {
+      "workspace": 0.63,
+      "database": 0.02,
+      "application": 1.24
+    }
+  }
+]
