@@ -14,6 +14,14 @@ MIGRATIONS = os.path.join(os.path.dirname(__file__), "migrations")
 KEEPALIVE = {"keepalives": 1, "keepalives_idle": 20, "keepalives_interval": 10,
              "keepalives_count": 3}
 
+if not settings.database_url:
+    # No reusable development credential ships in a distributed build; fail with
+    # the action rather than an opaque psycopg error.
+    raise RuntimeError(
+        "DATABASE_URL is not configured. The desktop app and docker-compose set "
+        "it; a bare process must set it explicitly."
+    )
+
 _pool = ConnectionPool(
     settings.database_url,
     min_size=1,

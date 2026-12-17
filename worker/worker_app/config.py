@@ -20,7 +20,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=os.environ.get("CLIPDESK_ENV_FILE", ".env"), extra="ignore")
 
-    database_url: str = "postgresql://clipdesk:clipdesk@db:5432/clipdesk"
+    # No reusable development credential ships in a distributed build; Docker
+    # and the desktop app set DATABASE_URL explicitly.
+    database_url: str = ""
     database_url_direct: str = ""
     # Same value as the API: the key-store encryption key is derived from it.
     session_secret: str = ""

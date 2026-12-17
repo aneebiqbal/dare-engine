@@ -31,8 +31,11 @@ class Settings(BaseSettings):
     # Pooled connection for the API; direct connection for migrations and the
     # job worker. On Neon the pooled host has `-pooler` in it; on Aiven the
     # service URI is direct and a pooler host is optional.
-    database_url: str = "postgresql://clipdesk:clipdesk@db:5432/clipdesk"
+    database_url: str = ""
     database_url_direct: str = ""
+    # No reusable development credential ships in a distributed build. Docker
+    # (docker-compose.yml) and the desktop app both set DATABASE_URL explicitly;
+    # a bare process must set it too. See db.py for the failure message.
 
     # --- Sessions / cookies ---------------------------------------------
     session_secret: str = "change-me"
