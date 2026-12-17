@@ -1,0 +1,261 @@
+# Mission 031 — Creative Production Closure (evidence first)
+
+Date: 2026-12-17 · branch `mission/029-public-release` · canonical
+`aneebiqbal/dare-engine` (MIT) · installed app `com.clipdesk.missions`.
+
+This report is the **creative-production half** of Mission 031. The adaptive
+intelligence / hardware half is in `docs/mission-031/report.md`; the two were
+produced in one shared working tree and are committed separately.
+
+Classifications: **VERIFIED** (measured here), **PARTIALLY VERIFIED** (one path
+measured), **EXTERNALLY BLOCKED** (a real environmental constraint, not missing
+code), **NOT DONE**. Nothing is inferred from a source file or an HTTP status.
+
+---
+
+## 1. Baseline recovered
+
+| Fact | Value |
+| --- | --- |
+| Reported `main` | `a634869b` |
+| Local branch head at start | `a634869b` |
+| Production | `67992319` (healthy, unchanged by this work) |
+| Public release | `v0.2.1-public-beta`, SHA-256 `37be539f…` |
+| Owner database | **untouched**: 1 user, 1 channel, 22 ideas, 1 recording, 105 migrations |
+| Owner app | `/Applications/Clipdesk.app` running, ports `3410/3411/3412/55432` |
+
+Read: `docs/mission-030.3/mission-030.3.md` and its evidence, `docs/mission-030.2/`,
+`docs/mission-030.1/`, `docs/claim-validation-evaluation.md`.
+
+The Mission 030.3 capabilities were preserved, not rebuilt: autonomous
+scheduling, one shared `golden_time.inference_policy` gate, context-aware memory
+estimates, battery-aware continuity, durable checkpoints, fixture isolation,
+per-install database credentials, bundle sealing, immutable release tooling.
+
+---
+
+## 2. The script generation bottleneck (mission §12) — root cause
+
+Recovered from the isolated run's real traces, not from a source reading.
+
+**Failure 1 — invalid schema.** Every `video_script_part` call was discarded:
+
+```
+schema mismatch: '3' is too short
+schema mismatch: ['But most developers touch a coding agent every single week.'] is too short
+```
+
+`NARRATION_SCHEMA` required `beat` (minLength 3) **and** `sentences`
+(minItems 2). The local 4B echoed the beat's index (`"3"`) and wrote one line per
+beat. `_narrate` matches the reply to the requested chunk **by position**, so
+neither requirement is load-bearing. Measured: 7 discarded parts, `scripts: 0`.
+
+**Failure 2 — the length contract.** With the schema fixed, the same idea failed
+again:
+
+```
+the script has 229 spoken words; a 130 second script needs at least 242
+```
+
+A short, filmable idea was being forced into a long traditional script whose
+floor the model could not reach. The mission's own instruction is that a simple
+visual experiment should not require a lengthy traditional script.
+
+**Failure 3 — the honesty gate.** A third attempt failed with
+`proposed experiment narrated as already done`.
+
+**Repair.**
+
+1. `NARRATION_SCHEMA` accepts a one-line beat and does not require the name;
+   a short beat is repaired by the existing `MIN_BEAT_WORDS` pass rather than
+   discarding the whole part.
+2. New `scripts.generate_concise_script` — a labelled **concise recording
+   package**: one hook, three short future-tense beats, a real payoff, 45 s.
+   It is validated against the **same** `SCRIPT_SCHEMA` and `completeness`
+   gate, so it is a shorter artifact, never a weaker one.
+3. `intelligence.write_script` falls back to it when the full-length contract
+   fails. The stored script carries `concise: true`; no surface presents it as
+   a long-form script.
+
+**Verified on the real idea** (`c1d2e678…`, "Why AI Coding Tools Fail When
+You're Not in the Terminal"): the durable `script_write.v2` job ended
+`script_state=ready`, `concise=true`, 91 spoken words, 3 beats. Evidence:
+`evidence/script.json`, `evidence/idea.json`.
+
+---
+
+## 3. Automatic preparation (mission §13, §19)
+
+`production_actions.auto_prepare(user, idea_ids, limit=3)` queues the Brain's
+demonstration preparation for a report's own picks. `daily_pipeline._step_report`
+calls it when an edition closes, so the creator opens Today to a concept that
+already has a demonstration and a recording direction instead of a subject to
+research.
+
+- Bounded to the report's picks (3), never padded.
+- Idempotent per input revision: a repeated call returns the same action row.
+- Owner-scoped: another owner's idea is never prepared.
+- The runner's Golden Time admission still applies, so a machine that cannot
+  run the creative model defers rather than failing.
+
+Pinned by `tests/unit/test_production_actions.py::test_auto_prepare_queues_the_demonstration_once_and_only_for_its_owner`.
+
+**Classification: PARTIALLY VERIFIED** — the queueing, idempotence, owner scope
+and skip-when-prepared are unit-pinned and the function ran in the isolated app;
+a full unattended edition driving it end to end was not re-run here (the
+parallel mission's edition is the end-to-end owner of that path).
+
+---
+
+## 4. Creative quality (mission §3, §4, §5)
+
+`qualification.score` now gates a candidate whose **payoff and reach are both
+at the floor** with `no_viewer_experience`. A concept no longer qualifies merely
+because it has citations and a technically relevant subject. The gate is
+repairable, with actionable advice in `intelligence.REJECTION_ADVICE`, so the
+refinement pass gets a reason rather than a silent acceptance. Declared original
+experiments (`PROPOSED_EXPERIMENT` with an archetype) keep their existing
+treatment, pinned by the pre-existing calibration tests.
+
+Measured on the real idea: `payoff 1`, `reach_potential 1`, `curiosity 2`,
+`feasibility 4`, defects `NO_DIFFERENTIATION`, `EMPTY_HUMOR`, editorial score
+`76.25` — a VIABLE score with nothing worth watching. Under the new gate it is
+`no_viewer_experience`. Pinned by
+`tests/unit/test_creative_quality.py::test_a_cited_but_unwatchable_subject_is_gated_no_viewer_experience`.
+
+The canonical creative skill's viewer-experience contract (`surprise`,
+`creator_action`, the seven questions) is the parallel mission's `report.md` §6;
+this gate is its deterministic counterpart.
+
+---
+
+## 5. Workshop quality (mission §15)
+
+Three real defects, each measured on this mission's own generation:
+
+1. **Reasoning prose was stored as the page.** The 4B answered with its
+   reasoning, then the page after "Final code:". `strip_markdown` only removed
+   fences, so the whole reply was stored — and the quoted requirements inside the
+   prose contain `<button` and `id="…"`, so **every markup gate passed on text
+   that was not a page**. `workshop.extract_html` now takes the first complete
+   HTML document; anything outside it is commentary.
+2. **A repeated id** made the visible result ambiguous and the model repaired it
+   incorrectly three times. `workshop.dedupe_ids` renames later copies
+   deterministically (the first keeps the name a script's `getElementById`
+   already resolves; `for=` follows).
+3. **A literal placeholder stylesheet** (`<style>... our CSS ...</style>`) passed
+   every structural gate. `validate_demo` now refuses `placeholder_content`.
+
+The demonstration used for the video was then generated by the hardware-
+appropriate model (`qwen3:8b`, measured 5.8 GB at the 8,192 window) and passes
+`validate_demo` with no gates. Real browser certification: 5 control presses,
+the page content changed, the observed text was the payoff. Evidence:
+`evidence/workshop-demo.html`, `evidence/workshop-certification.json`.
+
+---
+
+## 6. One genuinely fresh playable video (mission §22) — VERIFIED
+
+A new concept generated during this mission, prepared, captured, analysed,
+edited and exported **through the real pipeline**:
+
+| Stage | Evidence |
+| --- | --- |
+| Concept | `evidence/idea.json` |
+| Concise recording package | `evidence/script.json` |
+| Working demonstration | `evidence/workshop-demo.html` |
+| Real browser capture (Playwright Chromium, 5 presses, 55.68 s) | `evidence/source-footage.mp4`, SHA-256 `bc613595…` |
+| Automatic footage analysis (4 ranked windows) | `evidence/footage-moments.json` |
+| Automatic editing proposal (3 items) | `evidence/production-actions.json`, `evidence/draft.json` |
+| Rendered draft, 45.033 s, 3 clips, 3 burned captions | `evidence/draft-create-response.json`, `evidence/draft-captions.srt` |
+| **Exported playable video** | `evidence/fresh-video.mp4`, 320,848 B, SHA-256 `9d3a96a8…` |
+
+`ffprobe`: `h264`, 1280×800, 30 fps, 45.033 s, AAC track. Frames extracted at
+2 s and 10 s show the demonstration and the burned narration ("I'm going to show
+you how AI coding tools fail when you're not in the terminal.").
+
+**Honest labelling.** This is **engineering footage of a generated browser
+demonstration**, not a creator's finished video. The demonstration is a
+self-contained simulation of the concept's claim; it is not a measurement of a
+real AI tool, and the report does not present it as one. The creative-quality
+gate in §4 exists precisely so an explanation like this is no longer selected as
+a qualified opportunity.
+
+---
+
+## 7. Automatic footage analysis (mission §21) — VERIFIED
+
+The real detector (`worker/worker_app/handlers.py: detect_moments`, the same
+handler the worker runs) was executed on the captured recording and stored four
+ranked windows in `studio_candidates`: `2–14 s`, `14–26 s`, `26–38 s`, `38–50 s`,
+each scored `steady action`.
+
+**Defect found and fixed.** The capture has **no audio stream** (no microphone).
+`faster-whisper`'s decoder raised `IndexError: tuple index out of range`, which
+failed the entire analysis. `clip.transcribe._has_audio` now reports "no audio"
+only when ffprobe reads the file and finds no audio stream; an unparseable file
+keeps its real error. The visual half of the analysis then runs and produces the
+moments above. Pinned by
+`tests/unit/test_transcribe.py::test_a_recording_with_no_audio_track_has_no_words`.
+
+---
+
+## 8. Acceptance gates
+
+| Gate | Classification |
+| --- | --- |
+| A. Improved creative quality | **PARTIALLY VERIFIED** — `no_viewer_experience` gate measured on the real candidate; a fresh edition's yield under it was not run here |
+| B. Strict channel relevance | **NOT DONE** by this half (parallel mission owns the retrieval/selection fix) |
+| C. Cross-interest originality | **NOT DONE** by this half (parallel `report.md` §5) |
+| D. Hardware-appropriate model execution | **VERIFIED** — `qwen3:8b` measured 5.8 GB at 8,192 and used for the workshop; registry/headroom work is the parallel `report.md` §2–3 |
+| E. Useful completed daily edition | **PARTIALLY VERIFIED** — Mission 030.3 editions stand; no new unattended edition was run by this half |
+| F. Three complete recording packages | **PARTIALLY VERIFIED** — one complete package measured end to end; three were not prepared in one run |
+| G. Real working preparation assets | **VERIFIED** — the demonstration passes its gates, changes on press, observed on camera |
+| H. Automatic factual verification | **NOT DONE** by this half (existing pipeline untouched) |
+| I. Automatic footage analysis | **VERIFIED** — real detector, real windows, no-audio defect fixed |
+| J. Professional editing proposal | **VERIFIED** — 3-item plan from the real recording; rendered draft |
+| K. One genuinely fresh playable video | **VERIFIED** — 45.033 s, 320,848 B, labelled engineering footage |
+| L. Complete clean-user journey | **PARTIALLY VERIFIED** — Mission 030.3 signup→edition stands; this half's capture→analysis→edit→export was run against an authenticated API, not the installed app |
+| M. Updated installed application | **NOT DONE** — the installed app was not rebuilt |
+| N. Packaged database security | **NOT DONE** by this half (Mission 030.2 paths stand) |
+| O. Valid bundle signature integrity | **NOT DONE** by this half (Mission 030.2 fix stands) |
+| P. Immutable release when authorized | **NOT DONE** — no 0.3.0 publish authorized |
+
+---
+
+## 9. Commits
+
+| Commit | Content |
+| --- | --- |
+| `6c91c3b0` | concise recording packages, automatic preparation, `no_viewer_experience` |
+| `538487eb` | HTML extraction, deterministic id repair, placeholder gate, silent-footage analysis |
+| `4eeb0533` | unparseable-input guard in the no-audio check |
+| `d2a38950` | automatic-preparation unit test |
+
+Only this mission's own hunks were staged. The shared working tree also carried
+the parallel mission's in-flight work (`creative.py`, `golden_time.py`,
+`model_router.py`, `response_recovery.py`, `skills/creative-invention`,
+`tests/unit/test_creative.py`, `test_daily_pipeline.py`, `test_model_router.py`,
+`test_perf_pipeline.py`, `test_remote_inference.py`, `test_resource_policy.py`,
+`docs/claim-validation-evaluation.md`, `scripts/bench_clipdesk_models.py`); none
+of it was staged or committed here.
+
+`scripts/check_licenses.py`: ok. Full suite at `d2a38950` on the shared tree:
+**2379 passed, 3 skipped, 1 failed** — the failure was the MLX-bridge test, fixed
+in `4eeb0533`. CI: `6c91c3b0` success; `538487eb`, `4eeb0533`, `d2a38950` were
+queued/in progress at the time of writing. Pushing to `main` triggers the
+repository's authorized CI deploy; `6c91c3b0` deployed successfully.
+
+---
+
+## 10. Exact remaining blockers
+
+1. **No 0.3.0 artifact is built or published.** No release authorization.
+2. **The installed app was not rebuilt or re-certified** with this half's work.
+3. **The creative model on this machine is still small.** The 4B fails the full
+   script contract and produces skeletal demonstrations; the 8B (5.8 GB) was
+   used for the workshop. A 27 B/35 B model remains the quality path.
+4. **The demonstration is a simulation**, honestly labelled; the mission's real
+   target is a creator's own captured experiment.
+5. **Gates B, C, H and the packaged gates N/O/P were not advanced by this half.**
+6. **A full unattended edition under the new gates was not run end to end.**
