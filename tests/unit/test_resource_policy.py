@@ -138,6 +138,16 @@ def test_the_footprint_uses_the_window_the_call_will_request():
         model_router.footprint_gb(model) / 2
 
 
+def test_a_kind_without_a_table_entry_is_budgeted_at_the_configured_window():
+    """The client falls back to OLLAMA_NUM_CTX, so the router must too; otherwise
+    the opportunities slate is priced at 12.6 GB when it requests 5 GB."""
+    assert model_router.context_budget("opportunity_slate") == 16384
+    footprint = model_router.footprint_gb(
+        model_router.models()["qwen3:4b"],
+        model_router.context_budget("opportunity_slate"))
+    assert footprint < 6.0
+
+
 def test_an_explicit_small_creative_model_is_permitted_on_battery(monkeypatch):
     """An owner's CREATIVE_MODEL is a deliberate choice; the gate evaluates that
     model's real footprint instead of the router's quality-first default."""

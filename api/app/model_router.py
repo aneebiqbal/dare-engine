@@ -407,7 +407,12 @@ def context_budget(kind: str | None) -> int | None:
     if mod is None:
         return None
     try:
-        return mod.task_num_ctx(kind)
+        from .config import settings
+
+        # The client falls back to OLLAMA_NUM_CTX for a kind with no table entry,
+        # so the router must budget the same window; otherwise a kind absent from
+        # the table is priced at the model's 65,536-token default.
+        return mod.task_num_ctx(kind, getattr(settings, "ollama_num_ctx", None))
     except Exception:  # noqa: BLE001 - the budget is informational
         return None
 
