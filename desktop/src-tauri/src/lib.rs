@@ -1271,8 +1271,11 @@ fn start_stack_inner(paths: &Paths, stack: &Stack, startup: &Startup) -> Result<
     }
     // An accepting TCP connection is not proof this is *our* API: an unrelated
     // service left on the port would otherwise be mistaken for the engine.
-    // The API reports which database it actually serves.
-    match api_identity(&api_port) {
+    // The API reports which database it actually serves. The probe retries:
+    // uvicorn can own the listening socket a few seconds before it can serve
+    // the first request, and a single shot on a fresh install (migrations still
+    // settling) failed the whole launch.
+    match wait_for_identity(&api_port, 30) {
         Some((database, _)) if database == "clipdesk" => {}
         other => {
             terminate_children(&mut children);
@@ -1814,6 +1817,22 @@ fn api_identity(port: &str) -> Option<(String, String)> {
     Some((database, deployment))
 }
 
+/// Poll the runtime identity until the API can serve it, or the bounded window
+/// ends. A single probe raced uvicorn's first-request readiness on a fresh
+/// install and failed an otherwise healthy launch.
+fn wait_for_identity(port: &str, seconds: u64) -> Option<(String, String)> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    loop {
+        if let Some(identity) = api_identity(port) {
+            return Some(identity);
+        }
+        if std::time::Instant::now() >= deadline {
+            return None;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+}
+
 fn repo_root() -> PathBuf {
     // CARGO_MANIFEST_DIR is <repo>/desktop/src-tauri in a source build.
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -2006,6 +2025,12 @@ mod tests {
         // Port 1 on loopback is not a listener in the test sandbox.
         assert!(port_owner("1").is_none());
         assert!(api_identity("1").is_none());
+    }
+
+    #[test]
+    fn a_closed_port_never_becomes_an_identity() {
+        // The retry window must end instead of hanging a launch forever.
+        assert!(wait_for_identity("1", 1).is_none());
     }
 
     #[test]
