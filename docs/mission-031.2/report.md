@@ -204,6 +204,24 @@ From `docs/mission-031/report-integration-release.md` and its commits, all on
   (`8aa982cf…`), 22 ideas and 1 recording are intact (the channel now lives in
   `creator_channels`; the legacy `channels` table is empty by design).
 
+### Independent re-verification (this mission)
+
+The DMG was mounted read-only and inspected again here, independently of the
+integration half:
+
+| Check | Result |
+| --- | --- |
+| Bundle version | **0.3.0** |
+| `llm_recorded.json`, `research_sample.json`, `.env`, `*.db`, `db_password` | **absent** |
+| `codesign --verify --deep --strict` | **passes** |
+| Seal | `Sealed Resources version=2 rules=13 files=2708`, ad-hoc |
+| SHA-256 | `a7c2d70763cea98ee1f3581d1bb1ec99037b3cb60fce0ae0a76f676ed5996f6b` |
+
+The live landing page (`https://clipdesk.bpulse.dev`, HTTP 200) still links
+`v0.2.1-public-beta` / `Clipdesk_0.2.1_aarch64.dmg`, and `web/releases/manifest.json`
+in the repo is still 0.2.1 (SHA `37be539f…`). **The 0.3.0 build is not
+published**, consistent with the absence of publish authorization.
+
 ---
 
 ## 7. Acceptance gates
