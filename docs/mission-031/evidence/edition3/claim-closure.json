@@ -1,0 +1,16 @@
+{
+  "idea_id": "7e629c5e-8f5c-427a-b6f7-c6876bc32018",
+  "title": "Why You Should Never Use Native Development for Mobile Games",
+  "script_state": null,
+  "evidence_records": 33,
+  "topic": "game development shortcuts",
+  "excluded": {
+    "proposed_experiment": 5,
+    "opinion": 1,
+    "framing": 6
+  },
+  "claims": [],
+  "corrections": [],
+  "method": "app.claims.review_script on the stored script and its real evidence; correction then app.claims.revalidate_claim",
+  "note": "This is claim-verification evidence for one real package. It is not the 129-sentence sentence-classification accuracy score."
+}

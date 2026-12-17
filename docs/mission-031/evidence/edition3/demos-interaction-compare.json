@@ -1,0 +1,44 @@
+{
+  "method": "real Chromium via Playwright; controls pressed, inputs typed, reset exercised; deterministic gates re-run",
+  "results": [
+    {
+      "file": "demo-native-vs-engine.html",
+      "sha256": "e43def45a3f42482",
+      "gates": [],
+      "js_errors": [],
+      "controls": 2,
+      "steps": [
+        {
+          "control": "RUN",
+          "changed": true,
+          "result": [
+            "Measuring DOM first, then canvas. Do not switch tabs.",
+            "RendererFramesms / frameParticles\n    DOM\u2014\u2014400\n           Canvas\u2014\u2014400"
+          ]
+        },
+        {
+          "control": "Reset",
+          "changed": true,
+          "result": [
+            "Press RUN to measure both renderers on this machine.",
+            "RendererFramesms / frameParticles\n    DOM\u2014\u2014400\n           Canvas\u2014\u2014400"
+          ]
+        },
+        {
+          "control": "reset",
+          "result": [
+            "Press RUN to measure both renderers on this machine.",
+            "RendererFramesms / frameParticles\n    DOM\u2014\u2014400\n           Canvas\u2014\u2014400"
+          ],
+          "reachable": true
+        }
+      ],
+      "changed_steps": 2,
+      "screenshot": "demo-native-vs-engine.png",
+      "certified": true,
+      "verdict": "CERTIFIED"
+    }
+  ],
+  "certified": 1,
+  "total": 1
+}

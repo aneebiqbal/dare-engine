@@ -1,0 +1,44 @@
+{
+  "idea_id": "7e629c5e-8f5c-427a-b6f7-c6876bc32018",
+  "title": "Why You Should Never Use Native Development for Mobile Games",
+  "fallback": false,
+  "words": 215,
+  "beats": 6,
+  "excluded": {
+    "proposed_experiment": 2,
+    "framing": 14,
+    "opinion": 8,
+    "creative_direction": 2
+  },
+  "claims": [
+    {
+      "sentence": "Developers are constantly chasing 'one codebase to rule them all,' but the temptation to write custom native code for maximum control often leads to performance bottlenecks that cross-platform tools handle effortlessly.",
+      "status": "UNSUPPORTED",
+      "kind": "factual",
+      "source_ids": [],
+      "reason": "no stored source confirms this capability",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it."
+    },
+    {
+      "sentence": "That's where your time is best spent.",
+      "status": "PARTIALLY_SUPPORTED",
+      "kind": "factual",
+      "source_ids": [
+        "e14"
+      ],
+      "reason": "a source confirms part of it (50% of its terms)",
+      "correction": "Keep to what the source states: \"The seven best video games to play with your kids this Christmas.\""
+    }
+  ],
+  "corrections": [
+    {
+      "sentence": "Developers are constantly chasing 'one codebase to rule them all,' but the temptation to write custom native code for maximum control often leads to performance bottlenecks that cross-platform tools handle effortlessly.",
+      "corrected": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "before": "UNSUPPORTED",
+      "after": "CREATOR_VERIFICATION_REQUIRED",
+      "not_a_claim": false,
+      "reason": "the creator's own practice; only they can confirm it"
+    }
+  ],
+  "method": "app.claims.review_script on a real full script generated from the stored idea and its real evidence"
+}

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>AI Game Concept Demo</title>
+  <style>
+    body {
+      background-color: #151515;
+      color: #D4ff45;
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    #clipdesk-control {
+      font-size: 2em;
+      padding: 1em 2em;
+      background-color: #222;
+      border: 2px solid #D4ff45;
+      color: #D4ff45;
+      cursor: pointer;
+      margin-bottom: 1em;
+    }
+    #clipdesk-result {
+      font-size: 1.5em;
+      text-align: center;
+      margin-top: 1em;
+    }
+  </style>
+</head>
+<body>
+  <button id="clipdesk-control">Build Game</button>
+  <div id="clipdesk-result">Press to generate and build the game</div>
+
+  <script>
+    const control = document.getElementById('clipdesk-control');
+    const result = document.getElementById('clipdesk-result');
+    let buildCount = 0;
+
+    control.addEventListener('click', () => {
+      buildCount++;
+      const actions = ['Concept Generated', 'Prototype Built', 'Game Running'];
+      const action = actions[buildCount % actions.length];
+      result.textContent = `Build #${buildCount}: ${action}`;
+    });
+  </script>
+</body>
+</html>

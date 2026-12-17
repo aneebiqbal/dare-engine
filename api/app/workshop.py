@@ -66,6 +66,9 @@ def repair_prompt(base_prompt: str, failed_html: str, gates: list[str]) -> str:
           "Remember: the control must be <button id=\"clipdesk-control\"> and the visible "
           "result element must have an id or class containing result, out, status, count, "
           "log or message."
+          + ("\n\nThe page must demonstrate THIS concept, not a generic widget: "
+             "its visible result must be the concept's visible_result."
+             if "off_concept" in gates else "")
           + ("\n\nHere is the previous attempt:\n" + failed_html if failed_html else "")
     )
 
@@ -263,13 +266,58 @@ def validate_demo(html: str) -> list[str]:
         draws = re.search(r"createElement\(\s*['\"](?:canvas|svg)['\"]", scripts, re.I)
         if not writes_text and not draws:
             gates.append("skeletal_result")
+    # A fake progress bar is not a demonstration. Measured 2026-12-18: the 8B
+    # answered "use AI to design a game" with "Step 1 of 10: Building game
+    # prototype..." and a timer. It computed nothing and showed no artifact.
+    if (re.search(r"step\s*\d+\s*of\s*\d+", html, re.I)
+            or re.search(r"['\"`]\s*step\s+[^'\"`]*['\"`]\s*\+", scripts, re.I)) \
+            and not re.search(r"createElement\(\s*['\"](?:canvas|svg)['\"]", scripts, re.I):
+        gates.append("fake_progress")
     return gates
+
+
+# Words every demonstration shares; sharing them says nothing about the concept.
+_CONCEPT_STOP = frozenset("""
+this that with from your you are will have has been being about into over under
+then than when what which while where how why can could should would make made
+using uses user users show shows shown press press button click clicks screen
+result results count counts value values page demo demonstration concept
+""".split())
+
+
+def _concept_terms(concept: dict, title: str | None = None) -> set[str]:
+    text = " ".join(str(x) for x in (
+        title, (concept or {}).get("title"), (concept or {}).get("premise"),
+        (concept or {}).get("demonstration"), (concept or {}).get("visible_result"),
+        (concept or {}).get("audience_problem")) if x)
+    return {w for w in re.findall(r"[a-z0-9]{4,}", text.lower())
+            if w not in _CONCEPT_STOP}
+
+
+def _page_terms(html: str) -> set[str]:
+    body = re.sub(r"<(script|style)\b.*?</\1>", " ", html or "", flags=re.I | re.S)
+    body = re.sub(r"<[^>]+>", " ", body)
+    return {w for w in re.findall(r"[a-z0-9]{4,}", body.lower())
+            if w not in _CONCEPT_STOP}
+
+
+def validate_concept_demo(html: str, concept: dict, title: str | None = None) -> list[str]:
+    """The page must demonstrate THIS concept, not a generic widget.
+
+    Measured 2026-12-18: the 4B answered an AI-game-design concept with a
+    "Press to Count" counter. Every structural gate passed; the page shared no
+    term with the concept. A demonstration that cannot be recognised as the
+    concept is a sketch, so it is repaired or refused.
+    """
+    terms = _concept_terms(concept, title)
+    if not terms:
+        return []
+    return [] if terms & _page_terms(html) else ["off_concept"]
 
 
 # ---------------------------------------------------------------------------
 # Product routes: generate, revise, preview, approve
 # ---------------------------------------------------------------------------
-
 import uuid  # noqa: E402
 
 from .users import audit  # noqa: E402
@@ -317,7 +365,8 @@ def build_prompt(concept: dict, instruction: str | None = None,
 
 
 def generate(user: dict, concept: dict, instruction: str | None = None,
-             previous_html: str | None = None, max_attempts: int = REPAIR_ATTEMPTS):
+             previous_html: str | None = None, max_attempts: int = REPAIR_ATTEMPTS,
+             title: str | None = None):
     """Call the authorized model, validate, and repair a bounded number of times.
 
     Returns ``(html, meta)``. The first attempt's failure reasons are preserved
@@ -343,13 +392,14 @@ def generate(user: dict, concept: dict, instruction: str | None = None,
         if fallback or not result:
             raise HTTPException(503, "the creative model was unavailable; nothing was generated")
         html = extract_html(str(result))
-        last_gates = validate_demo(html)
+        last_gates = validate_demo(html) + validate_concept_demo(html, concept, title)
         if "duplicate_id" in last_gates:
             # A repeated id is a mechanical defect, not a design problem: rename
             # the later copies deterministically instead of spending the repair
             # budget asking the model to try again.
             deduped = dedupe_ids(html)
-            deduped_gates = validate_demo(deduped)
+            deduped_gates = (validate_demo(deduped)
+                             + validate_concept_demo(deduped, concept, title))
             if len(deduped_gates) < len(last_gates):
                 html, last_gates, id_repaired = deduped, deduped_gates, True
         if not last_gates:
@@ -432,7 +482,8 @@ def workshop_generate(idea_id: str, request: Request, payload: dict | None = Non
             row = cur.fetchone()
             previous = row[0] if row else None
     contract = outcome_contract(_concept_of(idea))
-    html, meta = generate(user, _concept_of(idea), instruction, previous)
+    html, meta = generate(user, _concept_of(idea), instruction, previous,
+                          title=idea.get("title"))
     outcome_gates = validate_outcome(html, contract)
     with db.session() as conn:
         with conn.cursor() as cur:

@@ -1,0 +1,28 @@
+[
+    {
+        "error": "the creative model is unavailable: no local device is online",
+        "state": "blocked",
+        "title": "Why You Should Never Use Native Development for Mobile Games",
+        "action": "prepare_demonstration",
+        "result": null
+    },
+    {
+        "error": "the creative model is unavailable: no local device is online",
+        "state": "blocked",
+        "title": "How to Make a One-Handed Racing Game Like Half Grip",
+        "action": "prepare_demonstration",
+        "result": null
+    },
+    {
+        "error": null,
+        "state": "done",
+        "title": "What Happens If I Use AI to Design a Game?",
+        "action": "prepare_demonstration",
+        "result": {
+            "bytes": 1470,
+            "gates": [
+            ],
+            "version_id": "55cffa1c-ec9b-458b-a542-2bc4be735267"
+        }
+    }
+]

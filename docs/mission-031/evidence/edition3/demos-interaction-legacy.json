@@ -1,0 +1,44 @@
+{
+  "method": "real Chromium via Playwright; controls pressed, inputs typed, reset exercised; deterministic gates re-run",
+  "results": [
+    {
+      "file": "demo-legacy-engine.html",
+      "sha256": "5088fccc06e33c75",
+      "gates": [],
+      "js_errors": [],
+      "controls": 2,
+      "steps": [
+        {
+          "control": "TEST",
+          "changed": true,
+          "result": [
+            "7 of 8 legacy features still work in this browser.",
+            "Legacy featureIntroducedResult\n    document.all (the old DOM)1997goneString.prototype.substr1996workswindow.event (global event)1995worksdocument.write1995worksArray.prototype.indexOf1996worksJSON.parse2005worksPromise2015worksWebAssembly2017works"
+          ]
+        },
+        {
+          "control": "Reset",
+          "changed": true,
+          "result": [
+            "Press TEST to check the legacy APIs in this browser.",
+            "Legacy featureIntroducedResult"
+          ]
+        },
+        {
+          "control": "reset",
+          "result": [
+            "Press TEST to check the legacy APIs in this browser.",
+            "Legacy featureIntroducedResult"
+          ],
+          "reachable": true
+        }
+      ],
+      "changed_steps": 2,
+      "screenshot": "demo-legacy-engine.png",
+      "certified": true,
+      "verdict": "CERTIFIED"
+    }
+  ],
+  "certified": 1,
+  "total": 1
+}

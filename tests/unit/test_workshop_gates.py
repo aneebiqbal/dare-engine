@@ -152,3 +152,38 @@ document.getElementById('clipdesk-control').addEventListener('click', () => {
 });
 </script></body></html>"""
     assert "skeletal_result" in gates(html)
+
+
+def test_a_generic_counter_for_an_ai_game_concept_is_refused():
+    """Measured 2026-12-18: the 4B answered an AI-game-design concept with a
+    "Press to Count" counter. Every structural gate passed; the page shared no
+    term with the concept, so it was stored as if it demonstrated it."""
+    html = """<!DOCTYPE html><html><body>
+<button id="clipdesk-control">Press to Count</button>
+<div id="clipdesk-result">0</div>
+<script>let n=0;document.getElementById('clipdesk-control').addEventListener('click',()=>{n+=1;document.getElementById('clipdesk-result').textContent=n;});</script>
+</body></html>"""
+    concept = {"premise": "Can an AI design a playable game from one prompt?",
+               "demonstration": "Generate a game concept with an AI tool, then build it.",
+               "visible_result": "A playable game prototype built from the AI idea."}
+    assert workshop.validate_demo(html) == []
+    assert workshop.validate_concept_demo(html, concept, "AI Game Design") == ["off_concept"]
+    on_concept = html.replace("Press to Count", "Build the AI game").replace(
+        "n+=1;", "document.getElementById('clipdesk-result').textContent='Prototype built from the AI idea';")
+    assert workshop.validate_concept_demo(on_concept, concept, "AI Game Design") == []
+
+
+def test_a_fake_progress_bar_is_not_a_demonstration():
+    """Measured 2026-12-18: the 8B answered "use AI to design a game" with
+    "Step 1 of 10: Building game prototype..." on a timer. It computed nothing
+    and showed no artifact, but every structural gate passed."""
+    html = """<!DOCTYPE html><html><body>
+<button id="clipdesk-control">Generate &amp; Build Game</button>
+<div id="clipdesk-result">Ready</div>
+<script>
+let n=0,total=10;
+document.getElementById('clipdesk-control').addEventListener('click',()=>{
+  const t=setInterval(()=>{n+=1;document.getElementById('clipdesk-result').textContent='Step '+n+' of '+total+': Building game prototype...';if(n>=total)clearInterval(t);},200);
+});
+</script></body></html>"""
+    assert "fake_progress" in gates(html)

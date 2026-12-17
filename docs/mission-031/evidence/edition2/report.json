@@ -1,0 +1,155 @@
+{
+    "runs": [
+        {
+            "ideas": 3,
+            "label": "developer tooling experiments",
+            "run_id": "6cbd574f-c723-49ef-b9ca-abc130c54eaa",
+            "status": "done",
+            "topic_id": "cfd1c3fe-282a-47dd-9949-3d77bf7863f2",
+            "started_at": "2026-12-17T20:52:28.898247+00:00",
+            "interest_id": "0673698c-f1b1-43ca-b393-4e6d9535d8b5",
+            "started_by_pipeline": true
+        },
+        {
+            "ideas": 2,
+            "label": "game development shortcuts",
+            "run_id": "b03c3070-e45f-4c3d-9319-9d12ef0977a0",
+            "status": "done",
+            "topic_id": "07ebd3ca-342c-40c6-9c68-2928b28b67ed",
+            "started_at": "2026-12-17T20:52:28.913869+00:00",
+            "interest_id": "3eca5d05-0ca1-4705-b072-68dd58af4f7e",
+            "started_by_pipeline": true
+        },
+        {
+            "ideas": 0,
+            "label": "local AI models on a laptop",
+            "run_id": "6ea9acb5-410c-42d1-b80a-807500f4bb91",
+            "status": "partially_completed",
+            "topic_id": "4ab83648-4577-418d-a4b5-501a622d21ba",
+            "started_at": "2026-12-17T21:00:15.398292+00:00",
+            "interest_id": "439bfbc2-6286-4894-9131-18be333c303d",
+            "started_by_pipeline": true
+        }
+    ],
+    "ideas": [
+        {
+            "angle": "A comparison of native and engine-based mobile game development",
+            "score": 83.75,
+            "title": "Why You Should Never Use Native Development for Mobile Games",
+            "run_id": "b03c3070-e45f-4c3d-9319-9d12ef0977a0",
+            "idea_id": "b4b5c93a-4fa8-4b02-854a-cfae1c05c8d3",
+            "verdict": "VIABLE",
+            "why_now": "A growing trend in mobile game development",
+            "evidence": 1,
+            "interest": "game development shortcuts",
+            "interest_id": "3eca5d05-0ca1-4705-b072-68dd58af4f7e"
+        },
+        {
+            "angle": "A practical experiment on one-handed game control",
+            "score": 83.75,
+            "title": "How to Make a One-Handed Racing Game Like Half Grip",
+            "run_id": "b03c3070-e45f-4c3d-9319-9d12ef0977a0",
+            "idea_id": "bd52f362-5901-4c07-9ce9-bcb9ad0741b3",
+            "verdict": "VIABLE",
+            "why_now": "Half Grip's release highlights a unique control scheme",
+            "evidence": 1,
+            "interest": "game development shortcuts",
+            "interest_id": "3eca5d05-0ca1-4705-b072-68dd58af4f7e"
+        },
+        {
+            "angle": "AI-assisted game development in action",
+            "score": 77.5,
+            "title": "What Happens If I Use AI to Design a Game?",
+            "run_id": "6cbd574f-c723-49ef-b9ca-abc130c54eaa",
+            "idea_id": "4e1c8acf-143d-406a-b4d3-036ac6cee20c",
+            "verdict": "VIABLE",
+            "why_now": "e4: Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → working code)",
+            "evidence": 1,
+            "interest": "developer tooling experiments",
+            "interest_id": "0673698c-f1b1-43ca-b393-4e6d9535d8b5"
+        }
+    ],
+    "notes": [
+        "3 idea(s) queued for automatic preparation"
+    ],
+    "limits": {
+        "parallel": 2,
+        "max_ideas": 5,
+        "queue_limit": 8,
+        "max_interests": 3,
+        "daily_run_budget": 6,
+        "deadline_minutes": 60
+    },
+    "context": {
+        "note": null,
+        "model": "ok",
+        "state": "done",
+        "detail": null,
+        "job_id": "b20d52fb-b4d9-46c3-b78a-43523bb773c3",
+        "reused": false,
+        "version": 1,
+        "youtube": "not_connected",
+        "requested_at": "2026-12-17T20:51:48.337129+00:00"
+    },
+    "dropped": [
+        {
+            "title": "Why Chrome DevTools Experiments Are Hidden in Plain Sight",
+            "reason": "no evidence attached",
+            "idea_id": "a3ef7155-b686-4b43-9256-81dba6c4e482"
+        },
+        {
+            "title": "Why Your AI Agent Needs OAuth2 (And How to Fix It)",
+            "reason": "no evidence attached",
+            "idea_id": "e7ff7eb0-ef8b-4d9f-af97-afd4462fbb89"
+        }
+    ],
+    "interests": [
+        {
+            "ideas": 0,
+            "label": "developer tooling experiments",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "0673698c-f1b1-43ca-b393-4e6d9535d8b5",
+            "last_researched_at": null
+        },
+        {
+            "ideas": 0,
+            "label": "game development shortcuts",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "3eca5d05-0ca1-4705-b072-68dd58af4f7e",
+            "last_researched_at": null
+        },
+        {
+            "ideas": 0,
+            "label": "local AI models on a laptop",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "439bfbc2-6286-4894-9131-18be333c303d",
+            "last_researched_at": null
+        }
+    ],
+    "generated_at": "2026-12-17T21:08:00.310395+00:00",
+    "opportunities": {
+        "state": "done",
+        "detail": "2 opportunities from 7 proposed",
+        "slate_id": "6caee4ac-9423-4df9-a020-e4640cf5610e",
+        "reason_fewer": "2 distinct, producible opportunities out of 7 proposed (4 failed the creative gates; 1 were the same video as a stronger card). Fewer is honest: the rest were weak or the same video.",
+        "requested_at": "2026-12-17T21:08:00.305419+00:00"
+    },
+    "elapsed_seconds": 972,
+    "preparation_queued": [
+        "5a38e62d-a4c5-40b0-a5e5-70971c878db6",
+        "e5a93bb6-67e4-402d-935b-f860379fda76",
+        "139e9b75-829a-44bb-8d1b-24c0cdf24d53"
+    ]
+}

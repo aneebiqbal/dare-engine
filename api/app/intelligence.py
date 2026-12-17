@@ -5250,6 +5250,14 @@ def improvement_plan(candidate: dict, records: list[dict] | None = None) -> list
         text = REJECTION_ADVICE.get(code) or code.replace("_", " ").lower()
         if text not in plan:
             plan.append(text)
+    # Mission 031.1: the viewer critic's own failures are the most specific fix
+    # list a rewrite can get. They are deterministic, so they cost nothing.
+    critic = ((candidate.get("qualification") or {}).get("creative_quality") or {}).get(
+        "viewer_critic") or {}
+    for weakness in (critic.get("weaknesses") or [])[:4]:
+        text = str(weakness).strip()
+        if text and text not in plan:
+            plan.append(text)
     try:
         tri = creative.triage(candidate, records,
                               (candidate.get("qualification") or {}).get("gates") or [])

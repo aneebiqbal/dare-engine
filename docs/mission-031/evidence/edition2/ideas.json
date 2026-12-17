@@ -1,0 +1,403 @@
+[
+    {
+        "class": "REAL_TOOL_EXPERIMENT",
+        "gates": [
+        ],
+        "score": "81.25",
+        "title": "Why Your AI Agent Needs OAuth2 (And How to Fix It)",
+        "critic": {
+            "method": "deterministic viewer critic; no audience prediction",
+            "passed": 7,
+            "verdict": "WATCHABLE",
+            "critical": [
+            ],
+            "questions": [
+                {
+                    "id": "voluntary_watch",
+                    "answer": "yes",
+                    "reason": "the hook holds an open question and promises something visible",
+                    "question": "Would a stranger voluntarily watch this?"
+                },
+                {
+                    "id": "visual_interest",
+                    "answer": "yes",
+                    "reason": "an observable on-screen act is described",
+                    "question": "What visually interesting thing happens on screen?"
+                },
+                {
+                    "id": "premise_clarity",
+                    "answer": "yes",
+                    "reason": "the premise names the subject, the act and the question",
+                    "question": "Is the premise understandable in one sentence?"
+                },
+                {
+                    "id": "uncertainty",
+                    "answer": "yes",
+                    "reason": "the concept names a turn or holds an unresolved question",
+                    "question": "Is the outcome genuinely uncertain or surprising?"
+                },
+                {
+                    "id": "recordable",
+                    "answer": "yes",
+                    "reason": "one creator can record the described act in a single session",
+                    "question": "Can an ordinary creator record it in one session?"
+                },
+                {
+                    "id": "silent_possible",
+                    "answer": "no",
+                    "reason": "no silent capture path is described; a note, not a rejection",
+                    "question": "Can it be filmed without unnecessary speaking?"
+                },
+                {
+                    "id": "payoff",
+                    "answer": "yes",
+                    "reason": "the viewer gets a visible result, a takeaway or a reveal",
+                    "question": "Is there a satisfying payoff?"
+                },
+                {
+                    "id": "not_already_suggested",
+                    "answer": "yes",
+                    "reason": "no stored idea shares this premise, demonstration and payoff",
+                    "question": "Has this exact experience already been suggested?"
+                }
+            ],
+            "watchable": true,
+            "weaknesses": [
+                "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
+            ]
+        },
+        "verdict": "VIABLE",
+        "deferred": [
+            "rescued_defect:INVENTED_EXPERIENCE",
+            "rescued_after_hard_gates"
+        ],
+        "mechanism": "FAILURE_INVESTIGATION",
+        "repairable": [
+        ],
+        "script_state": "none"
+    },
+    {
+        "class": "REAL_TOOL_EXPERIMENT",
+        "gates": [
+        ],
+        "score": "77.5",
+        "title": "What Happens If I Use AI to Design a Game?",
+        "critic": {
+            "method": "deterministic viewer critic; no audience prediction",
+            "passed": 7,
+            "verdict": "WEAK",
+            "critical": [
+                "payoff"
+            ],
+            "questions": [
+                {
+                    "id": "voluntary_watch",
+                    "answer": "yes",
+                    "reason": "the hook holds an open question and promises something visible",
+                    "question": "Would a stranger voluntarily watch this?"
+                },
+                {
+                    "id": "visual_interest",
+                    "answer": "yes",
+                    "reason": "an observable on-screen act is described",
+                    "question": "What visually interesting thing happens on screen?"
+                },
+                {
+                    "id": "premise_clarity",
+                    "answer": "yes",
+                    "reason": "the premise names the subject, the act and the question",
+                    "question": "Is the premise understandable in one sentence?"
+                },
+                {
+                    "id": "uncertainty",
+                    "answer": "yes",
+                    "reason": "the concept names a turn or holds an unresolved question",
+                    "question": "Is the outcome genuinely uncertain or surprising?"
+                },
+                {
+                    "id": "recordable",
+                    "answer": "yes",
+                    "reason": "one creator can record the described act in a single session",
+                    "question": "Can an ordinary creator record it in one session?"
+                },
+                {
+                    "id": "silent_possible",
+                    "answer": "yes",
+                    "reason": "the described action can be captured silently and narrated later",
+                    "question": "Can it be filmed without unnecessary speaking?"
+                },
+                {
+                    "id": "payoff",
+                    "answer": "no",
+                    "reason": "the visible result is an understanding, not something to watch",
+                    "question": "Is there a satisfying payoff?"
+                },
+                {
+                    "id": "not_already_suggested",
+                    "answer": "yes",
+                    "reason": "no stored idea shares this premise, demonstration and payoff",
+                    "question": "Has this exact experience already been suggested?"
+                }
+            ],
+            "watchable": false,
+            "weaknesses": [
+                "Is there a satisfying payoff? the visible result is an understanding, not something to watch"
+            ]
+        },
+        "verdict": "VIABLE",
+        "deferred": [
+            "rescued_defect:INVENTED_EXPERIENCE",
+            "rescued_defect:EMPTY_HUMOR",
+            "rescued_after_hard_gates"
+        ],
+        "mechanism": "PRACTICAL_EXPERIMENT",
+        "repairable": [
+            "video_only_evidence"
+        ],
+        "script_state": "none"
+    },
+    {
+        "class": "REAL_TOOL_EXPERIMENT",
+        "gates": [
+        ],
+        "score": "87.5",
+        "title": "Why Chrome DevTools Experiments Are Hidden in Plain Sight",
+        "critic": {
+            "method": "deterministic viewer critic; no audience prediction",
+            "passed": 7,
+            "verdict": "WATCHABLE",
+            "critical": [
+            ],
+            "questions": [
+                {
+                    "id": "voluntary_watch",
+                    "answer": "yes",
+                    "reason": "the hook holds an open question and promises something visible",
+                    "question": "Would a stranger voluntarily watch this?"
+                },
+                {
+                    "id": "visual_interest",
+                    "answer": "yes",
+                    "reason": "an observable on-screen act is described",
+                    "question": "What visually interesting thing happens on screen?"
+                },
+                {
+                    "id": "premise_clarity",
+                    "answer": "yes",
+                    "reason": "the premise names the subject, the act and the question",
+                    "question": "Is the premise understandable in one sentence?"
+                },
+                {
+                    "id": "uncertainty",
+                    "answer": "yes",
+                    "reason": "the concept names a turn or holds an unresolved question",
+                    "question": "Is the outcome genuinely uncertain or surprising?"
+                },
+                {
+                    "id": "recordable",
+                    "answer": "yes",
+                    "reason": "one creator can record the described act in a single session",
+                    "question": "Can an ordinary creator record it in one session?"
+                },
+                {
+                    "id": "silent_possible",
+                    "answer": "no",
+                    "reason": "no silent capture path is described; a note, not a rejection",
+                    "question": "Can it be filmed without unnecessary speaking?"
+                },
+                {
+                    "id": "payoff",
+                    "answer": "yes",
+                    "reason": "the viewer gets a visible result, a takeaway or a reveal",
+                    "question": "Is there a satisfying payoff?"
+                },
+                {
+                    "id": "not_already_suggested",
+                    "answer": "yes",
+                    "reason": "no stored idea shares this premise, demonstration and payoff",
+                    "question": "Has this exact experience already been suggested?"
+                }
+            ],
+            "watchable": true,
+            "weaknesses": [
+                "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
+            ]
+        },
+        "verdict": "VIABLE",
+        "deferred": [
+            "rescued_defect:WEAK_VIEWER_PROMISE",
+            "rescued_defect:INVENTED_EXPERIENCE",
+            "rescued_defect:EMPTY_HUMOR",
+            "rescued_after_hard_gates"
+        ],
+        "mechanism": "HIDDEN_DISCOVERY",
+        "repairable": [
+            "empty_humor"
+        ],
+        "script_state": "generating"
+    },
+    {
+        "class": "REAL_TOOL_EXPERIMENT",
+        "gates": [
+        ],
+        "score": "83.75",
+        "title": "How to Make a One-Handed Racing Game Like Half Grip",
+        "critic": {
+            "method": "deterministic viewer critic; no audience prediction",
+            "passed": 6,
+            "verdict": "WEAK",
+            "critical": [
+                "premise_clarity"
+            ],
+            "questions": [
+                {
+                    "id": "voluntary_watch",
+                    "answer": "yes",
+                    "reason": "the hook holds an open question and promises something visible",
+                    "question": "Would a stranger voluntarily watch this?"
+                },
+                {
+                    "id": "visual_interest",
+                    "answer": "yes",
+                    "reason": "an observable on-screen act is described",
+                    "question": "What visually interesting thing happens on screen?"
+                },
+                {
+                    "id": "premise_clarity",
+                    "answer": "no",
+                    "reason": "the premise is missing, generic or too long to repeat in one sentence",
+                    "question": "Is the premise understandable in one sentence?"
+                },
+                {
+                    "id": "uncertainty",
+                    "answer": "yes",
+                    "reason": "the concept names a turn or holds an unresolved question",
+                    "question": "Is the outcome genuinely uncertain or surprising?"
+                },
+                {
+                    "id": "recordable",
+                    "answer": "yes",
+                    "reason": "one creator can record the described act in a single session",
+                    "question": "Can an ordinary creator record it in one session?"
+                },
+                {
+                    "id": "silent_possible",
+                    "answer": "no",
+                    "reason": "no silent capture path is described; a note, not a rejection",
+                    "question": "Can it be filmed without unnecessary speaking?"
+                },
+                {
+                    "id": "payoff",
+                    "answer": "yes",
+                    "reason": "the viewer gets a visible result, a takeaway or a reveal",
+                    "question": "Is there a satisfying payoff?"
+                },
+                {
+                    "id": "not_already_suggested",
+                    "answer": "yes",
+                    "reason": "no stored idea shares this premise, demonstration and payoff",
+                    "question": "Has this exact experience already been suggested?"
+                }
+            ],
+            "watchable": false,
+            "weaknesses": [
+                "Is the premise understandable in one sentence? the premise is missing, generic or too long to repeat in one sentence",
+                "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
+            ]
+        },
+        "verdict": "VIABLE",
+        "deferred": [
+            "rescued_defect:GENERIC_TOPIC",
+            "rescued_defect:RESTATED_SOURCE",
+            "rescued_defect:EMPTY_HUMOR",
+            "rescued_after_hard_gates"
+        ],
+        "mechanism": "playful_challenge",
+        "repairable": [
+            "empty_humor",
+            "generic_entertainment_packaging",
+            "no_viewer_experience"
+        ],
+        "script_state": "none"
+    },
+    {
+        "class": "REAL_TOOL_EXPERIMENT",
+        "gates": [
+        ],
+        "score": "83.75",
+        "title": "Why You Should Never Use Native Development for Mobile Games",
+        "critic": {
+            "method": "deterministic viewer critic; no audience prediction",
+            "passed": 6,
+            "verdict": "WEAK",
+            "critical": [
+                "payoff"
+            ],
+            "questions": [
+                {
+                    "id": "voluntary_watch",
+                    "answer": "yes",
+                    "reason": "the hook holds an open question and promises something visible",
+                    "question": "Would a stranger voluntarily watch this?"
+                },
+                {
+                    "id": "visual_interest",
+                    "answer": "yes",
+                    "reason": "an observable on-screen act is described",
+                    "question": "What visually interesting thing happens on screen?"
+                },
+                {
+                    "id": "premise_clarity",
+                    "answer": "yes",
+                    "reason": "the premise names the subject, the act and the question",
+                    "question": "Is the premise understandable in one sentence?"
+                },
+                {
+                    "id": "uncertainty",
+                    "answer": "yes",
+                    "reason": "the concept names a turn or holds an unresolved question",
+                    "question": "Is the outcome genuinely uncertain or surprising?"
+                },
+                {
+                    "id": "recordable",
+                    "answer": "yes",
+                    "reason": "one creator can record the described act in a single session",
+                    "question": "Can an ordinary creator record it in one session?"
+                },
+                {
+                    "id": "silent_possible",
+                    "answer": "no",
+                    "reason": "no silent capture path is described; a note, not a rejection",
+                    "question": "Can it be filmed without unnecessary speaking?"
+                },
+                {
+                    "id": "payoff",
+                    "answer": "no",
+                    "reason": "the visible result is an understanding, not something to watch",
+                    "question": "Is there a satisfying payoff?"
+                },
+                {
+                    "id": "not_already_suggested",
+                    "answer": "yes",
+                    "reason": "no stored idea shares this premise, demonstration and payoff",
+                    "question": "Has this exact experience already been suggested?"
+                }
+            ],
+            "watchable": false,
+            "weaknesses": [
+                "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection",
+                "Is there a satisfying payoff? the visible result is an understanding, not something to watch"
+            ]
+        },
+        "verdict": "VIABLE",
+        "deferred": [
+            "rescued_defect:EMPTY_HUMOR",
+            "rescued_after_hard_gates"
+        ],
+        "mechanism": "unexpected_comparison",
+        "repairable": [
+            "video_only_evidence"
+        ],
+        "script_state": "generating"
+    }
+]

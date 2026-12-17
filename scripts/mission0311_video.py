@@ -62,7 +62,7 @@ def record(demo: pathlib.Path, out_mp4: pathlib.Path, seconds: float,
             page = context.new_page()
             errors: list[str] = []
             page.on("pageerror", lambda exc: errors.append(f"{type(exc).__name__}: {exc}"))
-            page.goto(demo.as_uri(), wait_until="load")
+            page.goto(demo.resolve().as_uri(), wait_until="load")
             page.wait_for_timeout(800)
             if drive:
                 page.evaluate(drive)

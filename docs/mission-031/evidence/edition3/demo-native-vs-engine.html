@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Native vs Engine — the same task, measured</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #151515; color: #f5f2ea;
+    font: 500 16px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 20px; text-align: center;
+  }
+  .card { width: min(780px, 94vw); display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: clamp(20px, 3.6vw, 30px); line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+  .sub { color: #a9a49b; font-size: 14px; margin: 0; }
+  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pane { border: 1px solid #3a3935; border-radius: 14px; background: #1b1b19; padding: 10px; }
+  .pane h2 { font-size: 13px; margin: 0 0 8px; color: #a9a49b; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; }
+  .pane canvas, .pane .dom { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 10px; background: #0d0d0d; }
+  .pane .dom { position: relative; overflow: hidden; }
+  .dot { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #d4ff45; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font: inherit; font-weight: 650; color: #151515; background: #d4ff45; border: 0;
+    border-radius: 12px; padding: 14px 22px; cursor: pointer; min-height: 48px;
+  }
+  button.secondary { background: #2b2a27; color: #f5f2ea; border: 1px solid #3a3935; }
+  #clipdesk-result { min-height: 30px; font-weight: 650; color: #d4ff45; font-size: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #2f2e2a; text-align: right; }
+  th:first-child, td:first-child { text-align: left; color: #a9a49b; }
+  th { color: #a9a49b; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>Native vs Engine: the same task, measured</h1>
+  <p class="sub">Both panes move 400 particles for the same 3 seconds. One draws with the DOM, one with a canvas. The table is the measured result.</p>
+  <div class="stage">
+    <div class="pane"><h2>DOM particles</h2><div class="dom" id="dom-stage"></div></div>
+    <div class="pane"><h2>Canvas particles</h2><canvas id="canvas-stage" width="640" height="480"></canvas></div>
+  </div>
+  <div id="clipdesk-result">Press RUN to measure both renderers on this machine.</div>
+  <div class="row">
+    <button id="clipdesk-control">RUN</button>
+    <button id="clipdesk-reset" class="secondary">Reset</button>
+  </div>
+  <table id="clipdesk-count">
+    <thead><tr><th>Renderer</th><th>Frames</th><th>ms / frame</th><th>Particles</th></tr></thead>
+    <tbody><tr><td>DOM</td><td>—</td><td>—</td><td>400</td></tr>
+           <tr><td>Canvas</td><td>—</td><td>—</td><td>400</td></tr></tbody>
+  </table>
+</main>
+<script>
+(function () {
+  "use strict";
+  var COUNT = 400, DURATION = 3000;
+  var domStage = document.getElementById("dom-stage");
+  var canvas = document.getElementById("canvas-stage");
+  var ctx = canvas.getContext("2d");
+  var result = document.getElementById("clipdesk-result");
+  var table = document.getElementById("clipdesk-count");
+  var runButton = document.getElementById("clipdesk-control");
+  var resetButton = document.getElementById("clipdesk-reset");
+  var dots = [];
+  var particles = [];
+  var running = false;
+
+  function seed() {
+    particles = [];
+    for (var i = 0; i < COUNT; i++) {
+      particles.push({ x: Math.random(), y: Math.random(), vx: (Math.random() - 0.5) * 0.002, vy: (Math.random() - 0.5) * 0.002 });
+    }
+    domStage.innerHTML = "";
+    dots = [];
+    for (var j = 0; j < COUNT; j++) {
+      var d = document.createElement("div");
+      d.className = "dot";
+      domStage.appendChild(d);
+      dots.push(d);
+    }
+  }
+
+  function reset() {
+    running = false;
+    result.textContent = "Press RUN to measure both renderers on this machine.";
+    table.querySelectorAll("tbody tr").forEach(function (row, i) {
+      row.children[1].textContent = "—";
+      row.children[2].textContent = "—";
+    });
+    seed();
+    drawCanvas();
+  }
+
+  function drawCanvas() {
+    ctx.fillStyle = "#0d0d0d";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#d4ff45";
+    for (var i = 0; i < particles.length; i++) {
+      ctx.fillRect(particles[i].x * canvas.width, particles[i].y * canvas.height, 3, 3);
+    }
+  }
+
+  function measureDom(ms) {
+    var start = performance.now(), frames = 0;
+    return new Promise(function (resolve) {
+      function frame(now) {
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          p.x = (p.x + p.vx + 1) % 1;
+          p.y = (p.y + p.vy + 1) % 1;
+          dots[i].style.left = (p.x * domStage.clientWidth) + "px";
+          dots[i].style.top = (p.y * domStage.clientHeight) + "px";
+        }
+        frames++;
+        if (now - start >= ms) { resolve({ frames: frames, ms: now - start }); return; }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function measureCanvas(ms) {
+    var start = performance.now(), frames = 0;
+    return new Promise(function (resolve) {
+      function frame(now) {
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          p.x = (p.x + p.vx + 1) % 1;
+          p.y = (p.y + p.vy + 1) % 1;
+        }
+        drawCanvas();
+        frames++;
+        if (now - start >= ms) { resolve({ frames: frames, ms: now - start }); return; }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  async function run() {
+    if (running) return;
+    running = true;
+    result.textContent = "Measuring DOM first, then canvas. Do not switch tabs.";
+    seed();
+    var dom = await measureDom(DURATION);
+    var canvasRun = await measureCanvas(DURATION);
+    var rows = table.querySelectorAll("tbody tr");
+    rows[0].children[1].textContent = dom.frames;
+    rows[0].children[2].textContent = (dom.ms / Math.max(1, dom.frames)).toFixed(2);
+    rows[1].children[1].textContent = canvasRun.frames;
+    rows[1].children[2].textContent = (canvasRun.ms / Math.max(1, canvasRun.frames)).toFixed(2);
+    var domFps = (dom.frames / (dom.ms / 1000)).toFixed(1);
+    var canvasFps = (canvasRun.frames / (canvasRun.ms / 1000)).toFixed(1);
+    result.textContent = "Measured: DOM " + domFps + " fps, canvas " + canvasFps + " fps on this machine.";
+    running = false;
+  }
+
+  runButton.addEventListener("click", run);
+  resetButton.addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>AI Game Concept Demo</title>
+  <style>
+    body { background-color: #151515; color: #D4ff45; font-family: system-ui, sans-serif; margin: 0; padding: 0; }
+    #clipdesk-control { position: absolute; top: 20px; left: 20px; padding: 20px; font-size: 24px; background-color: #222; color: #D4ff45; border: 2px solid #D4ff45; cursor: pointer; }
+    #clipdesk-result { position: absolute; top: 60px; left: 20px; width: 360px; height: 480px; background-color: #222; border: 2px solid #D4ff45; overflow: hidden; }
+    .tile { position: absolute; width: 60px; height: 60px; background-color: #D4ff45; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <button id="clipdesk-control">Generate Game</button>
+  <div id="clipdesk-result"></div>
+
+  <script>
+    const result = document.getElementById('clipdesk-result');
+    const control = document.getElementById('clipdesk-control');
+    let tiles = [];
+
+    function createTile(x, y) {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.style.left = x + 'px';
+      tile.style.top = y + 'px';
+      result.appendChild(tile);
+      tiles.push(tile);
+    }
+
+    control.addEventListener('click', () => {
+      result.innerHTML = '';
+      tiles = [];
+      for (let i = 0; i < 9; i++) {
+        const x = (i % 3) * 70;
+        const y = Math.floor(i / 3) * 70;
+        createTile(x, y);
+      }
+    });
+  </script>
+</body>
+</html>

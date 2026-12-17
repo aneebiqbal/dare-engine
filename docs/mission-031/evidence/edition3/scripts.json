@@ -1,0 +1,29 @@
+[
+  {
+    "idea_id": "c3375895-ab23-4be5-8e0a-6037d08e371c",
+    "title": "I Built a Game With One Finger",
+    "problem": "the model returned no valid concise script"
+  },
+  {
+    "idea_id": "7e629c5e-8f5c-427a-b6f7-c6876bc32018",
+    "title": "Why You Should Never Use Native Development for Mobile Games",
+    "problem": null,
+    "attached": true,
+    "complete": true,
+    "reason": null,
+    "words": 79,
+    "beats": 3,
+    "concise": true
+  },
+  {
+    "idea_id": "2f78a47f-c8f5-43f1-b4b3-421e9d1c81cd",
+    "title": "The 11-Year-Old Engine That Wouldn't Die",
+    "problem": null,
+    "attached": true,
+    "complete": true,
+    "reason": null,
+    "words": 73,
+    "beats": 3,
+    "concise": true
+  }
+]

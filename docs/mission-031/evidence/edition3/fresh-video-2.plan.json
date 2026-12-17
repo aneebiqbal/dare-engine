@@ -1,0 +1,45 @@
+{
+  "idea_id": "c3375895-ab23-4be5-8e0a-6037d08e371c",
+  "title": "I Built a Game With One Finger",
+  "language": "en",
+  "source": {
+    "recording_id": "6060c44f-521e-41ef-912f-b162005e7975",
+    "filename": "demo-one-finger-rally.html",
+    "duration_seconds": 26.0
+  },
+  "items": [
+    {
+      "index": 1,
+      "scene": "Setup",
+      "source_start": 0.0,
+      "source_end": 15.0,
+      "timeline_start": 0,
+      "speed": 1.0,
+      "caption": "I am pulling up the racing prototype and attaching this custom one-handed controller.",
+      "narration": "I am pulling up the racing prototype and attaching this custom one-handed controller.",
+      "clamped": false,
+      "timeline_end": 15.0
+    },
+    {
+      "index": 2,
+      "scene": "Test",
+      "source_start": 15.0,
+      "source_end": 26.0,
+      "timeline_start": 15.0,
+      "speed": 1.0,
+      "caption": "Watch how my thumb struggles to handle acceleration while steering at the same time.",
+      "narration": "Watch how my thumb struggles to handle acceleration while steering at the same time.",
+      "clamped": true,
+      "timeline_end": 26.0
+    }
+  ],
+  "missing": [
+    {
+      "scene": "Switch",
+      "reason": "the recording ends before this scene starts"
+    }
+  ],
+  "planned_duration_seconds": 26.0,
+  "captions": true,
+  "basis": "planned scene timings"
+}

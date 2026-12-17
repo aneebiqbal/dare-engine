@@ -225,7 +225,8 @@ def _prepare_demonstration(user: dict, idea: dict, payload: dict) -> dict:
     from . import workshop
 
     try:
-        html, meta = workshop.generate(user, idea["concept"] or {})
+        html, meta = workshop.generate(user, idea["concept"] or {},
+                                        title=idea.get("title"))
     except Exception as exc:  # noqa: BLE001 - the model's absence is a real block
         if getattr(exc, "status_code", None) == 503:
             raise Blocked("the creative model is unavailable: no local device is online") from exc
@@ -258,7 +259,9 @@ def _validate_demonstration(user: dict, idea: dict, payload: dict) -> dict:
             row = cur.fetchone()
     if not row:
         raise Blocked("no demonstration has been prepared yet")
-    gates = workshop.validate_demo(row[1])
+    gates = (workshop.validate_demo(row[1])
+             + workshop.validate_concept_demo(row[1], idea.get("concept") or {},
+                                              idea.get("title")))
     return {"version_id": str(row[0]), "gates": gates, "ok": not gates}
 
 
@@ -273,11 +276,14 @@ def _repair_demonstration(user: dict, idea: dict, payload: dict) -> dict:
             row = cur.fetchone()
     if not row:
         raise Blocked("no demonstration has been prepared yet")
-    gates = workshop.validate_demo(row[1])
+    gates = (workshop.validate_demo(row[1])
+             + workshop.validate_concept_demo(row[1], idea.get("concept") or {},
+                                              idea.get("title")))
     if not gates:
         return {"version_id": str(row[0]), "repaired": False, "gates": []}
     try:
-        html, meta = workshop.generate(user, idea["concept"] or {}, previous_html=row[1])
+        html, meta = workshop.generate(user, idea["concept"] or {},
+                                        previous_html=row[1], title=idea.get("title"))
     except Exception as exc:  # noqa: BLE001
         if getattr(exc, "status_code", None) == 503:
             raise Blocked("the creative model is unavailable: no local device is online") from exc

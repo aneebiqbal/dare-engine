@@ -1,0 +1,44 @@
+{
+  "method": "real Chromium via Playwright; controls pressed, inputs typed, reset exercised; deterministic gates re-run",
+  "results": [
+    {
+      "file": "demo-one-finger-rally.html",
+      "sha256": "22196e12f84104f2",
+      "gates": [],
+      "js_errors": [],
+      "controls": 2,
+      "steps": [
+        {
+          "control": "JUMP",
+          "changed": true,
+          "result": [
+            "Rally running. Press JUMP to clear each barrier.",
+            "distance 2 m \u00b7 best 0 m \u00b7 crashes 0"
+          ]
+        },
+        {
+          "control": "Reset",
+          "changed": true,
+          "result": [
+            "Ready. Press JUMP to start the rally.",
+            "distance 0 m \u00b7 best 0 m \u00b7 crashes 0"
+          ]
+        },
+        {
+          "control": "reset",
+          "result": [
+            "Ready. Press JUMP to start the rally.",
+            "distance 0 m \u00b7 best 0 m \u00b7 crashes 0"
+          ],
+          "reachable": true
+        }
+      ],
+      "changed_steps": 2,
+      "screenshot": "demo-one-finger-rally.png",
+      "certified": true,
+      "verdict": "CERTIFIED"
+    }
+  ],
+  "certified": 1,
+  "total": 1
+}

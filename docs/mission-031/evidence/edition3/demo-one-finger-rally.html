@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Finger Rally — a one-button racing game</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #151515; color: #f5f2ea;
+    font: 500 16px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 20px; text-align: center;
+  }
+  .card { width: min(760px, 94vw); display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: clamp(20px, 3.6vw, 30px); line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+  .sub { color: #a9a49b; font-size: 14px; margin: 0; }
+  canvas {
+    width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 16px;
+    background: #0d0d0d; border: 1px solid #3a3935;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  button {
+    font: inherit; font-weight: 650; color: #151515; background: #d4ff45; border: 0;
+    border-radius: 12px; padding: 14px 22px; cursor: pointer; min-height: 48px;
+  }
+  button:active { transform: translateY(1px); }
+  button.secondary { background: #2b2a27; color: #f5f2ea; border: 1px solid #3a3935; }
+  .meta { color: #a9a49b; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #clipdesk-result {
+    min-height: 28px; font-weight: 650; color: #d4ff45; font-size: 18px;
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>One Finger Rally</h1>
+  <p class="sub">A racing game you can play with one finger. Press to jump the barrier; let go and the car lands.</p>
+  <canvas id="track" width="960" height="540" aria-label="One Finger Rally game canvas"></canvas>
+  <div id="clipdesk-result">Ready. Press JUMP to start the rally.</div>
+  <div class="row">
+    <button id="clipdesk-control">JUMP</button>
+    <button id="clipdesk-reset" class="secondary">Reset</button>
+  </div>
+  <div class="meta" id="clipdesk-count">distance 0 m · best 0 m · crashes 0</div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("track");
+  var ctx = canvas.getContext("2d");
+  var result = document.getElementById("clipdesk-result");
+  var counter = document.getElementById("clipdesk-count");
+  var jumpButton = document.getElementById("clipdesk-control");
+  var resetButton = document.getElementById("clipdesk-reset");
+  var W = canvas.width, H = canvas.height;
+  var GROUND = H - 90;
+  var car = { x: 170, y: GROUND, vy: 0, w: 96, h: 44, onGround: true };
+  var barriers = [];
+  var speed = 7.5;
+  var distance = 0;
+  var best = 0;
+  var crashes = 0;
+  var running = false;
+  var last = 0;
+
+  function reset() {
+    car.y = GROUND; car.vy = 0; car.onGround = true;
+    barriers = []; distance = 0; speed = 7.5; running = false;
+    result.textContent = "Ready. Press JUMP to start the rally.";
+    draw();
+  }
+
+  function start() {
+    if (running) { jump(); return; }
+    running = true;
+    result.textContent = "Rally running. Press JUMP to clear each barrier.";
+    last = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function jump() {
+    if (!car.onGround) return;
+    car.vy = -15.5;
+    car.onGround = false;
+  }
+
+  function spawn() {
+    barriers.push({ x: W + 40, w: 34, h: 54, passed: false });
+  }
+
+  function step(now) {
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!running) return;
+    car.vy += 42 * dt;
+    car.y += car.vy * dt * 60 / 60;
+    if (car.y >= GROUND) { car.y = GROUND; car.vy = 0; car.onGround = true; }
+    distance += speed * dt;
+    speed = Math.min(15, speed + dt * 0.55);
+    for (var i = barriers.length - 1; i >= 0; i--) {
+      var b = barriers[i];
+      b.x -= speed * dt * 60;
+      if (b.x + b.w < -40) barriers.splice(i, 1);
+    }
+    if (barriers.length === 0 || barriers[barriers.length - 1].x < W - 320) spawn();
+    for (var j = 0; j < barriers.length; j++) {
+      var bar = barriers[j];
+      if (car.x + car.w > bar.x && car.x < bar.x + bar.w) {
+        if (car.y + car.h > GROUND - bar.h + 8) {
+          running = false;
+          crashes += 1;
+          best = Math.max(best, Math.floor(distance));
+          result.textContent = "Crashed at " + Math.floor(distance) + " m. Reset and try again.";
+          draw();
+          return;
+        }
+      }
+      if (!bar.passed && bar.x + bar.w < car.x) bar.passed = true;
+    }
+    draw();
+    requestAnimationFrame(step);
+  }
+
+  function loop(now) {
+    step(now);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#101010");
+    sky.addColorStop(1, "#1c1c1a");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#2a2a26";
+    ctx.fillRect(0, GROUND, W, H - GROUND);
+    ctx.fillStyle = "#d4ff45";
+    ctx.fillRect(0, GROUND, W, 3);
+    for (var i = 0; i < 14; i++) {
+      var x = ((i * 97 - distance * 9) % (W + 120) + W + 120) % (W + 120) - 60;
+      ctx.fillStyle = "#3a3935";
+      ctx.fillRect(x, GROUND + 34, 60, 6);
+    }
+    for (var j = 0; j < barriers.length; j++) {
+      var b = barriers[j];
+      ctx.fillStyle = "#ff6b57";
+      ctx.fillRect(b.x, GROUND - b.h, b.w, b.h);
+      ctx.fillStyle = "#ffd166";
+      ctx.fillRect(b.x, GROUND - b.h, b.w, 8);
+    }
+    ctx.fillStyle = "#d4ff45";
+    ctx.fillRect(car.x, car.y, car.w, car.h);
+    ctx.fillStyle = "#151515";
+    ctx.fillRect(car.x + 14, car.y + 10, 30, 16);
+    ctx.fillRect(car.x + 56, car.y + 10, 24, 16);
+    ctx.fillStyle = "#f5f2ea";
+    ctx.beginPath();
+    ctx.arc(car.x + 22, car.y + car.h, 9, 0, Math.PI * 2);
+    ctx.arc(car.x + car.w - 22, car.y + car.h, 9, 0, Math.PI * 2);
+    ctx.fill();
+    counter.textContent = "distance " + Math.floor(distance) + " m · best " + best + " m · crashes " + crashes;
+  }
+
+  jumpButton.addEventListener("click", start);
+  resetButton.addEventListener("click", reset);
+  document.addEventListener("keydown", function (event) {
+    if (event.code === "Space" || event.code === "ArrowUp") {
+      event.preventDefault();
+      start();
+    }
+    if (event.code === "KeyR") reset();
+  });
+  reset();
+})();
+</script>
+</body>
+</html>

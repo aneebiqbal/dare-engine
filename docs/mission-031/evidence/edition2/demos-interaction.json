@@ -1,0 +1,29 @@
+{
+  "method": "real Chromium via Playwright; controls pressed, inputs typed, reset exercised; deterministic gates re-run",
+  "results": [
+    {
+      "file": "demo.html",
+      "sha256": "a77105bc24be10c0",
+      "gates": [
+        "skeletal_result"
+      ],
+      "js_errors": [],
+      "controls": 1,
+      "steps": [
+        {
+          "control": "Generate Game",
+          "changed": false,
+          "result": [
+            ""
+          ]
+        }
+      ],
+      "changed_steps": 0,
+      "screenshot": "demo.png",
+      "certified": false,
+      "verdict": "NOT CERTIFIED"
+    }
+  ],
+  "certified": 0,
+  "total": 1
+}

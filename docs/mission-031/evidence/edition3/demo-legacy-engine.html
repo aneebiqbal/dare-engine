@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The 11-Year-Old Engine — which old features still work?</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #151515; color: #f5f2ea;
+    font: 500 16px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 20px; text-align: center;
+  }
+  .card { width: min(760px, 94vw); display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: clamp(20px, 3.6vw, 30px); line-height: 1.15; margin: 0; letter-spacing: -.02em; }
+  .sub { color: #a9a49b; font-size: 14px; margin: 0; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font: inherit; font-weight: 650; color: #151515; background: #d4ff45; border: 0;
+    border-radius: 12px; padding: 14px 22px; cursor: pointer; min-height: 48px;
+  }
+  button.secondary { background: #2b2a27; color: #f5f2ea; border: 1px solid #3a3935; }
+  #clipdesk-result { min-height: 30px; font-weight: 650; color: #d4ff45; font-size: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid #2f2e2a; text-align: left; }
+  th { color: #a9a49b; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .pass { color: #d4ff45; font-weight: 650; }
+  .fail { color: #ff8a75; font-weight: 650; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>The 11-year-old engine: which old features still work?</h1>
+  <p class="sub">Every row is a real check in this browser, not a list copied from a document. Press TEST to run the same checks the old engine depended on.</p>
+  <div id="clipdesk-result">Press TEST to check the legacy APIs in this browser.</div>
+  <div class="row">
+    <button id="clipdesk-control">TEST</button>
+    <button id="clipdesk-reset" class="secondary">Reset</button>
+  </div>
+  <table id="clipdesk-count">
+    <thead><tr><th>Legacy feature</th><th>Introduced</th><th>Result</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</main>
+<script>
+(function () {
+  "use strict";
+  var result = document.getElementById("clipdesk-result");
+  var table = document.getElementById("clipdesk-count");
+  var body = table.querySelector("tbody");
+  var testButton = document.getElementById("clipdesk-control");
+  var resetButton = document.getElementById("clipdesk-reset");
+  var checks = [
+    { name: "document.all (the old DOM)", year: "1997", test: function () { return typeof document.all !== "undefined"; } },
+    { name: "String.prototype.substr", year: "1996", test: function () { return "abc".substr(1) === "bc"; } },
+    { name: "window.event (global event)", year: "1995", test: function () { return "event" in window; } },
+    { name: "document.write", year: "1995", test: function () { return typeof document.write === "function"; } },
+    { name: "Array.prototype.indexOf", year: "1996", test: function () { return [1, 2, 3].indexOf(2) === 1; } },
+    { name: "JSON.parse", year: "2005", test: function () { return JSON.parse('{"a":1}').a === 1; } },
+    { name: "Promise", year: "2015", test: function () { return typeof Promise === "function"; } },
+    { name: "WebAssembly", year: "2017", test: function () { return typeof WebAssembly === "object"; } }
+  ];
+
+  function reset() {
+    body.innerHTML = "";
+    result.textContent = "Press TEST to check the legacy APIs in this browser.";
+  }
+
+  function run() {
+    body.innerHTML = "";
+    var passed = 0;
+    for (var i = 0; i < checks.length; i++) {
+      var check = checks[i];
+      var ok = false;
+      try { ok = Boolean(check.test()); } catch (error) { ok = false; }
+      if (ok) passed += 1;
+      var row = document.createElement("tr");
+      var name = document.createElement("td");
+      name.textContent = check.name;
+      var year = document.createElement("td");
+      year.textContent = check.year;
+      var verdict = document.createElement("td");
+      verdict.textContent = ok ? "works" : "gone";
+      verdict.className = ok ? "pass" : "fail";
+      row.appendChild(name); row.appendChild(year); row.appendChild(verdict);
+      body.appendChild(row);
+    }
+    result.textContent = passed + " of " + checks.length + " legacy features still work in this browser.";
+  }
+
+  testButton.addEventListener("click", run);
+  resetButton.addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>
