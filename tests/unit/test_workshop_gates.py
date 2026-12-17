@@ -187,3 +187,20 @@ document.getElementById('clipdesk-control').addEventListener('click',()=>{
 });
 </script></body></html>"""
     assert "fake_progress" in gates(html)
+
+
+def test_a_result_that_only_cycles_status_words_is_placeholder():
+    """Measured 2026-12-18: the 8B answered an AI-game concept with a result
+    that cycled 'Concept Generated / Prototype Built / Game Running'. It
+    computed nothing and showed no artifact."""
+    html = """<!DOCTYPE html><html><body>
+<button id="clipdesk-control">Build Game</button>
+<div id="clipdesk-result">Ready</div>
+<script>
+let n=0;
+const actions=['Concept Generated','Prototype Built','Game Running'];
+document.getElementById('clipdesk-control').addEventListener('click',()=>{
+  n+=1; document.getElementById('clipdesk-result').textContent='Build #'+n+': '+actions[n%actions.length];
+});
+</script></body></html>"""
+    assert "status_only_result" in gates(html)

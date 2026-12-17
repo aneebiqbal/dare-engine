@@ -883,6 +883,22 @@ def deframe_unrun_result(text: str) -> str:
     return "\n".join(out_lines) if changed else text
 
 
+_REPEATED_WORD = re.compile(
+    r"\b(will|whether|the|a|an|is|are|was|were|that|it|to|of|and|in|on|for|"
+    r"with|as|at|by|be|this|you|we|i|he|she|they|not|so|do|does|did|has|have|"
+    r"had|can|could|would|should|may|might|must)\b(\s+\1\b)+", re.I)
+
+
+def dedupe_words(text: str) -> str:
+    """Collapse a model's stutter ("will will", "whether whether").
+
+    Measured 2026-12-18 on two real scripts: the model repeated the same word
+    across a line break. It is a wording defect, not a meaning change, so it is
+    repaired deterministically before the completeness gate.
+    """
+    return _REPEATED_WORD.sub(r"\1", text or "")
+
+
 def repair_unrun_narration(script: dict | None) -> dict:
     """Deterministic honesty repair before the completeness gate rejects.
 
@@ -906,9 +922,10 @@ def repair_unrun_narration(script: dict | None) -> dict:
             ),
             text or "",
         )
-    hook = str(body.get("hook") or "")
+    raw_hook = str(body.get("hook") or "")
+    hook = dedupe_words(raw_hook)
     framed_hook = _deframe_block(hook)
-    changed = framed_hook != hook
+    changed = hook != raw_hook or framed_hook != hook
     new_hook = future_tense_unrun_text(framed_hook)
     if new_hook == framed_hook:
         new_hook = deframe_unrun_result(framed_hook)
@@ -916,7 +933,9 @@ def repair_unrun_narration(script: dict | None) -> dict:
     changed = changed or new_hook != hook
     # The standalone `payoff` field is spoken narration too; a fabricated result
     # there is not caught by the hook/beat pass.
-    payoff = str(body.get("payoff") or "")
+    raw_payoff = str(body.get("payoff") or "")
+    payoff = dedupe_words(raw_payoff)
+    changed = changed or payoff != raw_payoff
     framed_payoff = _deframe_block(payoff)
     new_payoff = future_tense_unrun_text(framed_payoff)
     if new_payoff == framed_payoff:
@@ -929,8 +948,10 @@ def repair_unrun_narration(script: dict | None) -> dict:
             continue
         nxt = dict(beat)
         raw = str(nxt.get("narration") or "")
-        narration = _deframe_block(raw)
-        if narration != raw:
+        deduped = dedupe_words(raw)
+        changed = changed or deduped != raw
+        narration = _deframe_block(deduped)
+        if narration != deduped:
             changed = True
         fixed = future_tense_unrun_text(narration)
         if fixed == narration:

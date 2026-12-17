@@ -79,6 +79,8 @@
     for (var j = 0; j < COUNT; j++) {
       var d = document.createElement("div");
       d.className = "dot";
+      d.style.left = (particles[j].x * (domStage.clientWidth || 320)) + "px";
+      d.style.top = (particles[j].y * (domStage.clientHeight || 240)) + "px";
       domStage.appendChild(d);
       dots.push(d);
     }

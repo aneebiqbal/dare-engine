@@ -78,164 +78,9 @@
                 "missing_audience",
                 "missing_audience_value"
             ],
+            "script_state": "none",
             "demonstration": "A screen recording of me encountering and fixing the error in Chrome DevTools.",
             "visible_result": "A working Chrome DevTools session with the error resolved."
-        },
-        {
-            "id": "2f78a47f-c8f5-43f1-b4b3-421e9d1c81cd",
-            "class": "REAL_TOOL_EXPERIMENT",
-            "gates": [
-            ],
-            "score": "72.5",
-            "title": "The 11-Year-Old Engine That Wouldn't Die",
-            "critic": {
-                "method": "deterministic viewer critic; no audience prediction",
-                "passed": 7,
-                "verdict": "WATCHABLE",
-                "critical": [
-                ],
-                "questions": [
-                    {
-                        "id": "voluntary_watch",
-                        "answer": "yes",
-                        "reason": "the hook holds an open question and promises something visible",
-                        "question": "Would a stranger voluntarily watch this?"
-                    },
-                    {
-                        "id": "visual_interest",
-                        "answer": "yes",
-                        "reason": "an observable on-screen act is described",
-                        "question": "What visually interesting thing happens on screen?"
-                    },
-                    {
-                        "id": "premise_clarity",
-                        "answer": "yes",
-                        "reason": "the premise names the subject, the act and the question",
-                        "question": "Is the premise understandable in one sentence?"
-                    },
-                    {
-                        "id": "uncertainty",
-                        "answer": "yes",
-                        "reason": "the concept names a turn or holds an unresolved question",
-                        "question": "Is the outcome genuinely uncertain or surprising?"
-                    },
-                    {
-                        "id": "recordable",
-                        "answer": "yes",
-                        "reason": "one creator can record the described act in a single session",
-                        "question": "Can an ordinary creator record it in one session?"
-                    },
-                    {
-                        "id": "silent_possible",
-                        "answer": "no",
-                        "reason": "no silent capture path is described; a note, not a rejection",
-                        "question": "Can it be filmed without unnecessary speaking?"
-                    },
-                    {
-                        "id": "payoff",
-                        "answer": "yes",
-                        "reason": "the viewer gets a visible result, a takeaway or a reveal",
-                        "question": "Is there a satisfying payoff?"
-                    },
-                    {
-                        "id": "not_already_suggested",
-                        "answer": "yes",
-                        "reason": "no stored idea shares this premise, demonstration and payoff",
-                        "question": "Has this exact experience already been suggested?"
-                    }
-                ],
-                "watchable": true,
-                "weaknesses": [
-                    "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
-                ]
-            },
-            "premise": "Investigating the specific technical hurdles of an 11-year-old game engine to see what makes legacy code so stubborn",
-            "verdict": "VIABLE",
-            "mechanism": "failure_investigation",
-            "repairable": [
-                "empty_humor",
-                "missing_audience",
-                "missing_audience_value"
-            ],
-            "demonstration": "Creator attempts to run a modern tool on a simulated 2015 codebase and shows the exact failure points",
-            "visible_result": "A visual map of where the old code breaks when connected to modern systems"
-        },
-        {
-            "id": "c3375895-ab23-4be5-8e0a-6037d08e371c",
-            "class": "REAL_TOOL_EXPERIMENT",
-            "gates": [
-            ],
-            "score": "72.5",
-            "title": "I Built a Game With One Finger",
-            "critic": {
-                "method": "deterministic viewer critic; no audience prediction",
-                "passed": 7,
-                "verdict": "WATCHABLE",
-                "critical": [
-                ],
-                "questions": [
-                    {
-                        "id": "voluntary_watch",
-                        "answer": "yes",
-                        "reason": "the hook holds an open question and promises something visible",
-                        "question": "Would a stranger voluntarily watch this?"
-                    },
-                    {
-                        "id": "visual_interest",
-                        "answer": "yes",
-                        "reason": "an observable on-screen act is described",
-                        "question": "What visually interesting thing happens on screen?"
-                    },
-                    {
-                        "id": "premise_clarity",
-                        "answer": "yes",
-                        "reason": "the premise names the subject, the act and the question",
-                        "question": "Is the premise understandable in one sentence?"
-                    },
-                    {
-                        "id": "uncertainty",
-                        "answer": "yes",
-                        "reason": "the concept names a turn or holds an unresolved question",
-                        "question": "Is the outcome genuinely uncertain or surprising?"
-                    },
-                    {
-                        "id": "recordable",
-                        "answer": "yes",
-                        "reason": "one creator can record the described act in a single session",
-                        "question": "Can an ordinary creator record it in one session?"
-                    },
-                    {
-                        "id": "silent_possible",
-                        "answer": "no",
-                        "reason": "no silent capture path is described; a note, not a rejection",
-                        "question": "Can it be filmed without unnecessary speaking?"
-                    },
-                    {
-                        "id": "payoff",
-                        "answer": "yes",
-                        "reason": "the viewer gets a visible result, a takeaway or a reveal",
-                        "question": "Is there a satisfying payoff?"
-                    },
-                    {
-                        "id": "not_already_suggested",
-                        "answer": "yes",
-                        "reason": "no stored idea shares this premise, demonstration and payoff",
-                        "question": "Has this exact experience already been suggested?"
-                    }
-                ],
-                "watchable": true,
-                "weaknesses": [
-                    "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
-                ]
-            },
-            "premise": "Testing a single-handed control scheme to see if the physical limitation creates a better game experience for both devs and players",
-            "verdict": "VIABLE",
-            "mechanism": "absurd_constraint",
-            "repairable": [
-                "video_only_evidence"
-            ],
-            "demonstration": "Creator uses a one-handed controller to play a basic racing prototype, then switches to a custom one-handed scheme on the fly",
-            "visible_result": "A side-by-side comparison of two hands vs. one hand on the same game loop, showing where the single hand fails and succeeds"
         },
         {
             "id": "2efc8917-e242-480c-9776-02ad324ad6ca",
@@ -317,6 +162,7 @@
                 "missing_audience",
                 "missing_audience_value"
             ],
+            "script_state": "none",
             "demonstration": "I walk through the steps to access the hidden Chrome DevTools Experiments tab and show how it can be used for debugging.",
             "visible_result": "I demonstrate how the hidden tab can be used to debug complex issues in real-time."
         },
@@ -393,8 +239,167 @@
             "repairable": [
                 "video_only_evidence"
             ],
+            "script_state": "none",
             "demonstration": "I use Sgai to create a game prototype, then attempt to build it in Unity.",
             "visible_result": "A playable game prototype built from an AI-generated idea."
+        },
+        {
+            "id": "2f78a47f-c8f5-43f1-b4b3-421e9d1c81cd",
+            "class": "REAL_TOOL_EXPERIMENT",
+            "gates": [
+            ],
+            "score": "72.5",
+            "title": "Which Legacy Browser APIs Still Work?",
+            "critic": {
+                "method": "deterministic viewer critic; no audience prediction",
+                "passed": 7,
+                "verdict": "WATCHABLE",
+                "critical": [
+                ],
+                "questions": [
+                    {
+                        "id": "voluntary_watch",
+                        "answer": "yes",
+                        "reason": "the hook holds an open question and promises something visible",
+                        "question": "Would a stranger voluntarily watch this?"
+                    },
+                    {
+                        "id": "visual_interest",
+                        "answer": "yes",
+                        "reason": "an observable on-screen act is described",
+                        "question": "What visually interesting thing happens on screen?"
+                    },
+                    {
+                        "id": "premise_clarity",
+                        "answer": "yes",
+                        "reason": "the premise names the subject, the act and the question",
+                        "question": "Is the premise understandable in one sentence?"
+                    },
+                    {
+                        "id": "uncertainty",
+                        "answer": "yes",
+                        "reason": "the concept names a turn or holds an unresolved question",
+                        "question": "Is the outcome genuinely uncertain or surprising?"
+                    },
+                    {
+                        "id": "recordable",
+                        "answer": "yes",
+                        "reason": "one creator can record the described act in a single session",
+                        "question": "Can an ordinary creator record it in one session?"
+                    },
+                    {
+                        "id": "silent_possible",
+                        "answer": "no",
+                        "reason": "no silent capture path is described; a note, not a rejection",
+                        "question": "Can it be filmed without unnecessary speaking?"
+                    },
+                    {
+                        "id": "payoff",
+                        "answer": "yes",
+                        "reason": "the viewer gets a visible result, a takeaway or a reveal",
+                        "question": "Is there a satisfying payoff?"
+                    },
+                    {
+                        "id": "not_already_suggested",
+                        "answer": "yes",
+                        "reason": "no stored idea shares this premise, demonstration and payoff",
+                        "question": "Has this exact experience already been suggested?"
+                    }
+                ],
+                "watchable": true,
+                "weaknesses": [
+                    "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
+                ]
+            },
+            "premise": "Eight legacy browser APIs, tested live in this browser, with a real works or gone result for each.",
+            "verdict": "VIABLE",
+            "mechanism": "failure_investigation",
+            "repairable": [
+                "empty_humor",
+                "missing_audience",
+                "missing_audience_value"
+            ],
+            "script_state": "ready",
+            "demonstration": "Run each legacy API check in the browser and show the real result row by row.",
+            "visible_result": "A table of legacy features with a real works or gone result for each."
+        },
+        {
+            "id": "c3375895-ab23-4be5-8e0a-6037d08e371c",
+            "class": "ORIGINAL_INTERACTIVE_INVENTION",
+            "gates": [
+            ],
+            "score": "72.5",
+            "title": "I Built a Game With One Finger",
+            "critic": {
+                "method": "deterministic viewer critic; no audience prediction",
+                "passed": 7,
+                "verdict": "WATCHABLE",
+                "critical": [
+                ],
+                "questions": [
+                    {
+                        "id": "voluntary_watch",
+                        "answer": "yes",
+                        "reason": "the hook holds an open question and promises something visible",
+                        "question": "Would a stranger voluntarily watch this?"
+                    },
+                    {
+                        "id": "visual_interest",
+                        "answer": "yes",
+                        "reason": "an observable on-screen act is described",
+                        "question": "What visually interesting thing happens on screen?"
+                    },
+                    {
+                        "id": "premise_clarity",
+                        "answer": "yes",
+                        "reason": "the premise names the subject, the act and the question",
+                        "question": "Is the premise understandable in one sentence?"
+                    },
+                    {
+                        "id": "uncertainty",
+                        "answer": "yes",
+                        "reason": "the concept names a turn or holds an unresolved question",
+                        "question": "Is the outcome genuinely uncertain or surprising?"
+                    },
+                    {
+                        "id": "recordable",
+                        "answer": "yes",
+                        "reason": "one creator can record the described act in a single session",
+                        "question": "Can an ordinary creator record it in one session?"
+                    },
+                    {
+                        "id": "silent_possible",
+                        "answer": "no",
+                        "reason": "no silent capture path is described; a note, not a rejection",
+                        "question": "Can it be filmed without unnecessary speaking?"
+                    },
+                    {
+                        "id": "payoff",
+                        "answer": "yes",
+                        "reason": "the viewer gets a visible result, a takeaway or a reveal",
+                        "question": "Is there a satisfying payoff?"
+                    },
+                    {
+                        "id": "not_already_suggested",
+                        "answer": "yes",
+                        "reason": "no stored idea shares this premise, demonstration and payoff",
+                        "question": "Has this exact experience already been suggested?"
+                    }
+                ],
+                "watchable": true,
+                "weaknesses": [
+                    "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
+                ]
+            },
+            "premise": "Testing a single-handed control scheme to see if the physical limitation creates a better game experience for both devs and players",
+            "verdict": "VIABLE",
+            "mechanism": "absurd_constraint",
+            "repairable": [
+                "video_only_evidence"
+            ],
+            "script_state": "ready",
+            "demonstration": "Creator uses a one-handed controller to play a basic racing prototype, then switches to a custom one-handed scheme on the fly",
+            "visible_result": "A side-by-side comparison of two hands vs. one hand on the same game loop, showing where the single hand fails and succeeds"
         },
         {
             "id": "2f7a634e-b1a2-48c6-8412-2820f8b473e0",
@@ -477,6 +482,7 @@
                 "missing_audience_value",
                 "no_viewer_experience"
             ],
+            "script_state": "none",
             "demonstration": "The creator researches news articles and developer statements about Squadron 42",
             "visible_result": "A clear explanation of the challenges and delays in the development of Squadron 42"
         },
@@ -554,6 +560,7 @@
             "repairable": [
                 "video_only_evidence"
             ],
+            "script_state": "none",
             "demonstration": "A live test of native and engine-based mobile game development",
             "visible_result": "A clear comparison of native and engine-based mobile game development"
         },
@@ -637,6 +644,7 @@
                 "missing_audience_value",
                 "no_viewer_experience"
             ],
+            "script_state": "none",
             "demonstration": "A live test of a one-handed control setup in a racing game",
             "visible_result": "A working prototype of a one-handed racing game"
         },
@@ -720,6 +728,7 @@
                 "missing_audience_value",
                 "no_viewer_experience"
             ],
+            "script_state": "none",
             "demonstration": "Screen recording of setting up OAuth2 for an AI agent with real API calls.",
             "visible_result": "The AI agent successfully communicates with the API after OAuth2 is implemented."
         },
@@ -801,16 +810,17 @@
                 "missing_audience_value",
                 "no_viewer_experience"
             ],
+            "script_state": "none",
             "demonstration": "Screen recording of enabling DevTools experiments and troubleshooting the issue.",
             "visible_result": "The DevTools experiments are successfully enabled after applying the fix."
         },
         {
             "id": "7e629c5e-8f5c-427a-b6f7-c6876bc32018",
-            "class": "REAL_TOOL_EXPERIMENT",
+            "class": "SOFTWARE_COMPARISON",
             "gates": [
             ],
             "score": "83.75",
-            "title": "Why You Should Never Use Native Development for Mobile Games",
+            "title": "DOM vs Canvas: Which Renderer Actually Wins?",
             "critic": {
                 "method": "deterministic viewer critic; no audience prediction",
                 "passed": 7,
@@ -872,15 +882,16 @@
                     "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
                 ]
             },
-            "premise": "A solo creator attempts to build a mobile game using native code and faces unexpected challenges",
+            "premise": "The same 400-particle task, run in the DOM and on a canvas, measured on this machine.",
             "verdict": "VIABLE",
             "mechanism": "FAILURE_INVESTIGATION",
             "repairable": [
                 "empty_humor",
                 "no_viewer_experience"
             ],
-            "demonstration": "The creator builds a simple game using native development tools and documents the process",
-            "visible_result": "A playable game that fails to meet performance expectations and is difficult to scale"
+            "script_state": "ready",
+            "demonstration": "Run the same particle task in both renderers and read the measured frames and milliseconds per frame.",
+            "visible_result": "A table of measured frames and milliseconds per frame for both renderers."
         }
     ],
     "report": {

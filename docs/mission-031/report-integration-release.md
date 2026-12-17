@@ -55,10 +55,9 @@ different creative acts.
 
 | Selected concept | Mechanism | Experiment class | Viewer critic |
 | --- | --- | --- | --- |
-| Why You Should Never Use Native Development for Mobile Games | failure investigation / comparison | REAL_TOOL_EXPERIMENT | WATCHABLE |
-| The 11-Year-Old Engine That Wouldn't Die | hidden discovery | REAL_TOOL_EXPERIMENT | WATCHABLE |
-| What Happens If I Use AI to Design a Game? | practical experiment | REAL_TOOL_EXPERIMENT | WATCHABLE |
-| I Built a Game With One Finger | absurd constraint | REAL_TOOL_EXPERIMENT | WATCHABLE |
+| DOM vs Canvas: Which Renderer Actually Wins? | comparison | SOFTWARE_COMPARISON | WATCHABLE |
+| Which Legacy Browser APIs Still Work? | hidden discovery | REAL_TOOL_EXPERIMENT | WATCHABLE |
+| I Built a Game With One Finger | absurd constraint | ORIGINAL_INTERACTIVE_INVENTION | WATCHABLE |
 
 Seven of the eleven candidates were refused by the final gates, with the exact
 reason recorded: five "a viewer would not watch it" (payoff / visual interest /
@@ -165,13 +164,22 @@ changed, reset exercised, no JS errors).
 
 | Concept | Recording package | Demonstration | Certified |
 | --- | --- | --- | --- |
-| I Built a Game With One Finger | 90 words, 3 beats | One Finger Rally: a real one-button canvas racing game with gravity, barriers, distance, crash and reset | **CERTIFIED** (2 changed steps, 0 errors) |
-| Why You Should Never Use Native Development for Mobile Games | 79 words, 3 beats | DOM vs canvas: the same 400-particle task, measured in both renderers, with a real table | **CERTIFIED** (2 changed steps, 0 errors) |
-| The 11-Year-Old Engine That Wouldn't Die | 73 words, 3 beats | Eight legacy APIs tested in the live browser, with a real works/gone result per row | **CERTIFIED** (2 changed steps, 0 errors) |
+| I Built a Game With One Finger | 68 words, 3 beats | One Finger Rally: a real one-button canvas racing game with gravity, barriers, distance, crash, auto-restart and reset | **CERTIFIED** (2 changed steps, 0 errors) |
+| DOM vs Canvas: Which Renderer Actually Wins? | 56 words, 3 beats | The same 400-particle task in the DOM and on a canvas, measured in both, with a real table | **CERTIFIED** (2 changed steps, 0 errors) |
+| Which Legacy Browser APIs Still Work? | 51 words, 3 beats | Eight legacy APIs tested live in the browser, with a real works/gone result per row | **CERTIFIED** (2 changed steps, 0 errors) |
 
 Mechanisms: original interactive invention, software comparison, real observable
 experiment — three different acts, not five variations. At least one is an
 original interactive invention and one is a real observable experiment.
+
+The independent review found the first drafts of these three mismatched their
+concepts (a one-button runner sold as a racing game, a DOM-vs-canvas benchmark
+sold as a native-vs-engine test, and a browser-API test sold as an engine
+test). The concepts, scripts and demonstrations were revised to match the real
+artifacts; the titles above are the revised ones. The physics bug in the
+one-finger game (a `* 60 / 60` that cancelled the jump) was fixed, the game now
+auto-restarts after a crash, and the video was re-rendered from the corrected
+capture.
 
 Evidence: `evidence/edition3/scripts.json`, `scripts-onefinger.json`,
 `demos-interaction.json`, `demos-interaction-compare.json`,
@@ -230,12 +238,13 @@ Evidence: `evidence/edition3/claim-closure-full.json`.
 
 ## 9. One genuinely fresh video (Gate J)
 
-`evidence/edition3/fresh-video-2.mp4` — **26.033 s, 200,347 bytes, 1280×720,
-h264/AAC, sha256 `dea735ef…`**. It is a real browser capture of the one-finger
-rally game (the car drives, the barriers approach, the run crashes at 12 m), cut
-and captioned by `app.draft.assemble` from `app.draft.plan_from_idea` on the
-stored idea's recording plan. Frames at 2 s, 8 s, 15 s and 22 s were inspected:
-the game, the barrier, the crash message and the burned caption are all present.
+`evidence/edition3/fresh-video-2.mp4` — **20.0 s, 226,777 bytes, 1280×720,
+h264/AAC, sha256 `8c2ae20d…`**. It is a real browser capture of the one-finger
+rally game (the car drives, jumps, crashes and auto-restarts), cut and captioned
+by `app.draft.assemble` from `app.draft.plan_from_idea` on the stored idea's
+recording plan. Three plan items, no missing scenes. Frames at 2 s, 8 s, 14 s
+and 18 s were inspected: the game, the barrier, the crash/restart and the burned
+caption are all present. The caption no longer covers the controls.
 
 It is honestly labelled **engineering footage of a generated demonstration**,
 not the channel owner's recording. The audio is silent; no voiceover was

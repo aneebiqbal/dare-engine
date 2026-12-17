@@ -1,0 +1,118 @@
+{
+  "method": "real Chromium via Playwright; controls pressed, inputs typed, reset exercised; deterministic gates re-run",
+  "results": [
+    {
+      "file": "demo-legacy-engine.html",
+      "sha256": "5088fccc06e33c75",
+      "gates": [],
+      "js_errors": [],
+      "controls": 2,
+      "steps": [
+        {
+          "control": "TEST",
+          "changed": true,
+          "result": [
+            "7 of 8 legacy features still work in this browser.",
+            "Legacy featureIntroducedResult\n    document.all (the old DOM)1997goneString.prototype.substr1996workswindow.event (global event)1995worksdocument.write1995worksArray.prototype.indexOf1996worksJSON.parse2005worksPromise2015worksWebAssembly2017works"
+          ]
+        },
+        {
+          "control": "Reset",
+          "changed": true,
+          "result": [
+            "Press TEST to check the legacy APIs in this browser.",
+            "Legacy featureIntroducedResult"
+          ]
+        },
+        {
+          "control": "reset",
+          "result": [
+            "Press TEST to check the legacy APIs in this browser.",
+            "Legacy featureIntroducedResult"
+          ],
+          "reachable": true
+        }
+      ],
+      "changed_steps": 2,
+      "screenshot": "demo-legacy-engine.png",
+      "certified": true,
+      "verdict": "CERTIFIED"
+    },
+    {
+      "file": "demo-native-vs-engine.html",
+      "sha256": "8d83a56225c6cd75",
+      "gates": [],
+      "js_errors": [],
+      "controls": 2,
+      "steps": [
+        {
+          "control": "RUN",
+          "changed": true,
+          "result": [
+            "Measuring DOM first, then canvas. Do not switch tabs.",
+            "RendererFramesms / frameParticles\n    DOM\u2014\u2014400\n           Canvas\u2014\u2014400"
+          ]
+        },
+        {
+          "control": "Reset",
+          "changed": true,
+          "result": [
+            "Press RUN to measure both renderers on this machine.",
+            "RendererFramesms / frameParticles\n    DOM\u2014\u2014400\n           Canvas\u2014\u2014400"
+          ]
+        },
+        {
+          "control": "reset",
+          "result": [
+            "Press RUN to measure both renderers on this machine.",
+            "RendererFramesms / frameParticles\n    DOM\u2014\u2014400\n           Canvas\u2014\u2014400"
+          ],
+          "reachable": true
+        }
+      ],
+      "changed_steps": 2,
+      "screenshot": "demo-native-vs-engine.png",
+      "certified": true,
+      "verdict": "CERTIFIED"
+    },
+    {
+      "file": "demo-one-finger-rally.html",
+      "sha256": "cef803578323b08e",
+      "gates": [],
+      "js_errors": [],
+      "controls": 2,
+      "steps": [
+        {
+          "control": "JUMP",
+          "changed": true,
+          "result": [
+            "Rally running. Press JUMP to clear each barrier.",
+            "distance 1 m \u00b7 best 0 m \u00b7 crashes 0"
+          ]
+        },
+        {
+          "control": "Reset",
+          "changed": true,
+          "result": [
+            "Ready. Press JUMP to start the rally.",
+            "distance 0 m \u00b7 best 0 m \u00b7 crashes 0"
+          ]
+        },
+        {
+          "control": "reset",
+          "result": [
+            "Ready. Press JUMP to start the rally.",
+            "distance 0 m \u00b7 best 0 m \u00b7 crashes 0"
+          ],
+          "reachable": true
+        }
+      ],
+      "changed_steps": 2,
+      "screenshot": "demo-one-finger-rally.png",
+      "certified": true,
+      "verdict": "CERTIFIED"
+    }
+  ],
+  "certified": 3,
+  "total": 3
+}

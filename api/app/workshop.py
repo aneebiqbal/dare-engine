@@ -273,6 +273,13 @@ def validate_demo(html: str) -> list[str]:
             or re.search(r"['\"`]\s*step\s+[^'\"`]*['\"`]\s*\+", scripts, re.I)) \
             and not re.search(r"createElement\(\s*['\"](?:canvas|svg)['\"]", scripts, re.I):
         gates.append("fake_progress")
+    # A result that only cycles a fixed list of status words ("Concept
+    # Generated", "Prototype Built", "Game Running") is placeholder
+    # functionality, not a demonstration. Measured 2026-12-18.
+    if re.search(r"(?:actions|labels|lines)\s*=\s*\[[^\]]*"
+                 r"(?:generated|built|running|done|complete)", scripts, re.I) \
+            and not re.search(r"createElement\(\s*['\"](?:canvas|svg)['\"]", scripts, re.I):
+        gates.append("status_only_result")
     return gates
 
 

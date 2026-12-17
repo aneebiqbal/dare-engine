@@ -3,43 +3,50 @@
   "title": "I Built a Game With One Finger",
   "language": "en",
   "source": {
-    "recording_id": "6060c44f-521e-41ef-912f-b162005e7975",
+    "recording_id": "27d5d108-f8d5-49ff-8ad5-7b3910412b3f",
     "filename": "demo-one-finger-rally.html",
-    "duration_seconds": 26.0
+    "duration_seconds": 20.0
   },
   "items": [
     {
       "index": 1,
-      "scene": "Setup",
+      "scene": "Build",
       "source_start": 0.0,
-      "source_end": 15.0,
+      "source_end": 8.0,
       "timeline_start": 0,
       "speed": 1.0,
-      "caption": "I am pulling up the racing prototype and attaching this custom one-handed controller.",
-      "narration": "I am pulling up the racing prototype and attaching this custom one-handed controller.",
+      "caption": "I built a racing game you can play with one finger.",
+      "narration": "I built a racing game you can play with one finger.",
       "clamped": false,
-      "timeline_end": 15.0
+      "timeline_end": 8.0
     },
     {
       "index": 2,
       "scene": "Test",
-      "source_start": 15.0,
-      "source_end": 26.0,
-      "timeline_start": 15.0,
+      "source_start": 8.0,
+      "source_end": 16.0,
+      "timeline_start": 8.0,
       "speed": 1.0,
-      "caption": "Watch how my thumb struggles to handle acceleration while steering at the same time.",
-      "narration": "Watch how my thumb struggles to handle acceleration while steering at the same time.",
-      "clamped": true,
-      "timeline_end": 26.0
-    }
-  ],
-  "missing": [
+      "caption": "One press jumps the barrier.",
+      "narration": "One press jumps the barrier.",
+      "clamped": false,
+      "timeline_end": 16.0
+    },
     {
-      "scene": "Switch",
-      "reason": "the recording ends before this scene starts"
+      "index": 3,
+      "scene": "Reset",
+      "source_start": 16.0,
+      "source_end": 20.0,
+      "timeline_start": 16.0,
+      "speed": 1.0,
+      "caption": "The run resets and the next attempt begins immediately.",
+      "narration": "The run resets and the next attempt begins immediately.",
+      "clamped": true,
+      "timeline_end": 20.0
     }
   ],
-  "planned_duration_seconds": 26.0,
+  "missing": [],
+  "planned_duration_seconds": 20.0,
   "captions": true,
   "basis": "planned scene timings"
 }

@@ -11,7 +11,7 @@
     margin: 0; min-height: 100vh; display: grid; place-items: center;
     background: #151515; color: #f5f2ea;
     font: 500 16px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    padding: 20px; text-align: center;
+    padding: 20px 20px 170px; text-align: center;
   }
   .card { width: min(760px, 94vw); display: flex; flex-direction: column; gap: 14px; }
   h1 { font-size: clamp(20px, 3.6vw, 30px); line-height: 1.15; margin: 0; letter-spacing: -.02em; }
@@ -56,9 +56,9 @@
   var resetButton = document.getElementById("clipdesk-reset");
   var W = canvas.width, H = canvas.height;
   var GROUND = H - 90;
-  var car = { x: 170, y: GROUND, vy: 0, w: 96, h: 44, onGround: true };
+  var car = { x: 170, y: GROUND - 44, vy: 0, w: 96, h: 44, onGround: true };
   var barriers = [];
-  var speed = 7.5;
+  var speed = 5.0;
   var distance = 0;
   var best = 0;
   var crashes = 0;
@@ -66,8 +66,8 @@
   var last = 0;
 
   function reset() {
-    car.y = GROUND; car.vy = 0; car.onGround = true;
-    barriers = []; distance = 0; speed = 7.5; running = false;
+    car.y = GROUND - car.h; car.vy = 0; car.onGround = true;
+    barriers = []; distance = 0; speed = 5.0; running = false;
     result.textContent = "Ready. Press JUMP to start the rally.";
     draw();
   }
@@ -82,38 +82,39 @@
 
   function jump() {
     if (!car.onGround) return;
-    car.vy = -15.5;
+    car.vy = -700;
     car.onGround = false;
   }
 
   function spawn() {
-    barriers.push({ x: W + 40, w: 34, h: 54, passed: false });
+    barriers.push({ x: W + 20, w: 34, h: 40, passed: false });
   }
 
   function step(now) {
     var dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (!running) return;
-    car.vy += 42 * dt;
-    car.y += car.vy * dt * 60 / 60;
-    if (car.y >= GROUND) { car.y = GROUND; car.vy = 0; car.onGround = true; }
+    car.vy += 1800 * dt;
+    car.y += car.vy * dt;
+    if (car.y + car.h >= GROUND) { car.y = GROUND - car.h; car.vy = 0; car.onGround = true; }
     distance += speed * dt;
-    speed = Math.min(15, speed + dt * 0.55);
+    speed = Math.min(9, speed + dt * 0.25);
     for (var i = barriers.length - 1; i >= 0; i--) {
       var b = barriers[i];
-      b.x -= speed * dt * 60;
+      b.x -= speed * dt * 30;
       if (b.x + b.w < -40) barriers.splice(i, 1);
     }
-    if (barriers.length === 0 || barriers[barriers.length - 1].x < W - 320) spawn();
+    if (barriers.length === 0 || barriers[barriers.length - 1].x < W - 300) spawn();
     for (var j = 0; j < barriers.length; j++) {
       var bar = barriers[j];
       if (car.x + car.w > bar.x && car.x < bar.x + bar.w) {
-        if (car.y + car.h > GROUND - bar.h + 8) {
+        if (car.y + car.h > GROUND - bar.h + 4) {
           running = false;
           crashes += 1;
           best = Math.max(best, Math.floor(distance));
           result.textContent = "Crashed at " + Math.floor(distance) + " m. Reset and try again.";
           draw();
+          setTimeout(function () { if (!running) reset(); }, 1600);
           return;
         }
       }
@@ -162,6 +163,7 @@
     counter.textContent = "distance " + Math.floor(distance) + " m · best " + best + " m · crashes " + crashes;
   }
 
+  window.__rally = { get car() { return car; }, get barriers() { return barriers; }, get running() { return running; }, get speed() { return speed; }, get distance() { return distance; } };
   jumpButton.addEventListener("click", start);
   resetButton.addEventListener("click", reset);
   document.addEventListener("keydown", function (event) {

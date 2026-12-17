@@ -575,3 +575,18 @@ def test_free_prose_result_in_payoff_is_refused():
                    ["We will test the detector on camera now."] * 8)
     body["payoff"] = "The old phone still works as a doorbell camera."
     assert scripts.invented_unrun_narration(body)
+
+
+def test_repeated_words_are_collapsed_before_the_gate():
+    """Measured 2026-12-18: two real scripts said "will will" and "whether
+    whether". A stutter is a wording defect, not a meaning change."""
+    from app import scripts
+
+    assert scripts.dedupe_words("The test will will test whether whether it works.") \
+        == "The test will test whether it works."
+    script = {"experiment_status": "PROPOSED_EXPERIMENT",
+              "hook": "I will will test the same task twice.",
+              "narrative": [{"beat": "1", "narration": "We will will run it on screen."}]}
+    fixed = scripts.repair_unrun_narration(script)
+    assert "will will" not in fixed["hook"]
+    assert "will will" not in fixed["narrative"][0]["narration"]

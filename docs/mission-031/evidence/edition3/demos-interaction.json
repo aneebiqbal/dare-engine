@@ -3,7 +3,7 @@
   "results": [
     {
       "file": "demo-one-finger-rally.html",
-      "sha256": "22196e12f84104f2",
+      "sha256": "eb53b56a54b704f8",
       "gates": [],
       "js_errors": [],
       "controls": 2,
@@ -13,7 +13,7 @@
           "changed": true,
           "result": [
             "Rally running. Press JUMP to clear each barrier.",
-            "distance 2 m \u00b7 best 0 m \u00b7 crashes 0"
+            "distance 1 m \u00b7 best 0 m \u00b7 crashes 0"
           ]
         },
         {

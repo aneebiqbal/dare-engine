@@ -1,21 +1,16 @@
 {
   "file": "fresh-video-2.mp4",
-  "bytes": 200347,
-  "sha256": "dea735efb5dd05809ce2f536d6ab8f9b095c7354112fb6319f33262795cf2f29",
-  "duration_seconds": 26.0,
+  "bytes": 226777,
+  "sha256": "8c2ae20dacbf0f2b53a0fa0597498c5a3c89fbda2c2ff703a340ebf529b6ccc4",
+  "duration_seconds": 20.0,
   "resolution": "1280x720",
   "idea_id": "c3375895-ab23-4be5-8e0a-6037d08e371c",
   "idea_title": "I Built a Game With One Finger",
-  "recording_id": "6060c44f-521e-41ef-912f-b162005e7975",
+  "recording_id": "27d5d108-f8d5-49ff-8ad5-7b3910412b3f",
   "storage_key": "mission0311/fresh-video-2-source.mp4",
   "renderer": "app.draft.assemble on app.draft.plan_from_idea",
-  "plan_items": 2,
-  "plan_missing": [
-    {
-      "scene": "Switch",
-      "reason": "the recording ends before this scene starts"
-    }
-  ],
+  "plan_items": 3,
+  "plan_missing": [],
   "js_errors": [],
   "honesty": "engineering footage of a generated demonstration; not the channel owner's recording; silent audio (no invented voiceover)"
 }
