@@ -1,5 +1,6 @@
 import os
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -67,7 +68,15 @@ class Settings(BaseSettings):
     worker_api_url: str = ""
 
     # --- Sign-up --------------------------------------------------------
+    # Hosted policy: an administrator issues invite codes.
     invite_required: bool = True
+    # How this binary was distributed. The Tauri app sets `desktop`; the cloud
+    # sets nothing (hosted). Only a desktop install may open local signup, and
+    # only for its first account — the machine's owner. Hosted policy is
+    # unchanged: production never opens signup without an administrator.
+    distribution: str = Field(
+        default="hosted",
+        validation_alias=AliasChoices("CLIPDESK_DISTRIBUTION", "DISTRIBUTION"))
     # Public launch list on the landing page (LAUNCH_SIGNUP_ENABLED). Off = 503.
     launch_signup_enabled: bool = True
 
@@ -413,6 +422,17 @@ class Settings(BaseSettings):
         raw = f"{self.database_host}/{self.database_name}".encode()
         digest = hashlib.sha256(raw).hexdigest()[:8]
         return f"{(self.app_env or 'development').lower()}-{digest}"
+
+    @property
+    def local_onboarding_open(self) -> bool:
+        """Whether this install may create its own first account locally.
+
+        Only the Tauri desktop app (which sets CLIPDESK_DISTRIBUTION=desktop) may
+        open signup, and the route additionally requires the installation to have
+        no users yet. Hosted Clipdesk never opens signup here: an administrator
+        still decides that, by turning off `invite_required`.
+        """
+        return (self.distribution or "hosted").strip().lower() == "desktop"
 
     @property
     def llm_is_local(self) -> bool:

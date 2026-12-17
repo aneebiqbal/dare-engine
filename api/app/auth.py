@@ -164,6 +164,24 @@ def csrf(response: Response):
     return {"csrf": token}
 
 
+def _has_any_user() -> bool:
+    return bool(db.read("SELECT 1 FROM users LIMIT 1"))
+
+
+@router.get("/auth/policy")
+def auth_policy():
+    """What a visitor may do before they have an account.
+
+    `signup_open` is true only on a desktop install that has no account yet —
+    the machine's owner creating their workspace. Hosted Clipdesk always
+    reports the administrator's invite policy.
+    """
+    return {
+        "signup_open": bool(settings.local_onboarding_open and not _has_any_user()),
+        "invite_required": bool(settings.invite_required),
+    }
+
+
 @router.post("/auth/sign-up")
 def sign_up(payload: SignUp, response: Response, request: Request = None):
     email = payload.email.strip().lower()
@@ -172,8 +190,12 @@ def sign_up(payload: SignUp, response: Response, request: Request = None):
     if len(payload.password) < 10:
         raise HTTPException(422, "password must be at least 10 characters")
 
+    # A brand-new desktop install has no users; its first account is the
+    # machine's owner and needs no remote invitation. Hosted signup keeps the
+    # administrator's invite policy untouched.
+    local_owner = bool(settings.local_onboarding_open) and not _has_any_user()
     invite = None
-    if settings.invite_required or payload.invite_code:
+    if (settings.invite_required and not local_owner) or payload.invite_code:
         if not payload.invite_code:
             raise HTTPException(403, "an invite code is required")
         with db.session() as conn:

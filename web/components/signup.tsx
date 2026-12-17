@@ -15,9 +15,16 @@ function SignUpForm() {
   const [code, setCode] = useState(params.get("code") ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signupOpen, setSignupOpen] = useState(false);
+  const [policyChecked, setPolicyChecked] = useState(false);
 
   useEffect(() => {
     api.csrf().catch(() => {});
+    api
+      .authPolicy()
+      .then((p) => setSignupOpen(Boolean(p.signup_open)))
+      .catch(() => {})
+      .finally(() => setPolicyChecked(true));
   }, []);
 
   async function submit() {
@@ -36,9 +43,16 @@ function SignUpForm() {
   return (
     <PageState loading={false} error={error} empty={false}>
       <div className="flex flex-col gap-4">
-        <Field label="Invite code">
-          <Input value={code} onChange={(e) => setCode(e.target.value)} data-testid="invite-code" />
-        </Field>
+        {signupOpen ? (
+          <p className="text-xs leading-relaxed text-muted" data-testid="local-onboarding-note">
+            This is your own copy of Clipdesk. Create the account that owns this
+            workspace — no invite code needed.
+          </p>
+        ) : (
+          <Field label="Invite code">
+            <Input value={code} onChange={(e) => setCode(e.target.value)} data-testid="invite-code" />
+          </Field>
+        )}
         <Field label="Email">
           <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="email" />
         </Field>
@@ -54,8 +68,8 @@ function SignUpForm() {
             onKeyDown={(e) => e.key === "Enter" && void submit()}
           />
         </Field>
-        <Button size="lg" onClick={submit} disabled={busy || !email || !password || !name} data-testid="signup-submit" data-magnetic>
-          {busy ? "Creating account…" : "Create account"}
+        <Button size="lg" onClick={submit} disabled={busy || !email || !password || !name || !policyChecked} data-testid="signup-submit" data-magnetic>
+          {busy ? "Creating account…" : signupOpen ? "Create my workspace" : "Create account"}
         </Button>
         <p className="text-xs text-muted">
           Your account starts in its own private organization. We send a link to confirm your email

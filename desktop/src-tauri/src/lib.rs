@@ -1209,6 +1209,10 @@ fn start_stack_inner(paths: &Paths, stack: &Stack, startup: &Startup) -> Result<
             .env("STORAGE_DRIVER", "local")
             .env("STORAGE_LOCAL_DIR", paths.data.join("storage").to_string_lossy().as_ref())
             .env("CLIPDESK_DEV_AUTH", "0")
+            // This binary is the desktop app, not the hosted service: it may
+            // open local signup for the machine's first account (see
+            // auth.sign_up). Hosted sets nothing.
+            .env("CLIPDESK_DISTRIBUTION", "desktop")
             .env("CLIPDESK_FFMPEG", ffmpeg.to_string_lossy().as_ref())
             .env("CLIPDESK_FFPROBE", ffprobe.to_string_lossy().as_ref())
             .env("PATH", child_path.as_str())

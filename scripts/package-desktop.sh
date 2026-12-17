@@ -45,6 +45,13 @@ cp -R "$ROOT/web/.next/standalone" "$DIST/web-standalone"
 # --- 2. application code ----------------------------------------------------
 log "copying application code"
 cp -R "$ROOT/api" "$ROOT/worker" "$ROOT/shared" "$ROOT/skills" "$ROOT/contracts" "$DIST/app/"
+# A public binary ships no development fixtures, bytecode or sample data: they
+# are dead weight, and a recorded LLM reply or sample research set is exactly
+# the kind of file that must never reach a stranger's machine.
+find "$DIST/app" -name "__pycache__" -type d -prune -exec rm -rf {} + 2>/dev/null || true
+find "$DIST/app" -name "*.pyc" -delete 2>/dev/null || true
+find "$DIST/app" -name ".DS_Store" -delete 2>/dev/null || true
+rm -f "$DIST/app/api/app/llm_recorded.json" "$DIST/app/api/app/research_sample.json"
 mkdir -p "$DIST/app/.pm2/py"
 for module in key_crypto platforms editorial platform_rules_seed; do
   [ -f "$ROOT/shared/$module.py" ] && cp "$ROOT/shared/$module.py" "$DIST/app/.pm2/py/"

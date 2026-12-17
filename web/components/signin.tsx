@@ -15,11 +15,13 @@ export function SignIn() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signupOpen, setSignupOpen] = useState(false);
   const toast = useToast();
 
   useEffect(() => {
     // Establish the CSRF cookie before any state-changing request.
     api.csrf().catch(() => {});
+    api.authPolicy().then((p) => setSignupOpen(Boolean(p.signup_open))).catch(() => {});
   }, []);
 
   async function submit() {
@@ -82,7 +84,7 @@ export function SignIn() {
         <p className="text-xs text-muted">
           New here?{" "}
           <ArrowLink href="/signup" className="text-xs">
-            Sign up with an invite code
+            {signupOpen ? "Create your workspace" : "Sign up with an invite code"}
           </ArrowLink>
         </p>
 

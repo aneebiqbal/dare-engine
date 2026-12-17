@@ -288,6 +288,8 @@ const del = <T>(path: string) => request<T>("DELETE", path);
 export const api = {
   // --- auth -------------------------------------------------------------
   csrf: () => get<{ csrf: string }>("/auth/csrf"),
+  authPolicy: () =>
+    get<{ signup_open: boolean; invite_required: boolean }>("/auth/policy"),
   signUp: (email: string, password: string, display_name: string, invite_code?: string) =>
     post<{ ok?: boolean }>("/auth/sign-up", { email, password, display_name, invite_code }),
   signIn: (email: string, password: string) =>
