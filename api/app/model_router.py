@@ -79,17 +79,45 @@ _KV_MARGIN_GB = 8.0
 _KV_MARGIN_RATIO = 0.5
 
 
-def footprint_gb(model: dict) -> float:
+def _measured_context(model: dict) -> int | None:
+    """The context window a measured ``footprint_gb`` was taken at."""
+    for key, value in (model or {}).items():
+        if not key.startswith("measured_") or not isinstance(value, dict):
+            continue
+        footprint = value.get("footprint") or {}
+        ctx = footprint.get("context_length")
+        if isinstance(ctx, int) and ctx > 0:
+            return ctx
+    ctx = (model or {}).get("context")
+    return ctx if isinstance(ctx, int) and ctx > 0 else None
+
+
+def footprint_gb(model: dict, context: int | None = None) -> float:
     """What loading this model actually costs, in GB.
 
     A registry may carry a measured ``footprint_gb``; otherwise the weights are
     grossed up by a KV-cache margin (a fixed floor plus a share of the weights,
     which is how the one measured model behaves). This is an estimate, and the
     admin inventory labels it as one.
+
+    ``context`` is the window Clipdesk will actually request for this call. A
+    footprint measured at the model's 65,536-token default is not the cost of the
+    same model at the 8,192-token window the pipeline uses (measured: the 4B cost
+    12.56 GB at 65,536 and 3.88 GB at 8,192), so the KV portion is scaled to the
+    requested window. Passing the real window keeps a small model from being
+    refused on a machine that can easily hold it.
     """
     measured = model.get("footprint_gb")
     if isinstance(measured, (int, float)) and float(measured) > 0:
-        return float(measured)
+        measured = float(measured)
+        if context:
+            measured_ctx = _measured_context(model)
+            if measured_ctx and context < measured_ctx:
+                weights = float(model.get("resident_gb")
+                                or model.get("size_gb") or 0)
+                kv = max(0.0, measured - weights)
+                return round(weights + kv * float(context) / float(measured_ctx), 1)
+        return measured
     size = float(model.get("resident_gb") or model.get("size_gb") or 8)
     return round(size + max(_KV_MARGIN_GB, size * _KV_MARGIN_RATIO), 1)
 
@@ -113,8 +141,12 @@ def _score(model: dict, capability: str, profile: str) -> float:
 
 def select(capability: str, *, profile: str = "automatic",
            resident: tuple[str, ...] = (), available_gb: float = 36.0,
-           requested: str | None = None) -> str | None:
-    """Pick a model for ``capability``. Returns an Ollama tag or None."""
+           requested: str | None = None, context: int | None = None) -> str | None:
+    """Pick a model for ``capability``. Returns an Ollama tag or None.
+
+    ``context`` is the window this call will request; it makes the fit check use
+    the memory the call actually needs (see ``footprint_gb``).
+    """
     reg = registry()
     if requested:
         # An explicit model (a stage override) wins, known or not.
@@ -130,7 +162,7 @@ def select(capability: str, *, profile: str = "automatic",
                 continue
             if not model.get("available", True):
                 continue
-            size = footprint_gb(model)
+            size = footprint_gb(model, context)
             # A model already resident has already been paid for: its memory
             # is not part of what this call still needs, so it is reusable even
             # when the measured free memory is smaller than it. Without this, a
@@ -167,7 +199,8 @@ def select_for_kind(kind: str | None, *, profile: str = "automatic",
                     requested: str | None = None) -> str | None:
     """Pick a model for a job kind (the pipeline's entry point)."""
     return select(capability_for_kind(kind), profile=profile, resident=resident,
-                  available_gb=available_gb, requested=requested)
+                  available_gb=available_gb, requested=requested,
+                  context=context_budget(kind))
 
 
 # Which routing profile each capability gets. A "fast" or "reasoning" stage must
@@ -207,6 +240,7 @@ def for_stage(kind: str | None, explicit: str | None = None, *,
         available_gb=(measure_available_gb() if available_gb is None
                       else available_gb),
         requested=None,
+        context=context_budget(kind),
     )
 
 

@@ -117,3 +117,21 @@ def test_the_router_is_still_consulted_for_the_model():
     model = model_router.select("reasoning", available_gb=16.0)
     assert model in model_router.models()
     assert model_router.select("creative", available_gb=16.0) is None
+
+
+def test_the_footprint_uses_the_window_the_call_will_request():
+    """A footprint measured at the 65,536-token default is not the cost of the
+    same model at the 8,192-token window the pipeline uses."""
+    model = model_router.models()["qwen3:4b"]
+    assert model_router.footprint_gb(model, 8192) < \
+        model_router.footprint_gb(model) / 2
+
+
+def test_an_explicit_small_creative_model_is_permitted_on_battery(monkeypatch):
+    """An owner's CREATIVE_MODEL is a deliberate choice; the gate evaluates that
+    model's real footprint instead of the router's quality-first default."""
+    monkeypatch.setattr(golden_time, "mode", lambda: "battery_saver")
+    policy = golden_time.inference_policy(
+        kind="ideate", model="qwen3:4b", sample=SMALL_BATTERY)
+    assert policy["allowed"] is True
+    assert policy["footprint_gb"] <= golden_time._BATTERY_SMALL_MODEL_GB

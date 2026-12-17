@@ -4063,7 +4063,8 @@ def budget_stop_reason(counters: dict, budget_seconds: int,
     )
 
 
-def _resources_blocked(stage: str | None = None) -> list[str]:
+def _resources_blocked(stage: str | None = None,
+                       model: str | None = None) -> list[str]:
     """Why a model call may not start now, under the shared capability policy.
 
     A heavyweight stage (creative, vision, coding) defers when the machine or the
@@ -4071,13 +4072,28 @@ def _resources_blocked(stage: str | None = None) -> list[str]:
     still runs on battery with a small model. The plain machine limits are the
     fallback when no capability is named.
     """
-    from . import golden_time, model_router
+    from . import golden_time
 
     if stage is None:
         return golden_time.resource_limit_blockers()
-    capability = model_router.capability_for_kind(stage)
-    policy = golden_time.inference_policy(capability)
+    policy = golden_time.inference_policy(kind=stage, model=model)
     return [] if policy["allowed"] else [policy["reason"] or "resources"]
+
+
+def _stage_model(stage: str):
+    """The owner's configured model for a pipeline stage, if any.
+
+    The gate must evaluate the model the stage will actually call: an explicit
+    CREATIVE_MODEL is a deliberate choice and the router's quality-first default
+    would otherwise refuse a run the owner configured.
+    """
+    from .config import settings
+
+    if stage in ("ideate", "concept_refine", "topic_candidates"):
+        return settings.creative_model or settings.script_model or None
+    if stage == "script":
+        return settings.script_model or None
+    return None
 
 
 def _check_resources(stage: str, job_id: str | None = None) -> None:
@@ -4094,7 +4110,7 @@ def _check_resources(stage: str, job_id: str | None = None) -> None:
     """
     if not job_id:
         return
-    reasons = _resources_blocked(stage)
+    reasons = _resources_blocked(stage, _stage_model(stage))
     if reasons:
         from . import golden_time
 
@@ -6881,7 +6897,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             if not isinstance(cache.get("steer_ctx"), dict):
                 prestart["rejected"] = prestart_pool.submit(_rejected_ideas, user, channel_now)
                 prestart["extras"] = prestart_pool.submit(_run_extras, run_id)
-            if not job_id or not _resources_blocked("ideate"):
+            if not job_id or not _resources_blocked("ideate", _stage_model("ideate")):
                 # Loading the ideation model is the run's first expensive act;
                 # on a loaded or battery-powered machine a durable run waits for
                 # the stage gate below instead of pre-loading anyway. An

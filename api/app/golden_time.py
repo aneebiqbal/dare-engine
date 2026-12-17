@@ -408,7 +408,8 @@ def admit(kind: str | None, payload: dict | None = None,
 
 
 def inference_policy(capability: str | None = None, *, kind: str | None = None,
-                     sample: dict | None = None) -> dict:
+                     sample: dict | None = None,
+                     model: str | None = None) -> dict:
     """One capability-aware decision for a single model call.
 
     Every inference path consults this: research planning, creative development,
@@ -432,14 +433,24 @@ def inference_policy(capability: str | None = None, *, kind: str | None = None,
     cap = capability or model_router.capability_for_kind(kind)
     workload = "lightweight" if cap in _LIGHTWEIGHT_CAPABILITIES else "heavyweight"
     available = sample.get("available_gb")
-    model = model_router.select(cap, available_gb=float(available or 0.0))
-    details = (model_router.models().get(model) or {}) if model else {}
+    context = model_router.context_budget(kind)
+    if model:
+        # An owner's explicit stage model (CREATIVE_MODEL, SCRIPT_MODEL) is a
+        # deliberate choice; it is still checked against the memory that is free.
+        selected = model
+        details = model_router.models().get(model) or {}
+    else:
+        selected = model_router.select(
+            cap, available_gb=float(available or 0.0), context=context)
+        details = (model_router.models().get(selected) or {}) if selected else {}
     resident = float(details.get("resident_gb") or details.get("size_gb") or 0.0)
+    footprint = model_router.footprint_gb(details, context) if details else None
     on_battery = sample.get("power") == "battery"
     heavy_ac, heavy_battery, small_battery, remote_heavy = _MODE_POWER.get(
         current, _MODE_POWER["balanced"])
-    result = {"capability": cap, "workload": workload, "model": model,
-              "resident_gb": resident, "on_battery": on_battery,
+    result = {"capability": cap, "workload": workload, "model": selected,
+              "resident_gb": resident, "footprint_gb": footprint,
+              "on_battery": on_battery,
               "allowed": False, "reason": None, "remote": False}
     if current == "paused":
         result["reason"] = "Autonomous execution is paused."
@@ -449,7 +460,12 @@ def inference_policy(capability: str | None = None, *, kind: str | None = None,
     if machine:
         result["reason"] = " ".join(machine)
         return result
-    if model is None:
+    if available is not None and footprint is not None \
+            and float(available) < footprint:
+        result["reason"] = (f"the {selected} model needs about {footprint} GB but "
+                            f"only {available} GB is free")
+        return result
+    if selected is None:
         result["reason"] = ("no installed model fits the memory that is free; "
                             "free memory or choose a smaller model")
         return result

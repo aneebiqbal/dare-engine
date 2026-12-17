@@ -721,7 +721,7 @@ def _send(user: dict, slate_id: str | None, kind: str, prompt: str, schema: dict
 
     # The same capability-aware policy the topic run uses. Without this the
     # slate ran a model on a machine that had just refused the research call.
-    policy = golden_time.inference_policy(kind=kind)
+    policy = golden_time.inference_policy(kind=kind, model=model)
     if not policy["allowed"]:
         golden_time.note_defer(policy["reason"] or "not admitted")
         detail = f"deferred: {policy['reason']}"
