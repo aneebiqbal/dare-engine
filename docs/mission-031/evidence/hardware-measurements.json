@@ -1,0 +1,22 @@
+{
+  "method": "ollama /api/ps size_vram after an empty-prompt load at the stated num_ctx; host available unified memory read from vm_stat before and after (free + inactive + speculative pages). Machine: Mac15,10 Apple M3 Max, 38.65 GB unified.",
+  "measured_at": "2026-12-17",
+  "rows": [
+    {"model": "qwen3:4b", "ctx": 8192, "load_s": 1.84, "weights_gb": 2.5, "vram_gb": 3.88, "context_seen": 8192, "reclaimable_before_gb": 13.99, "reclaimable_after_gb": 6.83},
+    {"model": "qwen3:4b", "ctx": 16384, "load_s": 1.03, "weights_gb": 2.5, "vram_gb": 5.12, "context_seen": 16384, "reclaimable_before_gb": 9.80, "reclaimable_after_gb": 6.12},
+    {"model": "qwen3:8b", "ctx": 8192, "load_s": 1.08, "weights_gb": 4.9, "vram_gb": 5.80, "context_seen": 8192, "reclaimable_before_gb": 17.69, "reclaimable_after_gb": 13.10},
+    {"model": "qwen3:8b", "ctx": 16384, "load_s": 1.04, "weights_gb": 4.9, "vram_gb": 7.03, "context_seen": 16384, "reclaimable_before_gb": 16.62, "reclaimable_after_gb": 11.66},
+    {"model": "qwen2.5-coder:14b", "ctx": 8192, "load_s": 4.32, "weights_gb": 9.0, "vram_gb": 10.43, "context_seen": 8192, "reclaimable_before_gb": 24.74, "reclaimable_after_gb": 14.34},
+    {"model": "qwen2.5-coder:14b", "ctx": 16384, "load_s": 2.17, "weights_gb": 9.0, "vram_gb": 12.05, "context_seen": 16384, "reclaimable_before_gb": 23.11, "reclaimable_after_gb": 7.70},
+    {"model": "qwen3.8:27b-mlx", "ctx": 8192, "load_s": 10.33, "weights_gb": 18.0, "vram_gb": 18.16, "context_seen": 8192, "reclaimable_before_gb": 13.25, "reclaimable_after_gb": 6.81},
+    {"model": "qwen3.8:27b-mlx", "ctx": 16384, "load_s": 8.74, "weights_gb": 18.0, "vram_gb": 18.16, "context_seen": 16384, "reclaimable_before_gb": 19.57, "reclaimable_after_gb": 7.65},
+    {"model": "qwen3.6:35b-mlx", "ctx": 8192, "load_s": 8.03, "weights_gb": 23.0, "vram_gb": 23.13, "context_seen": 8192, "reclaimable_before_gb": 23.83, "reclaimable_after_gb": 6.03}
+  ],
+  "registry_estimates_before": {
+    "qwen3:4b@8192": 3.75,
+    "qwen2.5-coder:14b@8192": 17.0,
+    "qwen3.8:27b-mlx@8192": 27.0,
+    "qwen3.6:35b-mlx@8192": 34.5
+  },
+  "finding": "The generic margin (weights + max(8 GB, 50% of weights)) overestimated the MLX creative models by 9-11 GB. The 27B was reported as needing 27 GB when it actually holds 18.16 GB at the pipeline's 8,192-token window; on a genuinely 16 GB machine that model still does not fit, but on this 38.7 GB machine it does when memory is free. On this shared, loaded host only qwen3:4b (3.88 GB) and qwen3:8b (5.80 GB) fit at the moment of measurement."
+}

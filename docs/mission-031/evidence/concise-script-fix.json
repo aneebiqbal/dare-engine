@@ -1,0 +1,23 @@
+{
+  "concept": "The AI Takeout Poster Trap: Why Your Brand Feels Generic",
+  "idea_id": "324d6463-7651-4ad8-b406-77fa273f86cf",
+  "source_run": "clipdesk_m0301_bd3eb4 (Mission 030.1 isolated certification DB)",
+  "original_failure": {
+    "script_state": "failed",
+    "script_error": "the script has 185 spoken words; a 167 second script needs at least 311",
+    "cause": "The outline planned 167 s of scenes; the narration the small local model could produce was ~80 s. The bounded top-up could not close a 126-word gap, so the only recordable format failed."
+  },
+  "fix": "api/app/scripts.py generate_concise_script reconciles the plan to the narration actually written (fit_beat_durations around the spoken length) after the bounded top-up, and asks the top-up for an explicit per-beat minimum.",
+  "rerun": {
+    "model": "qwen3:8b",
+    "concise_ok": true,
+    "complete": true,
+    "words": 76,
+    "beats": 3,
+    "declared_seconds": 33.0,
+    "script_state": "ready",
+    "hook": "Your takeout poster looks like every other one on the block."
+  },
+  "regression_test": "tests/unit/test_scripts.py::test_a_short_concise_reply_is_reconciled_to_what_was_actually_said",
+  "honest_note": "A later re-run under heavy host load returned 'the model returned no valid concise script' because both attempts hit the inference timeout while another stack held the shared model lock. The gate is deterministic and unit-tested; the end-to-end retry is load-sensitive, not model-incapable."
+}

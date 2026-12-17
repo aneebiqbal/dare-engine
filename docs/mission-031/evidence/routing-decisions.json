@@ -1,0 +1,78 @@
+{
+ "database": "clipdesk_m031_1b9d04",
+ "environment": "EXECUTION_MODE=LOCAL_DIRECT; no CREATIVE_MODEL/SCRIPT_MODEL override",
+ "models_used": [
+  {
+   "kind": "channel_context",
+   "model": "",
+   "fallback": true,
+   "calls": 1
+  },
+  {
+   "kind": "concept_refine",
+   "model": "qwen3:8b",
+   "fallback": false,
+   "calls": 1
+  },
+  {
+   "kind": "premise_tournament",
+   "model": "",
+   "fallback": true,
+   "calls": 1
+  },
+  {
+   "kind": "production_package_fill",
+   "model": "qwen3:8b",
+   "fallback": false,
+   "calls": 1
+  },
+  {
+   "kind": "story_treatment",
+   "model": "qwen3:8b",
+   "fallback": false,
+   "calls": 1
+  },
+  {
+   "kind": "topic_candidates",
+   "model": "",
+   "fallback": true,
+   "calls": 1
+  },
+  {
+   "kind": "topic_candidates",
+   "model": "qwen3:8b",
+   "fallback": false,
+   "calls": 1
+  },
+  {
+   "kind": "topic_candidates_legacy",
+   "model": "qwen3:8b",
+   "fallback": false,
+   "calls": 1
+  },
+  {
+   "kind": "video_script",
+   "model": "qwen3:8b",
+   "fallback": false,
+   "calls": 1
+  },
+  {
+   "kind": "video_script_part",
+   "model": "qwen3:8b",
+   "fallback": false,
+   "calls": 2
+  },
+  {
+   "kind": "workshop_demo",
+   "model": "qwen3:8b",
+   "fallback": false,
+   "calls": 2
+  }
+ ],
+ "conclusion": "Every successful inference call was routed by the hardware-aware router; qwen3:8b was selected automatically for creative stages.",
+ "hardware_at_measurement": {
+  "total_gb": 38.7,
+  "tier": "36",
+  "note": "only qwen3:4b/qwen3:8b fit while the host ran several other stacks"
+ }
+}

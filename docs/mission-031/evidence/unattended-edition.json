@@ -1,0 +1,2094 @@
+{
+ "reports": [
+  {
+   "id": "8f4cbc72-08da-416e-9bd2-26c17a178698",
+   "state": "partial",
+   "stage": "report",
+   "detail": "2 opportunities selected (fewer than three qualified)",
+   "trigger": "scheduled",
+   "created_at": "2026-12-17 18:26:27.213320+00:00",
+   "finished_at": "2026-12-17 18:52:47.487205+00:00",
+   "report": {
+    "runs": [
+     {
+      "ideas": 2,
+      "label": "Interesting developer tools and new software",
+      "run_id": "55ead046-796d-4f45-8707-feb6773bd1ee",
+      "status": "interrupted",
+      "topic_id": "276f1f7e-e7cb-480e-8245-47409fd69af0",
+      "started_at": "2026-12-17T18:28:29.445685+00:00",
+      "interest_id": "05982ce3-a715-4562-9b20-47b2c1532e33",
+      "started_by_pipeline": true
+     },
+     {
+      "ideas": 2,
+      "label": "Useful inventions and relatable technology humour",
+      "run_id": "857632d0-1195-4299-b93a-e0005763679b",
+      "status": "partially_completed",
+      "topic_id": "97aafbf8-3f89-4341-bb20-89359abb4c5f",
+      "started_at": "2026-12-17T18:28:29.463959+00:00",
+      "interest_id": "779f1e6a-c31e-40a3-9c4b-7cd8f9612f7f",
+      "started_by_pipeline": true
+     },
+     {
+      "ideas": 0,
+      "label": "Creative coding and unexpected product behaviour",
+      "run_id": "74292089-6a11-4a20-9e8a-2e5b29924733",
+      "status": "interrupted",
+      "topic_id": "216a85c1-bba2-466d-a9fd-f87067ee8353",
+      "started_at": "2026-12-17T18:36:34.878029+00:00",
+      "interest_id": "a917574e-701e-4ab4-9f17-0b78884730b3",
+      "started_by_pipeline": true
+     }
+    ],
+    "ideas": [
+     {
+      "angle": "Investigation into the chaos of AI clones in gaming",
+      "score": 83.75,
+      "title": "How AI Clones Are Screwing Up Gaming \u2014 And Why Developers Can't Keep Up",
+      "run_id": "55ead046-796d-4f45-8707-feb6773bd1ee",
+      "idea_id": "bb2fb66f-15a1-4f51-a9d3-6b1eba7bbbae",
+      "verdict": "VIABLE",
+      "why_now": "e2: AI clones are flooding the gaming market, and developers can't keep up",
+      "evidence": 1,
+      "interest": "Interesting developer tools and new software",
+      "interest_id": "05982ce3-a715-4562-9b20-47b2c1532e33"
+     },
+     {
+      "angle": "Problem exploration",
+      "score": 80.0,
+      "title": "Why developers are struggling with AI clones",
+      "run_id": "55ead046-796d-4f45-8707-feb6773bd1ee",
+      "idea_id": "d2770c07-4cb4-43bc-ab96-4936f8489a21",
+      "verdict": "VIABLE",
+      "why_now": "AI clones are making customer support a nightmare for developers",
+      "evidence": 1,
+      "interest": "Interesting developer tools and new software",
+      "interest_id": "05982ce3-a715-4562-9b20-47b2c1532e33"
+     }
+    ],
+    "notes": [
+     "2 idea(s) qualified out of 4 saved by this pipeline's runs; the report is not padded to three",
+     "2 idea(s) queued for automatic preparation"
+    ],
+    "limits": {
+     "parallel": 2,
+     "max_ideas": 5,
+     "queue_limit": 8,
+     "max_interests": 3,
+     "daily_run_budget": 4,
+     "deadline_minutes": 60
+    },
+    "context": {
+     "note": null,
+     "model": "failed",
+     "state": "done",
+     "detail": null,
+     "job_id": "eeccad95-03a0-49b9-8e23-fa3f936de97b",
+     "reused": false,
+     "version": 1,
+     "youtube": "not_connected",
+     "requested_at": "2026-12-17T18:26:28.014889+00:00"
+    },
+    "dropped": [
+     {
+      "title": "Useful inventions and relatable technology humour: the before after transformation nobody tried",
+      "reason": "no evidence attached",
+      "idea_id": "27b2fa01-889f-477a-b337-01fca622b79e"
+     },
+     {
+      "title": "Useful inventions and relatable technology humour: the absurd constraint nobody tried",
+      "reason": "no evidence attached",
+      "idea_id": "502d7a46-c1c8-4437-b0a3-94422c91b6dd"
+     }
+    ],
+    "interests": [
+     {
+      "ideas": 0,
+      "label": "Interesting developer tools and new software",
+      "reason": "never researched",
+      "verdict": "research",
+      "approved": 0,
+      "rejected": 0,
+      "topic_id": null,
+      "interest_id": "05982ce3-a715-4562-9b20-47b2c1532e33",
+      "last_researched_at": null
+     },
+     {
+      "ideas": 0,
+      "label": "Useful inventions and relatable technology humour",
+      "reason": "never researched",
+      "verdict": "research",
+      "approved": 0,
+      "rejected": 0,
+      "topic_id": null,
+      "interest_id": "779f1e6a-c31e-40a3-9c4b-7cd8f9612f7f",
+      "last_researched_at": null
+     },
+     {
+      "ideas": 0,
+      "label": "Creative coding and unexpected product behaviour",
+      "reason": "never researched",
+      "verdict": "research",
+      "approved": 0,
+      "rejected": 0,
+      "topic_id": null,
+      "interest_id": "a917574e-701e-4ab4-9f17-0b78884730b3",
+      "last_researched_at": null
+     }
+    ],
+    "generated_at": "2026-12-17T18:52:47.487198+00:00",
+    "opportunities": {
+     "state": "failed",
+     "detail": "deferred: on battery power; this stage needs a larger model. Plug in, or choose Hybrid/Manual if that is your decision.",
+     "slate_id": "598fa57b-d893-4eef-9a0a-b4db7c8e6117",
+     "reason_fewer": "deferred",
+     "requested_at": "2026-12-17T18:52:47.483171+00:00"
+    },
+    "elapsed_seconds": 1579,
+    "preparation_queued": [
+     "d70078d9-911f-4b01-971d-4936bb745cbc",
+     "d3f0e41c-8d65-431b-b4de-8e5073cbc904"
+    ]
+   }
+  }
+ ],
+ "ideas": [
+  {
+   "id": "bb2fb66f-15a1-4f51-a9d3-6b1eba7bbbae",
+   "title": "How AI Clones Are Screwing Up Gaming \u2014 And Why Developers Can't Keep Up",
+   "angle": "Investigation into the chaos of AI clones in gaming",
+   "?column?": "Research and present findings on AI clones in gaming",
+   "script_state": "none",
+   "left": "",
+   "status": "candidate",
+   "run_id": "55ead046-796d-4f45-8707-feb6773bd1ee",
+   "created_at": "2026-12-17 18:36:17.286858+00:00"
+  },
+  {
+   "id": "d2770c07-4cb4-43bc-ab96-4936f8489a21",
+   "title": "Why developers are struggling with AI clones",
+   "angle": "Problem exploration",
+   "?column?": "Research and explain",
+   "script_state": "ready",
+   "left": "",
+   "status": "candidate",
+   "run_id": "55ead046-796d-4f45-8707-feb6773bd1ee",
+   "created_at": "2026-12-17 18:36:17.286858+00:00"
+  },
+  {
+   "id": "502d7a46-c1c8-4437-b0a3-94422c91b6dd",
+   "title": "Useful inventions and relatable technology humour: the absurd constraint nobody tried",
+   "angle": "Try the opposite of the normal way to use everyday technology and film what breaks first",
+   "?column?": null,
+   "script_state": "none",
+   "left": "",
+   "status": "candidate",
+   "run_id": "857632d0-1195-4299-b93a-e0005763679b",
+   "created_at": "2026-12-17 18:36:27.368186+00:00"
+  },
+  {
+   "id": "27b2fa01-889f-477a-b337-01fca622b79e",
+   "title": "Useful inventions and relatable technology humour: the before after transformation nobody tried",
+   "angle": "Take the messiest everyday creative tools problem and make the fix visible in one take",
+   "?column?": null,
+   "script_state": "none",
+   "left": "",
+   "status": "candidate",
+   "run_id": "857632d0-1195-4299-b93a-e0005763679b",
+   "created_at": "2026-12-17 18:36:27.368186+00:00"
+  }
+ ],
+ "runs": [
+  {
+   "id": "55ead046-796d-4f45-8707-feb6773bd1ee",
+   "status": "running",
+   "stage": "script",
+   "left": "Writing script 1/1: Why developers are struggling with AI clones",
+   "?column?": "resources",
+   "created_at": "2026-12-17 18:28:29.434852+00:00",
+   "finished_at": null
+  },
+  {
+   "id": "857632d0-1195-4299-b93a-e0005763679b",
+   "status": "partially_completed",
+   "stage": "save",
+   "left": "No source could be reached. 2 exploratory idea(s) from your channel context (deterministic); none is evidence-backed.",
+   "?column?": null,
+   "created_at": "2026-12-17 18:28:29.458637+00:00",
+   "finished_at": "2026-12-17 18:36:28.785267+00:00"
+  },
+  {
+   "id": "74292089-6a11-4a20-9e8a-2e5b29924733",
+   "status": "running",
+   "stage": "ideate",
+   "left": "Asking the model for original angles\u2026",
+   "?column?": "resources",
+   "created_at": "2026-12-17 18:36:34.867787+00:00",
+   "finished_at": null
+  }
+ ],
+ "usage": [
+  {
+   "kind": "channel_context",
+   "model": "",
+   "provider": "openai",
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "latency_ms": 119001,
+   "fallback": true,
+   "left": "LLM timed out after 119s"
+  },
+  {
+   "kind": "premise_tournament",
+   "model": "",
+   "provider": "openai",
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "latency_ms": 0,
+   "fallback": true,
+   "left": "MachineBusy: this computer is busy with another model call"
+  },
+  {
+   "kind": "topic_candidates",
+   "model": "",
+   "provider": "openai",
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "latency_ms": 0,
+   "fallback": true,
+   "left": "MachineBusy: this computer is busy with another model call"
+  },
+  {
+   "kind": "topic_candidates_legacy",
+   "model": "qwen3:8b",
+   "provider": "openai",
+   "prompt_tokens": 4441,
+   "completion_tokens": 1524,
+   "latency_ms": 90911,
+   "fallback": false,
+   "left": ""
+  },
+  {
+   "kind": "topic_candidates",
+   "model": "qwen3:8b",
+   "provider": "openai",
+   "prompt_tokens": 4002,
+   "completion_tokens": 613,
+   "latency_ms": 53956,
+   "fallback": false,
+   "left": ""
+  },
+  {
+   "kind": "concept_refine",
+   "model": "qwen3:8b",
+   "provider": "openai",
+   "prompt_tokens": 1773,
+   "completion_tokens": 390,
+   "latency_ms": 17431,
+   "fallback": false,
+   "left": ""
+  },
+  {
+   "kind": "video_script",
+   "model": "qwen3:8b",
+   "provider": "openai",
+   "prompt_tokens": 1369,
+   "completion_tokens": 1063,
+   "latency_ms": 54693,
+   "fallback": false,
+   "left": ""
+  },
+  {
+   "kind": "video_script_part",
+   "model": "qwen3:8b",
+   "provider": "openai",
+   "prompt_tokens": 1003,
+   "completion_tokens": 423,
+   "latency_ms": 29014,
+   "fallback": false,
+   "left": ""
+  },
+  {
+   "kind": "video_script_part",
+   "model": "qwen3:8b",
+   "provider": "openai",
+   "prompt_tokens": 1058,
+   "completion_tokens": 653,
+   "latency_ms": 41345,
+   "fallback": false,
+   "left": ""
+  },
+  {
+   "kind": "production_package_fill",
+   "model": "qwen3:8b",
+   "provider": "openai",
+   "prompt_tokens": 657,
+   "completion_tokens": 115,
+   "latency_ms": 13815,
+   "fallback": false,
+   "left": ""
+  },
+  {
+   "kind": "story_treatment",
+   "model": "qwen3:8b",
+   "provider": "openai",
+   "prompt_tokens": 2203,
+   "completion_tokens": 1848,
+   "latency_ms": 104554,
+   "fallback": false,
+   "left": ""
+  },
+  {
+   "kind": "workshop_demo",
+   "model": "qwen3:8b",
+   "provider": "openai",
+   "prompt_tokens": 536,
+   "completion_tokens": 340,
+   "latency_ms": 11338,
+   "fallback": false,
+   "left": ""
+  },
+  {
+   "kind": "workshop_demo",
+   "model": "qwen3:8b",
+   "provider": "openai",
+   "prompt_tokens": 507,
+   "completion_tokens": 269,
+   "latency_ms": 9940,
+   "fallback": false,
+   "left": ""
+  }
+ ],
+ "events": [
+  {
+   "stage": "queued",
+   "event_type": "pipeline_created",
+   "severity": "info",
+   "left": "Research pipeline queued (standard)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_created",
+   "severity": "info",
+   "left": "Research pipeline queued (standard)",
+   "model": null
+  },
+  {
+   "stage": "plan",
+   "event_type": "search_plan_created",
+   "severity": "info",
+   "left": "Planning research for Interesting developer tools and new software\u2026",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Fetching permitted sources\u2026",
+   "model": null
+  },
+  {
+   "stage": "verify",
+   "event_type": "stage_changed",
+   "severity": "info",
+   "left": "30 record(s) from 3 provider(s); 1 duplicate(s) removed",
+   "model": null
+  },
+  {
+   "stage": "demand",
+   "event_type": "evidence_collected",
+   "severity": "info",
+   "left": "Looking for audience questions and problems\u2026",
+   "model": null
+  },
+  {
+   "stage": "demand",
+   "event_type": "evidence_collected",
+   "severity": "info",
+   "left": "8 observed demand signal(s), 2 indirect",
+   "model": null
+  },
+  {
+   "stage": "cluster",
+   "event_type": "evidence_verified",
+   "severity": "info",
+   "left": "Finding related subjects\u2026",
+   "model": null
+  },
+  {
+   "stage": "cluster",
+   "event_type": "evidence_verified",
+   "severity": "info",
+   "left": "27 related subject cluster(s)",
+   "model": null
+  },
+  {
+   "stage": "gap",
+   "event_type": "evidence_verified",
+   "severity": "info",
+   "left": "Asking targeted follow-up questions\u2026",
+   "model": null
+  },
+  {
+   "stage": "gap",
+   "event_type": "evidence_verified",
+   "severity": "info",
+   "left": "Follow-up searches skipped: gdelt already failed this run's retrieval (network)",
+   "model": null
+  },
+  {
+   "stage": "qualify",
+   "event_type": "idea_generation_started",
+   "severity": "info",
+   "left": "Qualifying opportunities\u2026",
+   "model": null
+  },
+  {
+   "stage": "qualify",
+   "event_type": "idea_generation_started",
+   "severity": "info",
+   "left": "Lifecycle: INSUFFICIENT_EVIDENCE",
+   "model": null
+  },
+  {
+   "stage": "ideate",
+   "event_type": "idea_generation_started",
+   "severity": "info",
+   "left": "Asking the model for original angles\u2026",
+   "model": null
+  },
+  {
+   "stage": "ideate",
+   "event_type": "idea_generation_started",
+   "severity": "info",
+   "left": "Asking the model for original angles\u2026",
+   "model": null
+  },
+  {
+   "stage": "ideate",
+   "event_type": "idea_generation_started",
+   "severity": "info",
+   "left": "2 concept(s) rescued after gates (3 soft-gated)",
+   "model": null
+  },
+  {
+   "stage": "critique",
+   "event_type": "stage_changed",
+   "severity": "info",
+   "left": "Concepts checked",
+   "model": null
+  },
+  {
+   "stage": "gate",
+   "event_type": "idea_generated",
+   "severity": "info",
+   "left": "2 qualified and saved, 3 rejected",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "plan",
+   "event_type": "search_plan_created",
+   "severity": "info",
+   "left": "Planning research for Useful inventions and relatable technology humour\u2026",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Fetching permitted sources\u2026",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "pipeline_delivered_exploratory",
+   "severity": "info",
+   "left": "No source could be reached. 2 exploratory idea(s) from your channel context (deterministic); none is evidence-backed.",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_created",
+   "severity": "info",
+   "left": "Research pipeline queued (standard)",
+   "model": null
+  },
+  {
+   "stage": "plan",
+   "event_type": "search_plan_created",
+   "severity": "info",
+   "left": "Planning research for Creative coding and unexpected product behaviour\u2026",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Fetching permitted sources\u2026",
+   "model": null
+  },
+  {
+   "stage": "verify",
+   "event_type": "stage_changed",
+   "severity": "info",
+   "left": "2 record(s) from 1 provider(s); 0 duplicate(s) removed",
+   "model": null
+  },
+  {
+   "stage": "demand",
+   "event_type": "evidence_collected",
+   "severity": "info",
+   "left": "Looking for audience questions and problems\u2026",
+   "model": null
+  },
+  {
+   "stage": "demand",
+   "event_type": "evidence_collected",
+   "severity": "info",
+   "left": "0 observed demand signal(s), 0 indirect",
+   "model": null
+  },
+  {
+   "stage": "cluster",
+   "event_type": "evidence_verified",
+   "severity": "info",
+   "left": "Finding related subjects\u2026",
+   "model": null
+  },
+  {
+   "stage": "cluster",
+   "event_type": "evidence_verified",
+   "severity": "info",
+   "left": "2 related subject cluster(s)",
+   "model": null
+  },
+  {
+   "stage": "gap",
+   "event_type": "evidence_verified",
+   "severity": "info",
+   "left": "Asking targeted follow-up questions\u2026",
+   "model": null
+  },
+  {
+   "stage": "gap",
+   "event_type": "evidence_verified",
+   "severity": "info",
+   "left": "Follow-up searches skipped: gdelt already failed this run's retrieval (unavailable)",
+   "model": null
+  },
+  {
+   "stage": "qualify",
+   "event_type": "idea_generation_started",
+   "severity": "info",
+   "left": "Qualifying opportunities\u2026",
+   "model": null
+  },
+  {
+   "stage": "qualify",
+   "event_type": "idea_generation_started",
+   "severity": "info",
+   "left": "Lifecycle: INSUFFICIENT_EVIDENCE",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_failed",
+   "severity": "warn",
+   "left": "Stopped: waited too long for your computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_waiting",
+   "severity": "info",
+   "left": "Waiting for an authorized local worker",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "lease_released",
+   "severity": "info",
+   "left": "Research slot released while the run waits for the computer",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_failed",
+   "severity": "warn",
+   "left": "Stopped: waited too long for your computer",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_resumed",
+   "severity": "info",
+   "left": "Resumed automatically after: waiting for worker timed out",
+   "model": null
+  },
+  {
+   "stage": "queued",
+   "event_type": "pipeline_resumed",
+   "severity": "info",
+   "left": "Resumed automatically after: waiting for worker timed out",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 2 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "retrieve",
+   "event_type": "provider_request_started",
+   "severity": "info",
+   "left": "Resuming from checkpoint: 30 stored record(s)",
+   "model": null
+  },
+  {
+   "stage": "script",
+   "event_type": "script_generation_started",
+   "severity": "info",
+   "left": "Writing script 1/1: Why developers are struggling with AI clones",
+   "model": null
+  },
+  {
+   "stage": "ideate",
+   "event_type": "idea_generation_started",
+   "severity": "info",
+   "left": "Asking the model for original angles\u2026",
+   "model": null
+  },
+  {
+   "stage": "ideate",
+   "event_type": "idea_generation_started",
+   "severity": "info",
+   "left": "Asking the model for original angles\u2026",
+   "model": null
+  }
+ ]
+}

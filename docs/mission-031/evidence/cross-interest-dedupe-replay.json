@@ -1,0 +1,29 @@
+{
+ "candidates": 5,
+ "picked": [
+  {
+   "id": "324d6463",
+   "title": "The AI Takeout Poster Trap: Why Your Brand Feels Generic",
+   "interest": "9ebe3e6b-e606-4921-a711-d9d3cac82a2b"
+  },
+  {
+   "id": "2c8080b8",
+   "title": "Why Quantum Code Breaks Without a Debugger",
+   "interest": "5b947ffa-4460-4fe2-8757-f808f5026dd9"
+  }
+ ],
+ "dropped": [
+  {
+   "title": "Useful inventions and relatable technology humour: the before after transformation nobody tried",
+   "reason": "failed a quality gate: fabricated_evidence"
+  },
+  {
+   "title": "Useful inventions and relatable technology humour: the absurd constraint nobody tried",
+   "reason": "failed a quality gate: fabricated_evidence"
+  },
+  {
+   "title": "Why Quantum Code Fails Without Debugging",
+   "reason": "repeats \"Why Quantum Code Breaks Without a Debugger\""
+  }
+ ]
+}
