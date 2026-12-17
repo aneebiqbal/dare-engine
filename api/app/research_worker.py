@@ -95,6 +95,11 @@ PERMANENT_ERRORS = (KeyError, TypeError, AttributeError, NotImplementedError)
 # unstartable. Each park frees the slot and resumes from the last checkpoint;
 # the cap only stops a run nobody can ever execute.
 MAX_PARKS = 24
+# A channel daily parent parks while its own topic runs work. Its wait is bound
+# by the report deadline (6-60 min) and `enforce_deadlines` wakes it there, so
+# the device cap above (24 parks at 20 s = 8 min) would fail a 15-minute
+# edition before its own deadline. 200 parks at 20 s covers the 60-minute max.
+DAILY_PARK_LIMIT = 200
 # Slot pools (see scheduler.py and docs/execution-scheduling-2026-12-03.md).
 # D1: one slot per deployment let a run waiting 13+ minutes for an absent
 # device block every other account's research, and 150 queued channel audits
@@ -587,10 +592,10 @@ def fail_now(job_id: str, error: str) -> None:
 
 
 def park(job_id: str, delay_seconds: int | None = None,
-         extra: dict | None = None) -> bool:
+         extra: dict | None = None, max_parks: int = MAX_PARKS) -> bool:
     """Re-queue a run that is waiting for a local worker.
 
-    Counts the park on the job. Returns False once ``MAX_PARKS`` is reached so
+    Counts the park on the job. Returns False once ``max_parks`` is reached so
     the caller fails honestly instead of waiting forever; until then a wait is
     never treated as a failure. The slot is free as soon as this commits.
     ``delay_seconds`` is only the fallback: a device claiming or finishing the
@@ -600,6 +605,12 @@ def park(job_id: str, delay_seconds: int | None = None,
     ``extra`` merges into the payload, which is how a parked script job carries
     the inference job it was waiting on: without it every requeue asked the
     model again and the answer that eventually arrived was orphaned.
+
+    ``max_parks`` is lowered for a run that nobody can ever execute. A channel
+    daily parent is not such a run: it parks while its own topic runs work, and
+    ``enforce_deadlines`` wakes it at its report deadline, so its wait is bound
+    by that deadline rather than by ``MAX_PARKS`` (24 parks at 20 s is 8 min,
+    which failed a 15-minute edition before its own deadline).
     """
     delay = _scheduler.LEGACY_PARK_DELAY_SECONDS if delay_seconds is None \
         else max(1, int(delay_seconds))
@@ -621,7 +632,7 @@ def park(job_id: str, delay_seconds: int | None = None,
                     "updated_at = now() "
                     "WHERE id = %s AND COALESCE((payload->>'parks')::int, 0) < %s"
                     + _FENCE + " RETURNING id",
-                    (delay, merge, job_id, MAX_PARKS, _held(job_id), _held(job_id)),
+                    (delay, merge, job_id, max_parks, _held(job_id), _held(job_id)),
                 )
                 row = cur.fetchone()
             conn.commit()
@@ -801,8 +812,9 @@ def _run_channel_job(job_id: str, kind: str, payload: dict) -> bool:
         fail(job_id, f"{type(exc).__name__}: {exc}")
         return True
     if outcome == "park":
-        if not park(job_id):
-            fail_now(job_id, f"parked {MAX_PARKS} times waiting for a device")
+        limit = DAILY_PARK_LIMIT if kind == KIND_DAILY else MAX_PARKS
+        if not park(job_id, max_parks=limit):
+            fail_now(job_id, f"parked {limit} times waiting for a device")
     else:
         finish(job_id)
     return True

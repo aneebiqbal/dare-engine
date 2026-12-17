@@ -384,7 +384,7 @@ def test_research_worker_runs_parks_and_retries_channel_jobs(monkeypatch):
     # park() is truthy when the job was re-queued under MAX_PARKS; a falsy
     # return would take the fail_now branch and hit the real database.
     for name in ("finish", "park"):
-        monkeypatch.setattr(rw, name, lambda job_id, _n=name: seen.append(_n) or True)
+        monkeypatch.setattr(rw, name, lambda job_id, _n=name, **kw: seen.append(_n) or True)
     monkeypatch.setattr(rw, "fail", lambda job_id, err: seen.append(("fail", err)))
     outcomes = iter(["park", "done"])
     monkeypatch.setattr(dp, "execute_job", lambda job_id, payload: next(outcomes))
@@ -435,3 +435,31 @@ def test_the_daily_parent_is_not_deferred_by_resources(monkeypatch):
     monkeypatch.setattr(golden_time, "defer", lambda job_id: deferred.append(job_id))
     assert rw.run_once("api-research-0") is False
     assert deferred == ["j"]
+
+
+def test_the_daily_parent_is_not_parked_out_before_its_deadline(monkeypatch):
+    """A 15-minute edition must not fail at 8 minutes.
+
+    The parent parks while its own topic runs work. Its wait is bound by the
+    report deadline (``enforce_deadlines`` wakes it there), not by the device
+    park cap: 24 parks at 20 s is 8 min, which failed a 15-minute edition
+    before its own deadline (Mission 030.1).
+    """
+    from app.config import settings
+
+    assert rw.DAILY_PARK_LIMIT > rw.MAX_PARKS
+    monkeypatch.setattr(settings, "deployment_id", "dev-a")
+    stamp = {"deployment_id": "dev-a", "contract": 2, "user_id": "u1",
+             "report_id": "r"}
+    seen = []
+    monkeypatch.setattr(rw, "claim", lambda w: ("j", rw.KIND_DAILY, stamp))
+    monkeypatch.setattr(dp, "execute_job", lambda job_id, payload: "park")
+
+    def fake_park(job_id, **kw):
+        seen.append(kw)
+        return bool(len(seen) < rw.DAILY_PARK_LIMIT)
+
+    monkeypatch.setattr(rw, "park", fake_park)
+    for _ in range(rw.MAX_PARKS + 1):
+        rw.run_once("api-research-0")
+    assert seen and seen[0].get("max_parks") == rw.DAILY_PARK_LIMIT
