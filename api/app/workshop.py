@@ -244,6 +244,25 @@ def validate_demo(html: str) -> list[str]:
             and not re.search(r"setTimeout|setInterval|requestAnimationFrame|"
                              r"Date\.now|performance\.now", html, re.I)):
         gates.append("broken_timer")
+    # A result element that only receives identical boxes and no words is a
+    # sketch, not a demonstration. Measured 2026-12-18: a generated "AI game"
+    # cleared its result div and appended nine identical 60px tiles. The page
+    # passed every structural gate. Require the result to carry words or a
+    # canvas/svg the script actually creates.
+    if result_ids and scripts:
+        names = set(result_ids)
+        for rid in result_ids:
+            names.update(re.findall(
+                rf"(?:const|let|var)\s+(\w+)\s*=\s*document\.getElementById\(\s*"
+                rf"['\"]{re.escape(rid)}['\"]\s*\)", scripts))
+        writes_text = any(
+            re.search(rf"\b{re.escape(name)}\s*\.\s*(?:textContent|innerText)\s*=", scripts)
+            or re.search(rf"getElementById\(\s*['\"]{re.escape(name)}['\"]\s*\)\s*\.\s*"
+                         r"(?:textContent|innerText)", scripts)
+            for name in names)
+        draws = re.search(r"createElement\(\s*['\"](?:canvas|svg)['\"]", scripts, re.I)
+        if not writes_text and not draws:
+            gates.append("skeletal_result")
     return gates
 
 

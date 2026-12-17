@@ -456,6 +456,10 @@ def concept_instruction(creator: dict | None = None) -> str:
         "- Reject technical explainers, generic tutorials, boring product "
         "summaries, article recommendations, and 'I try X' packaging when the try "
         "is not the hook.\n"
+        "- The demonstration must PRODUCE something visible: a chart, a clip, a "
+        "file, a measurement, a before-and-after, a failure, a playable result. "
+        "'I walk through the steps', 'I show how to fix', 'I explain how' and "
+        "'step-by-step' are tutorials; they are rejected before selection.\n"
         "- Prefer a quick idea filmable in one sitting. Run a test only when its "
         "result is unknown and is the point; never do a long task twice.\n"
         "- Never present a proposed result as a completed fact. If it has not been "
@@ -1258,13 +1262,20 @@ def viewer_critic(candidate: dict, prior: list | None = None) -> dict:
 
     question = bool(re.search(r"\b(?:why|how|what|whether|can|does|which)\b",
                               f"{title} {hook} {premise}", re.I))
-    watch = bool(_TENSION.search(f"{premise} {hook}")) or (question and _filled(visible, 12))
+    watch = bool(_TENSION.search(f"{premise} {hook}")) or (
+        question and _filled(visible, 12)) or (
+        title_specificity(title) >= 3 and _filled(demo, 15) and _filled(visible, 12))
     ask("voluntary_watch", watch,
         "the hook holds an open question and promises something visible"
         if watch else "the hook states the answer and promises nothing on screen")
 
-    visual = bool(_ARTIFACT.search(visible)) or (
-        bool(_VISUAL_ACT.search(demo)) and _filled(demo, 20))
+    walkthrough = bool(re.search(
+        r"\b(?:walk(?:s|ed|ing)? through|show(?:s|ed|ing)? how to|"
+        r"explain(?:s|ed|ing)? how|step[- ]by[- ]step|tutorial|guide to)\b",
+        f"{demo} {action}", re.I))
+    artifact = bool(_ARTIFACT.search(visible))
+    visual = artifact or (bool(_VISUAL_ACT.search(demo)) and _filled(demo, 20)
+                          and not walkthrough)
     ask("visual_interest", visual,
         "an observable on-screen act is described" if visual
         else "nothing observable is described on screen")
@@ -1291,9 +1302,13 @@ def viewer_critic(candidate: dict, prior: list | None = None) -> dict:
         else "no silent capture path is described; a note, not a rejection")
 
     payoff = bool(
-        _ARTIFACT.search(visible) or _TAKEAWAY.search(promise)
+        artifact or _TAKEAWAY.search(promise)
         or (payoff_device(candidate) and _filled(visible, 12)
-            and not _UNDERSTANDING_ONLY.search(visible)))
+            and not _UNDERSTANDING_ONLY.search(visible))
+        or (bool(_VISUAL_ACT.search(demo)) and _filled(visible, 12)
+            and not walkthrough and not _UNDERSTANDING_ONLY.search(visible)))
+    if walkthrough and not artifact:
+        payoff = False
     ask("payoff", payoff,
         "the viewer gets a visible result, a takeaway or a reveal" if payoff
         else "the visible result is an understanding, not something to watch")

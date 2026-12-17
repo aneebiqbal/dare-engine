@@ -173,6 +173,8 @@ _BATTERY_SMALL_MODEL_GB = 4.0
 # capability) does not need the heavy memory floor; it still must fit and the
 # swap/load limits still apply.
 _LIGHT_MIN_FREE_GB = 2.0
+# A resident model's weights are already in memory; only KV growth is new.
+_WARM_MIN_FREE_GB = 2.0
 
 # Capabilities that a small model can serve. Everything else is heavyweight.
 _LIGHTWEIGHT_CAPABILITIES = ("fast", "embedding", "reasoning")
@@ -451,7 +453,8 @@ def inference_policy(capability: str | None = None, *, kind: str | None = None,
     else:
         selected = model_router.select(
             cap, available_gb=float(available or 0.0), context=context,
-            headroom_gb=model_router.headroom_gb())
+            headroom_gb=model_router.headroom_gb(),
+            resident=model_router.resident_models())
         details = (model_router.models().get(selected) or {}) if selected else {}
     resident = float(details.get("resident_gb") or details.get("size_gb") or 0.0)
     footprint = model_router.footprint_gb(details, context) if details else None
@@ -465,12 +468,18 @@ def inference_policy(capability: str | None = None, *, kind: str | None = None,
     if current == "paused":
         result["reason"] = "Autonomous execution is paused."
         return result
-    machine = _machine_blockers(
-        sample, _LIGHT_MIN_FREE_GB if workload == "lightweight" else None)
+    warm = selected in model_router.resident_models() if selected else False
+    # A resident model has already paid its weight; the call only needs room
+    # for KV growth. Requiring the full cold-start floor blocked every heavy
+    # call on a machine whose free memory was low *because* the model was
+    # already loaded (measured 2026-12-18: a resident 35B, 5.4 GB free, every
+    # creative call deferred as "only 5.4 GB is free").
+    floor = (_LIGHT_MIN_FREE_GB if workload == "lightweight"
+             else (_WARM_MIN_FREE_GB if warm else None))
+    machine = _machine_blockers(sample, floor)
     if machine:
         result["reason"] = " ".join(machine)
         return result
-    warm = selected in model_router.resident_models() if selected else False
     if available is not None and footprint is not None and not warm \
             and float(available) < footprint + model_router.headroom_gb():
         result["reason"] = (f"the {selected} model needs about {footprint} GB plus "

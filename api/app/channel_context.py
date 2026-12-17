@@ -1349,6 +1349,19 @@ def start_audit(user: dict, channel_id: str, trigger: str = "manual") -> dict:
                         current_on_demand = (current.get("trigger") or "") in (
                             "manual", "strategy")
                         if not (on_demand and not current_on_demand):
+                            # The daily feed depends on this context. An
+                            # onboarding audit queued as competitor intelligence
+                            # (P5) is not admitted under Balanced, so the
+                            # pipeline waited 240 s for a job that could never
+                            # run. Reclassify it as scheduled feed work.
+                            if trigger == "daily" and (current.get("trigger") or "") != "daily":
+                                from . import golden_time as _gt
+                                cur.execute(
+                                    "UPDATE jobs SET payload = jsonb_set("
+                                    "payload, '{class_hint}', to_jsonb(%s)) "
+                                    "WHERE id = %s AND state = 'queued'",
+                                    (_gt.P4_SCHEDULED, current["job_id"]))
+                                current["trigger"] = "daily"
                             return {**public_audit(current), "already_running": True}
                 same_day = current.get("date") == today
                 counts = dict(current.get("counts") or {}) if same_day else {}

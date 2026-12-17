@@ -2107,3 +2107,36 @@ def test_a_heavy_stage_parks_when_the_machine_cannot_take_it(monkeypatch):
     monkeypatch.setattr(intelligence, "_resources_blocked",
                         lambda stage=None, model=None: [])
     intelligence._check_resources("ideate", "job-1")   # no raise
+
+
+def test_rescue_never_ships_a_concept_a_viewer_would_close():
+    """Mission 031.1: "research never finishes empty" is not a licence to store
+    an unwatchable explanation. The rescue path now runs the deterministic
+    viewer critic; a page with nothing to watch is not rescued."""
+    video = _record("youtube", "https://www.youtube.com/watch?v=9",
+                    "Who prints the world's reserve currency anyway?")
+    official = _record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")
+    explanation = _candidate(
+        "Why the Dollar Still Rules the World",
+        "Explain why the dollar remains the reserve currency.",
+        sources=[video["source_url"]],
+        evidence_refs=[{"id": "e1", "title": video["title"], "authority": "video",
+                        "url": video["source_url"], "summary": ""}])
+    explanation["concept"]["demonstration"] = "Explain the history of the dollar."
+    explanation["concept"]["visible_result"] = "Understanding of why the dollar rules."
+    explanation["promise"] = "A clear understanding of the dollar's role."
+
+    def fake_generate(*a, **k):
+        return [explanation], False
+
+    original = intelligence.generate_with_user
+    intelligence.generate_with_user = fake_generate
+    try:
+        out = intelligence.ideate(
+            {"id": "u"}, _topic(), [video, official], record_rules=False,
+            signals=[{"id": "d1", "classification": "OBSERVED_DEMAND",
+                      "subject": "the dollar as reserve currency"}])
+    finally:
+        intelligence.generate_with_user = original
+    assert out["candidates"] == []
+    assert out["stats"]["rescued"] == 0

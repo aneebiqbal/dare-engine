@@ -112,6 +112,7 @@ def test_no_model_that_fits_is_an_honest_deferral(monkeypatch):
     silent non-creative downgrade."""
     tiny = {"power": "battery", "available_gb": 7.0, "swap_used_gb": 1.0,
             "load": 1.0}
+    monkeypatch.setattr(model_router, "resident_models", lambda: ())
     policy = _policy("manual", "creative", tiny, monkeypatch)
     assert policy["allowed"] is False
     assert "fits" in policy["reason"]
@@ -164,3 +165,22 @@ def test_an_explicit_small_creative_model_is_permitted_on_battery(monkeypatch):
         kind="ideate", model="qwen3:4b", sample=SMALL_BATTERY)
     assert policy["allowed"] is True
     assert policy["footprint_gb"] <= golden_time._BATTERY_SMALL_MODEL_GB
+
+
+def test_a_resident_model_does_not_need_cold_start_free_memory(monkeypatch):
+    """Measured 2026-12-18: the 35B was resident and only 5.4 GB was free,
+    because the model itself held the rest. Every heavy call deferred as "only
+    5.4 GB is free". A warm model has already paid its weights; it needs KV
+    headroom, not another cold start."""
+    monkeypatch.setattr(golden_time, "mode", lambda: "balanced")
+    monkeypatch.setattr(model_router, "resident_models",
+                        lambda: ("qwen3.6:35b-mlx",))
+    tight = {"power": "ac", "available_gb": 5.4, "swap_used_gb": 20.0,
+             "load": 6.4}
+    policy = golden_time.inference_policy("creative", sample=tight)
+    assert policy["allowed"] is True, policy
+    assert policy["model"] == "qwen3.6:35b-mlx"
+    # A cold model with the same free memory still defers.
+    monkeypatch.setattr(model_router, "resident_models", lambda: ())
+    cold = golden_time.inference_policy("creative", sample=tight)
+    assert cold["allowed"] is False

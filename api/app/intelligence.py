@@ -250,7 +250,14 @@ SYSTEM = (
 # Integrity / duplicate gates that must never ship, even as a rescued idea.
 # Mirrored from ``calibration``: a hard gate is a hard rejection, while
 # uncertainty and repairable weaknesses can still be rescued or refined.
-RESCUE_BLOCKERS = frozenset(calibration.HARD_GATES)
+RESCUE_BLOCKERS = frozenset(calibration.HARD_GATES) | {
+    # Mission 031.1: "research never finishes empty" must not mean an
+    # unwatchable explanation or a simulation claiming proof is stored as a
+    # daily opportunity. These are viewer-experience and integrity failures,
+    # not polish.
+    "no_viewer_experience",
+    "simulation_as_proof",
+}
 # Creative defects that are integrity issues, not polish issues.
 RESCUE_BLOCKING_DEFECTS = frozenset(calibration.HARD_DEFECTS)
 
@@ -5484,6 +5491,10 @@ def _rescueable(candidate: dict) -> dict | None:
     if any(g in RESCUE_BLOCKERS for g in gates):
         return None
     if any(d in RESCUE_BLOCKING_DEFECTS for d in defects):
+        return None
+    # A rescue is for a real idea the gates mis-scored, not for a page a viewer
+    # would close. The critic is deterministic, so this costs no model call.
+    if not creative.viewer_critic(candidate).get("watchable", True):
         return None
     entry = dict(candidate)
     q = dict(entry.get("qualification") or {})

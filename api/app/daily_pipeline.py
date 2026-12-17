@@ -299,6 +299,11 @@ def qualifies(idea: dict) -> tuple[bool, str | None]:
         return False, "no evidence attached"
     if idea.get("gates"):
         return False, "failed a quality gate: " + ", ".join(map(str, idea["gates"]))[:120]
+    critic = ((idea.get("qualification") or {}).get("creative_quality") or {}).get(
+        "viewer_critic") or {}
+    if critic.get("watchable") is False:
+        return False, "a viewer would not watch it: " + ", ".join(
+            critic.get("critical") or [])[:120]
     relevance = _unresolved_relevance(idea)
     if relevance:
         return False, relevance
@@ -613,7 +618,8 @@ def _candidate_ideas(channel_id: str, run_ids: list[str], interest_of_topic: dic
         "CASE WHEN jsonb_typeof(i.qualification->'repairable') = 'array' "
         "THEN i.qualification->'repairable' ELSE '[]'::jsonb END, "
         "CASE WHEN jsonb_typeof(i.qualification->'deferred_reasons') = 'array' "
-        "THEN i.qualification->'deferred_reasons' ELSE '[]'::jsonb END "
+        "THEN i.qualification->'deferred_reasons' ELSE '[]'::jsonb END, "
+        "i.qualification->'creative_quality'->'viewer_critic' "
         "FROM video_ideas i WHERE i.channel_id = %s AND i.run_id::text = ANY(%s) "
         "ORDER BY i.created_at", (channel_id, run_ids))
     out = []
@@ -628,6 +634,9 @@ def _candidate_ideas(channel_id: str, run_ids: list[str], interest_of_topic: dic
                         "gates": _json(r[12], []) or [],
                         "repairable": _json(r[15], []) or [],
                         "deferred_reasons": _json(r[16], []) or [],
+                        "creative_quality": {
+                            "viewer_critic": _json(r[17], {}) or {},
+                        },
                     },
                     "interest_id": interest_of_topic.get(r[5])})
     return out

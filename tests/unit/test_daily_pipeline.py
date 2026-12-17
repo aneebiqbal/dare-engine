@@ -142,6 +142,25 @@ def test_selection_refuses_an_unrepaired_off_channel_subject():
     assert reasons["d2"] == "off-channel subject is unresolved"
 
 
+def test_selection_refuses_a_concept_a_viewer_would_not_watch():
+    """Mission 031.1: the edition may not ship an explanation or a tutorial that
+    the deterministic viewer critic already rejected."""
+    unwatchable = _idea(1, "How to Configure OAuth2 in an Agent", interest="i1",
+                        qualification={
+                            "gates": [], "repairable": [],
+                            "creative_quality": {"viewer_critic": {
+                                "watchable": False, "critical": ["payoff"]}}})
+    watchable = _idea(2, "The hidden tab that changes how you debug", interest="i2",
+                      qualification={
+                          "gates": [], "repairable": [],
+                          "creative_quality": {"viewer_critic": {
+                              "watchable": True, "critical": []}}})
+    picked, dropped = dp.select_ideas([unwatchable, watchable], [], limit=3)
+    assert [p["id"] for p in picked] == ["d2"]
+    assert any(d["idea_id"] == "d1" and d["reason"].startswith("a viewer would not")
+               for d in dropped)
+
+
 def test_selection_spreads_creative_mechanisms_not_just_interests():
     """Mission 031.1 §6: five variations of one mechanism are one video. Two
     interests can both ask the same question with the same act."""

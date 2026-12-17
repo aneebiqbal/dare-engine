@@ -131,3 +131,24 @@ def test_the_outcome_contract_requires_a_reset_path():
 def test_the_outcome_contract_requires_the_payoff_text():
     contract = workshop.outcome_contract({"visible_result": "a calendar full of meetings"})
     assert "payoff_text_absent" in workshop.validate_outcome(VALID, contract)
+
+
+def test_nine_identical_tiles_are_a_sketch_not_a_demonstration():
+    """Measured 2026-12-18: the generated "AI game" cleared its result div and
+    appended nine identical 60px tiles. Every structural gate passed. A result
+    that carries no words and draws no canvas is a sketch."""
+    html = """<!DOCTYPE html><html><body>
+<button id="clipdesk-control">Generate Game</button>
+<div id="clipdesk-result"></div>
+<script>
+const result = document.getElementById('clipdesk-result');
+document.getElementById('clipdesk-control').addEventListener('click', () => {
+  result.innerHTML = '';
+  for (let i = 0; i < 9; i += 1) {
+    const tile = document.createElement('div');
+    tile.style.cssText = 'width:60px;height:60px;background:#d4ff45';
+    result.appendChild(tile);
+  }
+});
+</script></body></html>"""
+    assert "skeletal_result" in gates(html)
