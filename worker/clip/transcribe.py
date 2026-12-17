@@ -151,6 +151,10 @@ def _has_audio(path: str) -> bool:
          "-show_entries", "stream=index", "-of", "csv=p=0", path],
         capture_output=True, text=True,
     )
+    if out.returncode != 0:
+        # Unparseable input is the transcriber's error to report, not a silent
+        # empty transcript.
+        return True
     return bool(out.stdout.strip())
 
 
