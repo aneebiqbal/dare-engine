@@ -294,7 +294,8 @@ creative-direction line, and found no factual claim to block.
 | `538487eb` | HTML extraction, deterministic id repair, placeholder gate, silent-footage analysis |
 | `4eeb0533` | unparseable-input guard in the no-audio check |
 | `d2a38950` | automatic-preparation unit test |
-| `b18b9fcb`, `2254a27e` | this report |
+| `9b9bd001` | a self-declared explanation is not an observable experiment |
+| `b18b9fcb`, `2254a27e`, `515e07ca`, `21ecc178`, `edbc15d4` | this report and the edition evidence |
 
 Only this mission's own hunks were staged. The shared working tree also carried
 the parallel mission's in-flight work (`creative.py`, `golden_time.py`,
@@ -322,4 +323,14 @@ deployed successfully.
 4. **The demonstration is a simulation**, honestly labelled; the mission's real
    target is a creator's own captured experiment.
 5. **Gates B, C, H and the packaged gates N/O/P were not advanced by this half.**
+6. **The edition's five opportunities are still weak.** Two are Game Awards
+   ideas admitted to a developer-productivity channel (recorded as
+   `off_channel_subject`, repairable, but still selected) and three are
+   explanations. The narrowed `no_viewer_experience` gate would gate the lead
+   one; the edition predates it.
+7. **The Brain's automatic demonstration action was broken** (missing
+   `preview_token`); the fix is in the shared working tree and was verified by
+   re-running the action, but it is not one of this half's commits.
+8. **No full unattended edition was run under the narrowed gate**, and the
+   clean-user journey was exercised over the API, not an installed application.
 6. **A full unattended edition under the new gates was not run end to end.**
