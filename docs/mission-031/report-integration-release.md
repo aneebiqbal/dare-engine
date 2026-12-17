@@ -397,7 +397,11 @@ engineering work. They are missing implementation, not external blockers.
 - Full unit + security suite on the shared tree: **2397 passed, 3 skipped,
   0 failed**.
 - `scripts/check_licenses.py`: ok (14 allowlisted licences, manifest checked).
-- CI is green on every commit this mission pushed.
+- CI unit and licence gates are green on the current head. One intermediate
+  commit (`d4e8a523`) hit a CI fetch race (`fatal: origin/main...HEAD: no merge
+  base`) in the licence gate; the next commit (`cac8ccdd`) carries the same
+  lockfile change and its licence gate passed. The accept job was still running
+  at the time of writing.
 
 ---
 
