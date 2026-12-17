@@ -14,8 +14,8 @@
       "requirements": "macOS 13+, Apple Silicon (M1 and later)",
       "file": "Clipdesk_0.2.1_aarch64.dmg",
       "url": "https://github.com/aneebiqbal/dare-engine/releases/download/v0.2.1-public-beta/Clipdesk_0.2.1_aarch64.dmg",
-      "size": 298919999,
-      "sha256": "8d47a015fcce458d74be3d70a08285864ee7cd56356978d64eef3608e5fad0f6",
+      "size": 298920431,
+      "sha256": "37be539f78dced4b38f3a362acd4d166b1f07db2f420db7a253126b5b31e6d13",
       "signing": "Unsigned and not notarized \u2014 macOS asks you to confirm the first open."
     },
     {
