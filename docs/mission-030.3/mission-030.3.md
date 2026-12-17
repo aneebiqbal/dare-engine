@@ -195,7 +195,28 @@ No hardware power management was changed.
 
 ---
 
-## 9. Exact remaining blockers
+## 9. Final deliverables
+
+| # | Deliverable | Evidence / status |
+| --- | --- | --- |
+| 1 | Actual completed unattended edition | `evidence/completed-edition-report.json` — `state=done`, 3 ideas |
+| 2 | Fresh creative opportunities | `evidence/completed-edition-ideas.json`, `evidence/clean-user-edition-ideas.json` |
+| 3 | Automatically prepared recording packages | **NOT DONE** — the pick payload names a method but does not yet prepare |
+| 4 | Actual working visual demonstrations | **NOT DONE** |
+| 5 | Automatic factual verification | **NOT DONE** here |
+| 6 | Real footage analysis | **NOT DONE** |
+| 7 | One complete playable video | **NOT DONE** |
+| 8 | Clean-user journey | `evidence/clean-user-journey.json`, `evidence/clean-user-edition-report.json` — through the edition; no recording/edit/export |
+| 9 | Resource-policy certification | `tests/unit/test_resource_policy.py`; `golden_time.inference_policy` |
+| 10 | Secure database upgrade evidence | Mission 030.2 `scripts/audit-runtime-independence.sh` (fresh + legacy); not re-run in a rebuilt artifact |
+| 11 | Corrected signed-bundle integrity | Seal fix verified by `codesign --verify`; wiring in `scripts/package-desktop.sh`; no published artifact |
+| 12 | New immutable release URL | **NOT DONE** — no 0.3.0 publish authorized |
+| 13 | Commit and production identities | `main` `3826f697`; production `67992319` |
+| 14 | Exact remaining blockers | §10 |
+
+---
+
+## 10. Exact remaining blockers
 
 1. **The owner's machine cannot hold the large creative model.** At the
    8,192-token ideation window the 27B needs ~19 GB; the machine has 11–16 GB
