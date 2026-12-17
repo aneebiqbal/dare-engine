@@ -1,0 +1,139 @@
+{
+    "runs": [
+        {
+            "ideas": 1,
+            "label": "AI coding tools",
+            "run_id": "c9fc70af-7ae4-4b29-852f-9aaea830a9d3",
+            "status": "done",
+            "topic_id": "46393e9d-fb7c-4c2d-95ec-0e6b66bfb00a",
+            "started_at": "2026-12-17T15:13:02.843367+00:00",
+            "interest_id": "cf197dda-69c4-483f-b6a3-9d51b4bdf98b",
+            "started_by_pipeline": true
+        },
+        {
+            "ideas": 2,
+            "label": "Local AI models",
+            "run_id": "d337ed20-eabb-45e4-b6d8-7825d65b87e8",
+            "status": "done",
+            "topic_id": "01e1e674-a982-4301-a861-99c83985535f",
+            "started_at": "2026-12-17T15:13:02.855551+00:00",
+            "interest_id": "d547964e-a573-4d68-b657-5e0baf84e73b",
+            "started_by_pipeline": true
+        },
+        {
+            "ideas": 0,
+            "label": "Developer productivity tools",
+            "run_id": "21f6b00b-2484-441a-8b33-33749a1eb5e6",
+            "status": "partially_completed",
+            "topic_id": "e02a4dd7-6952-44a9-a537-72775b8c7852",
+            "started_at": "2026-12-17T15:18:06.164583+00:00",
+            "interest_id": "470a18a0-bca7-43f6-80a8-b2b2eb67fd6a",
+            "started_by_pipeline": true
+        }
+    ],
+    "ideas": [
+        {
+            "angle": "Audience frustration",
+            "score": 91.25,
+            "title": "Local AI Models Break on AMD GPUs (And Why It’s Not Your Fault)",
+            "run_id": "d337ed20-eabb-45e4-b6d8-7825d65b87e8",
+            "idea_id": "6547d7f5-fc6e-47fb-8d79-de3e590fec7e",
+            "verdict": "VIABLE",
+            "why_now": "e6",
+            "evidence": 1,
+            "interest": "Local AI models",
+            "interest_id": "d547964e-a573-4d68-b657-5e0baf84e73b"
+        },
+        {
+            "angle": "audience_question",
+            "score": 87.5,
+            "title": "Why Your Local AI Model Isn’t Loading in VS Code",
+            "run_id": "d337ed20-eabb-45e4-b6d8-7825d65b87e8",
+            "idea_id": "a6b9f9ff-65ad-4ecc-ac9d-c4ddbee2ead9",
+            "verdict": "VIABLE",
+            "why_now": "Recent macOS updates block inline ghost text completion for local models",
+            "evidence": 1,
+            "interest": "Local AI models",
+            "interest_id": "d547964e-a573-4d68-b657-5e0baf84e73b"
+        },
+        {
+            "angle": "The Color Problem",
+            "score": 83.75,
+            "title": "Why My Terminal Goes Black When Using AI Coding Tools",
+            "run_id": "c9fc70af-7ae4-4b29-852f-9aaea830a9d3",
+            "idea_id": "537a2b9c-505a-4152-8b60-58a530534a84",
+            "verdict": "VIABLE",
+            "why_now": "e1",
+            "evidence": 1,
+            "interest": "AI coding tools",
+            "interest_id": "cf197dda-69c4-483f-b6a3-9d51b4bdf98b"
+        }
+    ],
+    "notes": [
+    ],
+    "limits": {
+        "parallel": 2,
+        "max_ideas": 5,
+        "queue_limit": 8,
+        "max_interests": 3,
+        "daily_run_budget": 4,
+        "deadline_minutes": 60
+    },
+    "context": {
+        "note": "the context refresh did not finish in time (queued); the last saved context was used",
+        "model": null,
+        "state": "queued",
+        "detail": null,
+        "job_id": "ed983e32-71e4-466a-8076-707ee5bf5dfd",
+        "reused": false,
+        "version": 0,
+        "youtube": null,
+        "requested_at": "2026-12-17T15:08:59.662176+00:00"
+    },
+    "dropped": [
+    ],
+    "interests": [
+        {
+            "ideas": 0,
+            "label": "AI coding tools",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "cf197dda-69c4-483f-b6a3-9d51b4bdf98b",
+            "last_researched_at": null
+        },
+        {
+            "ideas": 0,
+            "label": "Local AI models",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "d547964e-a573-4d68-b657-5e0baf84e73b",
+            "last_researched_at": null
+        },
+        {
+            "ideas": 0,
+            "label": "Developer productivity tools",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "470a18a0-bca7-43f6-80a8-b2b2eb67fd6a",
+            "last_researched_at": null
+        }
+    ],
+    "generated_at": "2026-12-17T15:29:48.885882+00:00",
+    "opportunities": {
+        "state": "done",
+        "detail": "5 opportunities from 7 proposed",
+        "slate_id": "130cf888-87a9-4b0e-acf3-a9ee2e51bf63",
+        "reason_fewer": null,
+        "requested_at": "2026-12-17T15:29:48.883545+00:00"
+    },
+    "elapsed_seconds": 1249
+}

@@ -1,0 +1,23 @@
+[
+    {
+        "angle": "The Color Problem",
+        "score": "83.75",
+        "title": "Why My Terminal Goes Black When Using AI Coding Tools",
+        "verdict": "VIABLE",
+        "why_now": "e1"
+    },
+    {
+        "angle": "audience_question",
+        "score": "87.5",
+        "title": "Why Your Local AI Model Isn’t Loading in VS Code",
+        "verdict": "VIABLE",
+        "why_now": "Recent macOS updates block inline ghost text completion for local models"
+    },
+    {
+        "angle": "Audience frustration",
+        "score": "91.25",
+        "title": "Local AI Models Break on AMD GPUs (And Why It’s Not Your Fault)",
+        "verdict": "VIABLE",
+        "why_now": "e6"
+    }
+]

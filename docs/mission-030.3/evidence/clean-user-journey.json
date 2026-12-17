@@ -1,0 +1,71 @@
+{
+  "policy_before": {
+    "signup_open": true,
+    "invite_required": true
+  },
+  "signup": {
+    "user": {
+      "id": "c2dbad1c-91ba-4a7e-9dfc-c7b173a9e9b0",
+      "email": "creator@example.com",
+      "display_name": "Creator",
+      "role": "creator",
+      "email_verified": false,
+      "organization_id": "f9c5d059-17ff-477a-8f3b-f4923e8e6d72"
+    }
+  },
+  "policy_after": {
+    "signup_open": false,
+    "invite_required": true
+  },
+  "channel_id": "4cfc6ddb-c42c-43ef-b5a8-d13ad7bffd44",
+  "interests": [
+    {
+      "id": "cf197dda-69c4-483f-b6a3-9d51b4bdf98b",
+      "channel_id": "4cfc6ddb-c42c-43ef-b5a8-d13ad7bffd44",
+      "label": "AI coding tools",
+      "question": "which AI coding tools are developers actually using in 2026?",
+      "research_questions": [],
+      "priority": 0,
+      "status": "active",
+      "source": "user",
+      "topic_id": null,
+      "last_researched_at": null,
+      "created_at": "2026-12-17T15:04:42.571979+00:00",
+      "updated_at": "2026-12-17T15:04:42.571979+00:00"
+    },
+    {
+      "id": "cf197dda-69c4-483f-b6a3-9d51b4bdf98b",
+      "channel_id": "4cfc6ddb-c42c-43ef-b5a8-d13ad7bffd44",
+      "label": "AI coding tools",
+      "question": "which AI coding tools are developers actually using in 2026?",
+      "research_questions": [],
+      "priority": 0,
+      "status": "active",
+      "source": "user",
+      "topic_id": null,
+      "last_researched_at": null,
+      "created_at": "2026-12-17T15:04:42.571979+00:00",
+      "updated_at": "2026-12-17T15:04:42.571979+00:00"
+    },
+    {
+      "id": "cf197dda-69c4-483f-b6a3-9d51b4bdf98b",
+      "channel_id": "4cfc6ddb-c42c-43ef-b5a8-d13ad7bffd44",
+      "label": "AI coding tools",
+      "question": "which AI coding tools are developers actually using in 2026?",
+      "research_questions": [],
+      "priority": 0,
+      "status": "active",
+      "source": "user",
+      "topic_id": null,
+      "last_researched_at": null,
+      "created_at": "2026-12-17T15:04:42.571979+00:00",
+      "updated_at": "2026-12-17T15:04:42.571979+00:00"
+    }
+  ],
+  "schedule": {
+    "due": true,
+    "reason": "due",
+    "local_time": "2026-12-17T15:04:42.598404+00:00"
+  },
+  "run_hour": 15
+}

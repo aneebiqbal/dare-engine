@@ -122,6 +122,26 @@ The opportunities slate deferred honestly at 14:53:48 with "the qwen3:4b model
 needs about 12.6 GB but only 12.0 GB is free" (the context-budget fix in §4
 landed after this run and prices that call at ~5 GB).
 
+**The same journey on the 030.3 code, from a brand-new install** (fresh database,
+fresh `HOME`, no owner data):
+
+```
+GET  /auth/policy            → {"signup_open": true, "invite_required": true}
+POST /auth/sign-up (no code) → 200, creator + private organization
+POST /me/channels            → 200, technology persona
+POST /me/channels/{id}/interests ×3 → 200
+PUT  /me/channels/{id}/daily/settings → due=true
+15:08:58  the scheduler created the edition unattended
+15:29:48  state=done, "3 opportunities selected", 109 evidence records
+```
+
+Ideas: "Why My Terminal Goes Black When Using AI Coding Tools" (83.75), "Why Your
+Local AI Model Isn't Loading in VS Code" (87.5), "Local AI Models Break on AMD
+GPUs (And Why It's Not Your Fault)" (91.25) — all on-topic. Evidence:
+`evidence/clean-user-journey.json`, `evidence/clean-user-edition-report.json`,
+`evidence/clean-user-edition-ideas.json`, `evidence/clean-user-edition-watch.log`.
+The recording → analysis → edit → export half of the journey is **NOT DONE**.
+
 ---
 
 ## 6. Battery-aware continuity (gate C)
@@ -146,7 +166,7 @@ No hardware power management was changed.
 
 | Fact | Value |
 | --- | --- |
-| `main` | `68636c08` |
+| `main` | `68636c08` (resource policy, context-aware footprint, completed-edition evidence) |
 | Production | `67992319` (unchanged; no deploy authorized for this mission) |
 | Release | `v0.2.1-public-beta` (`37be539f…`) |
 | Owner database | intact |
@@ -167,7 +187,7 @@ No hardware power management was changed.
 | H. Actual footage analysis | **NOT DONE** |
 | I. Professional editing proposal | **NOT DONE** |
 | J. One complete fresh playable video | **NOT DONE** |
-| K. Complete clean-user journey | **PARTIALLY VERIFIED** (Mission 030.2: signup → channel → interest → unattended schedule; not re-run on 030.3) |
+| K. Complete clean-user journey | **PARTIALLY VERIFIED** — signup → channel → 3 interests → unattended edition (`done`, 3 ideas) on the 030.3 code; recording → analysis → edit → export not done |
 | L. Secure database upgrade in packaged app | **PARTIALLY VERIFIED** — fresh + legacy paths proven against the bundled Postgres; not re-run inside a rebuilt artifact |
 | M. Valid bundle signature integrity | **PARTIALLY VERIFIED** — seal fixed and verified; not in a published artifact |
 | N. Immutable release enforcement | **VERIFIED** (tooling; no new publish) |
