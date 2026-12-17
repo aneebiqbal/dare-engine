@@ -376,7 +376,7 @@ engineering work. They are missing implementation, not external blockers.
 
 ## 16. Suite and licence
 
-- Full unit + security suite on the shared tree: **2395 passed, 3 skipped,
+- Full unit + security suite on the shared tree: **2397 passed, 3 skipped,
   0 failed**.
 - `scripts/check_licenses.py`: ok (14 allowlisted licences, manifest checked).
 - CI is green on every commit this mission pushed.
