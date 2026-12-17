@@ -4063,6 +4063,32 @@ def budget_stop_reason(counters: dict, budget_seconds: int,
     )
 
 
+def _resources_blocked() -> list[str]:
+    """Why the machine cannot carry a model call now (mode not considered)."""
+    from . import golden_time
+
+    return golden_time.resource_limit_blockers()
+
+
+def _check_resources(stage: str, job_id: str | None = None) -> None:
+    """Park before a heavy inference stage when the machine cannot take it.
+
+    Retrieval, context preparation, qualification and the gate are cheap and
+    already checkpointed, so a loaded or battery-powered machine defers only the
+    model call: the evidence and saved concepts stay stored and the run resumes
+    at this stage when resources return (Mission 030.1). It reuses the park
+    machinery, so the run is re-queued, credited and resumable.
+
+    Only a durable run parks. An interactive call has a person waiting and never
+    carries a job id; a background resource gate must not turn it into a wait.
+    """
+    if not job_id:
+        return
+    blockers = _resources_blocked()
+    if blockers:
+        raise RemotePending(job_id, claimed=False, reason="resources")
+
+
 def _check_stage(stage: str, deadline_epoch: float, budget_seconds: int,
                  counters: dict | None = None) -> None:
     """Refuse to start a stage that cannot finish.
@@ -6842,8 +6868,13 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             if not isinstance(cache.get("steer_ctx"), dict):
                 prestart["rejected"] = prestart_pool.submit(_rejected_ideas, user, channel_now)
                 prestart["extras"] = prestart_pool.submit(_run_extras, run_id)
-            prestart["warm"] = prestart_pool.submit(
-                _prewarm_ideation, user, topic, str(run_id), prestart["creator"])
+            if not job_id or not _resources_blocked():
+                # Loading the ideation model is the run's first expensive act;
+                # on a loaded or battery-powered machine a durable run waits for
+                # the stage gate below instead of pre-loading anyway. An
+                # interactive call has a person waiting, so it pre-warms.
+                prestart["warm"] = prestart_pool.submit(
+                    _prewarm_ideation, user, topic, str(run_id), prestart["creator"])
         if "retrieve" not in checkpoints:
             _check_stage("retrieve", deadline_epoch, budget_seconds, counters)
             plan = source_plan(
@@ -7053,6 +7084,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
         candidates = list(cache.get("candidates") or [])
         if "ideate" not in checkpoints:
+            _check_resources("ideate", job_id)
             _check_stage("ideate", deadline_epoch, budget_seconds, counters)
             progress("ideate", "Asking the model for original angles…", counters=counters)
             stage_started = time.monotonic()
@@ -7375,6 +7407,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             if (idea_rows.get(str(i)) or {}).get("script_state") == "generating"
         ]
         total = len(generating_indexes)
+        if total:
+            _check_resources("script", job_id)
         if settings.warm_model:
             _warm_model()
         plans = dict(cache.get("plans") or {})

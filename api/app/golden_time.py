@@ -189,15 +189,18 @@ def probe() -> dict:
     }
 
 
-def resource_blockers(sample: dict | None = None) -> list[str]:
-    """Why heavy background inference cannot start now, in plain language."""
+def resource_limit_blockers(sample: dict | None = None) -> list[str]:
+    """Why the machine cannot carry a model call now, ignoring the mode.
+
+    The mode (paused/interactive) is an operator decision, not a resource
+    reading, and a creator's own admitted work must not be parked by it. A run
+    that is already executing uses this to decide whether its next *heavy*
+    stage may start, so it defers only the model call and keeps the retrieval it
+    already persisted.
+    """
     sample = sample if sample is not None else probe()
     current = mode()
     reasons: list[str] = []
-    if current == "paused":
-        return ["Autonomous execution is paused."]
-    if current == "interactive":
-        return ["Interactive mode: background work waits for your request."]
     if sample.get("power") == "battery":
         reasons.append("The computer is on battery power.")
     free_min = _HEAVY_MIN_FREE_GB.get(current, 6.0)
@@ -217,6 +220,17 @@ def resource_blockers(sample: dict | None = None) -> list[str]:
     if load is not None and float(load) >= load_limit:
         reasons.append(f"Load average is {load} (limit {load_limit}).")
     return reasons
+
+
+def resource_blockers(sample: dict | None = None) -> list[str]:
+    """Why heavy background inference cannot start now, in plain language."""
+    sample = sample if sample is not None else probe()
+    current = mode()
+    if current == "paused":
+        return ["Autonomous execution is paused."]
+    if current == "interactive":
+        return ["Interactive mode: background work waits for your request."]
+    return resource_limit_blockers(sample)
 
 
 # --- priority classification --------------------------------------------------

@@ -299,3 +299,25 @@ def test_lightweight_admission_still_respects_pause(monkeypatch):
     monkeypatch.setattr(golden_time, "mode", lambda: "paused")
     ok, _ = golden_time.admit("channel_daily.v2", {"priority": 2}, lightweight=True)
     assert ok is False
+
+
+def test_resource_limit_blockers_ignore_the_operator_mode(monkeypatch):
+    """A creator's own admitted work must not be parked by the mode.
+
+    ``resource_blockers`` is the background gate and reports paused/interactive
+    first; ``resource_limit_blockers`` is the machine reading a running stage
+    uses to decide whether its next model call may start.
+    """
+    sample = {"power": "ac", "available_gb": 16.0, "swap_used_gb": 1.0, "load": 1.0}
+    monkeypatch.setattr(golden_time, "mode", lambda: "interactive")
+    assert golden_time.resource_blockers(sample) == [
+        "Interactive mode: background work waits for your request."]
+    assert golden_time.resource_limit_blockers(sample) == []
+
+
+def test_resource_limit_blockers_report_the_machine(monkeypatch):
+    monkeypatch.setattr(golden_time, "mode", lambda: "balanced")
+    sample = {"power": "battery", "available_gb": 1.0, "swap_used_gb": 30.0, "load": 20.0}
+    reasons = golden_time.resource_limit_blockers(sample)
+    assert any("battery" in r for r in reasons)
+    assert any("Load average is 20.0" in r for r in reasons)

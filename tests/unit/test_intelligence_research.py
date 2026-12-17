@@ -2090,3 +2090,19 @@ def test_a_filmable_declared_experiment_is_rescuable_without_a_citation():
     other_concept["experiment_status"] = "OBSERVED_EXTERNAL_RESULT"
     other["concept"] = other_concept
     assert intelligence.rescue_best_candidates([other]) == []
+
+
+def test_a_heavy_stage_parks_when_the_machine_cannot_take_it(monkeypatch):
+    """Retrieval and context are checkpointed; only the model call defers.
+
+    A loaded or battery-powered machine must not lose the evidence it already
+    gathered, so the run parks at the stage boundary and resumes later
+    (Mission 030.1).
+    """
+    monkeypatch.setattr(intelligence, "_resources_blocked",
+                        lambda: ["The computer is on battery power."])
+    with pytest.raises(intelligence.RemotePending) as exc:
+        intelligence._check_resources("ideate", "job-1")
+    assert exc.value.reason == "resources"
+    monkeypatch.setattr(intelligence, "_resources_blocked", lambda: [])
+    intelligence._check_resources("ideate", "job-1")   # no raise

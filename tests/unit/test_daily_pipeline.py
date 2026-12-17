@@ -14,7 +14,8 @@ sys.path.insert(0, str(ROOT / "shared"))
 
 from fastapi import HTTPException  # noqa: E402
 
-from app import channel_context, daily_pipeline as dp, research_worker as rw  # noqa: E402
+from app import channel_context, daily_pipeline as dp  # noqa: E402
+from app import golden_time, research_worker as rw  # noqa: E402
 
 NOW = datetime.datetime(2026, 12, 3, 12, 0, tzinfo=datetime.timezone.utc)
 
@@ -402,3 +403,34 @@ def test_research_worker_runs_parks_and_retries_channel_jobs(monkeypatch):
     released = []
     monkeypatch.setattr(rw, "release", released.append)
     assert rw.run_once("api-research-0") is False and released == ["j"]
+
+
+def test_the_daily_parent_is_not_deferred_by_resources(monkeypatch):
+    """The scheduler starts a daily edition with the lightweight class; the
+    worker must not re-defer the job it just created (Mission 030.1).
+
+    The parent is database-only, so a loaded or battery-powered machine still
+    advances it. The expensive model calls inside its topic runs defer at their
+    own stage boundary instead.
+    """
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "deployment_id", "dev-a")
+    monkeypatch.setattr(golden_time, "mode", lambda: "balanced")
+    monkeypatch.setattr(golden_time, "resource_blockers",
+                        lambda sample=None: ["Load average is 18.5 (limit 12.0)"])
+    stamp = {"deployment_id": "dev-a", "contract": 2, "user_id": "u1",
+             "report_id": "r", "priority": 2}
+    executed = []
+    monkeypatch.setattr(rw, "claim", lambda w: ("j", rw.KIND_DAILY, stamp))
+    monkeypatch.setattr(rw, "_execute_claimed",
+                        lambda job_id, kind, payload: executed.append(kind) or True)
+    assert rw.run_once("api-research-0") is True
+    assert executed == [rw.KIND_DAILY]
+
+    # The audit's single model call is genuinely heavy and still defers.
+    deferred = []
+    monkeypatch.setattr(rw, "claim", lambda w: ("j", rw.KIND_AUDIT, stamp))
+    monkeypatch.setattr(golden_time, "defer", lambda job_id: deferred.append(job_id))
+    assert rw.run_once("api-research-0") is False
+    assert deferred == ["j"]

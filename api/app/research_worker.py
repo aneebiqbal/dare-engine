@@ -105,6 +105,16 @@ MAX_PARKS = 24
 # device), so concurrent runs share it in claim order without ever stacking
 # requests inside Ollama. Each pool's cap is exact (claim under a lock).
 RESEARCH_POOL_KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_DAILY)
+# Kinds whose own execution is retrieval, context preparation or a short
+# database step. The expensive model calls inside them are gated at their own
+# stage boundary (intelligence._check_resources), so a loaded or battery-powered
+# machine still gathers and keeps evidence instead of deferring the whole run.
+# A channel_daily parent is database-only; a topic run defers only its model
+# stages. This is the producer/consumer contract: the scheduler already starts
+# daily editions with the lightweight class, so the worker must not re-defer the
+# job it just created (Mission 030.1: the parent sat at await_context while the
+# machine was loaded and the edition expired with zero ideas).
+LIGHTWEIGHT_KINDS = (KIND_DAILY, KIND_TOPIC)
 # A script is a sequence of model calls on one paired computer, which runs one
 # heavy call at a time. Letting eight scripts run at once made every one of them
 # park on the device, hit MAX_PARKS and fail (measured 2026-12-06: 41 failed
@@ -653,7 +663,8 @@ def run_once(worker_id: str, pool: str | None = None) -> bool:
     # Golden Time admission: a claimed job that the operating mode or the
     # machine's resources cannot take right now goes back to the queue
     # unattempted, instead of running a model call the computer cannot afford.
-    allowed, reason = golden_time.admit(kind, payload)
+    allowed, reason = golden_time.admit(
+        kind, payload, lightweight=kind in LIGHTWEIGHT_KINDS)
     if not allowed:
         golden_time.defer(job_id)
         golden_time.note_defer(reason or "not admitted")
