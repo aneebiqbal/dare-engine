@@ -166,7 +166,7 @@ No hardware power management was changed.
 
 | Fact | Value |
 | --- | --- |
-| `main` | `68636c08` (resource policy, context-aware footprint, completed-edition evidence) |
+| `main` | `bf7dee95` (resource policy, context-aware footprint, completed editions) |
 | Production | `67992319` (unchanged; no deploy authorized for this mission) |
 | Release | `v0.2.1-public-beta` (`37be539f…`) |
 | Owner database | intact |
@@ -180,7 +180,7 @@ No hardware power management was changed.
 | A. Consistent resource-aware model admission | **VERIFIED** (one policy, 17 unit cases, real run) |
 | B. Actual completed unattended daily edition | **VERIFIED** — `state=done`, 3 qualified ideas, 109 records |
 | C. Battery-aware discovery continuity | **PARTIALLY VERIFIED** — small model ran on battery, heavy deferred, no duplicates; a controlled power cycle was owner-driven |
-| D. Fresh differentiated creative concepts | **PARTIALLY VERIFIED** — 3 differentiated ideas; 5–7 not reached; one off-topic |
+| D. Fresh differentiated creative concepts | **PARTIALLY VERIFIED** — two unattended editions produced 3 differentiated ideas each; the clean-user set was all on-topic, the seeded set had one off-topic; 5–7 not reached |
 | E. Complete recording packages | **NOT DONE** |
 | F. Real working demonstrations | **NOT DONE** |
 | G. Automatic factual verification | **NOT DONE** here |
