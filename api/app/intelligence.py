@@ -299,6 +299,8 @@ CANDIDATE_SCHEMA = {
                     # Mission 031 viewer-experience contract.
                     "surprise": {"type": "string"},
                     "creator_action": {"type": "string"},
+                    # Mission 031.1: what kind of experiment this is.
+                    "experiment_class": {"type": "string"},
                     "source_ids": {
                         "type": "array", "minItems": 1,
                         # A candidate may cite several corroborating sources; a
@@ -2574,6 +2576,9 @@ REJECTION_ADVICE = {
     "near_duplicate": "it repeats another concept in the same answer",
     "already_covered": "it repeats an idea the channel already has",
     "too_short": "the title or hook was too short to mean anything",
+    "simulation_as_proof": "an illustrative simulation claims a real result; "
+                           "relabel it or run the real tool and record its real "
+                           "outcome",
 }
 # The creative critic's own codes carry their retry advice; local entries win.
 REJECTION_ADVICE = {**creative.DEFECT_ADVICE, **REJECTION_ADVICE}

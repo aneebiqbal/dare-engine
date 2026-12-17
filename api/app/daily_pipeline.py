@@ -272,6 +272,25 @@ def assess_interests(interests: list[dict], stats: dict, limit: int,
     return out
 
 
+def _unresolved_relevance(idea: dict) -> str | None:
+    """A relevance defect an edition must never ship unresolved.
+
+    Mission 031.1: an off-channel subject is repairable, but a repair that did
+    not land must keep the concept out of the daily edition. A "rescued"
+    exploratory idea stays visible on Today and is still never selected as a
+    daily opportunity.
+    """
+    qualification = idea.get("qualification") or {}
+    codes = list(qualification.get("repairable") or [])
+    codes += list(idea.get("gates") or [])
+    codes += [str(d).split(":", 1)[1] for d in
+              (qualification.get("deferred_reasons") or [])
+              if str(d).startswith("rescued_gate:")]
+    if "off_channel_subject" in codes:
+        return "off-channel subject is unresolved"
+    return None
+
+
 def qualifies(idea: dict) -> tuple[bool, str | None]:
     """Whether a saved idea is good enough for the report, and why not."""
     if idea.get("status") != "candidate":
@@ -280,6 +299,9 @@ def qualifies(idea: dict) -> tuple[bool, str | None]:
         return False, "no evidence attached"
     if idea.get("gates"):
         return False, "failed a quality gate: " + ", ".join(map(str, idea["gates"]))[:120]
+    relevance = _unresolved_relevance(idea)
+    if relevance:
+        return False, relevance
     if idea.get("editorial_rejected"):
         return False, "rejected by the editorial score"
     if idea.get("verdict") not in QUALIFIED_VERDICTS:
@@ -295,6 +317,7 @@ def select_ideas(candidates: list[dict], prior: list[dict], limit: int) -> tuple
     one interest are spread out (at most two from the same interest while
     others are available). Never padded.
     """
+    from . import playbook
     from .intelligence import dedupe_concepts, dedupe_edition
 
     rejected: list[dict] = []
@@ -318,18 +341,32 @@ def select_ideas(candidates: list[dict], prior: list[dict], limit: int) -> tuple
                          "reason": f"repeats \"{d.get('similar_to')}\""})
     picked: list[dict] = []
     per_interest: dict[str, int] = {}
+    per_mechanism: dict[str, int] = {}
     overflow: list[dict] = []
     for idea in kept:
         key = str(idea.get("interest_id") or idea.get("topic_id") or "")
-        if per_interest.get(key, 0) >= 2:
+        # Five variations of one mechanism are one video, even under different
+        # subjects (Mission 031.1 §6). Two per mechanism while others exist.
+        mechanism = playbook.mechanism_id(
+            (idea.get("concept") or {}).get("mechanism")) or "unclassified"
+        if per_interest.get(key, 0) >= 2 or (
+                mechanism != "unclassified" and per_mechanism.get(mechanism, 0) >= 2):
             overflow.append(idea)
             continue
         per_interest[key] = per_interest.get(key, 0) + 1
+        per_mechanism[mechanism] = per_mechanism.get(mechanism, 0) + 1
         picked.append(idea)
     for idea in overflow:            # only when no other interest can fill the slot
         if len(picked) >= limit:
             break
         picked.append(idea)
+    # A dropped overflow idea is still accounted for: the report must say why
+    # an idea is missing, never hide it.
+    for idea in overflow:
+        if idea not in picked:
+            rejected.append({"idea_id": idea.get("id"), "title": idea.get("title"),
+                             "reason": f"same interest or mechanism as a stronger idea "
+                                       f"(top {limit})"})
     for idea in picked[limit:]:
         rejected.append({"idea_id": idea.get("id"), "title": idea.get("title"),
                          "reason": f"ranked below the top {limit}"})
@@ -572,7 +609,11 @@ def _candidate_ideas(channel_id: str, run_ids: list[str], interest_of_topic: dic
         "coalesce(i.editorial->>'rejected', 'false') = 'true', "
         "CASE WHEN jsonb_typeof(i.sources) = 'array' THEN jsonb_array_length(i.sources) ELSE 0 END, "
         "CASE WHEN jsonb_typeof(i.qualification->'gates') = 'array' "
-        "THEN i.qualification->'gates' ELSE '[]'::jsonb END, i.created_at, i.why_now "
+        "THEN i.qualification->'gates' ELSE '[]'::jsonb END, i.created_at, i.why_now, "
+        "CASE WHEN jsonb_typeof(i.qualification->'repairable') = 'array' "
+        "THEN i.qualification->'repairable' ELSE '[]'::jsonb END, "
+        "CASE WHEN jsonb_typeof(i.qualification->'deferred_reasons') = 'array' "
+        "THEN i.qualification->'deferred_reasons' ELSE '[]'::jsonb END "
         "FROM video_ideas i WHERE i.channel_id = %s AND i.run_id::text = ANY(%s) "
         "ORDER BY i.created_at", (channel_id, run_ids))
     out = []
@@ -583,6 +624,11 @@ def _candidate_ideas(channel_id: str, run_ids: list[str], interest_of_topic: dic
                     "editorial_rejected": bool(r[10]),
                     "evidence": int(r[11] or 0), "gates": _json(r[12], []) or [],
                     "created_at": _iso(r[13]), "why_now": r[14],
+                    "qualification": {
+                        "gates": _json(r[12], []) or [],
+                        "repairable": _json(r[15], []) or [],
+                        "deferred_reasons": _json(r[16], []) or [],
+                    },
                     "interest_id": interest_of_topic.get(r[5])})
     return out
 

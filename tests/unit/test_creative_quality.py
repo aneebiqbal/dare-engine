@@ -866,3 +866,92 @@ def test_the_calibrated_floor_keeps_a_real_question_and_rejects_a_subject():
                    "A look at AI probes."),
         refs, [], None, [])
     assert "low_curiosity" in flat[1]["repairable"]
+
+
+# --- Mission 031.1: the independent viewer critic ---------------------------------
+
+def test_the_viewer_critic_refuses_an_explanation_dressed_as_an_experiment():
+    """The edition's lead scored editorial 87.5 and was an explanation: "Exploring
+    Apple's Harbor app". A declared PROPOSED_EXPERIMENT archetype did not make it
+    a video, so the critic is a separate read from the declared status."""
+    explanation = cand(
+        "Why Apple's New Mac App Could Change Local AI Forever",
+        premise="Apple's new Harbor app is making local AI models more accessible — "
+                "but what does that mean for developers?",
+        demonstration="Exploring Apple's Harbor app and how it handles local AI models.",
+        visible_result="Understanding how Harbor could change the way developers "
+                       "work with local AI.",
+        unique_contribution="A practical look at Apple's new tool.",
+        promise="A clear understanding of what Harbor changes for developers.")
+    explanation["promise"] = "A clear understanding of what Harbor changes for developers."
+    critic = creative.viewer_critic(explanation)
+    assert critic["watchable"] is False
+    assert "payoff" in critic["critical"]
+    assert critic["verdict"] == "WEAK"
+
+    real = cand(
+        "I Made an AI Watch My Most Boring Gameplay and It Found the Only Fun Second",
+        premise="Can a local model find the one watchable second in ten hours of "
+                "boring gameplay?",
+        demonstration="Feed a real ten-hour capture to the local model, then play "
+                      "its three proposed clips back to back.",
+        visible_result="Three rendered clips, shown in full, with the model's scores.",
+        unique_contribution="The picks are played, not described.",
+        surprise="The model's top pick is the quietest minute, not the boss fight.",
+        creator_action="Open the model, drag the capture in, press run, play the clips.")
+    critic_real = creative.viewer_critic(real)
+    assert critic_real["watchable"] is True
+    assert "visual_interest" not in critic_real["critical"]
+
+
+def test_a_simulation_claiming_proof_is_a_hard_gate():
+    """A simulation is legitimate; presenting it as proof of real software
+    behaviour is not. The class is declared, and the claim is read literally."""
+    simulation = cand(
+        "I Simulated a 10x Faster Render and the Numbers Prove It",
+        premise="Does a simulated GPU pipeline render faster?",
+        demonstration="Draw a simulated pipeline and animate the render time.",
+        visible_result="An animated chart that proves the new pipeline is 10x faster.",
+        unique_contribution="A simulation of the pipeline.",
+        experiment_class="ILLUSTRATIVE_SIMULATION",
+        experiment_status="PROPOSED_EXPERIMENT")
+    assert creative.experiment_class(simulation) == "ILLUSTRATIVE_SIMULATION"
+    assert creative.simulation_presented_as_proof(simulation) is True
+    scored = qualification.score(simulation, [PRINCETON], [], None, [])
+    assert "simulation_as_proof" in scored[1]["gates"]
+
+    labelled = cand(
+        "What a 10x Faster Render Would Look Like (A Simulation)",
+        premise="Does a simulated GPU pipeline render faster?",
+        demonstration="Draw a simulated pipeline and animate a hypothetical render time.",
+        visible_result="An animated chart of a hypothetical render time.",
+        unique_contribution="Shows the shape of the trade-off, not a measurement.",
+        experiment_class="ILLUSTRATIVE_SIMULATION")
+    assert creative.simulation_presented_as_proof(labelled) is False
+
+
+def test_only_a_real_experiment_class_is_excused_from_the_viewer_experience_gate():
+    """The exemption is not a declared archetype. A visual explanation that only
+    promises an understanding is gated; a real tool experiment is not."""
+    explanation = cand(
+        "A Clear Picture of How Local Models Work",
+        premise="How local models work and what they change for developers.",
+        demonstration="Explain the pipeline with diagrams.",
+        visible_result="Understanding of how the pipeline works.",
+        unique_contribution="A clear explanation.",
+        experiment_class="VISUAL_EXPLANATION")
+    explanation["concept"]["experiment_status"] = "PROPOSED_EXPERIMENT"
+    explanation["concept"]["archetype"] = "HIDDEN_DISCOVERY"
+    scored = qualification.score(explanation, [PRINCETON], [], None, [])
+    assert "no_viewer_experience" in scored[1]["repairable"]
+
+    real = cand(
+        "I Ran the Same Model on Three Machines and Timed Every Token",
+        premise="Does a local model run faster on the machine that made it?",
+        demonstration="Run the same prompt on three machines and read the token rate "
+                      "from the terminal.",
+        visible_result="A three-row table of measured token rates.",
+        unique_contribution="Measured on camera, not quoted.",
+        experiment_class="REAL_TOOL_EXPERIMENT")
+    scored_ok = qualification.score(real, [PRINCETON], [], None, [])
+    assert "no_viewer_experience" not in scored_ok[1]["repairable"]

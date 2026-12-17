@@ -1,13 +1,52 @@
 ---
 name: Creative invention
-version: 1.1.0
-summary: Generates a cited concept pool that answers the seven viewer-experience questions, rejects tutorials and subjects with no visual payoff, critiques and selects 4-5.
+version: 1.2.0
+summary: Generates a cited concept pool that answers the seven viewer-experience questions, declares what kind of experiment it is, survives an independent viewer critic, and rejects tutorials and explanations disguised as experiments.
 model: creative_model|script_model
 ---
 
 # Creative invention
 
-`creative-invention` · v1.1.0 · creative_model|script_model.
+`creative-invention` · v1.2.0 · creative_model|script_model.
+
+## Independent viewer critic (v1.2.0)
+
+The model's own draft is not the last word. `creative.viewer_critic` reads the
+finished candidate as a **viewer**, not as the researcher who found the
+evidence, and asks eight questions (`api/app/creative.py:viewer_critic`):
+
+1. Would a stranger voluntarily watch this?
+2. What visually interesting thing happens on screen?
+3. Is the premise understandable in one sentence?
+4. Is the outcome genuinely uncertain or surprising?
+5. Can an ordinary creator record it in one session?
+6. Can it be filmed without unnecessary speaking?
+7. Is there a satisfying payoff?
+8. Has this exact experience already been suggested?
+
+The critic is deterministic and never calls a model. `voluntary_watch`,
+`visual_interest`, `premise_clarity` and `payoff` are critical: any one failing
+means the concept cannot lead, no matter what archetype it declares. The
+refinement pass reads `weaknesses` as its fix list. A concept may not earn the
+viewer-experience exemption by changing its archetype: the exemption requires
+an observable experiment **class** and an observable result.
+
+## What kind of experiment is this? (v1.2.0)
+
+`experiment_class` is declared on every candidate, and an undeclared concept is
+honestly read as a `VISUAL_EXPLANATION`:
+
+| Class | Preparation and evidence required |
+| --- | --- |
+| `REAL_TOOL_EXPERIMENT` | the actual tool or system is opened and run on camera; the result is measured or observed, never quoted |
+| `ORIGINAL_INTERACTIVE_INVENTION` | Workshop is the primary medium; the page is interactive and certified |
+| `ILLUSTRATIVE_SIMULATION` | labelled a simulation; may entertain or explain, may never claim a real result |
+| `SOFTWARE_COMPARISON` | the same task on real software, same inputs, results shown |
+| `VISUAL_EXPLANATION` | an explanation with a visible artifact; not an experiment |
+| `CREATIVE_CHALLENGE` | a rule the creator must obey on screen, with a watchable win condition |
+
+A simulation presented as proof of real software behaviour is a hard gate
+(`simulation_as_proof`). A real experiment uses the real tool where feasible.
 
 ## Viewer-experience contract (v1.1.0)
 
@@ -27,6 +66,15 @@ in its fields (`api/app/creative.py:concept_instruction`,
 
 A candidate that cannot answer one of the seven is not ready. The generation
 contract requires `surprise` and `creator_action`.
+
+## Mechanisms (v1.2.0)
+
+An edition is not five variations of one act. `playbook.CREATIVE_MECHANISMS`
+names sixteen mechanisms; selection keeps at most two ideas per mechanism while
+a different mechanism is available. Prefer a mix across: original inventions,
+real software experiments, unexpected comparisons, technology challenges,
+useful discoveries, visual transformations, relatable humor, creative coding,
+unexpected automation, and interactive experiences.
 
 ### Prioritised subjects (Mission 031)
 

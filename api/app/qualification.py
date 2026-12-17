@@ -37,12 +37,21 @@ def _is_observable_experiment(candidate: dict) -> bool:
     the owner's directive is that an original experiment is not refused for
     lacking a historical audience. But a small model labels *explanations* as
     ``PROPOSED_EXPERIMENT`` too ("Exploring Apple's Harbor app and how it handles
-    local AI models"), which would exempt every subject overview. The exemption
-    therefore requires an observable result: a declared experiment whose visible
-    result is only an understanding ("Understanding how X could change Y") is
-    not an experiment, and the gate applies.
+    local AI models"), which would exempt every subject overview. Mission 031.1
+    closes the same hole through the declared archetype: the exemption now
+    requires an observable experiment *class* (a real tool experiment, an
+    original interactive invention, a software comparison or a creative
+    challenge) and an observable result. A visual explanation or a simulation
+    that only promises an understanding is not an experiment, and the gate
+    applies.
     """
-    if not calibration.is_declared_experiment(candidate):
+    from . import creative
+
+    if creative.experiment_class(candidate) not in creative.OBSERVABLE_CLASSES:
+        return False
+    status = str((candidate.get("concept") or {}).get("experiment_status") or "").upper()
+    if not calibration.is_declared_experiment(candidate) and status not in {
+            "VERIFIED_COMPLETED_EXPERIMENT", "OBSERVED_EXTERNAL_RESULT"}:
         return False
     concept = candidate.get("concept") or {}
     text = " ".join(str(x) for x in (
@@ -654,10 +663,16 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
     # pass gets an actionable reason rather than a silent acceptance.
     payoff_score = (creative_quality.get("scores") or {}).get("payoff") or {}
     reach_score = (creative_quality.get("scores") or {}).get("reach_potential") or {}
-    if (int(payoff_score.get("score") or 0) <= 1
-            and int(reach_score.get("score") or 0) <= 1
-            and not _is_observable_experiment(candidate)):
-        all_gates.append("no_viewer_experience")
+    critic = creative_quality.get("viewer_critic") or {}
+    if (not critic.get("watchable", True)
+            or (int(payoff_score.get("score") or 0) <= 1
+                and int(reach_score.get("score") or 0) <= 1)):
+        if not _is_observable_experiment(candidate):
+            all_gates.append("no_viewer_experience")
+    # A simulation is legitimate entertainment; presenting it as proof of real
+    # software behaviour is an integrity defect, not a packaging weakness.
+    if creative.simulation_presented_as_proof(candidate):
+        all_gates.append("simulation_as_proof")
     tiers = calibration.partition(all_gates, candidate)
     qualification = {
         "algorithm_version": QUALIFICATION_VERSION,

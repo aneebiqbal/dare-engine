@@ -152,13 +152,16 @@ def enqueue(user: dict, idea: dict, action: str | None = None) -> dict:
 
 
 def auto_prepare(user: dict, idea_ids: list[str], limit: int = 3) -> list[dict]:
-    """Queue the automatic preparation chain for the strongest ideas.
+    """Queue the next automatic production action for the strongest ideas.
 
-    Mission 031: a qualified idea must not wait for the creator to navigate to
-    the Workshop. The Brain prepares the demonstration (and, once approved, the
-    recording direction) on its own; the resource admission in the runner still
-    applies, so a machine that cannot run the creative model defers rather than
-    failing. Anything that already has a demonstration is skipped.
+    Mission 031/031.1: a qualified idea must not wait for the creator to
+    navigate to the Workshop. The Brain walks the canonical chain —
+    demonstration, then analysis, treatment, narration and edit once footage
+    exists — and queues whatever the creator's step is not. The creator still
+    approves, records, reviews and exports; the Brain never does those for
+    them. The resource admission in the runner still applies, so a machine
+    that cannot run the creative model defers rather than failing. Idempotent
+    per input revision and owner-scoped.
     """
     queued: list[dict] = []
     for idea_id in list(idea_ids or [])[:max(0, int(limit))]:
@@ -175,9 +178,9 @@ def auto_prepare(user: dict, idea_ids: list[str], limit: int = 3) -> list[dict]:
                     idea = {"id": idea_id, "title": row[0] or "",
                             "concept": row[1] or {}, "script": row[2] or {}}
                     state = production_brain.state_for_idea(cur, idea)
-            if state["next_action"]["id"] != "prepare_demonstration":
+            if not (state["next_action"] or {}).get("automatic"):
                 continue
-            queued.append(enqueue(user, idea, "prepare_demonstration"))
+            queued.append(enqueue(user, idea, state["next_action"]["id"]))
         except Exception:  # noqa: BLE001 - one idea never stops the others
             continue
     return queued

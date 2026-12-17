@@ -123,6 +123,47 @@ def test_selection_spreads_interests_and_caps_at_the_limit():
     assert any("ranked below" in d["reason"] for d in dropped)
 
 
+def test_selection_refuses_an_unrepaired_off_channel_subject():
+    """Mission 031.1: a relevance defect is repairable, but an edition may not
+    ship it. The two Game Awards ideas the previous edition admitted to a
+    developer-productivity channel are exactly this case; a "rescued"
+    exploratory idea stays visible on Today and is still never selected."""
+    off = _idea(1, "Game Awards 2026: every winner", interest="i1",
+                qualification={"gates": [], "repairable": ["off_channel_subject"]})
+    rescued = _idea(2, "Game Awards: the snub nobody expected", interest="i1",
+                    qualification={"gates": [],
+                                   "deferred_reasons": ["rescued_gate:off_channel_subject"]})
+    on_channel = _idea(3, "Why your AI agent keeps hallucinating tool calls", interest="i2",
+                       qualification={"gates": [], "repairable": []})
+    picked, dropped = dp.select_ideas([off, rescued, on_channel], [], limit=5)
+    assert [p["id"] for p in picked] == ["d3"]
+    reasons = {d["idea_id"]: d["reason"] for d in dropped}
+    assert reasons["d1"] == "off-channel subject is unresolved"
+    assert reasons["d2"] == "off-channel subject is unresolved"
+
+
+def test_selection_spreads_creative_mechanisms_not_just_interests():
+    """Mission 031.1 §6: five variations of one mechanism are one video. Two
+    interests can both ask the same question with the same act."""
+    def idea(n, title, interest, mechanism):
+        return _idea(n, title, interest=interest,
+                     concept={"premise": f"{title} — a specific premise.",
+                              "demonstration": "Run the same prompt on screen.",
+                              "mechanism": mechanism},
+                     qualification={"gates": [], "repairable": []})
+    candidates = [
+        idea(1, "The local model that only runs when the terminal is visible", "i1", "myth_testing"),
+        idea(2, "Why the free tier quietly stops after one request", "i2", "myth_testing"),
+        idea(3, "A shortcut that deletes the project instead of the layer", "i3", "myth_testing"),
+        idea(4, "The hidden camera setting that doubles export quality", "i4", "hidden_discovery"),
+    ]
+    picked, dropped = dp.select_ideas(candidates, [], limit=3)
+    mechanisms = [p["concept"]["mechanism"] for p in picked]
+    assert mechanisms.count("myth_testing") <= 2
+    assert mechanisms == ["myth_testing", "myth_testing", "hidden_discovery"]
+    assert any("same interest or mechanism" in d["reason"] for d in dropped)
+
+
 # --- the job ----------------------------------------------------------------------------
 
 class _World:

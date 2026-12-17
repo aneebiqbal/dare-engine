@@ -396,11 +396,15 @@ def test_ideation_instructions_are_compact_and_keep_every_rule():
     # 2026-12-17 (Mission 031): the seven-question viewer-experience contract and
     # the two new concept fields (~740 characters). Moved deliberately for the
     # same reason: a requirement the generation contract now enforces.
-    assert len(text) < 6250, len(text)
+    # 2026-12-18 (Mission 031.1): the six experiment classes and the
+    # judge-as-a-viewer rule (~520 characters). Measured 6,654 total; the ceiling
+    # moved once here for the same reason — a requirement the contract enforces.
+    assert len(text) < 6750, len(text)
     flat_new = " ".join(creative.CONCEPT_INSTRUCTION.split())
     for phrase in ("what will viewers SEE", "what actually HAPPENS",
                    "what CHANGES", "SURPRISING", "PAYOFF", "physically",
-                   "no visual payoff"):
+                   "no visual payoff", "experiment_class", "REAL_TOOL_EXPERIMENT",
+                   "ILLUSTRATIVE_SIMULATION", "simulation is never proof"):
         assert phrase in flat_new, phrase
     # Whitespace-normalised: the instruction is wrapped across lines, and its
     # wording has been revised several times; the guard is that each rule is

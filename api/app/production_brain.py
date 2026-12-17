@@ -59,6 +59,35 @@ def _last_draft(cur, idea_id: str) -> dict | None:
             "exported": bool(row[3]), "created_at": row[4].isoformat()}
 
 
+def preparation(chain: dict, idea: dict) -> dict:
+    """The canonical preparation contract for recording.
+
+    ``script_state=ready`` alone is not ready: a concept with narration and no
+    approved demonstration has nothing to show the camera. The contract names
+    every missing asset instead of reporting a green word, and it is the same
+    chain the Brain queues from, so a ready idea is ready for a real reason.
+    """
+    script = idea.get("script") or {}
+    missing = []
+    if not script.get("narrative"):
+        missing.append("recording_direction")
+    if not chain.get("demonstration_prepared"):
+        missing.append("demonstration")
+    elif not chain.get("demonstration_approved"):
+        missing.append("demonstration_approval")
+    return {
+        "state": "READY_TO_RECORD" if not missing else "PREPARING",
+        "ready": not missing,
+        "missing": missing,
+        "assets": {
+            "narration": bool(script.get("narrative")),
+            "demonstration": bool(chain.get("demonstration_prepared")),
+            "demonstration_approved": bool(chain.get("demonstration_approved")),
+            "footage": bool(chain.get("footage_recorded")),
+        },
+    }
+
+
 def state_for_idea(cur, idea: dict) -> dict:
     """The real production chain for one idea, and the one next action."""
     idea_id = str(idea.get("id"))
@@ -150,6 +179,7 @@ def state_for_idea(cur, idea: dict) -> dict:
         "recordings": recordings,
         "draft": draft,
         "voiceovers": voiceovers,
+        "preparation": preparation(chain, idea),
         "next_action": next_action,
     }
 

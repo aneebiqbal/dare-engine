@@ -352,3 +352,54 @@ def test_auto_prepare_queues_the_demonstration_once_and_only_for_its_owner():
             with conn.cursor() as cur:
                 cur.execute("DELETE FROM workshop_versions WHERE idea_id = %s", (idea_id,))
         _cleanup(user_id, idea_id)
+
+
+@needs_db
+def test_readiness_requires_an_approved_demonstration_and_narration():
+    """Mission 031.1 §12: script_state=ready alone is not ready. The canonical
+    contract names every missing asset; the Brain queues the automatic ones."""
+    user_id, idea_id = _seed()
+    try:
+        from app import db, production_brain
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT title, concept, script FROM video_ideas WHERE id = %s",
+                            (idea_id,))
+                title, concept, script = cur.fetchone()
+                idea = {"id": idea_id, "title": title, "concept": concept, "script": script}
+                state = production_brain.state_for_idea(cur, idea)
+        # Narration is empty and there is no demonstration: two missing assets.
+        assert state["preparation"]["ready"] is False
+        assert set(state["preparation"]["missing"]) == {
+            "recording_direction", "demonstration"}
+        assert state["next_action"]["id"] == "prepare_demonstration"
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("UPDATE video_ideas SET script = %s WHERE id = %s",
+                            (json.dumps({"narrative": [
+                                {"beat": "1", "narration": "Open the app."}]}), idea_id))
+                cur.execute(
+                    "INSERT INTO workshop_versions "
+                    "(id, idea_id, user_id, html, kind, approved, preview_token) "
+                    "VALUES (%s,%s,%s,'<html></html>','generate',true,%s)",
+                    (str(uuid.uuid4()), idea_id, user_id, uuid.uuid4().hex))
+                cur.execute("SELECT title, concept, script FROM video_ideas WHERE id = %s",
+                            (idea_id,))
+                title, concept, script = cur.fetchone()
+                idea = {"id": idea_id, "title": title, "concept": concept, "script": script}
+                state = production_brain.state_for_idea(cur, idea)
+        assert state["preparation"]["ready"] is True
+        assert state["preparation"]["state"] == "READY_TO_RECORD"
+        # The creator's own step remains theirs: the Brain does not queue it.
+        assert state["next_action"]["id"] == "record"
+        assert state["next_action"]["automatic"] is False
+        assert pa.auto_prepare({"id": user_id}, [idea_id]) == []
+    finally:
+        from app import db
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM workshop_versions WHERE idea_id = %s", (idea_id,))
+        _cleanup(user_id, idea_id)

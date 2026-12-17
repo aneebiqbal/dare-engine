@@ -396,6 +396,9 @@ CONCEPT_FIELDS = (
     "audience_problem", "premise", "demonstration",
     "visible_result", "viewer_transformation", "unique_contribution",
     "experiment_status",
+    # Mission 031.1: what kind of experiment this is. An undeclared concept is
+    # read as a VISUAL_EXPLANATION, never as proof of real software behaviour.
+    "experiment_class",
     # Creative Playbook: the kind of video, what keeps a viewer to the end,
     # and the creator's realistic effort (quick | moderate | heavy).
     "archetype", "why_keep_watching", "effort", "humor_mechanism",
@@ -438,7 +441,16 @@ def concept_instruction(creator: dict | None = None) -> str:
         "stranger CURIOUS (the open question, not the answer); what is "
         "SURPRISING; what the PAYOFF is; and what the creator must physically "
         "DO. A concept that cannot answer one of them is not ready.\n"
+        "experiment_class is one of REAL_TOOL_EXPERIMENT, "
+        "ORIGINAL_INTERACTIVE_INVENTION, ILLUSTRATIVE_SIMULATION, "
+        "SOFTWARE_COMPARISON, VISUAL_EXPLANATION or CREATIVE_CHALLENGE. "
+        "Declare honestly: a simulation is never proof of real software "
+        "behaviour, and only a real tool experiment or an original invention "
+        "may claim a real result.\n"
         "Rules:\n"
+        "- Judge the video as a viewer: would a stranger voluntarily watch it, "
+        "is something visibly interesting happening, and does it end somewhere? "
+        "Reject an explanation dressed as an experiment.\n"
         "- Reject generic AI news, abstract patent explanations, subjects with "
         "no visual payoff, and ideas whose production effort is unrealistic.\n"
         "- Reject technical explainers, generic tutorials, boring product "
@@ -1122,6 +1134,191 @@ def payoff_device(candidate: dict) -> str | None:
     if _REVEAL.search(demo) and _filled(visible, 12):
         return "reveal"
     return None
+
+
+# --- what kind of experiment this is ------------------------------------------
+#
+# Mission 031.1: "experiment" covered six different things, and a simulation was
+# being presented as proof of real software behaviour. The class is declared by
+# the concept and read deterministically; an undeclared concept is honestly a
+# VISUAL_EXPLANATION, never an experiment by implication.
+EXPERIMENT_CLASSES = (
+    "REAL_TOOL_EXPERIMENT",
+    "ORIGINAL_INTERACTIVE_INVENTION",
+    "ILLUSTRATIVE_SIMULATION",
+    "SOFTWARE_COMPARISON",
+    "VISUAL_EXPLANATION",
+    "CREATIVE_CHALLENGE",
+)
+# Classes that show something actually happen. The viewer-experience exemption
+# applies only to these: a declared archetype alone is not an experiment.
+OBSERVABLE_CLASSES = frozenset({
+    "REAL_TOOL_EXPERIMENT", "ORIGINAL_INTERACTIVE_INVENTION",
+    "SOFTWARE_COMPARISON", "CREATIVE_CHALLENGE",
+})
+_PROOF_LANGUAGE = re.compile(
+    r"\b(?:proves?|proved|proof|verified|confirmed|demonstrates? that|"
+    r"shows? that .{0,40} works)\b", re.I)
+
+
+def experiment_class(candidate: dict) -> str:
+    """The declared experiment class, or the honest default.
+
+    A concept that declares a class is believed only when the class is one of
+    ``EXPERIMENT_CLASSES``; anything else is a visual explanation.
+    """
+    concept = _concept(candidate)
+    declared = str(concept.get("experiment_class") or "").strip().upper()
+    if declared in EXPERIMENT_CLASSES:
+        return declared
+    archetype = str(concept.get("archetype") or "").strip().upper()
+    demo = " ".join(str(x) for x in (concept.get("demonstration"),
+                                     concept.get("visible_result")) if x)
+    if archetype in {"ABSURD_CONSTRAINT", "ORIGINAL_INVENTION", "ORIGINAL INVENTION"}:
+        return "ORIGINAL_INTERACTIVE_INVENTION"
+    if re.search(r"\b(?:screen[- ]record\w*|open the (?:app|tool)|type into|"
+                 r"run the (?:command|tool|app)|install|build the)\b", demo, re.I):
+        return "REAL_TOOL_EXPERIMENT"
+    if re.search(r"\b(?:versus|vs\.?|compare|comparison)\b", demo, re.I):
+        return "SOFTWARE_COMPARISON"
+    if archetype in {"CHALLENGE", "CREATIVE_CHALLENGE"} or "challenge" in demo.lower():
+        return "CREATIVE_CHALLENGE"
+    return "VISUAL_EXPLANATION"
+
+
+def simulation_presented_as_proof(candidate: dict) -> bool:
+    """Whether a simulation claims to prove real software behaviour.
+
+    A simulation is legitimate entertainment or explanation. It becomes an
+    integrity defect the moment it asserts a real result: ``proves``, ``proof``,
+    ``verified``, or a verified/observed status it cannot have earned.
+    """
+    concept = _concept(candidate)
+    if experiment_class(candidate) != "ILLUSTRATIVE_SIMULATION":
+        return False
+    status = str(concept.get("experiment_status") or "").upper()
+    if status in {"VERIFIED_COMPLETED_EXPERIMENT", "OBSERVED_EXTERNAL_RESULT"}:
+        return True
+    text = " ".join(str(x) for x in (concept.get("premise"), concept.get("demonstration"),
+                                     concept.get("visible_result"), candidate.get("promise")) if x)
+    return bool(_PROOF_LANGUAGE.search(text))
+
+
+# --- independent viewer critic ------------------------------------------------
+#
+# Mission 031.1: a second read that asks what a viewer would experience, not
+# what a researcher found. Deterministic, no model, no audience prediction. The
+# questions it cannot answer are recorded as "no" with the reason, never
+# guessed as a success.
+
+VIEWER_QUESTIONS = (
+    ("voluntary_watch", "Would a stranger voluntarily watch this?"),
+    ("visual_interest", "What visually interesting thing happens on screen?"),
+    ("premise_clarity", "Is the premise understandable in one sentence?"),
+    ("uncertainty", "Is the outcome genuinely uncertain or surprising?"),
+    ("recordable", "Can an ordinary creator record it in one session?"),
+    ("silent_possible", "Can it be filmed without unnecessary speaking?"),
+    ("payoff", "Is there a satisfying payoff?"),
+    ("not_already_suggested", "Has this exact experience already been suggested?"),
+)
+
+_VISUAL_ACT = re.compile(
+    r"\b(?:click|clicks|type|types|drag|drop|run|runs|press|presses|hold|"
+    r"compare|compares|record|records|capture|render|renders|show|shows|"
+    r"reveal|reveals|draw|draws|build|builds|open|opens|search|searches|"
+    r"scroll|scrolls|test|tests|break|breaks|fail|fails|export|exports)\b", re.I)
+_SILENT_CAPTURE = re.compile(
+    r"\b(?:screen[- ]record\w*|screen capture|capture the screen|type|types|"
+    r"click|clicks|drag|drop|scroll|keyboard|shortcut|menu|button|"
+    r"split[- ]screen|timeline|cursor|terminal|command)\b", re.I)
+# An understanding is a good thing to teach; it is not a payoff to watch.
+_UNDERSTANDING_ONLY = re.compile(
+    r"^\s*(?:a\s+|an\s+|the\s+)?(?:clear\s+|better\s+|deeper\s+)?"
+    r"(?:understanding|insight|clarity|sense|picture|grasp|knowledge|"
+    r"explanation|overview)\b", re.I)
+
+
+def viewer_critic(candidate: dict, prior: list | None = None) -> dict:
+    """Eight questions a viewer would ask. ``critical`` failures block leading."""
+    concept = _concept(candidate)
+    title = candidate.get("title") or ""
+    hook = candidate.get("hook") or ""
+    premise = concept.get("premise") or ""
+    demo = concept.get("demonstration") or ""
+    visible = concept.get("visible_result") or ""
+    action = concept.get("creator_action") or ""
+    promise = candidate.get("promise") or ""
+    surprise = concept.get("surprise") or ""
+    effort = str(concept.get("effort") or candidate.get("production_effort") or "").lower()
+    answers = []
+
+    def ask(key: str, ok: bool, reason: str) -> None:
+        answers.append({"id": key, "question": dict(VIEWER_QUESTIONS)[key],
+                        "answer": "yes" if ok else "no", "reason": reason})
+
+    question = bool(re.search(r"\b(?:why|how|what|whether|can|does|which)\b",
+                              f"{title} {hook} {premise}", re.I))
+    watch = bool(_TENSION.search(f"{premise} {hook}")) or (question and _filled(visible, 12))
+    ask("voluntary_watch", watch,
+        "the hook holds an open question and promises something visible"
+        if watch else "the hook states the answer and promises nothing on screen")
+
+    visual = bool(_ARTIFACT.search(visible)) or (
+        bool(_VISUAL_ACT.search(demo)) and _filled(demo, 20))
+    ask("visual_interest", visual,
+        "an observable on-screen act is described" if visual
+        else "nothing observable is described on screen")
+
+    clear = 20 <= len(premise) <= 240 and title_specificity(title) >= 2
+    ask("premise_clarity", clear,
+        "the premise names the subject, the act and the question" if clear
+        else "the premise is missing, generic or too long to repeat in one sentence")
+
+    uncertain = _filled(surprise, 10) or bool(
+        _TENSION.search(f"{premise} {hook}"))
+    ask("uncertainty", uncertain,
+        "the concept names a turn or holds an unresolved question" if uncertain
+        else "the outcome is stated up front, so there is nothing to discover")
+
+    recordable = _filled(demo, 15) and effort != "heavy"
+    ask("recordable", recordable,
+        "one creator can record the described act in a single session" if recordable
+        else "the demonstration is too thin or declared heavy for one session")
+
+    silent = bool(_SILENT_CAPTURE.search(f"{demo} {action}"))
+    ask("silent_possible", silent,
+        "the described action can be captured silently and narrated later" if silent
+        else "no silent capture path is described; a note, not a rejection")
+
+    payoff = bool(
+        _ARTIFACT.search(visible) or _TAKEAWAY.search(promise)
+        or (payoff_device(candidate) and _filled(visible, 12)
+            and not _UNDERSTANDING_ONLY.search(visible)))
+    ask("payoff", payoff,
+        "the viewer gets a visible result, a takeaway or a reveal" if payoff
+        else "the visible result is an understanding, not something to watch")
+
+    dupes = near_duplicates(candidate, prior or [], skip_identical=True) if prior else []
+    ask("not_already_suggested", not dupes,
+        "no stored idea shares this premise, demonstration and payoff" if not dupes
+        else f"repeats '{dupes[0]['title']}' (similarity {dupes[0]['similarity']})")
+
+    by_id = {a["id"]: a for a in answers}
+    critical = sorted(i for i in ("voluntary_watch", "visual_interest",
+                                  "premise_clarity", "payoff")
+                      if by_id[i]["answer"] == "no")
+    passed = sum(a["answer"] == "yes" for a in answers)
+    return {
+        "questions": answers,
+        "passed": passed,
+        "critical": critical,
+        "weaknesses": [f"{a['question']} {a['reason']}"
+                       for a in answers if a["answer"] == "no"],
+        "watchable": not critical,
+        "verdict": "WATCHABLE" if not critical and passed >= 6 else "WEAK",
+        "method": "deterministic viewer critic; no audience prediction",
+    }
+
 
 
 # --- entertainment bar -------------------------------------------------------
@@ -2210,6 +2407,7 @@ def assess(candidate: dict, records: list[dict] | None = None,
         "lenses": lenses,
         "primary_lens": lenses[0]["lens"] if lenses else None,
         "near_duplicates": dupes[:3],
+        "viewer_critic": viewer_critic(candidate, prior),
         "scores": quality_scores(candidate, records, creator, prior, lenses, findings),
     }
 
@@ -2876,6 +3074,10 @@ _GATE_FIX = {
     "missing_audience": "audience: name the exact viewer",
     "missing_audience_value": "promise: state what the viewer walks away with",
     "too_short": "hook: write a hook of at least one full sentence",
+    "simulation_as_proof": "experiment_class: this is an illustrative simulation; "
+                           "either relabel it or run the real tool and record its "
+                           "real result. A simulation must never claim proof of "
+                           "real software behaviour",
 }
 
 

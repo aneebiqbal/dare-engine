@@ -35,6 +35,7 @@ HARD_GATES = frozenset({
     "already_covered",
     "incompatible_creator_preferences",
     "too_short",                 # a title/hook with nothing to repair into a video
+    "simulation_as_proof",       # a simulation claims a real software result
 })
 
 UNCERTAINTY_GATES = frozenset({
