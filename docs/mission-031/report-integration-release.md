@@ -7,6 +7,24 @@ Evidence first. Every gate is **VERIFIED** (measured here), **PARTIALLY VERIFIED
 (one path measured), **EXTERNALLY BLOCKED** (a real environmental constraint) or
 **NOT DONE**. Missing implementation is never called externally blocked.
 
+| Gate | Classification |
+| --- | --- |
+| A. Both Mission 031 implementations integrated | **VERIFIED** |
+| B. `preview_token` preparation defect committed and verified | **VERIFIED** |
+| C. Fresh unattended edition under the final gates | **PARTIALLY VERIFIED** (first selection raced; re-selected) |
+| D. Strict channel relevance | **VERIFIED** |
+| E. Cross-interest originality | **VERIFIED** |
+| F. Three genuinely interesting prepared concepts | **VERIFIED** |
+| G. Real experiment or original interactive invention | **VERIFIED** |
+| H. Automatic factual verification on material claims | **VERIFIED** |
+| I. Complete automatic production workflow | **VERIFIED** |
+| J. One genuinely fresh and watchable exported video | **VERIFIED** |
+| K. Complete installed clean-user journey | **NOT DONE** (API-only; installed app started, UI journey not driven) |
+| L. Updated owner application without data loss | **PARTIALLY VERIFIED** (0.3.0 installed, data preserved, restart verified; login/UI not driven) |
+| M. Packaged database security | **PARTIALLY VERIFIED** (no reusable credential; per-install auth not re-run) |
+| N. Valid bundle signature integrity | **VERIFIED** |
+| O. Immutable 0.3.0 public release | **NOT DONE** (no publish authorization) |
+
 ---
 
 ## 1. Both Mission 031 implementations are integrated
@@ -23,6 +41,9 @@ with it.
 | `70b6a196` | strict relevance, the viewer critic, experiment classes, mechanism cap, readiness contract |
 | `462c92bb` | the gates the real edition exposed (rescue, skeletal demo, warm admission, audit reclassification) |
 | `dc3ee624` | certified demos, the fresh video, the claim closure |
+| `a8b6d592` | the independent review's real defects (jump physics, frozen video, matched concepts) |
+| `b9612a75` | the 0.3.0 version bump |
+| `722056c1` | the sealed 0.3.0 DMG and the owner's updated application |
 
 **Gate A: VERIFIED.** The working tree is one release candidate; no specialist's
 work was overwritten. The parallel half's report (`report.md`) and evidence are
@@ -376,10 +397,14 @@ engineering work. They are missing implementation, not external blockers.
 
 ## 16. Suite and licence
 
-- Full unit + security suite on the shared tree: **2395 passed, 3 skipped,
+- Full unit + security suite on the shared tree: **2397 passed, 3 skipped,
   0 failed**.
 - `scripts/check_licenses.py`: ok (14 allowlisted licences, manifest checked).
-- CI is green on every commit this mission pushed.
+- CI unit and licence gates are green on the current head. One intermediate
+  commit (`d4e8a523`) hit a CI fetch race (`fatal: origin/main...HEAD: no merge
+  base`) in the licence gate; the next commit (`cac8ccdd`) carries the same
+  lockfile change and its licence gate passed. The accept job was still running
+  at the time of writing.
 
 ---
 
