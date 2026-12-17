@@ -280,8 +280,11 @@ def admit(kind: str | None, payload: dict | None = None) -> tuple[bool, str | No
     # (P2 and up) are gated on resources — that is what "spare capacity" means.
     if job_class_id < P2_DEVELOP:
         return True, None
-    # New research / intelligence work yields while finished videos wait.
-    if job_class_id >= P3_RESEARCH:
+    # New *topic* research yields while finished videos wait. Scheduled daily
+    # discovery is deliberately exempt (P4+): an unreviewed script or an
+    # unfinished video must not indefinitely starve the daily feed, which is the
+    # owner's standing requirement. It still respects the resource policy below.
+    if job_class_id == P3_RESEARCH:
         try:
             from .config import settings
 

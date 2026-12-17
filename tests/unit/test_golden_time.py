@@ -248,6 +248,21 @@ def test_slate_under_cap_allows_research(monkeypatch):
     assert golden_time.admit("research_topic.v2", {"priority": 2}) == (True, None)
 
 
+def test_scheduled_daily_discovery_is_not_starved_by_the_slate(monkeypatch):
+    """The daily feed is independent of the review slate (Mission 030).
+
+    Six unreviewed ready scripts must not stop the scheduled edition; only the
+    resource policy may defer it.
+    """
+    monkeypatch.setattr(golden_time, "mode", lambda: "overnight")
+    monkeypatch.setattr(golden_time, "resource_blockers", lambda sample=None: [])
+    monkeypatch.setattr(golden_time, "unreviewed_ready_scripts", lambda: 6)
+    assert golden_time.admit("channel_daily.v2", {"priority": 2}) == (True, None)
+    # Topic research still yields.
+    ok, reason = golden_time.admit("research_topic.v2", {"priority": 2})
+    assert not ok and "finished videos are waiting" in (reason or "")
+
+
 def test_balanced_mode_admits_lightweight_knowledge_upkeep(monkeypatch):
     """Retrieval-only refresh of extracted pages may run in balanced mode when
     the machine can take it; it is still below any creator request."""
