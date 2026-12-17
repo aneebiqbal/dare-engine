@@ -624,6 +624,17 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
     curiosity = (creative_quality.get("scores") or {}).get("curiosity") or {}
     if int(curiosity.get("score") or 0) < CURIOSITY_FLOOR:
         all_gates.append("low_curiosity")
+    # A concept must not qualify merely because it has citations and a
+    # technically relevant subject (Mission 031). A candidate whose payoff and
+    # reach are both at the floor has no interesting viewer experience: nothing
+    # to watch and nothing that travels. It is repairable, so the refinement
+    # pass gets an actionable reason rather than a silent acceptance.
+    payoff_score = (creative_quality.get("scores") or {}).get("payoff") or {}
+    reach_score = (creative_quality.get("scores") or {}).get("reach_potential") or {}
+    if (int(payoff_score.get("score") or 0) <= 1
+            and int(reach_score.get("score") or 0) <= 1
+            and not calibration.is_declared_experiment(candidate)):
+        all_gates.append("no_viewer_experience")
     tiers = calibration.partition(all_gates, candidate)
     qualification = {
         "algorithm_version": QUALIFICATION_VERSION,

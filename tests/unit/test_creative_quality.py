@@ -718,6 +718,34 @@ def test_a_flat_topic_is_gated_low_curiosity_but_a_real_question_is_not():
     assert "low_curiosity" not in curious[1]["repairable"]
 
 
+def test_a_cited_but_unwatchable_subject_is_gated_no_viewer_experience():
+    """Mission 031: citations and relevance are not an interesting viewer experience."""
+    refs = [{"id": "e1", "authority": "authoritative", "url": "https://a.test/1",
+             "title": "Coding agent troubleshooting guide"}]
+    flat = cand("Why AI coding tools fail outside the terminal", refs,
+                premise="An explanation of why coding agents depend on a terminal, "
+                        "covering the main failure modes.",
+                demonstration="Show the documentation and a terminal window.",
+                visible_result="A screen recording of the settings page.",
+                unique_contribution="A general explanation of the dependency.")
+    flat["promise"] = "A clear understanding of the dependency."
+    scored = qualification.score(flat, refs, [], None, [])
+    assert "no_viewer_experience" in scored[1]["repairable"]
+
+    filmable = qualification.score(
+        cand("I removed the terminal from my AI coding agent and timed what broke",
+             refs,
+             premise="Does an AI coding agent still complete the same task when "
+                     "the terminal is taken away?",
+             demonstration="Run one identical task with and without a terminal, "
+                           "on camera, and time both.",
+             visible_result="A two-row table of task success and time, filled in "
+                            "on camera.",
+             unique_contribution="Measured on this machine, not described."),
+        refs, [], None, [])
+    assert "no_viewer_experience" not in filmable[1]["repairable"]
+
+
 def test_the_curiosity_gate_has_actionable_advice():
     from app import intelligence
 

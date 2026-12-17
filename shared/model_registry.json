@@ -359,6 +359,8 @@
     "topic_candidates_legacy": "creative",
     "trending": "reasoning",
     "video_script": "creative",
+    "video_script_concise": "creative",
+    "video_script_concise_topup": "creative",
     "video_script_part": "creative",
     "video_script_repair": "creative",
     "warmup": "fast",

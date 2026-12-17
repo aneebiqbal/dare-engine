@@ -55,6 +55,7 @@ REPAIRABLE_GATES = frozenset({
     "generic_packaging",
     "missing_reason_to_watch",
     "missing_mechanism",
+    "no_viewer_experience",         # citations and relevance are not a video
     # Editorial fit, not integrity: a literal token match cannot know that a
     # PCB concept belongs to an electronics channel. The concept is repaired
     # or shown as exploratory, never silently accepted as on-channel.

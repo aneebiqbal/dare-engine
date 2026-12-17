@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
-from app import claims, scripts  # noqa: E402
+from app import claims, intelligence, scripts  # noqa: E402
 
 
 def _records():
@@ -336,6 +336,91 @@ def test_each_finished_stage_is_handed_over_as_it_lands(monkeypatch):
     narrated = [b for stage in seen for b in (stage.get("beats") or [])
                 if b.get("narration")]
     assert narrated, "the narrated beats are persisted too"
+
+
+def test_the_narration_contract_accepts_a_small_model_reply():
+    """Measured 2026-12-17 on qwen3:4b: a part failed with "'3' is too short"
+    because the model echoed the beat index, and with "['…'] is too short"
+    because it wrote one sentence. ``_narrate`` matches by position, so neither
+    the name nor a second sentence is required."""
+    import jsonschema
+
+    jsonschema.validate({"beats": [{"sentences": ["One short spoken line."]}]},
+                        scripts.NARRATION_SCHEMA)
+    jsonschema.validate({"beats": [{"beat": "3", "sentences": ["a", "b"]}]},
+                        scripts.NARRATION_SCHEMA)
+
+
+def test_a_concise_recording_package_is_produced_and_valid(monkeypatch):
+    """Mission 031: a simple visual experiment must not need a long script."""
+    reply = {
+        "hook": "I'm going to take the terminal away from my AI coding agent.",
+        "payoff": "We'll see whether it still finishes the same task.",
+        "beats": [
+            {"beat": "Setup",
+             "narration": "I'm going to run one task with the terminal available, "
+                          "and time it.\nThen I'll write down exactly what it did.\n"
+                          "That gives us a real baseline to compare against."},
+            {"beat": "The test",
+             "narration": "Then I'll take the terminal away and run the identical "
+                          "task again.\nNothing else changes on this machine.\n"
+                          "We'll see whether it can still reach the tool at all."},
+            {"beat": "The result",
+             "narration": "We'll see whether it finishes, and how long each run "
+                          "actually took.\nThe two timings go into one table.\n"
+                          "That table is the whole answer."},
+        ],
+    }
+    monkeypatch.setattr(scripts, "run_ai", lambda *a, **k: (reply, False))
+    script, error = scripts.generate_concise_script(
+        {"id": "u"}, {"name": "AI coding tools", "region": None, "language": "en"},
+        {"title": "I removed the terminal from my AI coding agent",
+         "audience": "developers", "concept": {}},
+        [{"source_url": "https://x/1"}], None, {"facts": []})
+    assert error is None
+    assert script["concise"] is True
+    assert scripts.completeness(script)[0]
+    jsonschema.validate(script, scripts.SCRIPT_SCHEMA)
+    assert len(script["alternative_hooks"]) >= 1
+    assert len(script["alternative_titles"]) >= 2
+
+
+def test_a_short_concise_reply_is_reconciled_to_what_was_actually_said(monkeypatch):
+    """Measured 2026-12-17: the real "AI Takeout Poster Trap" concept came back
+    at 76 spoken words against an 84-word floor for a 45 s plan, so the only
+    recordable format failed. A concise demonstration follows its own narration:
+    the plan is rescaled to the spoken length instead of failing."""
+    short = "I'm going to show one plain takeout poster on this screen.\n" \
+            "Then I'll change two small things and nothing else at all."
+    reply = {
+        "hook": "Your takeout poster looks like every other one on the block.",
+        "payoff": "The poster now has character without a redesign.",
+        "beats": [{"beat": f"Beat {i}", "narration": short} for i in range(1, 4)],
+    }
+    monkeypatch.setattr(scripts, "run_ai", lambda *a, **k: (reply, False))
+    script, error = scripts.generate_concise_script(
+        {"id": "u"}, {"name": "design tools", "region": None, "language": "en"},
+        {"title": "The takeout poster trap", "audience": "small business owners",
+         "concept": {}},
+        [{"source_url": "https://x/1"}], None, {"facts": []})
+    assert error is None, error
+    assert scripts.completeness(script)[0]
+    assert scripts.declared_seconds(script) < scripts.CONCISE_TARGET_SECONDS
+
+
+def test_write_script_falls_back_to_the_concise_package(monkeypatch):
+    """A full-length failure must not leave the idea with no recording package."""
+    monkeypatch.setattr(scripts, "generate_full_script",
+                        lambda *a, **k: (None, "the script has 184 spoken words"))
+    concise = {"title": "t", "hook": "h", "payoff": "p", "narrative": [],
+                "estimated_minutes": 1, "concise": True}
+    monkeypatch.setattr(scripts, "generate_concise_script",
+                        lambda *a, **k: (concise, None))
+    monkeypatch.setattr(intelligence, "script_plan", lambda *a, **k: ({"facts": []}, False))
+    out = intelligence.write_script(
+        {"id": "u"}, {"name": "t"}, {"title": "a specific title", "concept": {}},
+        [{"source_url": "https://x/1"}], None)
+    assert out["error"] is None and out["script"]["concise"] is True
 def _spoken(hook: str, lines: list[str]) -> dict:
     return {
         "experiment_status": "PROPOSED_EXPERIMENT",

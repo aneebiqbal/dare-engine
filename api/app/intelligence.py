@@ -2491,6 +2491,11 @@ def _opportunity_seed(value) -> dict | None:
 # What each rejection means, in words the model can act on. The gate names are
 # for the record; a bare code taught the model nothing and it repeated itself.
 REJECTION_ADVICE = {
+    "no_viewer_experience": "the subject is relevant and cited, but nothing about "
+                            "it is worth watching: name what the viewer actually "
+                            "sees happen, what changes on screen, and what they "
+                            "walk away with — an explanation or a troubleshooting "
+                            "list is not a video",
     "generic_packaging": "the title or angle is generic packaging; name the "
                          "specific thing the viewer will see",
     "GENERIC_TOPIC": "the title is a broad subject or uses banned packaging "
@@ -5883,6 +5888,18 @@ def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
         progress=progress, resume=resume, defer_package=True,
         on_progress=on_progress,
     )
+    if error or not script:
+        # The full-length contract is not the only recordable format. A simple
+        # visual experiment fails it regularly on a small local model (a long
+        # runtime demanding hundreds of spoken words). Try the concise
+        # recording package before reporting a failure; it is labelled, never
+        # presented as a long-form script.
+        concise, concise_error = scripts.generate_concise_script(
+            user, topic, candidate, records, creator, plan)
+        if concise:
+            script, error = concise, None
+        elif concise_error:
+            error = error or concise_error
     if error or not script:
         return {"script": None, "claims": [], "plan": plan,
                 "plan_fallback": plan_fallback,

@@ -151,6 +151,38 @@ def enqueue(user: dict, idea: dict, action: str | None = None) -> dict:
             return _row(cur, action_id)
 
 
+def auto_prepare(user: dict, idea_ids: list[str], limit: int = 3) -> list[dict]:
+    """Queue the automatic preparation chain for the strongest ideas.
+
+    Mission 031: a qualified idea must not wait for the creator to navigate to
+    the Workshop. The Brain prepares the demonstration (and, once approved, the
+    recording direction) on its own; the resource admission in the runner still
+    applies, so a machine that cannot run the creative model defers rather than
+    failing. Anything that already has a demonstration is skipped.
+    """
+    queued: list[dict] = []
+    for idea_id in list(idea_ids or [])[:max(0, int(limit))]:
+        try:
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT title, concept, script FROM video_ideas "
+                        "WHERE id = %s AND owner_id = %s",
+                        (idea_id, user["id"]))
+                    row = cur.fetchone()
+                    if not row:
+                        continue
+                    idea = {"id": idea_id, "title": row[0] or "",
+                            "concept": row[1] or {}, "script": row[2] or {}}
+                    state = production_brain.state_for_idea(cur, idea)
+            if state["next_action"]["id"] != "prepare_demonstration":
+                continue
+            queued.append(enqueue(user, idea, "prepare_demonstration"))
+        except Exception:  # noqa: BLE001 - one idea never stops the others
+            continue
+    return queued
+
+
 def cancel(user: dict, action_id: str) -> dict:
     with db.session() as conn:
         with conn.cursor() as cur:

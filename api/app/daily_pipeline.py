@@ -820,6 +820,20 @@ def _step_report(rep: dict, ck: dict, user: dict) -> str:
     rep["detail"] = (f"{len(ideas)} opportunit{'y' if len(ideas) == 1 else 'ies'} selected"
                      + (" (fewer than three qualified)" if len(ideas) < 3 else ""))
     rep["finished_at"] = _now().isoformat()
+    # Mission 031: the strongest qualified ideas are prepared automatically, so
+    # the creator opens Today to a concept that already has a demonstration and
+    # recording direction rather than a subject to research. Bounded to the
+    # report's own picks; the runner's resource admission still applies.
+    try:
+        from . import production_actions
+
+        queued = production_actions.auto_prepare(
+            {"id": rep["user_id"]}, [i["idea_id"] for i in ideas])
+        if queued:
+            rep["report"]["preparation_queued"] = [q["id"] for q in queued]
+            notes.append(f"{len(queued)} idea(s) queued for automatic preparation")
+    except Exception as exc:  # noqa: BLE001 - preparation is never a report failure
+        notes.append(f"automatic preparation was not queued: {type(exc).__name__}")
     return "finished"
 
 

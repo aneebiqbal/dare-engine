@@ -1413,7 +1413,13 @@ NARRATION_SCHEMA = {
             "items": {
                 "type": "object",
                 "properties": {
-                    "beat": {"type": "string", "minLength": 3},
+                    # ``beat`` is advisory only: ``_narrate`` matches the reply to
+                    # the requested chunk by position, so a small model echoing the
+                    # beat's index ("3") instead of its name must not discard the
+                    # whole part. Measured 2026-12-17 on qwen3:4b: every part failed
+                    # with "schema mismatch: '3' is too short" and no script could
+                    # be written at all.
+                    "beat": {"type": "string"},
                     # One spoken sentence per item. Asked for a word count the
                     # model writes forty words and stops; asked for ten
                     # sentences it writes ten.
@@ -1422,11 +1428,15 @@ NARRATION_SCHEMA = {
                         # asked; a cap of 8 rejected the whole part ("schema
                         # mismatch: … is too long") and no script could be
                         # written. ``shape_spoken`` still caps the stored beat.
-                        "type": "array", "minItems": 2, "maxItems": 12,
+                        # A single sentence is a valid short beat: requiring two
+                        # rejected a real 4B reply (one line per beat) outright,
+                        # and the MIN_BEAT_WORDS repair already handles a short
+                        # beat better than discarding the part.
+                        "type": "array", "minItems": 1, "maxItems": 12,
                         "items": {"type": "string", "minLength": 1},
                     },
                 },
-                "required": ["beat", "sentences"],
+                "required": ["sentences"],
             },
         },
     },
@@ -2547,6 +2557,216 @@ def single_pass_script(user: dict, topic: dict, candidate: dict,
 
 
 MAX_OUTLINE_REPAIRS = 1
+
+
+# --- concise recording package --------------------------------------------
+#
+# A simple visual experiment does not need a nine-beat, three-minute
+# traditional script. Measured 2026-12-17 on the local 4B: the full-length
+# contract failed repeatedly — a 130 s plan demanding 242 spoken words produced
+# 184, then 229; a 156 s plan produced beats of 102 words that the package
+# contract then refused. The subject was a five-minute explanation, not a
+# filmable demonstration. A concise package is the appropriate production
+# format: one hook, three short spoken beats, a real payoff, a future-tense
+# plan for an unrun experiment. It is labelled ``concise`` so no surface
+# pretends it is a long-form script.
+CONCISE_TARGET_SECONDS = 45.0
+CONCISE_BEAT_SECONDS = 15.0
+
+CONCISE_SCRIPT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "hook": {"type": "string", "minLength": 8},
+        "payoff": {"type": "string", "minLength": 8},
+        "beats": {
+            "type": "array", "minItems": 3, "maxItems": 4,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "beat": {"type": "string", "minLength": 1},
+                    "narration": {"type": "string", "minLength": 20},
+                },
+                "required": ["beat", "narration"],
+            },
+        },
+    },
+    "required": ["hook", "payoff", "beats"],
+}
+
+CONCISE_SYSTEM = (
+    "You write the spoken words for a SHORT demonstration video of about one "
+    "minute: a hook, three short beats and a payoff the viewer can see. This is "
+    "not an essay and not a tutorial. Each beat is two or three short spoken "
+    "lines of 8 to 16 words, easy to read off a teleprompter.\n"
+    "The creator has NOT run this yet. Speak in the future or conditional: 'I'm "
+    "going to…', 'we'll see whether…', 'the test will show…'. Never state a "
+    "result as already found, and never write 'I built', 'I tested', 'the "
+    "experiment shows'.\n"
+    "Never invent a number, date, name or source. Return JSON only."
+)
+
+
+def concise_prompt(topic: dict, candidate: dict, creator: dict | None,
+                   plan: dict | None) -> str:
+    concept = candidate.get("concept") or {}
+    facts = plan.get("facts") or [] if isinstance(plan, dict) else []
+    return (
+        f"Title: {candidate.get('title') or ''}\n"
+        f"Topic: {topic.get('name') or ''}\n"
+        f"Audience: {candidate.get('audience') or ''}\n"
+        f"Premise: {concept.get('premise') or candidate.get('angle') or ''}\n"
+        f"What happens on screen: {concept.get('demonstration') or ''}\n"
+        f"What the viewer sees: {concept.get('visible_result') or ''}\n"
+        f"Experiment status: {concept.get('experiment_status') or 'PROPOSED_EXPERIMENT'}\n"
+        + ("Validated facts you may use:\n"
+           + "\n".join(f"{f.get('id')}: {f.get('text')}" for f in facts[:6]) + "\n"
+           if facts else "No validated facts: state no specific facts.\n")
+        + "\nWrite ONE hook, THREE beats and ONE payoff for a 45-second video. "
+          "Each beat: a short name and two or three short spoken lines."
+    )
+
+
+def _concise_package(script: dict, candidate: dict) -> dict:
+    """The deterministic production fields for a concise script.
+
+    The package contract requires at least one hook and two titles. A short
+    concept can leave the derived list empty, which used to fail the final
+    schema validation after a whole script had been written.
+    """
+    package = deterministic_package(script, candidate)
+    title = str(script.get("title") or candidate.get("title") or "").strip()
+    hook = str(script.get("hook") or candidate.get("hook") or "").strip()
+    if not package.get("alternative_hooks"):
+        package["alternative_hooks"] = [hook or title]
+    titles = [t for t in (package.get("alternative_titles") or []) if t]
+    for extra in (title, hook, candidate.get("promise") or ""):
+        if len(titles) >= 2:
+            break
+        if extra and extra not in titles:
+            titles.append(extra)
+    package["alternative_titles"] = titles[:3] or [title or "Untitled"]
+    return package
+
+
+def _concise_problem(result: dict) -> str | None:
+    beats = [b for b in (result.get("beats") or []) if isinstance(b, dict)]
+    if len(beats) < 3:
+        return f"it had only {len(beats)} beat(s); three are needed"
+    for beat in beats:
+        if len(str(beat.get("narration") or "").split()) < MIN_BEAT_WORDS:
+            return (f"the beat '{beat.get('beat')}' has fewer than "
+                    f"{MIN_BEAT_WORDS} spoken words")
+    return None
+
+
+def generate_concise_script(user: dict, topic: dict, candidate: dict,
+                            records: list[dict], creator: dict | None = None,
+                            plan: dict | None = None,
+                            max_attempts: int = 2) -> tuple[dict | None, str | None]:
+    """A short recording package, or a real reason.
+
+    One bounded call, a deterministic honesty repair, and at most one top-up for
+    a body below its floor. The result is validated against the same
+    ``SCRIPT_SCHEMA`` and ``completeness`` as a full script, so a concise
+    package is never a weaker artifact — only a shorter one.
+    """
+    if not records:
+        return None, "no evidence to write from"
+    prompt = concise_prompt(topic, candidate, creator, plan)
+    result = None
+    problem = None
+    for attempt in range(1, max(1, int(max_attempts)) + 1):
+        ask = prompt
+        if problem:
+            ask += ("\n\nYOUR LAST REPLY WAS NOT USABLE: " + problem +
+                    ". Return the full JSON again.")
+        result, fallback = run_ai(
+            user, "research", "video_script_concise", CONCISE_SYSTEM, ask,
+            CONCISE_SCRIPT_SCHEMA, model=settings.script_model or None,
+            durable=True, max_tokens=900,
+        )
+        if fallback or not result:
+            return None, "the model returned no valid concise script"
+        problem = _concise_problem(result)
+        if problem is None:
+            break
+    if problem is not None:
+        return None, problem
+    beats = []
+    for index, raw in enumerate((result.get("beats") or [])[:4]):
+        beats.append({
+            "beat": str(raw.get("beat") or f"Beat {index + 1}"),
+            "narration": shape_spoken(raw.get("narration") or ""),
+            "duration_seconds": CONCISE_BEAT_SECONDS,
+            "point": str(raw.get("beat") or f"Beat {index + 1}"),
+        })
+    if len(beats) < 3:
+        return None, f"the concise script has only {len(beats)} beat(s)"
+    body = {
+        "title": candidate.get("title") or "",
+        "why_now": candidate.get("why_now") or "",
+        "audience": candidate.get("audience") or "",
+        "angle": candidate.get("angle") or "",
+        "hook": shape_spoken(result.get("hook") or "") or result.get("hook") or "",
+        "narrative": finish_narrative(beats, face=_face_for(candidate)),
+        "experiment_status": ((candidate.get("concept") or {}).get("experiment_status")
+                              or "PROPOSED_EXPERIMENT"),
+        "payoff": shape_spoken(result.get("payoff") or "") or result.get("payoff") or "",
+        "estimated_minutes": 1,
+        "used_fact_ids": [],
+        "concise": True,
+        "target_seconds": CONCISE_TARGET_SECONDS,
+        **_concise_package({
+            "title": candidate.get("title") or "",
+            "hook": result.get("hook") or "",
+            "narrative": beats,
+            "payoff": result.get("payoff") or "",
+        }, candidate),
+    }
+    body = repair_unrun_narration(body)
+    if invented_unrun_narration(body):
+        repaired, ran = repair_invented_narration(user, topic, candidate, body, creator)
+        if ran:
+            body = repaired
+    top_ups = 0
+    while (word_count(body) < narration_floor(body)
+           and top_ups < MAX_TOP_UP_NARRATION_CALLS):
+        top_ups += 1
+        extra, fallback = run_ai(
+            user, "research", "video_script_concise_topup", CONCISE_SYSTEM,
+            concise_prompt(topic, candidate, creator, plan)
+            + "\n\nMake every beat longer: each beat must be at least 16 spoken "
+              "words (two or three full short lines), keeping the future tense "
+              "and the same JSON shape.",
+            CONCISE_SCRIPT_SCHEMA, model=settings.script_model or None,
+            durable=True, max_tokens=900,
+        )
+        if fallback or not extra:
+            break
+        for index, raw in enumerate((extra.get("beats") or [])[:len(beats)]):
+            text = shape_spoken(raw.get("narration") or "")
+            if len(text.split()) > len(str(beats[index].get("narration") or "").split()):
+                beats[index]["narration"] = text
+        body["narrative"] = finish_narrative(beats, face=_face_for(candidate))
+        body = repair_unrun_narration(body)
+    # A concise demonstration is "about a minute": its exact runtime is not a
+    # commitment. When the bounded top-up cannot reach the floor for 45 s, the
+    # plan must follow the narration that was actually written (measured: 76
+    # spoken words against an 84-word floor for a 45 s plan) rather than fail
+    # the only recordable format the small model can produce.
+    if word_count(body) < narration_floor(body):
+        spoken = max(MIN_SPOKEN_SECONDS,
+                     round(word_count(body) * 60.0 / NARRATION_WPM, 1))
+        body = fit_beat_durations(body, spoken)
+    ok, reason = completeness(body)
+    if not ok:
+        return None, f"the concise script is not recordable: {reason}"
+    try:
+        jsonschema.validate(body, SCRIPT_SCHEMA)
+    except jsonschema.ValidationError as exc:
+        return None, f"the concise script does not match the contract: {exc.message[:200]}"
+    body["word_count"] = word_count(body)
+    return body, None
 
 
 def _outline_problem(outline, fallback: bool, seconds: float) -> str | None:

@@ -85,6 +85,60 @@ def strip_markdown(text: str) -> str:
     return match.group(1).strip() if match else text
 
 
+_HTML_DOC = re.compile(r"(?:<!DOCTYPE\s+html\s*>|<html\b).*?</html\s*>", re.S | re.I)
+
+
+def extract_html(text: str) -> str:
+    """The HTML document inside a model reply, or the reply unchanged.
+
+    A small local model often answers with its reasoning first and the page
+    after a "Final code:" line. Storing the whole reply made the Workshop accept
+    prose: the quoted requirements contain ``<button`` and ``id="…"``, so every
+    markup gate passed while the stored artifact was not a page at all
+    (measured 2026-12-17 on qwen3:4b). The first complete document is the
+    demonstration; anything outside it is commentary.
+    """
+    raw = strip_markdown(text)
+    match = _HTML_DOC.search(raw)
+    return match.group(0).strip() if match else raw
+
+
+_ID_ATTR = re.compile(r"(id\s*=\s*)(['\"])([^'\"]+)\2", re.I)
+_FOR_ATTR = re.compile(r"(\bfor\s*=\s*)(['\"])([^'\"]+)\2", re.I)
+
+
+def dedupe_ids(html: str) -> str:
+    """Rename repeated ids so a page has one target per id.
+
+    A generated page that repeats an id makes its visible result ambiguous: the
+    script's ``getElementById`` can only ever address the first one, so the
+    validation gate rejects it and a bounded model repair rarely fixes it
+    (measured 2026-12-17 on qwen3:4b: three attempts, ``duplicate_id`` every
+    time). The first occurrence keeps its name — which is the element the script
+    already resolves — and later copies get a numeric suffix. ``for=``
+    attributes follow, so a label still points at its control.
+    """
+    counts: dict[str, int] = {}
+
+    def repl(match: re.Match) -> str:
+        name = match.group(3)
+        counts[name] = counts.get(name, 0) + 1
+        if counts[name] == 1:
+            return match.group(0)
+        return f"{match.group(1)}{match.group(2)}{name}-{counts[name]}{match.group(2)}"
+
+    deduped = _ID_ATTR.sub(repl, html or "")
+    renamed = {name for name, n in counts.items() if n > 1}
+
+    def follow(match: re.Match) -> str:
+        name = match.group(3)
+        if name not in renamed:
+            return match.group(0)
+        return f"{match.group(1)}{match.group(2)}{name}-2{match.group(2)}"
+
+    return _FOR_ATTR.sub(follow, deduped)
+
+
 def outcome_contract(concept: dict) -> dict:
     """What the demonstration must actually do, in the creator's words.
 
@@ -252,6 +306,7 @@ def generate(user: dict, concept: dict, instruction: str | None = None,
     first_gates: list[str] = []
     last_gates: list[str] = []
     html = ""
+    id_repaired = False
     attempts = 0
     for attempt in range(1, max(1, int(max_attempts)) + 1):
         attempts = attempt
@@ -261,10 +316,21 @@ def generate(user: dict, concept: dict, instruction: str | None = None,
                                   text=True, fallback_provider="longcat")
         if fallback or not result:
             raise HTTPException(503, "the creative model was unavailable; nothing was generated")
-        html = strip_markdown(str(result))
+        html = extract_html(str(result))
         last_gates = validate_demo(html)
+        if "duplicate_id" in last_gates:
+            # A repeated id is a mechanical defect, not a design problem: rename
+            # the later copies deterministically instead of spending the repair
+            # budget asking the model to try again.
+            deduped = dedupe_ids(html)
+            deduped_gates = validate_demo(deduped)
+            if len(deduped_gates) < len(last_gates):
+                html, last_gates, id_repaired = deduped, deduped_gates, True
         if not last_gates:
-            return html, {"attempts": attempts, "repaired": attempts > 1, "gates": []}
+            meta_out = {"attempts": attempts, "repaired": attempts > 1, "gates": []}
+            if id_repaired:
+                meta_out["id_repaired"] = True
+            return html, meta_out
         if not first_gates:
             first_gates = list(last_gates)
     raise HTTPException(422, (

@@ -42,6 +42,39 @@ def test_duplicate_ids_are_refused():
     assert "duplicate_id" in gates(html)
 
 
+def test_a_repeated_id_is_renamed_deterministically():
+    """Mission 031: a mechanical repeat is repaired, not regenerated.
+
+    The 4B repeated an id on three consecutive attempts, so the demonstration
+    was lost. The first occurrence keeps its name (the element a script's
+    ``getElementById`` already resolves); later copies get a numeric suffix.
+    """
+    html = VALID.replace('<p>Press again to reset.</p>',
+                         '<p id="clipdesk-control">Press again to reset.</p>')
+    fixed = workshop.dedupe_ids(html)
+    assert "duplicate_id" not in gates(fixed)
+    assert fixed.count('id="clipdesk-control"') == 1
+    assert 'id="clipdesk-control-2"' in fixed
+    # The page still works: the control and the result are distinct elements.
+    assert 'id="clipdesk-result"' in fixed
+
+
+def test_reasoning_prose_around_the_page_is_not_stored():
+    """Measured 2026-12-17: the 4B answered with its reasoning, then the page.
+
+    The whole reply was stored, and the quoted requirements inside the prose
+    contained ``<button`` and ``id="…"``, so every markup gate passed on text
+    that was not a page.
+    """
+    prose = ("We are creating a single HTML file that is a self-contained demonstration.\n"
+             "Requirements: one large control with id \"clipdesk-control\".\n\n"
+             "Final code:\n" + VALID + "\nDone.")
+    extracted = workshop.extract_html(prose)
+    assert extracted == VALID.strip()
+    assert "Final code" not in extracted
+    assert gates(extracted) == []
+
+
 def test_a_missing_control_is_refused():
     html = VALID.replace('<button id="clipdesk-control">Go</button>', "")
     assert "no_control" in gates(html)
