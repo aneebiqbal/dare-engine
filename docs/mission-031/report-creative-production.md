@@ -306,10 +306,11 @@ the parallel mission's in-flight work (`creative.py`, `golden_time.py`,
 of it was staged or committed here.
 
 `scripts/check_licenses.py`: ok. Full suite on the shared tree: **2383 passed,
-3 skipped, 0 failed**. CI: `515e07ca` and earlier completed success; the last two
-commits were queued/in progress at the time of writing. Pushing to `main`
-triggers the repository's authorized CI deploy; `6c91c3b0` and `515e07ca`
-deployed successfully.
+3 skipped, 0 failed**. CI: **green on every commit this half pushed**
+(`6c91c3b0`, `538487eb`, `4eeb0533`, `d2a38950`, `9b9bd001`, `21ecc178`,
+`b18b9fcb`, `2254a27e`, `515e07ca`, `edbc15d4`, `662693fa`). Pushing to `main`
+triggers the repository's authorized CI deploy; `6c91c3b0`, `515e07ca`,
+`edbc15d4` and `662693fa` deployed successfully.
 
 ---
 
