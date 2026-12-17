@@ -11,11 +11,23 @@ from __future__ import annotations
 import pathlib
 import sys
 
+import pytest
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
 from app import intelligence  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _quiet_machine(monkeypatch):
+    """The recovery sweeper consults the real machine; a test must not depend on
+    the host's current load, memory or power."""
+    from app import golden_time
+
+    monkeypatch.setattr(golden_time, "resource_limit_blockers",
+                        lambda sample=None: [])
 
 
 class _Cur:

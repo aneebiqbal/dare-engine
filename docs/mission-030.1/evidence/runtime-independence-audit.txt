@@ -1,0 +1,124 @@
+== versions under an empty environment ==
+v24.15.0
+Python 3.14.6
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import fastapi, uvicorn, psycopg, argon2, cryptography, av; print('python dependencies: ok')
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'fastapi'
+postgres (PostgreSQL) 17.12 (Homebrew)
+initdb (PostgreSQL) 17.12 (Homebrew)
+ffmpeg version 7.1.1 Copyright (c) 2000-2025 the FFmpeg developers
+ffprobe version 7.1.1 Copyright (c) 2007-2025 the FFmpeg developers
+== functional checks ==
+ffmpeg transcode: ok
+1.000000
+text rendering (libass + drawtext): ok
+postgres initdb: ok
+== database authentication ==
+fresh install: TCP requires the per-install credential: ok
+upgrade: trust database tightened, data preserved: ok
+== host-path scan (load commands) ==
+desktop/runtime-dist/runtime/ffmpeg/bin/ffmpeg
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavdevice.61.dylib (compatibility version 61.0.0, current version 61.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavfilter.10.dylib (compatibility version 10.0.0, current version 10.4.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.61.dylib (compatibility version 61.0.0, current version 61.7.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.58.dylib (compatibility version 58.0.0, current version 58.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.8.dylib (compatibility version 8.0.0, current version 8.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/bin/ffprobe
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavdevice.61.dylib (compatibility version 61.0.0, current version 61.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavfilter.10.dylib (compatibility version 10.0.0, current version 10.4.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.61.dylib (compatibility version 61.0.0, current version 61.7.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.58.dylib (compatibility version 58.0.0, current version 58.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.8.dylib (compatibility version 8.0.0, current version 8.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.19.101.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavdevice.61.3.100.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavfilter.10.dylib (compatibility version 10.0.0, current version 10.4.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.8.dylib (compatibility version 8.0.0, current version 8.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.58.dylib (compatibility version 58.0.0, current version 58.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.61.dylib (compatibility version 61.0.0, current version 61.7.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavdevice.61.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavfilter.10.dylib (compatibility version 10.0.0, current version 10.4.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.8.dylib (compatibility version 8.0.0, current version 8.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.58.dylib (compatibility version 58.0.0, current version 58.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.61.dylib (compatibility version 61.0.0, current version 61.7.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavdevice.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavfilter.10.dylib (compatibility version 10.0.0, current version 10.4.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.8.dylib (compatibility version 8.0.0, current version 8.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.58.dylib (compatibility version 58.0.0, current version 58.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.61.dylib (compatibility version 61.0.0, current version 61.7.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavfilter.10.4.100.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.8.dylib (compatibility version 8.0.0, current version 8.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.58.dylib (compatibility version 58.0.0, current version 58.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.61.dylib (compatibility version 61.0.0, current version 61.7.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavfilter.10.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.8.dylib (compatibility version 8.0.0, current version 8.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.58.dylib (compatibility version 58.0.0, current version 58.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.61.dylib (compatibility version 61.0.0, current version 61.7.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavfilter.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.8.dylib (compatibility version 8.0.0, current version 8.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.58.dylib (compatibility version 58.0.0, current version 58.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.61.dylib (compatibility version 61.0.0, current version 61.7.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.61.7.100.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.61.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libavformat.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavcodec.61.dylib (compatibility version 61.0.0, current version 61.19.101)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib (compatibility version 5.0.0, current version 5.3.100)
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.58.3.100.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.58.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libpostproc.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.3.100.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.5.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libswresample.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.8.3.100.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.8.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+desktop/runtime-dist/runtime/ffmpeg/lib/libswscale.dylib
+    	/Users/mac/Desktop/products/clipdesk-m022-primary/desktop/runtime-dist/runtime/ffmpeg/lib/libavutil.59.dylib (compatibility version 59.0.0, current version 59.39.100)
+files with host-path load commands: 23

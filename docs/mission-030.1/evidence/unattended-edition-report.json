@@ -1,0 +1,136 @@
+{
+    "runs": [
+        {
+            "ideas": 1,
+            "label": "Interesting developer tools and new software",
+            "run_id": "6268f97a-369d-42c9-b5db-4de8988dcdd2",
+            "status": "done",
+            "topic_id": "9ebe3e6b-e606-4921-a711-d9d3cac82a2b",
+            "started_at": "2026-12-17T15:38:00.051327+00:00",
+            "interest_id": "3bafc217-269a-4dd8-aff7-bdd0940195df",
+            "started_by_pipeline": true
+        },
+        {
+            "ideas": 2,
+            "label": "Useful inventions and relatable technology humour",
+            "run_id": "5808b04c-48d2-4e8f-8a27-d4124a20b242",
+            "status": "partially_completed",
+            "topic_id": "2b885891-bae2-47eb-a53c-60df3891f76e",
+            "started_at": "2026-12-17T15:38:00.066610+00:00",
+            "interest_id": "3dbc7165-848a-4864-833d-d86eb613afd1",
+            "started_by_pipeline": true
+        },
+        {
+            "ideas": 2,
+            "label": "Creative coding and unexpected product behaviour",
+            "run_id": "5746c83b-dd0d-4951-963b-14bc6a4c1e54",
+            "status": "done",
+            "topic_id": "5b947ffa-4460-4fe2-8757-f808f5026dd9",
+            "started_at": "2026-12-17T15:40:42.403247+00:00",
+            "interest_id": "f73de671-df07-472a-881b-a2c56510da50",
+            "started_by_pipeline": true
+        }
+    ],
+    "ideas": [
+        {
+            "angle": "creative coding",
+            "score": 73.75,
+            "title": "The AI Takeout Poster Trap: Why Your Brand Feels Generic",
+            "run_id": "6268f97a-369d-42c9-b5db-4de8988dcdd2",
+            "idea_id": "324d6463-7651-4ad8-b406-77fa273f86cf",
+            "verdict": "VIABLE",
+            "why_now": "e3",
+            "evidence": 1,
+            "interest": "Interesting developer tools and new software",
+            "interest_id": "3bafc217-269a-4dd8-aff7-bdd0940195df"
+        }
+    ],
+    "notes": [
+        "1 idea(s) qualified out of 5 saved by this pipeline's runs; the report is not padded to three"
+    ],
+    "limits": {
+        "parallel": 2,
+        "max_ideas": 5,
+        "queue_limit": 8,
+        "max_interests": 3,
+        "daily_run_budget": 4,
+        "deadline_minutes": 60
+    },
+    "context": {
+        "note": null,
+        "model": "ok",
+        "state": "done",
+        "detail": null,
+        "job_id": "34cbcf09-3805-4b96-9900-7165921d6aa1",
+        "reused": false,
+        "version": 1,
+        "youtube": "not_connected",
+        "requested_at": "2026-12-17T15:37:39.801321+00:00"
+    },
+    "dropped": [
+        {
+            "title": "Useful inventions and relatable technology humour: the before after transformation nobody tried",
+            "reason": "no evidence attached",
+            "idea_id": "464faa61-11e2-4444-8e64-031924bf59a5"
+        },
+        {
+            "title": "Useful inventions and relatable technology humour: the absurd constraint nobody tried",
+            "reason": "no evidence attached",
+            "idea_id": "9e7034f2-54f5-4bfc-ab15-30675b348e63"
+        },
+        {
+            "title": "Why Quantum Code Breaks Without a Debugger",
+            "reason": "editorial verdict WEAK",
+            "idea_id": "2c8080b8-5ab0-48d6-b2fa-5d265e1ffdfb"
+        },
+        {
+            "title": "Why Quantum Code Fails Without Debugging",
+            "reason": "editorial verdict WEAK",
+            "idea_id": "523ab3ce-5018-489c-a33d-2a3e3e4b4b02"
+        }
+    ],
+    "interests": [
+        {
+            "ideas": 0,
+            "label": "Interesting developer tools and new software",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "3bafc217-269a-4dd8-aff7-bdd0940195df",
+            "last_researched_at": null
+        },
+        {
+            "ideas": 0,
+            "label": "Useful inventions and relatable technology humour",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "3dbc7165-848a-4864-833d-d86eb613afd1",
+            "last_researched_at": null
+        },
+        {
+            "ideas": 0,
+            "label": "Creative coding and unexpected product behaviour",
+            "reason": "never researched",
+            "verdict": "research",
+            "approved": 0,
+            "rejected": 0,
+            "topic_id": null,
+            "interest_id": "f73de671-df07-472a-881b-a2c56510da50",
+            "last_researched_at": null
+        }
+    ],
+    "generated_at": "2026-12-17T15:45:56.924438+00:00",
+    "opportunities": {
+        "state": "done",
+        "detail": "3 opportunities from 7 proposed",
+        "slate_id": "414cb724-6e68-491c-81cd-aa70cfd775d4",
+        "reason_fewer": "3 distinct, producible opportunities out of 7 proposed (3 failed the creative gates; 1 repeated an earlier idea). Fewer is honest: the rest were weak or the same video.",
+        "requested_at": "2026-12-17T15:45:56.921130+00:00"
+    },
+    "elapsed_seconds": 497
+}
