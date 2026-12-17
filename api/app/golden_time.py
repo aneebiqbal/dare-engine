@@ -326,8 +326,17 @@ def job_class(kind: str | None, payload: dict | None = None) -> int:
     ``payload.priority`` is the producer's own claim: 0 is work a person is
     waiting for, 2 is work the scheduler started. Background work is then
     refined by kind, so a deepen of an approved idea outranks a trend sweep.
+
+    ``payload.class_hint`` lets a producer reclassify a job whose *purpose*
+    differs from its kind's default: the daily pipeline's channel audit is
+    scheduled feed work (P4), not competitor intelligence (P5), so a fresh
+    channel gets its context instead of waiting a day for it.
     """
     body = payload or {}
+    hint = body.get("class_hint")
+    if isinstance(hint, int) and not isinstance(hint, bool) \
+            and 0 <= int(hint) <= P7_EVALUATION:
+        return int(hint)
     try:
         stamped = int(body.get("priority"))
     except (TypeError, ValueError):

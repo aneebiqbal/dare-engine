@@ -1361,10 +1361,17 @@ def start_audit(user: dict, channel_id: str, trigger: str = "manual") -> dict:
                                       "times today; the next audit is available tomorrow"}
                 counts[bucket] = counts.get(bucket, 0) + 1
                 audit_id = str(uuid.uuid4())
+                from . import golden_time as _gt
                 job_id = research_worker.enqueue(
                     cur, research_worker.KIND_AUDIT,
                     {"channel_id": channel_id, "user_id": user["id"], "trigger": trigger,
-                     "audit_id": audit_id},
+                     "audit_id": audit_id,
+                     # The daily pipeline's audit prepares the channel context the
+                     # scheduled feed depends on, so it is scheduled work (P4),
+                     # not competitor intelligence (P5). Without this a fresh
+                     # channel's context never runs under Balanced.
+                     "class_hint": (_gt.P4_SCHEDULED if trigger == "daily"
+                                    else _gt.P5_INTELLIGENCE)},
                     f"channel_audit:{channel_id}:{audit_id}")
                 state = {"state": "queued", "stage": "waiting for the research queue",
                          "trigger": trigger, "job_id": job_id, "audit_id": audit_id,

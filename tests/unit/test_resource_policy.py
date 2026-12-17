@@ -119,6 +119,17 @@ def test_the_router_is_still_consulted_for_the_model():
     assert model_router.select("creative", available_gb=16.0) is None
 
 
+def test_a_producer_may_reclassify_a_job_purpose(monkeypatch):
+    """The daily pipeline's channel audit is scheduled feed work, not competitor
+    intelligence, so Balanced admits it and a fresh channel gets its context."""
+    audit = "channel_audit.v2"
+    assert golden_time.job_class(audit, {"priority": 2}) == golden_time.P5_INTELLIGENCE
+    hinted = {"priority": 2, "class_hint": golden_time.P4_SCHEDULED}
+    assert golden_time.job_class(audit, hinted) == golden_time.P4_SCHEDULED
+    assert golden_time.job_class(audit, {"priority": 2, "class_hint": 99}) \
+        == golden_time.P5_INTELLIGENCE
+
+
 def test_the_footprint_uses_the_window_the_call_will_request():
     """A footprint measured at the 65,536-token default is not the cost of the
     same model at the 8,192-token window the pipeline uses."""
