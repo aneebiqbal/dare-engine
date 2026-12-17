@@ -24,8 +24,9 @@
   ],
   "release_branch": {
     "name": "release/0.3.0",
-    "head": "34bb7edb",
-    "based_on": "70b6a196",
+    "head": "a26477bb",
+    "head_note": "merge of the integration specialist's final doc commits (873e2ab4) with this mission's hardware/benchmark work",
+    "based_on": "722056c1",
     "worktree": "/Users/mac/Desktop/products/clipdesk-m031-2",
     "pushed": false,
     "push_note": "AGENTS.md: do not push or deploy unless the task authorizes it. The mission authorizes commits, not a push."

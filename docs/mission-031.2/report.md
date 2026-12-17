@@ -20,7 +20,7 @@ below. Nothing of theirs was overwritten, reset or stashed.
 | Fact | Value |
 | --- | --- |
 | Authoritative release branch | **`release/0.3.0`** |
-| Head | **`d12f5fe1`** |
+| Head | **`a26477bb`** (merge of the integration specialist's final commits with this mission's work) |
 | Based on | `722056c1` (the integration specialist's 0.3.0 build commit) |
 | Worktree | `/Users/mac/Desktop/products/clipdesk-m031-2` (isolated; detached from the shared tree) |
 | Pushed | **no** — AGENTS.md authorises commits, not a push or deploy |
