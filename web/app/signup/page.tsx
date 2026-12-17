@@ -8,7 +8,7 @@ export default function SignUpPage() {
     <AuthLayout
       index="Create account"
       title="Create your account"
-      lede="One account, your own private organization. Bring an invite code if you have one."
+      lede="One account, your own private organization. On your own copy of Clipdesk no invite code is needed."
     >
       <AuthCard>
         <SignUp />
