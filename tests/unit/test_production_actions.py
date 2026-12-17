@@ -288,3 +288,41 @@ def test_the_production_dispatch_finishes_the_job(monkeypatch):
                 assert cur.fetchone()[0] == "done"
     finally:
         _cleanup(user_id, idea_id)
+
+
+@needs_db
+def test_auto_prepare_queues_the_demonstration_once_and_only_for_its_owner():
+    """Mission 031: the strongest qualified ideas are prepared automatically.
+
+    The Brain may prepare; it never approves, records or publishes. An idea that
+    already has a demonstration is skipped, and another owner's idea is never
+    prepared.
+    """
+    user_id, idea_id = _seed()
+    try:
+        from app import db
+
+        queued = pa.auto_prepare({"id": user_id}, [idea_id])
+        assert len(queued) == 1 and queued[0]["action"] == "prepare_demonstration"
+        # Idempotent at the same revision: the same action row, no second job.
+        again = pa.auto_prepare({"id": user_id}, [idea_id])
+        assert [row["id"] for row in again] == [queued[0]["id"]]
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT count(*) FROM production_actions WHERE idea_id = %s",
+                            (idea_id,))
+                assert int(cur.fetchone()[0]) == 1
+                cur.execute(
+                    "INSERT INTO workshop_versions "
+                    "(id, idea_id, user_id, html, kind, preview_token) "
+                    "VALUES (%s,%s,%s,'<html></html>','generate',%s)",
+                    (str(uuid.uuid4()), idea_id, user_id, uuid.uuid4().hex))
+        assert pa.auto_prepare({"id": user_id}, [idea_id]) == []
+        assert pa.auto_prepare({"id": str(uuid.uuid4())}, [idea_id]) == []
+    finally:
+        from app import db
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM workshop_versions WHERE idea_id = %s", (idea_id,))
+        _cleanup(user_id, idea_id)

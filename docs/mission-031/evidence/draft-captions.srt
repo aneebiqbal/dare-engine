@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:04,000
+I'm going to show you how AI coding tools fail when you're not in the terminal.
+
+2
+00:00:15,000 --> 00:00:19,000
+The test will will test whether that embedding these tools in web applications creates rendering issues.
+
+3
+00:00:30,000 --> 00:00:34,000
+I'm going to reveal how this problem affects real-world adoption.
