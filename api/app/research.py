@@ -773,6 +773,14 @@ def start_scheduler(autonomous: bool = True) -> None:
                 ok, _ = golden_time.admit(kind, {"priority": PRIORITY_BACKGROUND})
                 return ok
 
+            def admitted_light(kind: str) -> bool:
+                # Scheduled daily discovery is retrieval-first: it must run on
+                # battery or low memory so the feed never starves. The heavy
+                # model calls inside it are deferred by the normal gate.
+                ok, _ = golden_time.admit(
+                    kind, {"priority": PRIORITY_BACKGROUND}, lightweight=True)
+                return ok
+
             try:
                 from .intelligence import daily_topic_research
 
@@ -799,7 +807,7 @@ def start_scheduler(autonomous: bool = True) -> None:
             try:
                 from . import daily_pipeline
 
-                if admitted("channel_daily.v2"):
+                if admitted_light("channel_daily.v2"):
                     with background():
                         daily_pipeline.scan_due()
             except Exception:

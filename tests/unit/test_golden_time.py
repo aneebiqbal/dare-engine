@@ -278,3 +278,24 @@ def test_a_busy_machine_still_defers_it(monkeypatch):
                         lambda sample=None: ["Only 1.0 GB free"])
     ok, reason = golden_time.admit("knowledge.refresh", {"priority": 2})
     assert not ok and "1.0 GB" in (reason or "")
+
+
+def test_lightweight_admission_runs_a_scheduled_edition_on_battery(monkeypatch):
+    """Retrieval-first daily discovery must not starve because of heavy-inference
+    resources: battery or low memory defers the model calls, not the feed."""
+    def _blockers(sample=None):
+        return ["The computer is on battery power."]
+
+    monkeypatch.setattr(golden_time, "mode", lambda: "balanced")
+    monkeypatch.setattr(golden_time, "resource_blockers", _blockers)
+    heavy_ok, _ = golden_time.admit("channel_daily.v2", {"priority": 2})
+    assert heavy_ok is False
+    light_ok, reason = golden_time.admit(
+        "channel_daily.v2", {"priority": 2}, lightweight=True)
+    assert light_ok is True, reason
+
+
+def test_lightweight_admission_still_respects_pause(monkeypatch):
+    monkeypatch.setattr(golden_time, "mode", lambda: "paused")
+    ok, _ = golden_time.admit("channel_daily.v2", {"priority": 2}, lightweight=True)
+    assert ok is False

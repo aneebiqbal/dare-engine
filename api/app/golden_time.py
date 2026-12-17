@@ -265,8 +265,17 @@ def unreviewed_ready_scripts() -> int:
         return 0
 
 
-def admit(kind: str | None, payload: dict | None = None) -> tuple[bool, str | None]:
-    """May this job start now? Returns (allowed, reason-when-not)."""
+def admit(kind: str | None, payload: dict | None = None,
+          *, lightweight: bool = False) -> tuple[bool, str | None]:
+    """May this job start now? Returns (allowed, reason-when-not).
+
+    ``lightweight=True`` is the retrieval-only class: it still respects the
+    operator's mode (paused/interactive) and the machine's class policy, but it
+    does not require the spare memory a model call needs. Scheduled daily
+    discovery uses it, so an unfinished video or a laptop on battery never
+    starves the daily feed; the heavy model calls inside the run are deferred by
+    this same gate when the resources are not there.
+    """
     current = mode()
     if current == "paused":
         return False, "Autonomous execution is paused."
@@ -274,10 +283,6 @@ def admit(kind: str | None, payload: dict | None = None) -> tuple[bool, str | No
     if job_class_id not in admitted_classes():
         return False, (f"{current} mode does not admit "
                        f"{CLASS_LABELS[job_class_id]}.")
-    # A person's own request, and work resuming from an interruption, are not
-    # background: they are the user's own work, so the mode's class list decides
-    # them, not the machine's spare capacity. Only background classes
-    # (P2 and up) are gated on resources — that is what "spare capacity" means.
     if job_class_id < P2_DEVELOP:
         return True, None
     # New *topic* research yields while finished videos wait. Scheduled daily
@@ -295,6 +300,8 @@ def admit(kind: str | None, payload: dict | None = None) -> tuple[bool, str | No
         if waiting >= cap:
             return False, (f"{waiting} finished videos are waiting for your review; "
                            "new research waits until you archive, approve or record.")
+    if lightweight:
+        return True, None
     blockers = resource_blockers()
     if blockers:
         return False, " ".join(blockers)
