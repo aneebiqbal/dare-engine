@@ -106,6 +106,10 @@ jobs:
       CLIPDESK_TEST_ISOLATE: "1"
       DATABASE_URL: postgresql://clipdesk:clipdesk@127.0.0.1:15432/clipdesk_test
       DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@127.0.0.1:15432/clipdesk_test
+      # The suite exercises the recorded reply and the saved sample feed. Those
+      # are test-only fixtures, opted in here explicitly; a distributed build
+      # never sets this (see scripts/package-desktop.sh).
+      CLIPDESK_ALLOW_SAMPLE_FIXTURES: "true"
     steps:
       - uses: actions/checkout@v4
 
