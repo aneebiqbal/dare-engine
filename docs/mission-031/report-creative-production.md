@@ -304,10 +304,11 @@ the parallel mission's in-flight work (`creative.py`, `golden_time.py`,
 `docs/claim-validation-evaluation.md`, `scripts/bench_clipdesk_models.py`); none
 of it was staged or committed here.
 
-`scripts/check_licenses.py`: ok. Full suite on the shared tree: **2381 passed,
-3 skipped, 0 failed**. CI: `6c91c3b0` success; the later commits were queued/in
-progress at the time of writing. Pushing to `main` triggers the repository's
-authorized CI deploy; `6c91c3b0` deployed successfully.
+`scripts/check_licenses.py`: ok. Full suite on the shared tree: **2383 passed,
+3 skipped, 0 failed**. CI: `515e07ca` and earlier completed success; the last two
+commits were queued/in progress at the time of writing. Pushing to `main`
+triggers the repository's authorized CI deploy; `6c91c3b0` and `515e07ca`
+deployed successfully.
 
 ---
 
