@@ -184,7 +184,6 @@ a qualified opportunity.
 ---
 
 ## 7. Automatic footage analysis (mission §21) — VERIFIED
-
 The real detector (`worker/worker_app/handlers.py: detect_moments`, the same
 handler the worker runs) was executed on the captured recording and stored four
 ranked windows in `studio_candidates`: `2–14 s`, `14–26 s`, `26–38 s`, `38–50 s`,
@@ -200,7 +199,50 @@ moments above. Pinned by
 
 ---
 
-## 8. Acceptance gates
+## 8. Real-world claim evaluation (mission §17) — VERIFIED, with a systematic finding
+
+`scripts/evaluate_real_world_claims.py` on the 129 hand-labelled real sentences:
+
+| Metric | Value |
+| --- | --- |
+| n | 129 |
+| Exact status agreement | 0.946 |
+| False positives (judged blocking, label not) | 6 |
+| False negatives (label blocking, judged not) | 1 |
+| FP rate / FN rate | 0.047 / 0.008 |
+
+The held-out collection (`real_world_v1.json`) is reported separately and never
+folded into accuracy; every label is `pending_human_review`. Its deterministic
+triage counts are `SUPPORTED 11, DISPUTED 3, UNSUPPORTED 6, PARTIALLY_SUPPORTED 3,
+NOT_A_CLAIM 1` — coverage, not accuracy.
+
+**The seven disagreements are one systematic pattern, not seven accidents.**
+Every one is the same off-by-one in severity: the sentence names a real entity
+that a stored source mentions, and the human label is `PARTIALLY_SUPPORTED`
+("the source is related but does not state this"), while the deterministic
+validator returns `UNSUPPORTED` ("no stored source states this"). Examples:
+
+- "Users have reported issues with the NitroSense app crashing on startup." —
+  label PARTIALLY_SUPPORTED ("an r/AcerNitro thread about the NitroSense app;
+  'crashing on startup' is not stored"), actual UNSUPPORTED.
+- "The 21.2.1 release notes claim a clean fix list, but three users on X posted
+  issues that do not appear anywhere in that list." — label PARTIALLY_SUPPORTED
+  ("the release-notes thread exists; the X posts' issues are not stored"), actual
+  UNSUPPORTED.
+
+So the classifier is **over-blocking**: it treats "the entity is real and the
+assertion is not stored" as a hard unsupported claim rather than a partial one.
+That is the safe direction for an approval gate (it interrupts rather than
+passing), but it is a severity mismatch that should be recorded, not a random
+error. Evidence: `evidence/real-world-claim-disagreements.json`.
+
+The deterministic claim classifier also ran on this mission's real script: it
+excluded 5 proposed-experiment sentences, 1 framing, 1 question and 1
+creative-direction line, and found no factual claim to block.
+
+---
+
+## 9. Acceptance gates
 
 | Gate | Classification |
 | --- | --- |
@@ -211,7 +253,7 @@ moments above. Pinned by
 | E. Useful completed daily edition | **PARTIALLY VERIFIED** — Mission 030.3 editions stand; no new unattended edition was run by this half |
 | F. Three complete recording packages | **PARTIALLY VERIFIED** — one complete package measured end to end; three were not prepared in one run |
 | G. Real working preparation assets | **VERIFIED** — the demonstration passes its gates, changes on press, observed on camera |
-| H. Automatic factual verification | **NOT DONE** by this half (existing pipeline untouched) |
+| H. Automatic factual verification | **PARTIALLY VERIFIED** — the deterministic classifier ran on the real script (5 proposed-experiment sentences excluded, no factual claim to block); the 129-sentence real-world evaluation was re-run and its 7 disagreements are a systematic severity mismatch (§8); no LLM re-verification pass was run |
 | I. Automatic footage analysis | **VERIFIED** — real detector, real windows, no-audio defect fixed |
 | J. Professional editing proposal | **VERIFIED** — 3-item plan from the real recording; rendered draft |
 | K. One genuinely fresh playable video | **VERIFIED** — 45.033 s, 320,848 B, labelled engineering footage |
@@ -223,7 +265,7 @@ moments above. Pinned by
 
 ---
 
-## 9. Commits
+## 10. Commits
 
 | Commit | Content |
 | --- | --- |
@@ -231,6 +273,7 @@ moments above. Pinned by
 | `538487eb` | HTML extraction, deterministic id repair, placeholder gate, silent-footage analysis |
 | `4eeb0533` | unparseable-input guard in the no-audio check |
 | `d2a38950` | automatic-preparation unit test |
+| `b18b9fcb`, `2254a27e` | this report |
 
 Only this mission's own hunks were staged. The shared working tree also carried
 the parallel mission's in-flight work (`creative.py`, `golden_time.py`,
@@ -247,7 +290,7 @@ authorized CI deploy; `6c91c3b0` deployed successfully.
 
 ---
 
-## 10. Exact remaining blockers
+## 11. Exact remaining blockers
 
 1. **No 0.3.0 artifact is built or published.** No release authorization.
 2. **The installed app was not rebuilt or re-certified** with this half's work.

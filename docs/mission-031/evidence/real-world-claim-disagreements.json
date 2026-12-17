@@ -1,0 +1,57 @@
+{
+ "n": 129,
+ "exact": 0.946,
+ "false_positives": 6,
+ "false_negatives": 1,
+ "disagreements": [
+  {
+   "sentence": "Reddit discussions indicate a shift from manual code writing to managing AI agents.",
+   "label": "PARTIALLY_SUPPORTED",
+   "actual": "UNSUPPORTED",
+   "label_reason": "the cited r/AgentsOfAI thread is about the evolution of programming; the shift to managing agents is not stored",
+   "actual_reason": "no stored source states this"
+  },
+  {
+   "sentence": "The 21.2.1 release notes claim a clean fix list, but three users on X posted issues that do not appear anywhere in that list.",
+   "label": "PARTIALLY_SUPPORTED",
+   "actual": "UNSUPPORTED",
+   "label_reason": "the release-notes thread exists; the X posts' issues are not stored",
+   "actual_reason": "a source mentions 2121, but not what this sentence says about it"
+  },
+  {
+   "sentence": "All three X posts (e7, e9, e11) and the 21.2.1 thread (e1) landed on 2026-12-02, making this a same-day community signal no one has tested yet.",
+   "label": "PARTIALLY_SUPPORTED",
+   "actual": "UNSUPPORTED",
+   "label_reason": "the stored publication dates match; 'no one has tested' is unsupported",
+   "actual_reason": "a source mentions X, but not what this sentence says about it"
+  },
+  {
+   "sentence": "The 21.2.1 release-notes thread (e1) and a same-day X post (e7) went up this week, meaning users are updating right now and have no side-by-side reference.",
+   "label": "PARTIALLY_SUPPORTED",
+   "actual": "UNSUPPORTED",
+   "label_reason": "the thread and X post dates are stored; 'users updating right now' is not",
+   "actual_reason": "a source mentions 2121, but not what this sentence says about it"
+  },
+  {
+   "sentence": "With Cyber Monday deals, you can get these tools at a discounted price, which is a great opportunity for solo creators.",
+   "label": "UNSUPPORTED",
+   "actual": "PARTIALLY_SUPPORTED",
+   "label_reason": "nothing stored says AI editing tools are discounted",
+   "actual_reason": "a source confirms part of it (30% of its terms)"
+  },
+  {
+   "sentence": "Users have reported issues with the NitroSense app crashing on startup.",
+   "label": "PARTIALLY_SUPPORTED",
+   "actual": "UNSUPPORTED",
+   "label_reason": "an r/AcerNitro thread about the NitroSense app; 'crashing on startup' is not stored",
+   "actual_reason": "a source mentions NitroSense, but not what this sentence says about it"
+  },
+  {
+   "sentence": "NitroSense app users have reported various issues with the software.",
+   "label": "PARTIALLY_SUPPORTED",
+   "actual": "UNSUPPORTED",
+   "label_reason": "a NitroSense app thread exists; the issues are not stored",
+   "actual_reason": "a source mentions NitroSense, but not what this sentence says about it"
+  }
+ ]
+}
