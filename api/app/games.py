@@ -13,6 +13,7 @@ import urllib.request
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from . import db, research
+from .config import settings
 from .keys import resolve
 from .research import sources_map
 from .paging import envelope, order_clause, parse
@@ -59,6 +60,10 @@ def _rawg(path: str, params: dict) -> dict | None:
 def _rawg_search(query: str) -> list[dict]:
     data = _rawg("games", {"search": query, "page_size": 10})
     if not data:
+        # No RAWG key: report an honest empty result. The saved games list is a
+        # development fixture and is never presented as a live search.
+        if not getattr(settings, "allow_sample_fixtures", False):
+            return []
         return [g for g in SAMPLE_GAMES if query.lower() in g["name"].lower()] or SAMPLE_GAMES[:1]
     out = []
     for game in data.get("results", []):

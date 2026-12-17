@@ -239,6 +239,15 @@ class Settings(BaseSettings):
     # The research gateway (api/app/research_gateway.py) never calls a paid
     # provider unless the request opts in AND this is true. Default off.
     research_gateway_allow_paid: bool = False
+    # Development fixtures (``llm_recorded.json``, ``research_sample.json`` and
+    # the saved games list) are test-only. A distributed build never sets this,
+    # so a public install cannot replay a canned AI reply or present a synthetic
+    # source list as live research. Development stacks and the test suite set it
+    # explicitly; see scripts/dev_stack.sh and the Makefile TEST_ENV.
+    allow_sample_fixtures: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "CLIPDESK_ALLOW_SAMPLE_FIXTURES", "ALLOW_SAMPLE_FIXTURES"))
     research_enabled: bool = True
     research_hour: int = 5
     research_timezone: str = "UTC"

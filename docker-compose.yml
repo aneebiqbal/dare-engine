@@ -81,6 +81,9 @@ services:
       # than on the coding-specialist default; empty falls back to SCRIPT_MODEL.
       CREATIVE_MODEL: ${CREATIVE_MODEL:-}
       LLM_RECORDED_RESPONSE: ${LLM_RECORDED_RESPONSE:-/app/app/llm_recorded.json}
+      # Development fixtures are opt-in. This compose file is a development
+      # stack, so it opts in; a distributed build never sets the variable.
+      CLIPDESK_ALLOW_SAMPLE_FIXTURES: ${CLIPDESK_ALLOW_SAMPLE_FIXTURES:-true}
       # A 14B local model can take minutes for a long structured script; 300 s
       # was too tight and produced silent fallbacks.
       LLM_TIMEOUT: ${LLM_TIMEOUT:-420}
@@ -165,6 +168,7 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:-clipdesk-dev-secret}
       S3_REGION: ${S3_REGION:-us-east-1}
       LLM_PROVIDER: ${LLM_PROVIDER:-stub}
+      CLIPDESK_ALLOW_SAMPLE_FIXTURES: ${CLIPDESK_ALLOW_SAMPLE_FIXTURES:-true}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}

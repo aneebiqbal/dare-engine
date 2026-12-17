@@ -212,6 +212,19 @@ def sample_feed() -> list[dict]:
     return data.get("sources", [])
 
 
+def _sample_fallback() -> list[dict]:
+    """The saved sample feed, only for an explicit test/dev run.
+
+    A production or distributed request with no source key gets an empty feed
+    and an honest ``source_fallback`` flag, never a synthetic YouTube/Reddit
+    list. ``sample_feed`` itself stays a pure reader so tests can assert on the
+    fixture; this is the gate every production caller goes through.
+    """
+    if not getattr(settings, "allow_sample_fixtures", False):
+        return []
+    return sample_feed()
+
+
 def gather_sources(game: dict) -> tuple[list[dict], bool]:
     """Return (sources, used_sample_fallback). Never raises.
 
@@ -224,7 +237,7 @@ def gather_sources(game: dict) -> tuple[list[dict], bool]:
         "reddit": bool(resolve("reddit_client") and resolve("reddit_secret")),
     }
     if not any(keyed.values()):
-        return sample_feed(), True
+        return _sample_fallback(), True
 
     sources: list[dict] = []
     for name, fetch in (
@@ -249,7 +262,7 @@ def gather_sources(game: dict) -> tuple[list[dict], bool]:
         seen.add(url)
         unique.append(source)
     if not unique:
-        return sample_feed(), True
+        return _sample_fallback(), True
     return unique, False
 
 

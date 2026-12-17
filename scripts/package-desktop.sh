@@ -52,6 +52,23 @@ find "$DIST/app" -name "__pycache__" -type d -prune -exec rm -rf {} + 2>/dev/nul
 find "$DIST/app" -name "*.pyc" -delete 2>/dev/null || true
 find "$DIST/app" -name ".DS_Store" -delete 2>/dev/null || true
 rm -f "$DIST/app/api/app/llm_recorded.json" "$DIST/app/api/app/research_sample.json"
+# Regression gate: a public binary must not carry a replayable fixture, and the
+# code that could read one must be the explicit opt-in gate rather than an
+# unguarded fallback. Fail the build here rather than ship a canned answer.
+for fixture in llm_recorded.json research_sample.json; do
+  if find "$DIST/app" -name "$fixture" -print -quit | grep -q .; then
+    echo "packaged app still contains $fixture" >&2
+    exit 1
+  fi
+done
+grep -q "allow_sample_fixtures" "$DIST/app/api/app/config.py" || {
+  echo "the sample-fixture gate is missing from the packaged app" >&2
+  exit 1
+}
+grep -q "_sample_fallback" "$DIST/app/api/app/research.py" || {
+  echo "research.py no longer gates the sample feed" >&2
+  exit 1
+}
 mkdir -p "$DIST/app/.pm2/py"
 for module in key_crypto platforms editorial platform_rules_seed; do
   [ -f "$ROOT/shared/$module.py" ] && cp "$ROOT/shared/$module.py" "$DIST/app/.pm2/py/"
@@ -320,6 +337,36 @@ find "$DIST" -xtype l -delete 2>/dev/null || true
 
 log "building the desktop bundle ($ARCH)"
 (cd "$ROOT/desktop" && npm run tauri build -- --target "$RUST_TARGET")
+
+# --- 8. seal the bundle, then rebuild the DMG ------------------------------
+# Tauri's DMG can ship a bundle that was never sealed: the executable carries a
+# linker ad-hoc signature while Contents/_CodeSignature is absent, so
+# `codesign --verify` and Gatekeeper reject a structurally valid app. Seal it
+# explicitly (adhoc unless a Developer ID identity is supplied), verify the
+# seal, and rebuild the DMG from the sealed bundle so the published artifact
+# is the one that was verified.
+APP=$(ls -d "$ROOT"/desktop/src-tauri/target/*/release/bundle/macos/*.app 2>/dev/null | head -1)
+[ -n "$APP" ] || { echo "no .app bundle was produced" >&2; exit 1; }
+IDENT="${CLIPDESK_SIGNING_IDENTITY:--}"
+log "sealing the application bundle (identity '$IDENT')"
+codesign --force --deep --sign "$IDENT" "$APP"
+codesign --verify --deep --strict "$APP"
+codesign -dv "$APP" 2>&1 | grep -q "Sealed Resources" || {
+  echo "the application bundle was not sealed" >&2
+  exit 1
+}
+BUNDLE_VERSION="$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")"
+DMG_NAME="Clipdesk_${BUNDLE_VERSION}_${ARCH}.dmg"
+DMG_DIR="$ROOT/desktop/src-tauri/target/$RUST_TARGET/release/bundle/dmg"
+mkdir -p "$DMG_DIR"
+rm -f "$DMG_DIR"/*.dmg
+STAGE="$WORK/dmg-stage"
+rm -rf "$STAGE" && mkdir -p "$STAGE"
+cp -Rc "$APP" "$STAGE/Clipdesk.app"
+ln -s /Applications "$STAGE/Applications"
+hdiutil create -volname Clipdesk -srcfolder "$STAGE" -fs HFS+ -format UDZO \
+  -o "$DMG_DIR/$DMG_NAME" >/dev/null
+log "rebuilt $DMG_NAME from the sealed bundle"
 
 log "verifying artifacts"
 # `tauri build --target <triple>` puts the bundle under target/<triple>/release;

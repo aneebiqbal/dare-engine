@@ -22,6 +22,11 @@ def get_llm() -> LLM:
                            and settings.llm_is_local),
         )
     if provider == "recorded":
+        # A recorded reply is a development fixture, not a live inference. It is
+        # replayed only when the deployment explicitly opts in; a distributed
+        # build that still carries the setting gets the honest stub refusal.
+        if not getattr(settings, "allow_sample_fixtures", False):
+            return StubLLM()
         return RecordedLLM(settings.llm_recorded_response)
     return StubLLM()
 

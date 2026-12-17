@@ -11,6 +11,7 @@ PYTHON := $(VENV)/bin/python
 # EXECUTION_MODE_DEFAULT=UNAVAILABLE keeps the recorded provider in charge for
 # tests; the normal run defaults a keyless development stack to REMOTE_WORKER.
 TEST_ENV := DEV_AUTH_ENABLED=true NEXT_PUBLIC_DEV_AUTH=1 LLM_PROVIDER=recorded \
+	CLIPDESK_ALLOW_SAMPLE_FIXTURES=true \
 	EXECUTION_MODE_DEFAULT=UNAVAILABLE \
 	RATE_LIMIT_REQUESTS=100000 RATE_LIMIT_AUTH=100000
 

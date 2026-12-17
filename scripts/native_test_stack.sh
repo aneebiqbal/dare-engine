@@ -14,6 +14,8 @@ export APP_ENV=development
 export LLM_PROVIDER="${LLM_PROVIDER:-recorded}"
 # Recorded responses live inside api/app; the container path is /app/app/...
 export LLM_RECORDED_RESPONSE="$ROOT/api/app/llm_recorded.json"
+# The recorded reply and sample research feed are test-only fixtures.
+export CLIPDESK_ALLOW_SAMPLE_FIXTURES=true
 export RATE_LIMIT_REQUESTS=100000
 export RATE_LIMIT_AUTH=100000
 export MLX_WHISPER_URL="${MLX_WHISPER_URL:-http://127.0.0.1:8798}"

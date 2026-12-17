@@ -38,6 +38,53 @@ def test_no_production_module_silently_uses_the_sample_feed():
         assert "sample_feed" not in source
 
 
+def test_sample_fixtures_are_opt_in(monkeypatch):
+    """With the flag off, a keyless run reports no sources, never the fixture."""
+    from app import research
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "allow_sample_fixtures", False)
+    monkeypatch.setattr(research, "resolve", lambda name: "")
+    monkeypatch.setattr(research, "_youtube_sources", lambda game: [])
+    monkeypatch.setattr(research, "_reddit_sources", lambda game: [])
+    monkeypatch.setattr(research, "_news_sources", lambda game: [])
+    sources, fallback = research.gather_sources({"name": "X", "slug": "x"})
+    assert sources == []
+    assert fallback is True
+
+
+def test_sample_fixtures_are_available_when_opted_in(monkeypatch):
+    from app import research
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "allow_sample_fixtures", True)
+    monkeypatch.setattr(research, "resolve", lambda name: "")
+    sources, fallback = research.gather_sources({"name": "X", "slug": "x"})
+    assert sources == research.sample_feed()
+    assert fallback is True
+
+
+def test_recorded_provider_is_opt_in(monkeypatch):
+    """A recorded reply is a fixture: without the flag it is the honest stub."""
+    from app import llm, settings_store
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "allow_sample_fixtures", False)
+    monkeypatch.setattr(settings, "llm_provider", "recorded")
+    monkeypatch.setattr(settings_store, "get", lambda key: "")
+    assert llm.get_llm().provider == "stub"
+
+
+def test_saved_games_are_opt_in(monkeypatch):
+    from app import games
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "allow_sample_fixtures", False)
+    monkeypatch.setattr(games, "resolve", lambda name: "")
+    monkeypatch.setattr(games, "_rawg", lambda path, params: None)
+    assert games._rawg_search("anything") == []
+
+
 def test_empty_sources_yield_no_invented_evidence(monkeypatch):
     monkeypatch.setattr(intelligence, "_youtube_configured", lambda: True)
     monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])

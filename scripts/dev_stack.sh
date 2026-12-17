@@ -179,6 +179,7 @@ common_env() {
     recorded)
       export LLM_PROVIDER=recorded
       export LLM_RECORDED_RESPONSE="$ROOT/api/app/llm_recorded.json"
+      export CLIPDESK_ALLOW_SAMPLE_FIXTURES=true
       ;;
     ollama)
       export LLM_PROVIDER=openai

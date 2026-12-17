@@ -47,6 +47,86 @@ fi
 "${ENV[@]}" LC_ALL=C "$RUNTIME/postgres/bin/initdb" -D "$TMP/pg" --auth=trust -U clipdesk \
   >/dev/null && echo "postgres initdb: ok"
 
+echo "== database authentication =="
+PG="$RUNTIME/postgres/bin"
+AUTHPORT="${CLIPDESK_AUTH_PORT:-$((55900 + $$ % 90))}"
+AUTHSOCK="$TMP/authsock"; mkdir -p "$AUTHSOCK"
+AUTHW="$TMP/authpw"; printf 'clipdesk-auth-test\n' > "$AUTHW"; chmod 600 "$AUTHW"
+AUTHPW="clipdesk-auth-test"
+
+auth_start() {
+  "${ENV[@]}" LC_ALL=C "$PG/pg_ctl" -D "$1" \
+    -o "-h 127.0.0.1 -p $AUTHPORT -k '$AUTHSOCK'" \
+    -l "$TMP/pg-auth.log" -t 60 start >/dev/null 2>&1
+}
+auth_stop() { "${ENV[@]}" LC_ALL=C "$PG/pg_ctl" -D "$1" -m fast stop >/dev/null 2>&1 || true; }
+# A loopback TCP connection succeeds only when the optional credential is right.
+tcp_ok() {
+  if [ -n "${1:-}" ]; then
+    PGCONNECT_TIMEOUT=5 "${ENV[@]}" PGPASSWORD="$1" "$PG/psql" -w \
+      -h 127.0.0.1 -p "$AUTHPORT" -U clipdesk -d postgres -c "select 1" >/dev/null 2>&1
+  else
+    PGCONNECT_TIMEOUT=5 "${ENV[@]}" "$PG/psql" -w \
+      -h 127.0.0.1 -p "$AUTHPORT" -U clipdesk -d postgres -c "select 1" >/dev/null 2>&1
+  fi
+}
+
+# Fresh install: every TCP connection requires the per-install credential.
+rm -rf "$TMP/dbfresh"
+"${ENV[@]}" LC_ALL=C "$PG/initdb" -D "$TMP/dbfresh" -U clipdesk \
+  --auth-local=trust --auth-host=scram-sha-256 --pwfile "$AUTHW" \
+  --encoding=UTF8 --locale=C >/dev/null 2>&1 \
+  || { echo "fresh auth initdb: FAILED" >&2; exit 1; }
+auth_start "$TMP/dbfresh"; sleep 1
+if tcp_ok; then
+  echo "fresh install accepted a passwordless TCP connection: FAILED" >&2
+  auth_stop "$TMP/dbfresh"; exit 1
+fi
+if ! tcp_ok "$AUTHPW"; then
+  echo "fresh install refused the per-install credential: FAILED" >&2
+  auth_stop "$TMP/dbfresh"; exit 1
+fi
+echo "fresh install: TCP requires the per-install credential: ok"
+auth_stop "$TMP/dbfresh"
+
+# Upgrade: a legacy trust database is tightened in place and keeps its data.
+rm -rf "$TMP/dbold"
+"${ENV[@]}" LC_ALL=C "$PG/initdb" -D "$TMP/dbold" -U clipdesk --auth=trust \
+  --encoding=UTF8 --locale=C >/dev/null 2>&1 \
+  || { echo "legacy initdb: FAILED" >&2; exit 1; }
+auth_start "$TMP/dbold"; sleep 1
+if ! tcp_ok; then
+  echo "legacy trust database refused a local connection: FAILED" >&2
+  auth_stop "$TMP/dbold"; exit 1
+fi
+PGCONNECT_TIMEOUT=5 "${ENV[@]}" "$PG/psql" -w -h 127.0.0.1 -p "$AUTHPORT" \
+  -U clipdesk -d postgres -v ON_ERROR_STOP=1 \
+  -c "ALTER ROLE clipdesk PASSWORD '$AUTHPW'" >/dev/null 2>&1 \
+  || { echo "upgrade ALTER ROLE: FAILED" >&2; auth_stop "$TMP/dbold"; exit 1; }
+python3 - "$TMP/dbold/pg_hba.conf" <<'PY' || { echo "upgrade pg_hba: FAILED" >&2; exit 1; }
+import sys, pathlib
+p = pathlib.Path(sys.argv[1]); out = []
+for line in p.read_text().splitlines():
+    parts = line.split()
+    if line.startswith("host") and parts and parts[-1] == "trust":
+        parts[-1] = "scram-sha-256"; out.append("\t".join(parts))
+    else:
+        out.append(line)
+p.write_text("\n".join(out) + "\n")
+PY
+"${ENV[@]}" LC_ALL=C "$PG/pg_ctl" -D "$TMP/dbold" reload >/dev/null 2>&1 \
+  || { echo "upgrade reload: FAILED" >&2; auth_stop "$TMP/dbold"; exit 1; }
+if tcp_ok; then
+  echo "upgrade left a passwordless TCP path: FAILED" >&2
+  auth_stop "$TMP/dbold"; exit 1
+fi
+if ! tcp_ok "$AUTHPW"; then
+  echo "upgrade refused the per-install credential: FAILED" >&2
+  auth_stop "$TMP/dbold"; exit 1
+fi
+echo "upgrade: trust database tightened, data preserved: ok"
+auth_stop "$TMP/dbold"
+
 echo "== host-path scan (load commands) =="
 HITS=0
 for f in "$RUNTIME"/node/bin/node \

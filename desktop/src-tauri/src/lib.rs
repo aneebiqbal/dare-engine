@@ -881,6 +881,114 @@ fn ca_bundle(paths: &Paths) -> String {
     String::new()
 }
 
+/// The per-install database credential, stored 0600 beside the data directory.
+/// A fresh install generates it from the system CSPRNG; an existing install
+/// adopts the same file so an upgrade keeps working. It is never a reusable
+/// default and never ships in the artifact.
+fn db_password_path(paths: &Paths) -> PathBuf {
+    paths.data.join("db_password")
+}
+
+fn restrict_owner_only(path: &Path) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+        .map_err(|e| format!("could not restrict {}: {e}", path.display()))
+}
+
+fn read_or_create_db_password(paths: &Paths) -> Result<String, String> {
+    let path = db_password_path(paths);
+    if let Ok(existing) = std::fs::read_to_string(&path) {
+        let password = existing.trim().to_string();
+        if !password.is_empty() {
+            return Ok(password);
+        }
+    }
+    let mut bytes = [0u8; 32];
+    let mut rng = std::fs::File::open("/dev/urandom")
+        .map_err(|e| format!("could not open /dev/urandom: {e}"))?;
+    rng.read_exact(&mut bytes)
+        .map_err(|e| format!("could not read /dev/urandom: {e}"))?;
+    let password: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    std::fs::write(&path, format!("{password}\n"))
+        .map_err(|e| format!("could not write the database credential: {e}"))?;
+    restrict_owner_only(&path)?;
+    Ok(password)
+}
+
+/// Upgrade an existing trust-authenticated database in place: give the role the
+/// install credential, require it for every TCP connection, and reload. Data is
+/// never deleted or rewritten; the local socket stays trust so the app's own
+/// children can always reach it. Returns true when a change was made.
+fn tighten_db_auth(
+    pg_ctl: &Path,
+    psql: &Path,
+    db_dir: &Path,
+    port: &str,
+    password: &str,
+) -> Result<bool, String> {
+    let hba = db_dir.join("pg_hba.conf");
+    let text = match std::fs::read_to_string(&hba) {
+        Ok(text) => text,
+        Err(_) => return Ok(false), // not our data directory layout: leave it alone
+    };
+    let trust_host = text
+        .lines()
+        .any(|line| line.starts_with("host") && line.split_whitespace().last() == Some("trust"));
+    if !trust_host {
+        return Ok(false);
+    }
+    let alter = Command::new(psql)
+        .args([
+            "-h",
+            "127.0.0.1",
+            "-p",
+            port,
+            "-U",
+            "clipdesk",
+            "-d",
+            "clipdesk",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-c",
+            &format!("ALTER ROLE clipdesk PASSWORD '{password}'"),
+        ])
+        .env("LC_ALL", "C")
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| format!("could not set the database credential: {e}"))?;
+    if !alter.status.success() {
+        return Err(String::from_utf8_lossy(&alter.stderr).trim().to_string());
+    }
+    let tightened: String = text
+        .lines()
+        .map(|line| {
+            let mut parts: Vec<&str> = line.split_whitespace().collect();
+            if line.starts_with("host") && parts.last() == Some(&"trust") && !parts.is_empty() {
+                let last = parts.len() - 1;
+                parts[last] = "scram-sha-256";
+                parts.join("\t")
+            } else {
+                line.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    std::fs::write(&hba, format!("{tightened}\n"))
+        .map_err(|e| format!("could not tighten pg_hba.conf: {e}"))?;
+    let reload = Command::new(pg_ctl)
+        .args(["-D", &db_dir.to_string_lossy(), "reload"])
+        .env("LC_ALL", "C")
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| format!("could not reload PostgreSQL: {e}"))?;
+    if !reload.status.success() {
+        return Err(String::from_utf8_lossy(&reload.stderr).trim().to_string());
+    }
+    Ok(true)
+}
+
 /// A cheap, install-stable fingerprint of a runtime archive: its size plus the
 /// head and tail bytes. Reading 128 KB is nothing next to extracting 230 MB.
 fn archive_fingerprint(source: &Path) -> Result<String, String> {
@@ -1045,16 +1153,26 @@ fn start_stack_inner(paths: &Paths, stack: &Stack, startup: &Startup) -> Result<
         .map_err(|e| format!("could not open log: {e}"))?;
 
     // First-run database initialisation. Data lives under the user's app data
-    // directory and survives application updates.
+    // directory and survives application updates. Every TCP connection requires
+    // the per-install credential; only the local socket (same user, same
+    // machine) stays trust, so another local account cannot read the database.
     let marker = db_dir.join("PG_VERSION");
+    let db_password = read_or_create_db_password(paths)?;
     if !marker.is_file() {
+        let pwfile = paths.data.join("db_password_init");
+        std::fs::write(&pwfile, format!("{db_password}\n"))
+            .map_err(|e| format!("could not write the init credential: {e}"))?;
+        restrict_owner_only(&pwfile)?;
         let status = Command::new(&initdb)
             .args([
                 "-D",
                 &db_dir.to_string_lossy(),
                 "-U",
                 "clipdesk",
-                "--auth=trust",
+                "--auth-local=trust",
+                "--auth-host=scram-sha-256",
+                "--pwfile",
+                &pwfile.to_string_lossy(),
                 // LC_ALL=C below would make initdb choose SQL_ASCII, and a
                 // SQL_ASCII database hands text back to psycopg as bytes. Pin
                 // UTF8 explicitly; C locale keeps sort order stable.
@@ -1067,6 +1185,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack, startup: &Startup) -> Result<
             .stderr(Stdio::piped())
             .output()
             .map_err(|e| format!("could not run initdb (PostgreSQL not bundled?): {e}"))?;
+        let _ = std::fs::remove_file(&pwfile);
         if !status.status.success() {
             return Err(String::from_utf8_lossy(&status.stderr).trim().to_string());
         }
@@ -1089,7 +1208,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack, startup: &Startup) -> Result<
         stage_detail(startup, "database", "starting PostgreSQL");
         // Quote the socket directory: app-data paths can contain spaces.
         let socket_arg = format!(
-            "-p {port} -k '{}'",
+            "-h 127.0.0.1 -p {port} -k '{}'",
             socket_dir.to_string_lossy().replace('\'', "'\\''")
         );
         let mut pg = Command::new(&pg_ctl);
@@ -1133,6 +1252,15 @@ fn start_stack_inner(paths: &Paths, stack: &Stack, startup: &Startup) -> Result<
     // First run only: create the application database. An "already exists"
     // error means a previous launch initialised it, which is fine.
     let createdb = tool("CLIPDESK_CREATEDB", &pg_bin.join("createdb"), "createdb");
+    // An install created before per-install credentials used trust for TCP.
+    // Upgrade it in place before the application connects, so the first run of
+    // this build is already authenticated and the owner's data is untouched.
+    let psql = tool("CLIPDESK_PSQL", &pg_bin.join("psql"), "psql");
+    match tighten_db_auth(&pg_ctl, &psql, &db_dir, &port, &db_password) {
+        Ok(true) => stage_detail(startup, "database", "secured the local database credential"),
+        Ok(false) => {}
+        Err(error) => return Err(error),
+    }
     let status = Command::new(&createdb)
         .args([
             "-h",
@@ -1144,6 +1272,7 @@ fn start_stack_inner(paths: &Paths, stack: &Stack, startup: &Startup) -> Result<
             "clipdesk",
         ])
         .env("LC_ALL", "C")
+        .env("PGPASSWORD", &db_password)
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .output()
@@ -1161,7 +1290,9 @@ fn start_stack_inner(paths: &Paths, stack: &Stack, startup: &Startup) -> Result<
     stage_done(startup, "database");
     stage_begin(startup, "application");
 
-    let database_url = format!("postgresql://clipdesk@127.0.0.1:{port}/clipdesk");
+    let database_url = format!(
+        "postgresql://clipdesk:{db_password}@127.0.0.1:{port}/clipdesk"
+    );
     let api_port = ports.api.clone();
     let worker_port = ports.worker.clone();
     let web_port = ports.web.clone();
