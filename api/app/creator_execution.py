@@ -1177,15 +1177,37 @@ def _freshness(idea: dict) -> dict:
     return {"label": label, "date": stamp.date().isoformat(), "days": days}
 
 
+def _preparation_method(film: dict) -> str:
+    """How this concept should be prepared: a browser demonstration, or a
+    concise recording brief when the idea needs a real tool, audio, a physical
+    experiment or an external comparison a browser page cannot perform.
+
+    Not every idea should be forced into a browser demo; the blocker names the
+    method that actually applies.
+    """
+    concept = film.get("concept") or {}
+    plan = film.get("plan") or {}
+    text = " ".join([
+        str(concept.get("demonstration") or ""),
+        str(concept.get("visible_result") or ""),
+        " ".join(str(t) for t in (plan.get("tools") or [])),
+        str(plan.get("build_or_try") or ""),
+    ]).lower()
+    external = ("audio input", "microphone", "record your", "physical",
+                "hardware", "go outside", "camera", "buy ", "purchase")
+    return "brief" if any(k in text for k in external) else "demonstration"
+
+
 def _pick_payload(film: dict, idea: dict) -> dict:
     has_script = bool((idea.get("script") or {}).get("narrative"))
-    # Readiness is earned, not assumed: a concept is only "ready" when the
-    # script exists and, for a concept that shows something, a certified
-    # demonstration is approved. Anything missing is named, never hidden.
+    # Readiness is earned, not assumed: a concept is only "ready" when its
+    # script exists and the preparation its method requires is present. A
+    # browser demonstration is required only for a browser-demonstrable idea.
+    method = _preparation_method(film)
     blockers = []
     if not has_script:
         blockers.append("script")
-    if not idea.get("preview"):
+    if method == "demonstration" and not idea.get("preview"):
         blockers.append("demonstration")
     return {
         "id": idea.get("id"),
@@ -1213,6 +1235,7 @@ def _pick_payload(film: dict, idea: dict) -> dict:
         "has_script": has_script,
         "script_state": idea.get("script_state"),
         "ready_blockers": blockers,
+        "preparation_method": method,
         "prep_ready": bool(film.get("prep_ready")) and not blockers,
         "lane": _lane(idea),
         "freshness": _freshness(idea),

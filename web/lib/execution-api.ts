@@ -146,6 +146,8 @@ export type DailyPick = {
   source_count: number;
   /** Preparation still missing (for example "script", "demonstration"). Empty = ready. */
   ready_blockers?: string[];
+  /** How this concept is prepared: a browser demonstration or a recording brief. */
+  preparation_method?: string;
   /** A prepared demonstration, when one is approved. Never a stand-in. */
   preview?: string | null;
 };

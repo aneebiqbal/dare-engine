@@ -161,6 +161,28 @@ def validate_demo(html: str) -> list[str]:
     used = set(re.findall(r"getElementById\(\s*['\"]([^'\"]+)['\"]\s*\)", html, re.I))
     if used - defined:
         gates.append("dangling_element_reference")
+    # Duplicate ids make getElementById return the first match, so the visible
+    # result can silently be a different element than the script updates.
+    ids = re.findall(r"id\s*=\s*['\"]([^'\"]+)['\"]", html, re.I)
+    if len(ids) != len(set(ids)):
+        gates.append("duplicate_id")
+    # A JSON wrapper is not a demonstration page. The plain-text completion path
+    # fixed the forced-JSON failure; this catches a provider that still answers
+    # JSON, so a wrapper is never stored as if it were the artifact.
+    if html.lstrip()[:1] in "{[":
+        gates.append("json_not_html")
+    # The result element must be reachable from the script: a control that does
+    # not update the result is exactly the "press does nothing" failure.
+    scripts = " ".join(re.findall(r"<script\b[^>]*>(.*?)</script>", html, re.I | re.S))
+    result_ids = [i for i in ids if re.search(r"result|out|status|count|log|message", i, re.I)]
+    if result_ids and scripts and not any(i in scripts for i in result_ids):
+        gates.append("unreachable_outcome")
+    # A page that promises a timer or a measured time but has no clock cannot
+    # keep that promise; the browser run would catch it, this catches it sooner.
+    if (re.search(r"\b(timer|countdown|seconds?|elapsed|reaction)\b", html, re.I)
+            and not re.search(r"setTimeout|setInterval|requestAnimationFrame|"
+                             r"Date\.now|performance\.now", html, re.I)):
+        gates.append("broken_timer")
     return gates
 
 
