@@ -1,13 +1,46 @@
 ---
 name: Creative invention
-version: 1.0.0
-summary: Generates a cited concept pool from the editable creative DNA and lab mechanisms, rejects tutorials and flat jokes, critiques and selects 4-5.
+version: 1.1.0
+summary: Generates a cited concept pool that answers the seven viewer-experience questions, rejects tutorials and subjects with no visual payoff, critiques and selects 4-5.
 model: creative_model|script_model
 ---
 
 # Creative invention
 
-`creative-invention` · v1.0.0 · creative_model|script_model.
+`creative-invention` · v1.1.0 · creative_model|script_model.
+
+## Viewer-experience contract (v1.1.0)
+
+A technically interesting subject is not a video. Every candidate must answer,
+in its fields (`api/app/creative.py:concept_instruction`,
+`CONCEPT_FIELDS`):
+
+1. **What will viewers see?** the main visual on screen, not the subject.
+2. **What actually happens?** the event that unfolds.
+3. **What changes?** the visible difference from beginning to end.
+4. **What creates curiosity?** the open question, never the conclusion.
+5. **What is surprising?** the turn, failure or number that contradicts the
+   viewer's assumption (`surprise`).
+6. **What is the payoff?** why it is worth watching to the end.
+7. **What must the creator physically do?** the concrete on-camera actions
+   (`creator_action`: which app, what is typed, clicked, held up).
+
+A candidate that cannot answer one of the seven is not ready. The generation
+contract requires `surprise` and `creator_action`.
+
+### Prioritised subjects (Mission 031)
+
+Unexpected software discoveries, original inventions, visual experiments,
+creative challenges, everyday technology humor, surprising comparisons,
+interesting new tools, unusual automation, useful transformations, and
+technology misconceptions tested honestly.
+
+### Rejected subjects
+
+Generic AI news, abstract patent explanations, dense tutorials, academic
+subjects with no visual payoff, complicated scripts, repeated browser gimmicks,
+and ideas whose production effort is unrealistic for this creator. The creator
+must understand what to make within one minute.
 
 ## What it decides
 

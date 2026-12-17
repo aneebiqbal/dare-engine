@@ -174,3 +174,32 @@ def test_critique_merges_a_model_defect(monkeypatch):
     criticisms, fallback = creative.critique({}, [SPECIFIC], [])
     assert fallback is False
     assert criticisms[0]["defect"] == "NO_DIFFERENTIATION"
+
+
+def test_the_generation_contract_requires_the_viewer_experience_fields():
+    text = creative.concept_instruction(None)
+    for question in ("SEE", "HAPPENS", "CHANGES", "CURIOUS", "SURPRISING",
+                     "PAYOFF", "physically"):
+        assert question in text, question
+    for field in ("surprise", "creator_action"):
+        assert field in creative.CONCEPT_FIELDS
+
+
+def test_same_experience_separates_a_rewording_from_a_new_treatment():
+    a = {"title": "Why quantum code fails without debugging",
+         "concept": {"premise": "Quantum error rates are too high to run a useful algorithm today.",
+                     "demonstration": "Run the same circuit on a simulator and a real device.",
+                     "visible_result": "The hardware result diverges from the ideal one.",
+                     "mechanism": "side_by_side_comparison"}}
+    reworded = {"title": "Why quantum code breaks without a debugger",
+                "concept": dict(a["concept"])}
+    assert creative.same_experience(a, reworded)["same_experience"] is True
+
+    different = {"title": "Watching a qubit lose its state",
+                 "concept": {"premise": "Decoherence happens faster than people expect.",
+                             "demonstration": "Record survival probability while the temperature rises.",
+                             "visible_result": "A curve drops to zero on screen.",
+                             "mechanism": "live_measurement"}}
+    verdict = creative.same_experience(a, different)
+    assert verdict["same_experience"] is False
+    assert verdict["mechanism"] != "live_measurement"

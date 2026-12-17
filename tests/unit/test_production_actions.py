@@ -291,6 +291,32 @@ def test_the_production_dispatch_finishes_the_job(monkeypatch):
 
 
 @needs_db
+def test_preparing_a_demonstration_stores_a_usable_preview_token(monkeypatch):
+    """Measured 2026-12-17: the automatic preparation inserted a workshop version
+    without ``preview_token`` (NOT NULL) and the action failed, so the creator's
+    concept never got its demonstration."""
+    user_id, idea_id = _seed()
+    try:
+        from app import db, workshop
+
+        monkeypatch.setattr(workshop, "generate",
+                            lambda *a, **k: ("<html><body>demo</body></html>",
+                                             {"gates": []}))
+        out = pa._prepare_demonstration({"id": user_id},
+                                        {"id": idea_id, "concept": {}}, {})
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT preview_token, html FROM workshop_versions WHERE id = %s",
+                    (out["version_id"],))
+                token, html = cur.fetchone()
+        assert token and len(token) >= 16
+        assert "demo" in html
+    finally:
+        _cleanup(user_id, idea_id)
+
+
+@needs_db
 def test_auto_prepare_queues_the_demonstration_once_and_only_for_its_owner():
     """Mission 031: the strongest qualified ideas are prepared automatically.
 

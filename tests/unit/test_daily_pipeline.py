@@ -496,3 +496,46 @@ def test_a_resource_park_does_not_hit_the_device_cap(monkeypatch):
     for _ in range(rw.MAX_PARKS + 1):
         rw.run_once("api-research-0")
     assert seen and seen[0].get("max_parks") == rw.RESOURCE_PARK_LIMIT
+
+
+# --- cross-interest originality ---------------------------------------------------------
+
+def _experience(title, premise, demo, payoff, mechanism, interest):
+    return _idea(1, title, interest=interest,
+                 concept={"premise": premise, "demonstration": demo,
+                          "visible_result": payoff, "mechanism": mechanism})
+
+
+def test_two_interests_do_not_both_get_the_same_video_under_different_titles():
+    """Measured 2026-12-17: one edition saved "Why Quantum Code Fails Without
+    Debugging" and "Why Quantum Code Breaks Without a Debugger" from two
+    interests. Different titles do not establish originality."""
+    a = _experience("Why quantum code fails without debugging",
+                    "Quantum error rates are too high to run a useful algorithm today.",
+                    "Run the same small circuit on a simulator and a real device and compare error counts.",
+                    "The real device's result diverges from the ideal one.",
+                    "side_by_side_comparison", "i1")
+    b = _experience("Why quantum code breaks without a debugger",
+                    "Quantum error rates are too high to run a useful algorithm today.",
+                    "Run the same small circuit on a simulator and a real device and compare error counts.",
+                    "The real device's result diverges from the ideal one.",
+                    "side_by_side_comparison", "i2")
+    picked, dropped = dp.select_ideas([a, b], [], limit=5)
+    assert len(picked) == 1
+    assert dropped and dropped[0]["reason"].startswith("repeats")
+
+
+def test_a_different_mechanism_on_the_same_subject_is_preserved():
+    a = _experience("Why quantum code fails without debugging",
+                    "Quantum error rates are too high to run a useful algorithm today.",
+                    "Run the same small circuit on a simulator and a real device and compare error counts.",
+                    "The real device's result diverges from the ideal one.",
+                    "side_by_side_comparison", "i1")
+    b = _experience("Watching a qubit lose its state in real time",
+                    "Decoherence happens faster than most people expect.",
+                    "Record a single qubit's survival probability as the environment temperature rises.",
+                    "A curve that drops to zero on screen.",
+                    "live_measurement", "i2")
+    picked, dropped = dp.select_ideas([a, b], [], limit=5)
+    assert [p["id"] for p in picked] == ["d1", "d1"] or len(picked) == 2
+    assert not any("repeats" in d["reason"] for d in dropped)

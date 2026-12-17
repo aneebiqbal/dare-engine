@@ -78,6 +78,12 @@ def capability_for_kind(kind: str | None) -> str:
 _KV_MARGIN_GB = 8.0
 _KV_MARGIN_RATIO = 0.5
 
+# A fit check that compares a model's footprint against *exactly* the free
+# memory invites thrash: the operating system, the app and Ollama itself still
+# need room while the model is resident. Admission keeps this much headroom
+# unless the model is already loaded (its cost is already paid).
+_ADMISSION_HEADROOM_GB = float(os.environ.get("CLIPDESK_MEMORY_HEADROOM_GB", "2"))
+
 
 def _measured_context(model: dict) -> int | None:
     """The context window a measured ``footprint_gb`` was taken at."""
@@ -118,6 +124,18 @@ def footprint_gb(model: dict, context: int | None = None) -> float:
                 kv = max(0.0, measured - weights)
                 return round(weights + kv * float(context) / float(measured_ctx), 1)
         return measured
+    point = model.get("measured_footprint")
+    if isinstance(point, dict):
+        vram = point.get("vram_gb")
+        measured_ctx = point.get("context_length")
+        if isinstance(vram, (int, float)) and float(vram) > 0 \
+                and isinstance(measured_ctx, int) and measured_ctx > 0:
+            weights = float(model.get("resident_gb")
+                            or model.get("size_gb") or 0)
+            kv = max(0.0, float(vram) - weights)
+            if context:
+                return round(weights + kv * float(context) / float(measured_ctx), 1)
+            return round(float(vram), 1)
     size = float(model.get("resident_gb") or model.get("size_gb") or 8)
     return round(size + max(_KV_MARGIN_GB, size * _KV_MARGIN_RATIO), 1)
 
@@ -141,11 +159,14 @@ def _score(model: dict, capability: str, profile: str) -> float:
 
 def select(capability: str, *, profile: str = "automatic",
            resident: tuple[str, ...] = (), available_gb: float = 36.0,
-           requested: str | None = None, context: int | None = None) -> str | None:
+           requested: str | None = None, context: int | None = None,
+           headroom_gb: float = 0.0,
+           max_resident_gb: float | None = None) -> str | None:
     """Pick a model for ``capability``. Returns an Ollama tag or None.
 
     ``context`` is the window this call will request; it makes the fit check use
-    the memory the call actually needs (see ``footprint_gb``).
+    the memory the call actually needs (see ``footprint_gb``). ``headroom_gb``
+    is memory kept free for the OS and the caller on top of the model.
     """
     reg = registry()
     if requested:
@@ -162,13 +183,18 @@ def select(capability: str, *, profile: str = "automatic",
                 continue
             if not model.get("available", True):
                 continue
+            if max_resident_gb is not None and float(
+                    model.get("resident_gb") or model.get("size_gb") or 0) \
+                    > float(max_resident_gb):
+                continue
             size = footprint_gb(model, context)
             # A model already resident has already been paid for: its memory
             # is not part of what this call still needs, so it is reusable even
             # when the measured free memory is smaller than it. Without this, a
             # loaded creative model was rejected the moment the machine had
             # less free RAM than the model's size.
-            if size > float(available_gb) and name not in resident:
+            budget = float(available_gb) - float(headroom_gb)
+            if size > budget and name not in resident:
                 continue
             candidates.append((name, model))
         if candidates:
@@ -241,6 +267,7 @@ def for_stage(kind: str | None, explicit: str | None = None, *,
                       else available_gb),
         requested=None,
         context=context_budget(kind),
+        headroom_gb=_ADMISSION_HEADROOM_GB,
     )
 
 
@@ -355,6 +382,115 @@ def measure_available_gb() -> float | None:
         return None
 
 
+def headroom_gb() -> float:
+    """Memory admission keeps free on top of a model's footprint."""
+    return _ADMISSION_HEADROOM_GB
+
+
+def total_memory_gb() -> float | None:
+    """Total unified memory, or None when it cannot be read."""
+    try:
+        if pathlib.Path("/proc/meminfo").exists():
+            with open("/proc/meminfo", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.startswith("MemTotal:"):
+                        parts = line.split()
+                        return round(float(parts[1]) * 1024 / 1e9, 1)
+        import subprocess
+
+        out = subprocess.run(["sysctl", "-n", "hw.memsize"],
+                             capture_output=True, text=True, timeout=5).stdout.strip()
+        return round(int(out) / 1e9, 1) if out.isdigit() else None
+    except Exception:  # noqa: BLE001 - informational only
+        return None
+
+
+def hardware_profiles() -> dict:
+    return registry().get("hardware_profiles", {})
+
+
+def hardware_tier(total_gb: float | None = None) -> str:
+    """The compatibility tier this machine belongs to.
+
+    The tiers are targets, not guarantees: the largest tier whose stated memory
+    does not exceed the machine is the match, so a 38.7 GB Mac is a 36 GB
+    target rather than being promised the 48 GB one.
+    """
+    total = total_memory_gb() if total_gb is None else float(total_gb)
+    if total is None or total <= 0:
+        return "unknown"
+    best = "8"
+    for key in hardware_profiles():
+        bare = key.rstrip("+")
+        try:
+            value = float(bare)
+        except ValueError:
+            continue
+        if value <= total:
+            best = key
+    return best
+
+
+def recommended_profile(total_gb: float | None = None) -> dict:
+    """What the registry recommends for this machine's tier."""
+    tier = hardware_tier(total_gb)
+    profiles = hardware_profiles()
+    entry = dict(profiles.get(tier) or {})
+    entry["tier"] = tier
+    entry["total_gb"] = total_memory_gb() if total_gb is None else float(total_gb)
+    return entry
+
+
+def hardware_report() -> dict:
+    """One honest reading of the machine and what fits on it now.
+
+    Combines the real total and free memory with each installed model's
+    measured footprint at the window the pipeline would request. A model is
+    listed as fitting only when its footprint plus admission headroom is within
+    the free memory, or it is already resident.
+    """
+    from . import golden_time
+
+    sample = golden_time.probe()
+    total = total_memory_gb()
+    tier = hardware_tier(total)
+    prof = recommended_profile(total)
+    resident = set(resident_models())
+    avail = sample.get("available_gb")
+    rows = []
+    for name, model in models().items():
+        context = context_budget("ideate")
+        footprint = footprint_gb(model, context)
+        fits = None
+        if avail is not None and footprint is not None:
+            fits = name in resident or footprint + _ADMISSION_HEADROOM_GB <= float(avail)
+        rows.append({
+            "model": name,
+            "available": bool(model.get("available", True)),
+            "resident": name in resident,
+            "capabilities": model.get("capabilities") or [],
+            "weights_gb": model.get("resident_gb") or model.get("size_gb"),
+            "footprint_gb": footprint,
+            "measured": bool(model.get("measured_footprint") or model.get("footprint_gb")),
+            "fits_now": fits,
+        })
+    return {
+        "total_gb": total,
+        "tier": tier,
+        "tier_label": prof.get("label"),
+        "recommended_profile": prof.get("router_profile"),
+        "max_context": prof.get("max_context"),
+        "heavy_creative": prof.get("heavy_creative"),
+        "resident_budget_gb": prof.get("resident_budget_gb"),
+        "headroom_gb": _ADMISSION_HEADROOM_GB,
+        "available_gb": avail,
+        "swap_used_gb": sample.get("swap_used_gb"),
+        "load": sample.get("load"),
+        "power": sample.get("power"),
+        "models": rows,
+    }
+
+
 def plan_batch(requests: list[dict], *, profile: str = "automatic",
                resident: tuple[str, ...] = (), available_gb: float = 36.0) -> list[dict]:
     """Group a set of inference requests so each model is loaded once.
@@ -433,6 +569,7 @@ def summary() -> dict:
     reg = registry()
     return {
         "path": REGISTRY_PATH,
+        "hardware": hardware_report(),
         "profiles": list(reg.get("profiles", {})),
         "models": {
             name: {

@@ -106,17 +106,25 @@ def test_hybrid_uses_an_authorized_remote_when_configured(monkeypatch):
 
 
 def test_no_model_that_fits_is_an_honest_deferral(monkeypatch):
-    """The router refuses to downgrade a creative task, so on a 16 GB machine the
-    creative stage reports an honest 'nothing fits' rather than a silent 4B."""
-    policy = _policy("manual", "creative", SMALL_BATTERY, monkeypatch)
+    """A machine too small for even the mid-tier creative model is told so
+    honestly. Mission 031 added qwen3:8b (measured 5.8 GB), so a 16 GB machine
+    now gets a real creative model; a 4 GB one still gets nothing rather than a
+    silent non-creative downgrade."""
+    tiny = {"power": "battery", "available_gb": 7.0, "swap_used_gb": 1.0,
+            "load": 1.0}
+    policy = _policy("manual", "creative", tiny, monkeypatch)
     assert policy["allowed"] is False
     assert "fits" in policy["reason"]
+    assert _policy("manual", "creative", SMALL_BATTERY, monkeypatch)["allowed"] is True
 
 
 def test_the_router_is_still_consulted_for_the_model():
     model = model_router.select("reasoning", available_gb=16.0)
     assert model in model_router.models()
-    assert model_router.select("creative", available_gb=16.0) is None
+    # A 16 GB machine has a measured-fit creative model (qwen3:8b); a 4 GB one
+    # does not, and the router says None instead of degrading.
+    assert model_router.select("creative", available_gb=16.0) == "qwen3:8b"
+    assert model_router.select("creative", available_gb=4.0) is None
 
 
 def test_a_producer_may_reclassify_a_job_purpose(monkeypatch):

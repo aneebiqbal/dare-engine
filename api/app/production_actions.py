@@ -229,10 +229,16 @@ def _prepare_demonstration(user: dict, idea: dict, payload: dict) -> dict:
         raise
     with db.session() as conn:
         with conn.cursor() as cur:
+            # preview_token is NOT NULL and is the capability URL the sandbox is
+            # served from; without it the automatic preparation inserted an
+            # unusable row and failed the action.
+            version_id = str(uuid.uuid4())
             cur.execute(
-                "INSERT INTO workshop_versions (id, idea_id, user_id, html, kind, approved) "
-                "VALUES (%s, %s, %s, %s, 'generate', false) RETURNING id",
-                (str(uuid.uuid4()), idea["id"], user["id"], html))
+                "INSERT INTO workshop_versions "
+                "(id, idea_id, user_id, html, kind, approved, preview_token) "
+                "VALUES (%s, %s, %s, %s, 'generate', false, %s) RETURNING id",
+                (version_id, idea["id"], user["id"], html,
+                 workshop._token(version_id)))
             version_id = str(cur.fetchone()[0])
     return {"version_id": version_id, "gates": meta.get("gates") or [],
             "bytes": len(html)}
@@ -275,10 +281,13 @@ def _repair_demonstration(user: dict, idea: dict, payload: dict) -> dict:
         raise
     with db.session() as conn:
         with conn.cursor() as cur:
+            version_id = str(uuid.uuid4())
             cur.execute(
-                "INSERT INTO workshop_versions (id, idea_id, user_id, html, kind, approved) "
-                "VALUES (%s, %s, %s, %s, 'repair', false) RETURNING id",
-                (str(uuid.uuid4()), idea["id"], user["id"], html))
+                "INSERT INTO workshop_versions "
+                "(id, idea_id, user_id, html, kind, approved, preview_token) "
+                "VALUES (%s, %s, %s, %s, 'repair', false, %s) RETURNING id",
+                (version_id, idea["id"], user["id"], html,
+                 workshop._token(version_id)))
             version_id = str(cur.fetchone()[0])
     return {"version_id": version_id, "repaired": True,
             "before": gates, "after": meta.get("gates") or []}

@@ -393,7 +393,15 @@ def test_ideation_instructions_are_compact_and_keep_every_rule():
     # 2026-12-11: the proposed-experiment tense rule (~185 characters) — a
     # past-tense hook reported an experience the creator never had. Moved
     # deliberately again, with the rule present below.
-    assert len(text) < 5750, len(text)
+    # 2026-12-17 (Mission 031): the seven-question viewer-experience contract and
+    # the two new concept fields (~740 characters). Moved deliberately for the
+    # same reason: a requirement the generation contract now enforces.
+    assert len(text) < 6250, len(text)
+    flat_new = " ".join(creative.CONCEPT_INSTRUCTION.split())
+    for phrase in ("what will viewers SEE", "what actually HAPPENS",
+                   "what CHANGES", "SURPRISING", "PAYOFF", "physically",
+                   "no visual payoff"):
+        assert phrase in flat_new, phrase
     # Whitespace-normalised: the instruction is wrapped across lines, and its
     # wording has been revised several times; the guard is that each rule is
     # still present, not that a particular phrasing survives.

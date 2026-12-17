@@ -295,7 +295,7 @@ def select_ideas(candidates: list[dict], prior: list[dict], limit: int) -> tuple
     one interest are spread out (at most two from the same interest while
     others are available). Never padded.
     """
-    from .intelligence import dedupe_concepts
+    from .intelligence import dedupe_concepts, dedupe_edition
 
     rejected: list[dict] = []
     ok = []
@@ -307,6 +307,10 @@ def select_ideas(candidates: list[dict], prior: list[dict], limit: int) -> tuple
             rejected.append({"idea_id": idea.get("id"), "title": idea.get("title"), "reason": why})
     ok.sort(key=lambda i: (-(float(i.get("score") or 0)), str(i.get("created_at") or "")))
     kept, dupes = dedupe_concepts(ok, prior=prior)
+    # Titles differ across interests more often than premises do: two interests
+    # can return the same video under different wording. Compare the experience.
+    kept, edition_dupes = dedupe_edition(kept, prior=prior)
+    dupes = list(dupes) + list(edition_dupes)
     by_title = {i.get("title"): i for i in ok}
     for d in dupes:
         idea = by_title.get(d.get("title")) or {}
@@ -561,8 +565,8 @@ def _candidate_ideas(channel_id: str, run_ids: list[str], interest_of_topic: dic
     if not run_ids:
         return []
     rows = db.read(
-        "SELECT i.id::text, i.title, i.angle, i.topic_id::text, i.run_id::text, i.status, "
-        "i.editorial->>'verdict', "
+        "SELECT i.id::text, i.title, i.angle, i.concept, i.promise, i.topic_id::text, "
+        "i.run_id::text, i.status, i.editorial->>'verdict', "
         "CASE WHEN i.editorial->>'score' ~ '^-?[0-9]+([.][0-9]+)?$' "
         "THEN (i.editorial->>'score')::float8 END, "
         "coalesce(i.editorial->>'rejected', 'false') = 'true', "
@@ -573,11 +577,13 @@ def _candidate_ideas(channel_id: str, run_ids: list[str], interest_of_topic: dic
         "ORDER BY i.created_at", (channel_id, run_ids))
     out = []
     for r in rows:
-        out.append({"id": r[0], "title": r[1], "angle": r[2], "topic_id": r[3], "run_id": r[4],
-                    "status": r[5], "verdict": r[6], "score": r[7], "editorial_rejected": bool(r[8]),
-                    "evidence": int(r[9] or 0), "gates": _json(r[10], []) or [],
-                    "created_at": _iso(r[11]), "why_now": r[12],
-                    "interest_id": interest_of_topic.get(r[3])})
+        out.append({"id": r[0], "title": r[1], "angle": r[2], "concept": _json(r[3], {}) or {},
+                    "promise": r[4], "topic_id": r[5], "run_id": r[6],
+                    "status": r[7], "verdict": r[8], "score": r[9],
+                    "editorial_rejected": bool(r[10]),
+                    "evidence": int(r[11] or 0), "gates": _json(r[12], []) or [],
+                    "created_at": _iso(r[13]), "why_now": r[14],
+                    "interest_id": interest_of_topic.get(r[5])})
     return out
 
 
@@ -587,10 +593,11 @@ def _prior_ideas(channel_id: str, exclude: list[str]) -> list[dict]:
     from . import channel_context
 
     rows = db.read(
-        "SELECT title, angle FROM video_ideas WHERE channel_id = %s "
+        "SELECT title, angle, concept FROM video_ideas WHERE channel_id = %s "
         "AND NOT (id::text = ANY(%s)) ORDER BY updated_at DESC LIMIT 200",
         (channel_id, exclude or []))
-    prior = [{"title": r[0], "angle": r[1]} for r in rows if r[0]]
+    prior = [{"title": r[0], "angle": r[1], "concept": _json(r[2], {}) or {}}
+             for r in rows if r[0]]
     memory = channel_context.memory_slice(channel_id, "selection")
     known = {p["title"] for p in prior}
     prior += [{"title": t} for t in memory.get("titles") or [] if t not in known]

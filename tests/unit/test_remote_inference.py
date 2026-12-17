@@ -107,9 +107,12 @@ def test_adaptive_router_selects_a_model_when_a_profile_is_set(_cloud, monkeypat
     monkeypatch.setattr(_cloud, "model_profile", "automatic")
     monkeypatch.setattr(_cloud, "model_available_gb", 36.0)
     assert remote_inference.worker_model("video_script") == "qwen3.6:35b-mlx"
-    # A small budget has no creative model that fits: the router says so
-    # instead of silently handing the script to a small non-creative model.
+    # Mission 031 added a mid-tier creative model that fits an 8 GB machine
+    # (qwen3:8b, measured 5.8 GB). Below that the router still says no model
+    # rather than handing a creative script to a non-creative one.
     monkeypatch.setattr(_cloud, "model_available_gb", 8.0)
+    assert remote_inference.worker_model("video_script") == "qwen3:8b"
+    monkeypatch.setattr(_cloud, "model_available_gb", 4.0)
     assert remote_inference.worker_model("video_script") == ""
 
 

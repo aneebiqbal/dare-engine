@@ -19,6 +19,56 @@
       "note": "quality when it fits, else balanced"
     }
   },
+  "hardware_profiles": {
+    "8": {
+      "label": "8 GB unified memory",
+      "router_profile": "fast",
+      "max_context": 4096,
+      "heavy_creative": false,
+      "resident_budget_gb": 4,
+      "note": "small reasoning only; a creative model is not offered"
+    },
+    "16": {
+      "label": "16 GB unified memory",
+      "router_profile": "balanced",
+      "max_context": 8192,
+      "heavy_creative": "small_only",
+      "resident_budget_gb": 8,
+      "note": "a mid-size creative model fits at the pipeline window; the 27B/35B MLX models do not"
+    },
+    "24": {
+      "label": "24 GB unified memory",
+      "router_profile": "balanced",
+      "max_context": 8192,
+      "heavy_creative": "measured_fit",
+      "resident_budget_gb": 14,
+      "note": "the 27B fits only with headroom to spare; the 35B does not"
+    },
+    "32": {
+      "label": "32 GB unified memory",
+      "router_profile": "automatic",
+      "max_context": 16384,
+      "heavy_creative": "measured_fit",
+      "resident_budget_gb": 22,
+      "note": "the 35B MoE fits at the standard window"
+    },
+    "36": {
+      "label": "36 GB unified memory",
+      "router_profile": "automatic",
+      "max_context": 16384,
+      "heavy_creative": "measured_fit",
+      "resident_budget_gb": 24,
+      "note": "the 35B MoE fits; sustained load still defers under real pressure"
+    },
+    "48+": {
+      "label": "48 GB and above",
+      "router_profile": "quality",
+      "max_context": 32768,
+      "heavy_creative": true,
+      "resident_budget_gb": 32,
+      "note": "the strongest installed model is offered; residency is still policy, not a guarantee"
+    }
+  },
   "models": {
     "qwen3.8:27b-mlx": {
       "params": "27.8B",
@@ -47,6 +97,14 @@
       "measured_2026_12_06": {
         "note": "Production TEXT_INFERENCE job 2026-12-06: 11.7 tok/s, 1,833 completion tokens, 616 s. The 35B MoE is ~8x faster on the same work, so this dense 27B is the removal candidate once the cloud registry routes reasoning to the 35B.",
         "production_tok_s": 11.7
+      },
+      "measured_footprint": {
+        "context_length": 8192,
+        "vram_gb": 18.16,
+        "context_length_2": 16384,
+        "vram_gb_2": 18.16,
+        "measured_at": "2026-12-17",
+        "method": "ollama /api/ps size_vram after an empty-prompt load"
       },
       "measured_2026_12_05": {
         "creative_tok_s": 28.5,
@@ -98,7 +156,13 @@
           "note": "the 87.7 tok/s figure is a short 30-task benchmark; on production-shaped structured output with the machine otherwise busy it sustained ~31 tok/s, which is what set the run budgets"
         }
       },
-      "note": "MoE; 3B active per token, so decode is faster than the size suggests"
+      "note": "MoE; 3B active per token, so decode is faster than the size suggests",
+      "measured_footprint": {
+        "context_length": 8192,
+        "vram_gb": 23.13,
+        "measured_at": "2026-12-17",
+        "method": "ollama /api/ps size_vram after an empty-prompt load"
+      }
     },
     "muse-glimmer:30b-mlx": {
       "params": "30B",
@@ -179,6 +243,14 @@
         "reasoning_tok_s": 19.9,
         "schema_valid": "30/30",
         "note": "Slower than 27B on Clipdesk structured creative tasks; keep for coding-shaped work and residency fit"
+      },
+      "measured_footprint": {
+        "context_length": 8192,
+        "vram_gb": 10.43,
+        "context_length_2": 16384,
+        "vram_gb_2": 12.05,
+        "measured_at": "2026-12-17",
+        "method": "ollama /api/ps size_vram after an empty-prompt load"
       }
     },
     "qwen2.5-coder-16k:latest": {
@@ -260,7 +332,45 @@
           "note": "/api/ps size_vram with the model resident; the 2.5 GB weights understate the load by 5x, so the router fits on footprint"
         }
       },
-      "footprint_gb": 12.6
+      "footprint_gb": 12.6,
+      "measured_footprint": {
+        "context_length": 8192,
+        "vram_gb": 3.88,
+        "measured_at": "2026-12-17",
+        "method": "ollama /api/ps size_vram after an empty-prompt load"
+      }
+    },
+    "qwen3:8b": {
+      "params": "8.0B",
+      "active_params": "8.0B",
+      "size_gb": 4.9,
+      "resident_gb": 4.9,
+      "context": 32768,
+      "quant": "Q4_K_M",
+      "license": "Apache-2.0",
+      "capabilities": [
+        "creative",
+        "reasoning",
+        "tools"
+      ],
+      "quality": {
+        "creative": 0.62,
+        "coding": 0.6,
+        "speed": 0.85,
+        "reasoning": 0.62
+      },
+      "available": true,
+      "source": "ollama:qwen3:8b",
+      "verified": "2026-12-17",
+      "measured_footprint": {
+        "context_length": 8192,
+        "vram_gb": 5.8,
+        "context_length_2": 16384,
+        "vram_gb_2": 7.03,
+        "measured_at": "2026-12-17",
+        "method": "ollama /api/ps size_vram after an empty-prompt load"
+      },
+      "note": "Mid-tier creative model for 16 GB machines: 5.8 GB at the pipeline window, so it fits where the 27B/35B do not. Added 2026-12-17 after the 16 GB tier had no fitting creative model."
     },
     "qwen3-embedding:0.6b": {
       "params": "0.6B",

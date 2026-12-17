@@ -42,6 +42,7 @@ _CONCEPT_FIELDS = (
     "audience_problem", "premise", "demonstration", "visible_result",
     "viewer_transformation", "unique_contribution", "experiment_status",
     "archetype", "why_keep_watching", "effort", "humor_mechanism",
+    "mechanism", "surprise", "creator_action",
 )
 
 

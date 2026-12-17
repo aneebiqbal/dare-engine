@@ -51,9 +51,11 @@ def test_fast_profile_picks_the_small_model():
 
 
 def test_memory_limit_excludes_large_models():
-    # No creative model fits in 8 GB: the router must say so, not quietly hand
-    # back the smallest model (the 4B benchmarked as unusable for creative work).
-    assert model_router.select("creative", profile="quality", available_gb=8) is None
+    # The 27B/35B MLX models do not fit in 8 GB. The mid-tier 8B does (measured
+    # 5.8 GB at the pipeline window), so an 8 GB machine gets a real creative
+    # model; below that the router still says None rather than degrade.
+    assert model_router.select("creative", profile="quality", available_gb=8) == "qwen3:8b"
+    assert model_router.select("creative", profile="quality", available_gb=4) is None
 
 
 def test_resident_model_is_reused_over_a_better_cold_one():
@@ -70,9 +72,11 @@ def test_automatic_uses_the_strongest_model_that_fits():
     # The best *available* creative model is the installed, benchmarked 35B MoE
     # (30/30 schema, 87.7 tok/s median vs the 27B's 27.1).
     assert picked == "qwen3.6:35b-mlx"
-    # Under a tight budget it says None rather than picking a model that will
-    # not fit: a creative stage must not silently degrade to a small model.
-    assert model_router.select("creative", profile="automatic", available_gb=10) is None
+    # Under a tight budget it still gets a declared creative model when one
+    # fits, and says None rather than degrading to a non-creative model when
+    # none does.
+    assert model_router.select("creative", profile="automatic", available_gb=10) == "qwen3:8b"
+    assert model_router.select("creative", profile="automatic", available_gb=4) is None
 
 
 def test_vision_fallback_is_not_a_text_model():
@@ -299,3 +303,53 @@ def test_the_fit_check_uses_the_real_load_footprint_not_the_weights(monkeypatch)
     unmeasured = {"resident_gb": 18, "size_gb": 18, "available": True,
                   "capabilities": ["creative"], "quality": {"creative": 0.8}}
     assert model_router.footprint_gb(unmeasured) > 18
+
+
+def test_measured_footprint_replaces_the_generic_margin():
+    """Measured 2026-12-17 on the certification Mac: the 27B MLX model holds
+    18.16 GB at the 8,192-token window the pipeline requests. The old generic
+    margin priced it at 27 GB, so a machine that could hold it refused every
+    creative model."""
+    reg = model_router.registry()
+    big = reg["models"]["qwen3.8:27b-mlx"]
+    assert model_router.footprint_gb(big, 8192) < 20.0
+    assert model_router.footprint_gb(big, 8192) >= 18.0
+    assert model_router.footprint_gb(big, 16384) >= model_router.footprint_gb(big, 8192)
+
+
+def test_hardware_tiers_match_total_memory():
+    assert model_router.hardware_tier(8) == "8"
+    assert model_router.hardware_tier(16) == "16"
+    assert model_router.hardware_tier(24) == "24"
+    assert model_router.hardware_tier(38.7) == "36"
+    assert model_router.hardware_tier(64) == "48+"
+    prof = model_router.recommended_profile(16)
+    assert prof["router_profile"] == "balanced"
+    assert prof["heavy_creative"] == "small_only"
+
+
+def test_admission_keeps_headroom_over_the_model():
+    # 5.8 GB footprint + 2 GB headroom does not fit in 6 GB free.
+    assert model_router.select(
+        "creative", profile="automatic", available_gb=6.0,
+        context=8192, headroom_gb=model_router.headroom_gb()) is None
+    picked = model_router.select(
+        "creative", profile="automatic", available_gb=21.0,
+        context=8192, headroom_gb=model_router.headroom_gb())
+    assert picked == "qwen3.8:27b-mlx"
+    # A resident model has already been paid for, so headroom does not evict it.
+    assert model_router.select(
+        "creative", profile="automatic", available_gb=5.0,
+        context=8192, resident=("qwen3.8:27b-mlx",),
+        headroom_gb=model_router.headroom_gb()) == "qwen3.8:27b-mlx"
+
+
+def test_summary_reports_the_machine_and_what_fits(monkeypatch):
+    monkeypatch.setattr(model_router, "measure_available_gb", lambda: 30.0)
+    monkeypatch.setattr(model_router, "resident_models", lambda: ())
+    summary = model_router.summary()
+    hw = summary["hardware"]
+    assert hw["total_gb"] > 0
+    assert hw["tier"] in ("8", "16", "24", "32", "36", "48+")
+    big = next(r for r in hw["models"] if r["model"] == "qwen3.8:27b-mlx")
+    assert big["fits_now"] is True

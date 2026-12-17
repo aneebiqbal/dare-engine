@@ -296,6 +296,9 @@ CANDIDATE_SCHEMA = {
                     "effort": {"type": "string"},
                     "humor_mechanism": {"type": "string"},
                     "mechanism": {"type": "string"},
+                    # Mission 031 viewer-experience contract.
+                    "surprise": {"type": "string"},
+                    "creator_action": {"type": "string"},
                     "source_ids": {
                         "type": "array", "minItems": 1,
                         # A candidate may cite several corroborating sources; a
@@ -2388,6 +2391,46 @@ def dedupe_concepts(candidates: list[dict], prior: list[dict] | None = None,
             rejected_out.append({
                 "title": candidate.get("title"), "gates": [clash[0]],
                 "similar_to": clash[1], "stage": "dedupe",
+            })
+            continue
+        kept.append(candidate)
+    return kept, rejected_out
+
+
+def dedupe_edition(candidates: list[dict], prior: list[dict] | None = None
+                   ) -> tuple[list[dict], list[dict]]:
+    """Cross-interest de-duplication for one daily edition.
+
+    ``dedupe_concepts`` compares titles (and, against channel history,
+    concepts). Two interests in one edition can return the *same* video under
+    different titles — measured 2026-12-17: "Why Quantum Code Fails Without
+    Debugging" from one interest and "Why Quantum Code Breaks Without a
+    Debugger" from another both reached the report. Titles do not establish
+    originality, so this pass compares premise, creative mechanism and payoff
+    with ``creative.same_experience``: a shared subject with a different
+    mechanism or a different on-screen event survives.
+
+    Returns ``(kept, rejected)``; nothing is added to replace a drop.
+    """
+    kept: list[dict] = []
+    rejected_out: list[dict] = []
+    for candidate in candidates:
+        clash = None
+        if _has_concept_body(candidate):
+            for other in list(prior or []) + kept:
+                if not _has_concept_body(other):
+                    continue
+                try:
+                    verdict = creative.same_experience(candidate, other)
+                except Exception:  # noqa: BLE001 - one bad comparison must not
+                    continue       # cost the edition its other ideas
+                if verdict.get("same_experience"):
+                    clash = ("near_duplicate", other.get("title"))
+                    break
+        if clash:
+            rejected_out.append({
+                "title": candidate.get("title"), "gates": [clash[0]],
+                "similar_to": clash[1], "stage": "edition_dedupe",
             })
             continue
         kept.append(candidate)

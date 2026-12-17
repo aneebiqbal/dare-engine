@@ -450,7 +450,8 @@ def inference_policy(capability: str | None = None, *, kind: str | None = None,
         details = model_router.models().get(model) or {}
     else:
         selected = model_router.select(
-            cap, available_gb=float(available or 0.0), context=context)
+            cap, available_gb=float(available or 0.0), context=context,
+            headroom_gb=model_router.headroom_gb())
         details = (model_router.models().get(selected) or {}) if selected else {}
     resident = float(details.get("resident_gb") or details.get("size_gb") or 0.0)
     footprint = model_router.footprint_gb(details, context) if details else None
@@ -469,10 +470,12 @@ def inference_policy(capability: str | None = None, *, kind: str | None = None,
     if machine:
         result["reason"] = " ".join(machine)
         return result
-    if available is not None and footprint is not None \
-            and float(available) < footprint:
-        result["reason"] = (f"the {selected} model needs about {footprint} GB but "
-                            f"only {available} GB is free")
+    warm = selected in model_router.resident_models() if selected else False
+    if available is not None and footprint is not None and not warm \
+            and float(available) < footprint + model_router.headroom_gb():
+        result["reason"] = (f"the {selected} model needs about {footprint} GB plus "
+                            f"{model_router.headroom_gb():g} GB of headroom but only "
+                            f"{available} GB is free")
         return result
     if selected is None:
         result["reason"] = ("no installed model fits the memory that is free; "
@@ -488,6 +491,27 @@ def inference_policy(capability: str | None = None, *, kind: str | None = None,
         if small_battery and resident <= _BATTERY_SMALL_MODEL_GB:
             result["allowed"] = True
             return result
+        if small_battery:
+            # The strongest model that fits may still be too large for battery.
+            # A capability whose chain includes a small model (coding, vision)
+            # serves it with that; creative has no smaller model in its chain, so
+            # it correctly keeps deferring rather than degrading the work.
+            small_model = model_router.select(
+                cap,
+                profile=model_router._CAPABILITY_PROFILE.get(cap, "automatic"),
+                available_gb=float(available or 0.0), context=context,
+                headroom_gb=model_router.headroom_gb(),
+                max_resident_gb=_BATTERY_SMALL_MODEL_GB)
+            if small_model:
+                small_details = model_router.models().get(small_model) or {}
+                result["model"] = small_model
+                result["resident_gb"] = float(
+                    small_details.get("resident_gb")
+                    or small_details.get("size_gb") or 0.0)
+                result["footprint_gb"] = model_router.footprint_gb(
+                    small_details, context)
+                result["allowed"] = True
+                return result
         if remote_heavy:
             from .ai import longcat_available
 
@@ -590,6 +614,16 @@ def _active_counts() -> list[dict]:
             for c in sorted(counts)]
 
 
+def _hardware_summary() -> dict:
+    """The machine tier and what fits now; never raises into the status call."""
+    try:
+        from . import model_router
+
+        return model_router.hardware_report()
+    except Exception:  # noqa: BLE001 - a summary is informational
+        return {}
+
+
 def status() -> dict:
     """Everything the Autonomous controls show, in one read-only call."""
     sample = probe()
@@ -599,6 +633,10 @@ def status() -> dict:
         "mode": current,
         "modes": list(OPERATING_MODES),
         "resources": sample,
+        # What the machine is and what fits on it now, so a creator is told
+        # "waiting for available memory" in ordinary words rather than having to
+        # read model names and gigabytes.
+        "hardware": _hardware_summary(),
         "blockers": resource_blockers(sample),
         "admitted": [{"class": c, "label": CLASS_LABELS[c]} for c in classes],
         "queued": _queue_counts(),

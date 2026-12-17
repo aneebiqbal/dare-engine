@@ -403,6 +403,10 @@ CONCEPT_FIELDS = (
     # Advisory prose was not enough: a run generated ten wordings of one
     # question because nothing made the mechanism a discrete, checkable axis.
     "mechanism",
+    # The viewer-experience contract (Mission 031). A technically interesting
+    # subject is not a video: the candidate must say what is on screen, what
+    # happens, what changes, and what the creator physically does.
+    "surprise", "creator_action",
 )
 
 
@@ -423,11 +427,20 @@ def concept_instruction(creator: dict | None = None) -> str:
         "demonstration (what happens on screen); visible_result (the payoff the "
         "viewer sees); unique_contribution (what existing videos miss); "
         "humor_mechanism (the comic logic — misunderstanding, reversal, "
-        "constraint — not a random joke); effort (quick|moderate|heavy for THIS "
-        "creator); experiment_status (PROPOSED_EXPERIMENT | "
-        "CREATOR_SUPPLIED_EXPERIENCE | VERIFIED_COMPLETED_EXPERIMENT | "
-        "OBSERVED_EXTERNAL_RESULT | HYPOTHETICAL_OUTCOME).\n"
+        "constraint — not a random joke); surprise (the turn the viewer does not "
+        "expect); creator_action (what the creator physically does on camera); "
+        "effort (quick|moderate|heavy for THIS creator); experiment_status "
+        "(PROPOSED_EXPERIMENT | CREATOR_SUPPLIED_EXPERIENCE | "
+        "VERIFIED_COMPLETED_EXPERIMENT | OBSERVED_EXTERNAL_RESULT | "
+        "HYPOTHETICAL_OUTCOME).\n"
+        "Answer these seven questions: what will viewers SEE (the main visual, "
+        "not the subject); what actually HAPPENS; what CHANGES; what makes a "
+        "stranger CURIOUS (the open question, not the answer); what is "
+        "SURPRISING; what the PAYOFF is; and what the creator must physically "
+        "DO. A concept that cannot answer one of them is not ready.\n"
         "Rules:\n"
+        "- Reject generic AI news, abstract patent explanations, subjects with "
+        "no visual payoff, and ideas whose production effort is unrealistic.\n"
         "- Reject technical explainers, generic tutorials, boring product "
         "summaries, article recommendations, and 'I try X' packaging when the try "
         "is not the hook.\n"
@@ -2364,6 +2377,47 @@ def concept_similarity(a, b, common: set[str] | None = None,
         "shared_terms": sorted(set().union(*shared.values())) if shared else [],
         "same_direction": bool(same),
         "reasons": reasons or ["no field overlaps meaningfully"],
+    }
+
+
+def same_experience(a, b, common: set[str] | None = None,
+                    topic: str | None = None) -> dict:
+    """Whether two ideas from one edition are the *same viewer experience*.
+
+    Sharing a subject is not enough. Two interests can legitimately reach the
+    same topic; they are only duplicates when the creative mechanism and the
+    payoff agree, or when the premise repeats together with what the viewer
+    sees happen. This keeps a test and a comparison of one subject apart while
+    catching "Why X Fails Without Y" against "Why X Breaks Without Y".
+
+    Returns ``{"same_experience", "similarity", "fields", "mechanism",
+    "reasons"}``; it never decides on a bare title.
+    """
+    from . import playbook
+
+    sim = concept_similarity(a, b, common, topic)
+    fields = sim["fields"]
+    concept_a = _concept(a)
+    concept_b = _concept(b)
+    mech_a = playbook.mechanism_id(concept_a.get("mechanism") or a.get("mechanism"))
+    mech_b = playbook.mechanism_id(concept_b.get("mechanism") or b.get("mechanism"))
+    mechanism_same = bool(mech_a and mech_a == mech_b)
+    premise = float(fields.get("premise") or 0)
+    demo = float(fields.get("demonstration") or 0)
+    payoff = float(fields.get("payoff") or 0)
+    same = (
+        (sim["same_direction"] and (mechanism_same or premise >= 0.5))
+        or (premise >= 0.5 and (demo >= 0.5 or payoff >= 0.5))
+    )
+    reasons = list(sim["reasons"])
+    if mechanism_same:
+        reasons.append(f"both use the {mech_a} mechanism")
+    return {
+        "same_experience": bool(same),
+        "similarity": sim["similarity"],
+        "fields": fields,
+        "mechanism": mech_a or mech_b,
+        "reasons": reasons or ["the premise, mechanism and payoff all differ"],
     }
 
 
