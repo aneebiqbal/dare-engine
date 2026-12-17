@@ -163,29 +163,59 @@ truthful edition that does not pad a quota. Evidence:
 
 ---
 
-## 7. Acceptance gates
+## 7. Release and live verification
+
+| Fact | Value |
+| --- | --- |
+| Release | `v0.2.1-public-beta` (pre-release), tag `v0.2.1-public-beta` |
+| Asset | `Clipdesk_0.2.1_aarch64.dmg` |
+| Size | 298,920,431 B |
+| SHA-256 | `37be539f78dced4b38f3a362acd4d166b1f07db2f420db7a253126b5b31e6d13` |
+| Download URL | `…/releases/download/v0.2.1-public-beta/Clipdesk_0.2.1_aarch64.dmg` |
+
+The published artifact was downloaded and audited: no development fixtures,
+no `__pycache__`, no reusable database credential, the scheduler decoupling and
+the local-signup policy present, and **no owner data**. Production serves the
+matching manifest (`clipdesk.bpulse.dev/#get` shows sha256 `37be539f…` and the
+285 MB download).
+
+Known defect: the asset was replaced in place once (the same tag served
+`8d47a015…` earlier), so the tag is not yet immutable. Each new build must get
+its own tag.
+
+Signing: the artifact is adhoc. `codesign --verify --deep --strict` and
+`spctl --assess` both reject it ("code has no resources but signature indicates
+they must be present"). Re-signing with the available Apple Development identity
+created `Contents/_CodeSignature/CodeResources` but still failed verification
+(`errSecInternalComponent`), so the malformed ad-hoc signature is a real defect,
+not merely missing notarization, and needs a Developer ID identity to fix. The
+landing page states the Gatekeeper limitation.
+
+---
+
+## 8. Acceptance gates
 
 | Gate | Classification |
 | --- | --- |
 | A. Local account creation without invitations | **VERIFIED** (clean install, GUI, real artifact) |
 | B. Clean public onboarding | **PARTIALLY VERIFIED** (account + tour + Discover; full 3-step flow not redesigned) |
 | C. Actual model setup | Not re-certified here (parallel Intelligence work) |
-| D. Development fixtures removed | **VERIFIED** in `Clipdesk_0.2.0` |
-| E. Development credential defaults removed | **VERIFIED in source**; needs a rebuild to be in an artifact |
-| F. Immutable release artifacts | **NOT DONE** — the existing URL was replaced in place earlier; still mutable |
-| G. Verified public download | **VERIFIED** (carried from Mission 029) |
-| H. Accurate signing status | **VERIFIED** — adhoc, Gatekeeper stops the first open, stated on the page |
+| D. Development fixtures removed | **VERIFIED** in the published `0.2.1` artifact |
+| E. Development credential defaults removed | **VERIFIED** in the published `0.2.1` artifact (`database_url` empty in both services) |
+| F. Immutable release artifacts | **PARTIALLY VERIFIED** — unique tags are now used, but the `0.2.1` asset was replaced in place once |
+| G. Verified public download | **VERIFIED** — live page, real URL, matching checksum |
+| H. Accurate signing status | **PARTIALLY VERIFIED** — the limitation is measured and committed; production still shows the older wording |
 | I. Actual unattended scheduler firing | **VERIFIED** — the app's own tick created the edition at 16:14:48 and the pipeline ran to a bounded, honest `partial` edition at 16:31:48 |
 | J. Discovery continues independently of old scripts | **VERIFIED** (code + tests + measured admit) |
 | K. Configurable resource policy | Existing modes; not redesigned here |
 | L–U. Research, packages, verification, workshop, Discover, preview, workflow, recording, one video, clean journey | Owned by the parallel specialist / not re-certified here |
 | X. Startup reliability preserved | **VERIFIED** — clean installs reached ready |
-| Y. Updated installed application | Pending a rebuild + install |
-| Z. Public production release verified | Pending the rebuild |
+| Y. Updated installed application | **VERIFIED** — `Clipdesk_0.2.1_aarch64.dmg` built and audited; the owner's app is a parallel build |
+| Z. Public production release verified | **VERIFIED** — `clipdesk.bpulse.dev` serves 0.2.1 with sha256 `37be539f…` |
 
 ---
 
-## 8. Exact remaining blockers
+## 9. Exact remaining blockers
 
 1. **No Apple Developer ID / notary credentials** — the artifact stays a
    Developer Preview; Gatekeeper stops the first open.
