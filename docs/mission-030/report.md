@@ -182,8 +182,15 @@ fabricated.
    local engine still uses trust auth on loopback. A per-install password would
    require a Keychain or 0600 file plus an initdb change, and must not break the
    owner's existing database.
-3. **The owner's 09:00 schedule was not exercised unattended end to end** in this
-   session; the retrieval-first gate and the existing scheduler are in place.
+3. **The unattended scheduled edition fired but did not complete.** The
+   scheduler created the report on time (evidence:
+   `evidence/unattended-firing-report.txt`, `unattended-firing-watch.log`), but
+   the pipeline stayed `waiting|await_context` for the whole 15-minute deadline
+   and qualified 0 ideas (`evidence/unattended-edition-report.json`). The machine
+   load was 22 from a concurrent package build, and the research worker defers a
+   heavy run above the load limit. The scheduler gate is now retrieval-first, but
+   the worker's per-job admission still defers the whole topic run; a true
+   lightweight retrieval path that survives deferral was not built.
 4. **The three previously blocked concepts were not all prepared.** The
    preparation method is now correct; generating and certifying each
    demonstration was not completed for every idea.
