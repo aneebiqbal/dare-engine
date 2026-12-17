@@ -2100,9 +2100,9 @@ def test_a_heavy_stage_parks_when_the_machine_cannot_take_it(monkeypatch):
     (Mission 030.1).
     """
     monkeypatch.setattr(intelligence, "_resources_blocked",
-                        lambda: ["The computer is on battery power."])
+                        lambda stage=None: ["The computer is on battery power."])
     with pytest.raises(intelligence.RemotePending) as exc:
         intelligence._check_resources("ideate", "job-1")
     assert exc.value.reason == "resources"
-    monkeypatch.setattr(intelligence, "_resources_blocked", lambda: [])
+    monkeypatch.setattr(intelligence, "_resources_blocked", lambda stage=None: [])
     intelligence._check_resources("ideate", "job-1")   # no raise

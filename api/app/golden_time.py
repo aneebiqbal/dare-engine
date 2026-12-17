@@ -30,8 +30,28 @@ import time
 from . import db
 from .settings_store import get as stored, set as store
 
-OPERATING_MODES = ("interactive", "balanced", "maximum", "overnight", "paused")
+OPERATING_MODES = (
+    # Understandable creator-facing policies (Mission 030.3).
+    "battery_saver", "balanced", "performance", "hybrid", "manual",
+    # Legacy internal modes, kept so an existing install's stored value still
+    # resolves. ``interactive``/``maximum``/``overnight``/``paused`` predate the
+    # creator-facing names and behave as they always did.
+    "interactive", "maximum", "overnight", "paused",
+)
 DEFAULT_MODE = "balanced"
+
+# Creator-facing names and one-line explanations for the Autonomous controls.
+MODE_LABELS = {
+    "battery_saver": "Battery Saver — small local models only; larger work waits",
+    "balanced": "Balanced — full work on power, light work on battery",
+    "performance": "Performance — more background work, still inside limits",
+    "hybrid": "Hybrid — local work, authorized remote for the heavy stages",
+    "manual": "Manual — you asked for this run; memory and thermal limits still apply",
+    "interactive": "Interactive — only your own request runs",
+    "maximum": "Maximum — substantial background work",
+    "overnight": "Overnight — everything, including benchmarks",
+    "paused": "Paused — nothing new starts",
+}
 
 # Priority classes (§6). Lower runs first and is admitted in more modes.
 P0_INTERACTIVE = 0   # the current user's own request
@@ -60,6 +80,11 @@ CLASS_LABELS = {
 MODE_CLASSES = {
     "paused": (),
     "interactive": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP),
+    # Battery Saver still runs the creator's own daily feed and recovery: the
+    # parent is database-only and its heavy stages defer individually, so the
+    # feed is never dead. New topic research (P3) waits for better conditions.
+    "battery_saver": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP,
+                      P4_SCHEDULED, P6_MAINTENANCE),
     # P6 is retrieval-only upkeep (refreshing extracted pages): cheap, and it
     # keeps the knowledge index from going stale on a machine used daily. It is
     # still resource-gated and always below a creator's own request.
@@ -68,6 +93,11 @@ MODE_CLASSES = {
     # manually raised the mode to maximum — the feature was dead by default.
     "balanced": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP, P3_RESEARCH,
                  P4_SCHEDULED, P6_MAINTENANCE),
+    "performance": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP, P3_RESEARCH,
+                    P4_SCHEDULED, P5_INTELLIGENCE, P6_MAINTENANCE),
+    "hybrid": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP, P3_RESEARCH,
+               P4_SCHEDULED, P5_INTELLIGENCE, P6_MAINTENANCE),
+    "manual": tuple(range(8)),
     "maximum": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP, P3_RESEARCH,
                 P4_SCHEDULED, P5_INTELLIGENCE, P6_MAINTENANCE),
     "overnight": tuple(range(8)),
@@ -90,16 +120,62 @@ KIND_CLASS = {
 # Resource gates for background *inference*. Retrieval and deterministic work
 # are cheap and always allowed when the mode admits them.
 _HEAVY_MIN_FREE_GB = {
+    "battery_saver": 8.0,
     "balanced": 6.0,
+    "hybrid": 6.0,
+    "manual": 6.0,
+    "performance": 4.0,
     "maximum": 4.0,
     "overnight": 2.0,
 }
 _SWAP_USED_LIMIT_GB = {
+    "battery_saver": 20.0,
     "balanced": 24.0,
+    "hybrid": 24.0,
+    "manual": 24.0,
+    "performance": 28.0,
     "maximum": 28.0,
     "overnight": 32.0,
 }
-_LOAD_LIMIT = {"balanced": 12.0, "maximum": 16.0, "overnight": 24.0}
+_LOAD_LIMIT = {
+    "battery_saver": 8.0,
+    "balanced": 12.0,
+    "hybrid": 12.0,
+    "manual": 12.0,
+    "performance": 16.0,
+    "maximum": 16.0,
+    "overnight": 24.0,
+}
+
+# --- capability-aware inference policy (Mission 030.3) ------------------------
+# Which modes allow a heavyweight model call in each power state, and whether a
+# small local model may run on battery. Memory, swap and load safety are always
+# enforced separately and are never bypassed.
+_MODE_POWER = {
+    # mode:            heavy on AC  heavy on battery  small on battery  remote heavy
+    "battery_saver": (True,       False,             True,             False),
+    "balanced":      (True,       False,             True,             False),
+    "performance":   (True,       False,             True,             False),
+    "hybrid":        (True,       False,             True,             True),
+    "manual":        (True,       True,              True,             True),
+    "interactive":   (True,       False,             True,             False),
+    "maximum":       (True,       False,             True,             False),
+    "overnight":     (True,       True,              True,             False),
+    "paused":        (False,      False,             False,            False),
+}
+
+# A model whose weights are at or below this is "small": safe to run on battery
+# under a policy that permits it. The KV-cache allocation is checked separately
+# by the router against the memory actually free.
+_BATTERY_SMALL_MODEL_GB = 4.0
+
+# A lightweight call (a small model serving a fast/reasoning/embedding
+# capability) does not need the heavy memory floor; it still must fit and the
+# swap/load limits still apply.
+_LIGHT_MIN_FREE_GB = 2.0
+
+# Capabilities that a small model can serve. Everything else is heavyweight.
+_LIGHTWEIGHT_CAPABILITIES = ("fast", "embedding", "reasoning")
 
 _SETTING_KEY = "golden_time:mode"
 
@@ -189,27 +265,20 @@ def probe() -> dict:
     }
 
 
-def resource_limit_blockers(sample: dict | None = None) -> list[str]:
-    """Why the machine cannot carry a model call now, ignoring the mode.
-
-    The mode (paused/interactive) is an operator decision, not a resource
-    reading, and a creator's own admitted work must not be parked by it. A run
-    that is already executing uses this to decide whether its next *heavy*
-    stage may start, so it defers only the model call and keeps the retrieval it
-    already persisted.
-    """
-    sample = sample if sample is not None else probe()
+def _machine_blockers(sample: dict, floor_gb: float | None = None) -> list[str]:
+    """Memory, swap and load reasons only. The power source is a policy input,
+    not a machine limit, so a mode that permits work on battery can still refuse
+    a call the machine cannot carry."""
     current = mode()
     reasons: list[str] = []
-    if sample.get("power") == "battery":
-        reasons.append("The computer is on battery power.")
-    free_min = _HEAVY_MIN_FREE_GB.get(current, 6.0)
+    free_min = floor_gb if floor_gb is not None \
+        else _HEAVY_MIN_FREE_GB.get(current, 6.0)
     avail = sample.get("available_gb")
     if avail is None:
         reasons.append("Available memory could not be measured.")
     elif float(avail) < free_min:
-        reasons.append(f"Only {avail} GB of memory is free; {current} mode "
-                       f"needs {free_min} GB for a model call.")
+        reasons.append(f"Only {avail} GB of memory is free; this call needs "
+                       f"{free_min} GB.")
     swap_limit = _SWAP_USED_LIMIT_GB.get(current, 24.0)
     swap = sample.get("swap_used_gb")
     if swap is not None and float(swap) >= swap_limit:
@@ -220,6 +289,22 @@ def resource_limit_blockers(sample: dict | None = None) -> list[str]:
     if load is not None and float(load) >= load_limit:
         reasons.append(f"Load average is {load} (limit {load_limit}).")
     return reasons
+
+
+def resource_limit_blockers(sample: dict | None = None) -> list[str]:
+    """Why the machine cannot carry a model call now, ignoring the mode.
+
+    The mode (paused/interactive) is an operator decision, not a resource
+    reading, and a creator's own admitted work must not be parked by it. A run
+    that is already executing uses this to decide whether its next *heavy*
+    stage may start, so it defers only the model call and keeps the retrieval it
+    already persisted.
+    """
+    sample = sample if sample is not None else probe()
+    reasons: list[str] = []
+    if sample.get("power") == "battery":
+        reasons.append("The computer is on battery power.")
+    return reasons + _machine_blockers(sample)
 
 
 def resource_blockers(sample: dict | None = None) -> list[str]:
@@ -320,6 +405,84 @@ def admit(kind: str | None, payload: dict | None = None,
     if blockers:
         return False, " ".join(blockers)
     return True, None
+
+
+def inference_policy(capability: str | None = None, *, kind: str | None = None,
+                     sample: dict | None = None) -> dict:
+    """One capability-aware decision for a single model call.
+
+    Every inference path consults this: research planning, creative development,
+    opportunities, claim verification, workshop generation, narration and the
+    director's proposals. It answers what a job-class gate cannot:
+
+    - which **capability** the call needs (from the job kind);
+    - whether that capability is **lightweight** (a small model can serve it) or
+      **heavyweight**;
+    - whether the active mode and the machine's real state allow it now, and if
+      not, whether a small model may run instead or the call must defer.
+
+    Memory, swap and load safety are always enforced. Battery alone is a policy
+    input: a mode that permits it may run a small model, and ``manual`` may run
+    a large one, but neither bypasses a machine that cannot carry the call.
+    """
+    from . import model_router
+
+    sample = sample if sample is not None else probe()
+    current = mode()
+    cap = capability or model_router.capability_for_kind(kind)
+    workload = "lightweight" if cap in _LIGHTWEIGHT_CAPABILITIES else "heavyweight"
+    available = sample.get("available_gb")
+    model = model_router.select(cap, available_gb=float(available or 0.0))
+    details = (model_router.models().get(model) or {}) if model else {}
+    resident = float(details.get("resident_gb") or details.get("size_gb") or 0.0)
+    on_battery = sample.get("power") == "battery"
+    heavy_ac, heavy_battery, small_battery, remote_heavy = _MODE_POWER.get(
+        current, _MODE_POWER["balanced"])
+    result = {"capability": cap, "workload": workload, "model": model,
+              "resident_gb": resident, "on_battery": on_battery,
+              "allowed": False, "reason": None, "remote": False}
+    if current == "paused":
+        result["reason"] = "Autonomous execution is paused."
+        return result
+    machine = _machine_blockers(
+        sample, _LIGHT_MIN_FREE_GB if workload == "lightweight" else None)
+    if machine:
+        result["reason"] = " ".join(machine)
+        return result
+    if model is None:
+        result["reason"] = ("no installed model fits the memory that is free; "
+                            "free memory or choose a smaller model")
+        return result
+    if workload == "lightweight":
+        result["allowed"] = True
+        return result
+    if on_battery:
+        if heavy_battery:
+            result["allowed"] = True
+            return result
+        if small_battery and resident <= _BATTERY_SMALL_MODEL_GB:
+            result["allowed"] = True
+            return result
+        if remote_heavy:
+            from .ai import longcat_available
+
+            if longcat_available():
+                result["allowed"] = True
+                result["remote"] = True
+                result["model"] = None
+                return result
+            result["reason"] = ("on battery power and no authorized remote "
+                               "provider is configured for the heavy stage")
+            return result
+        result["reason"] = ("on battery power; this stage needs a larger model. "
+                            "Plug in, or choose Hybrid/Manual if that is your "
+                            "decision.")
+        return result
+    if heavy_ac:
+        result["allowed"] = True
+        return result
+    result["reason"] = f"{current} mode does not run a heavy model call."
+    return result
 
 
 # --- deferral -----------------------------------------------------------------

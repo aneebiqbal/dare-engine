@@ -1,0 +1,119 @@
+"""Mission 030.3: understandable, capability-aware resource policies.
+
+The Mac being on battery must not make Clipdesk useless: a small local model may
+still serve a suitable task, while a large model defers. Memory, swap and load
+safety are never bypassed, including in Manual mode.
+"""
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+
+from app import golden_time, model_router  # noqa: E402
+
+AC = {"power": "ac", "available_gb": 64.0, "swap_used_gb": 1.0, "load": 1.0}
+BATTERY = {"power": "battery", "available_gb": 64.0, "swap_used_gb": 1.0, "load": 1.0}
+SMALL_BATTERY = {"power": "battery", "available_gb": 16.0, "swap_used_gb": 1.0,
+                 "load": 1.0}
+
+
+def _policy(mode, capability, sample, monkeypatch):
+    monkeypatch.setattr(golden_time, "mode", lambda: mode)
+    return golden_time.inference_policy(capability, sample=sample)
+
+
+def test_the_creator_facing_modes_exist():
+    for name in ("battery_saver", "balanced", "performance", "hybrid", "manual"):
+        assert name in golden_time.OPERATING_MODES
+        assert golden_time.normalise_mode(name) == name
+        assert golden_time.MODE_LABELS[name]
+    assert golden_time.normalise_mode("Maximum") == "maximum"  # legacy still resolves
+    assert golden_time.normalise_mode("nonsense") == golden_time.DEFAULT_MODE
+
+
+def test_a_lightweight_call_runs_on_battery(monkeypatch):
+    policy = _policy("battery_saver", "reasoning", SMALL_BATTERY, monkeypatch)
+    assert policy["allowed"] is True
+    assert policy["workload"] == "lightweight"
+
+
+def test_a_heavy_call_runs_on_ac(monkeypatch):
+    policy = _policy("balanced", "creative", AC, monkeypatch)
+    assert policy["allowed"] is True
+    assert policy["workload"] == "heavyweight"
+
+
+def test_a_large_model_defers_on_battery(monkeypatch):
+    policy = _policy("balanced", "creative", BATTERY, monkeypatch)
+    assert policy["allowed"] is False
+    assert "battery" in policy["reason"]
+
+
+def test_a_small_model_still_runs_on_battery(monkeypatch):
+    """A capability whose chain can fall back to a small model (coding) runs it
+    on battery; the router never silently downgrades a creative task."""
+    policy = _policy("balanced", "coding", SMALL_BATTERY, monkeypatch)
+    assert policy["allowed"] is True
+    assert policy["resident_gb"] <= golden_time._BATTERY_SMALL_MODEL_GB
+
+
+def test_battery_saver_defers_a_large_model(monkeypatch):
+    policy = _policy("battery_saver", "creative", BATTERY, monkeypatch)
+    assert policy["allowed"] is False
+
+
+def test_manual_permits_a_large_model_on_battery(monkeypatch):
+    policy = _policy("manual", "creative", BATTERY, monkeypatch)
+    assert policy["allowed"] is True
+
+
+def test_manual_never_bypasses_memory_safety(monkeypatch):
+    crowded = {"power": "battery", "available_gb": 1.0, "swap_used_gb": 1.0,
+               "load": 1.0}
+    policy = _policy("manual", "creative", crowded, monkeypatch)
+    assert policy["allowed"] is False
+    assert "memory" in policy["reason"]
+
+
+def test_manual_never_bypasses_load_or_swap(monkeypatch):
+    loaded = {"power": "ac", "available_gb": 64.0, "swap_used_gb": 40.0,
+              "load": 40.0}
+    policy = _policy("manual", "creative", loaded, monkeypatch)
+    assert policy["allowed"] is False
+
+
+def test_paused_denies_even_a_lightweight_call(monkeypatch):
+    policy = _policy("paused", "fast", AC, monkeypatch)
+    assert policy["allowed"] is False
+
+
+def test_hybrid_without_a_remote_provider_defers(monkeypatch):
+    monkeypatch.setattr(golden_time, "mode", lambda: "hybrid")
+    monkeypatch.setattr("app.ai.longcat_available", lambda: False)
+    policy = golden_time.inference_policy("creative", sample=BATTERY)
+    assert policy["allowed"] is False
+    assert policy["remote"] is False
+
+
+def test_hybrid_uses_an_authorized_remote_when_configured(monkeypatch):
+    monkeypatch.setattr(golden_time, "mode", lambda: "hybrid")
+    monkeypatch.setattr("app.ai.longcat_available", lambda: True)
+    policy = golden_time.inference_policy("creative", sample=BATTERY)
+    assert policy["allowed"] is True
+    assert policy["remote"] is True
+
+
+def test_no_model_that_fits_is_an_honest_deferral(monkeypatch):
+    """The router refuses to downgrade a creative task, so on a 16 GB machine the
+    creative stage reports an honest 'nothing fits' rather than a silent 4B."""
+    policy = _policy("manual", "creative", SMALL_BATTERY, monkeypatch)
+    assert policy["allowed"] is False
+    assert "fits" in policy["reason"]
+
+
+def test_the_router_is_still_consulted_for_the_model():
+    model = model_router.select("reasoning", available_gb=16.0)
+    assert model in model_router.models()
+    assert model_router.select("creative", available_gb=16.0) is None

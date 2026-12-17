@@ -4063,29 +4063,42 @@ def budget_stop_reason(counters: dict, budget_seconds: int,
     )
 
 
-def _resources_blocked() -> list[str]:
-    """Why the machine cannot carry a model call now (mode not considered)."""
-    from . import golden_time
+def _resources_blocked(stage: str | None = None) -> list[str]:
+    """Why a model call may not start now, under the shared capability policy.
 
-    return golden_time.resource_limit_blockers()
+    A heavyweight stage (creative, vision, coding) defers when the machine or the
+    power policy cannot carry it; a lightweight one (fast, reasoning, embedding)
+    still runs on battery with a small model. The plain machine limits are the
+    fallback when no capability is named.
+    """
+    from . import golden_time, model_router
+
+    if stage is None:
+        return golden_time.resource_limit_blockers()
+    capability = model_router.capability_for_kind(stage)
+    policy = golden_time.inference_policy(capability)
+    return [] if policy["allowed"] else [policy["reason"] or "resources"]
 
 
 def _check_resources(stage: str, job_id: str | None = None) -> None:
-    """Park before a heavy inference stage when the machine cannot take it.
+    """Park before an inference stage the shared policy will not allow now.
 
     Retrieval, context preparation, qualification and the gate are cheap and
     already checkpointed, so a loaded or battery-powered machine defers only the
     model call: the evidence and saved concepts stay stored and the run resumes
-    at this stage when resources return (Mission 030.1). It reuses the park
-    machinery, so the run is re-queued, credited and resumable.
+    at this stage when resources return. It reuses the park machinery, so the
+    run is re-queued, credited and resumable.
 
     Only a durable run parks. An interactive call has a person waiting and never
     carries a job id; a background resource gate must not turn it into a wait.
     """
     if not job_id:
         return
-    blockers = _resources_blocked()
-    if blockers:
+    reasons = _resources_blocked(stage)
+    if reasons:
+        from . import golden_time
+
+        golden_time.note_defer(" ".join(reasons))
         raise RemotePending(job_id, claimed=False, reason="resources")
 
 
@@ -6868,7 +6881,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             if not isinstance(cache.get("steer_ctx"), dict):
                 prestart["rejected"] = prestart_pool.submit(_rejected_ideas, user, channel_now)
                 prestart["extras"] = prestart_pool.submit(_run_extras, run_id)
-            if not job_id or not _resources_blocked():
+            if not job_id or not _resources_blocked("ideate"):
                 # Loading the ideation model is the run's first expensive act;
                 # on a loaded or battery-powered machine a durable run waits for
                 # the stage gate below instead of pre-loading anyway. An
@@ -9271,6 +9284,17 @@ def auto_resume_device_stops() -> int:
             rows = cur.fetchall()
     now = time.time()
     resumed = 0
+    # A run blocked only by the machine's resources is not stuck: it resumes
+    # when they return. Resuming it now would burn a progress stall and could
+    # mark it attention_required while the deferral is still in force
+    # (Mission 030.1: a battery deferral must not become a permanent stop).
+    try:
+        from . import golden_time
+
+        if golden_time.resource_limit_blockers():
+            return resumed
+    except Exception:  # noqa: BLE001 - recovery must never raise
+        pass
     for run_id, counters, error, ideas, checkpoints, user_id in rows:
         if not user_id:
             continue
@@ -9284,7 +9308,11 @@ def auto_resume_device_stops() -> int:
         progress = int(ideas or 0) + int(checkpoints or 0)
         last = c.get("progress_at_resume")
         stalled = int(c.get("stalled_resumes") or 0)
-        if last is not None and progress <= float(last):
+        if c.get("park_reason") == "resources":
+            # A resource deferral is not a stall: the run stopped because the
+            # machine could not carry the model call, not because it is stuck.
+            stalled = 0
+        elif last is not None and progress <= float(last):
             stalled += 1
         else:
             stalled = 0

@@ -716,8 +716,21 @@ def _send(user: dict, slate_id: str | None, kind: str, prompt: str, schema: dict
         else:
             _update_slate(slate_id, state="generating", inference_job_id=job_id)
         return job_id
+    from . import golden_time
     from .ai import run_ai
 
+    # The same capability-aware policy the topic run uses. Without this the
+    # slate ran a model on a machine that had just refused the research call.
+    policy = golden_time.inference_policy(kind=kind)
+    if not policy["allowed"]:
+        golden_time.note_defer(policy["reason"] or "not admitted")
+        detail = f"deferred: {policy['reason']}"
+        if card_id:
+            _finish_angle(user, card_id, None, detail)
+        else:
+            _update_slate(slate_id, state="failed", finished_at=_now(),
+                          detail=detail, reason_fewer="deferred")
+        return None
     result, fallback = run_ai(user, "opportunities", kind, SYSTEM, prompt, schema, model=model)
     output = None if fallback else result
     if card_id:
