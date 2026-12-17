@@ -29,6 +29,29 @@ QUALIFICATION_VERSION = "ccie-qualification-2"
 # subject. Raise it only with reviewed human judgements, not by intuition.
 CURIOSITY_FLOOR = 1
 
+
+def _is_observable_experiment(candidate: dict) -> bool:
+    """Whether a self-declared experiment actually shows something happen.
+
+    A declared experiment is normally exempt from the viewer-experience gate:
+    the owner's directive is that an original experiment is not refused for
+    lacking a historical audience. But a small model labels *explanations* as
+    ``PROPOSED_EXPERIMENT`` too ("Exploring Apple's Harbor app and how it handles
+    local AI models"), which would exempt every subject overview. The exemption
+    therefore requires an observable result: a declared experiment whose visible
+    result is only an understanding ("Understanding how X could change Y") is
+    not an experiment, and the gate applies.
+    """
+    if not calibration.is_declared_experiment(candidate):
+        return False
+    concept = candidate.get("concept") or {}
+    text = " ".join(str(x) for x in (
+        concept.get("visible_result"), candidate.get("promise"),
+        concept.get("viewer_transformation")) if x)
+    return not bool(re.search(
+        r"\b(understand|understanding|insight|insights?|clear picture|"
+        r"picture of|clarity|sense of|learn|learnt|learned|grasp)\b", text, re.I))
+
 GENERIC_PREMISE = re.compile(
     r"\b(future of|what (we|to) can expect|everything you need|top \d+|"
     r"the ultimate guide|a comprehensive guide|beginner'?s guide|"
@@ -633,7 +656,7 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
     reach_score = (creative_quality.get("scores") or {}).get("reach_potential") or {}
     if (int(payoff_score.get("score") or 0) <= 1
             and int(reach_score.get("score") or 0) <= 1
-            and not calibration.is_declared_experiment(candidate)):
+            and not _is_observable_experiment(candidate)):
         all_gates.append("no_viewer_experience")
     tiers = calibration.partition(all_gates, candidate)
     qualification = {

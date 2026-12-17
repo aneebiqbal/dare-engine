@@ -746,6 +746,39 @@ def test_a_cited_but_unwatchable_subject_is_gated_no_viewer_experience():
     assert "no_viewer_experience" not in filmable[1]["repairable"]
 
 
+def test_a_self_declared_explanation_is_not_excused_by_experiment_status():
+    """A small model labels explanations PROPOSED_EXPERIMENT to earn the
+    original-experiment exemption. An understanding-only visible result is not
+    an observable experiment, so the gate still applies."""
+    refs = [{"id": "e1", "authority": "authoritative", "url": "https://a.test/1",
+             "title": "Harbor app release"}]
+    explanation = cand(
+        "Why Apple's New Mac App Could Change Local AI Forever", refs,
+        premise="Apple's new Harbor app is making local AI models more accessible — "
+                "but what does that mean for developers?",
+        demonstration="Exploring Apple's Harbor app and how it handles local AI models.",
+        visible_result="Understanding how Harbor could change the way developers "
+                       "work with local AI.",
+        unique_contribution="A practical look at Apple's new tool.")
+    explanation["concept"]["experiment_status"] = "PROPOSED_EXPERIMENT"
+    explanation["concept"]["archetype"] = "HIDDEN_DISCOVERY"
+    explanation["promise"] = "A clear understanding of what Harbor changes."
+    scored = qualification.score(explanation, refs, [], None, [])
+    assert "no_viewer_experience" in scored[1]["repairable"]
+
+    observable = cand(
+        "Can a model direct a coherent scene from two words?", refs,
+        premise="Can a model direct a coherent scene from two words?",
+        demonstration="Screen-record the generator and show the render.",
+        visible_result="The rendered clip, shown in full.",
+        unique_contribution="Tests the floor of the tool, not its showcase.")
+    observable["concept"]["experiment_status"] = "PROPOSED_EXPERIMENT"
+    observable["concept"]["archetype"] = "absurd_constraint"
+    observable["promise"] = "A clear read on what the tool can and cannot do."
+    scored_ok = qualification.score(observable, refs, [], None, [])
+    assert "no_viewer_experience" not in scored_ok[1]["repairable"]
+
+
 def test_the_curiosity_gate_has_actionable_advice():
     from app import intelligence
 
