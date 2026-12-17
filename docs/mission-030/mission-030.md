@@ -138,6 +138,12 @@ scheduler deferred honestly rather than bypassing the policy.
 Duplicate prevention: `is_due` is false once today's edition exists, and
 `start_pipeline` refuses a second edition for the same day.
 
+The edition's **pipeline then deferred on resources**: the job was queued but
+`admit` returned `False` with "Load average is 18.51 (limit 12.0)" while parallel
+builds loaded the machine, so the run stayed at `waiting / await_context`. That
+is the resource policy working, not a failure to schedule. The scheduler had
+already done its job — the edition exists with the right date and trigger.
+
 ---
 
 ## 7. Acceptance gates
