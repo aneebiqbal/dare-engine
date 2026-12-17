@@ -206,8 +206,20 @@ Fix (`a44cac3`): the `releases` exclude is removed (there is no root-level
 `releases` directory), and `scripts/build-web-standalone.sh` now copies
 `releases/` into the standalone explicitly instead of relying on Next's file
 tracing. Verified with an rsync dry run that `web/releases/manifest.json` is
-now transferred. A deploy of that commit is required for the page to show the
-real download.
+now transferred.
+
+**Verified live after the `a44cac3` deploy** (production commit `a44cac3`):
+`https://clipdesk.bpulse.dev/#get` now renders
+
+> macOS app 0.1.0 · DEVELOPER PREVIEW
+> macOS (Apple Silicon) · macOS 13+, Apple Silicon (M1 and later) ·
+> sha256 `aaffcddea5ec…5ab10d` · **Download · 288 MB**
+> macOS (Intel) · NOT PUBLISHED YET
+
+with the release URL present in the page. The signing note was then corrected
+(`2c5e480`) from "macOS asks you to confirm the first open" to the measured
+reality: adhoc, Gatekeeper stops the first open, right-click → Open approves it
+once. Screenshot: `docs/mission-029/evidence/landing-production-downloads.png`.
 
 ---
 
@@ -225,7 +237,7 @@ real download.
 
 | Gate | Classification |
 | --- | --- |
-| Real public landing download section | **PARTIALLY VERIFIED** — correct in the repo manifest; the deploy dropped it, now fixed in `a44cac3`, pending a deploy |
+| Real public landing download section | **VERIFIED** — live at `clipdesk.bpulse.dev/#get`, real URL, real checksum, real size |
 | Actual downloadable certified artifact | **VERIFIED** — URL, size and SHA-256 all match |
 | Clean artifact without private owner data | **VERIFIED** (with findings: dev fixtures, inert credential default) |
 | Verified installation | **VERIFIED** — 3/3 isolated first launches |
@@ -233,7 +245,7 @@ real download.
 | Secure optional LongCat integration | Owned by the parallel specialist; not re-certified here |
 | Beautiful Discover / redesigned preview | Owned by the parallel specialist |
 | Public first-run usable | **FAILED** — invite code required |
-| Signed / notarized | **EXTERNALLY BLOCKED** — no Developer ID, no notary credentials |
+| Signed / notarized | **EXTERNALLY BLOCKED** — no Developer ID, no notary credentials; the download note now states the real Gatekeeper limitation |
 | Production page offers the real download | **FAILED** — stale deploy |
 
 ---
