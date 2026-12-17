@@ -463,3 +463,36 @@ def test_the_daily_parent_is_not_parked_out_before_its_deadline(monkeypatch):
     for _ in range(rw.MAX_PARKS + 1):
         rw.run_once("api-research-0")
     assert seen and seen[0].get("max_parks") == rw.DAILY_PARK_LIMIT
+
+
+def test_a_resource_park_does_not_hit_the_device_cap(monkeypatch):
+    """A run deferred by the machine's resources is executable later.
+
+    Its resource parks must not count against the device cap: 24 parks at 20 s
+    failed a run after 8 minutes on battery, so the deferral became permanent.
+    """
+    from app import intelligence
+    from app.config import settings
+    from app.remote_inference import RemotePending
+
+    assert rw.RESOURCE_PARK_LIMIT > rw.MAX_PARKS
+    monkeypatch.setattr(settings, "deployment_id", "dev-a")
+    monkeypatch.setattr(golden_time, "admit", lambda *a, **k: (True, None))
+    stamp = {"deployment_id": "dev-a", "contract": 2, "user_id": "u1",
+             "run_id": "r", "topic_id": "t"}
+    monkeypatch.setattr(rw, "claim", lambda w: ("j", rw.KIND_TOPIC, stamp))
+
+    def raise_resources(*a, **k):
+        raise RemotePending("j", reason="resources")
+
+    monkeypatch.setattr(intelligence, "execute_topic_run", raise_resources)
+    seen = []
+
+    def fake_park(job_id, delay_seconds=None, **kw):
+        seen.append(kw)
+        return bool(len(seen) < rw.RESOURCE_PARK_LIMIT)
+
+    monkeypatch.setattr(rw, "park", fake_park)
+    for _ in range(rw.MAX_PARKS + 1):
+        rw.run_once("api-research-0")
+    assert seen and seen[0].get("max_parks") == rw.RESOURCE_PARK_LIMIT

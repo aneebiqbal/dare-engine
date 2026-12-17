@@ -100,6 +100,11 @@ MAX_PARKS = 24
 # the device cap above (24 parks at 20 s = 8 min) would fail a 15-minute
 # edition before its own deadline. 200 parks at 20 s covers the 60-minute max.
 DAILY_PARK_LIMIT = 200
+# A topic run parked because the machine cannot carry a model call is in the
+# same position: it is executable when resources return, so its resource parks
+# must not count against the device cap (24 parks at 20 s failed a run after 8
+# minutes on battery). Its own deadline and mission lifetime bound it.
+RESOURCE_PARK_LIMIT = 200
 # Slot pools (see scheduler.py and docs/execution-scheduling-2026-12-03.md).
 # D1: one slot per deployment let a run waiting 13+ minutes for an absent
 # device block every other account's research, and 150 queued channel audits
@@ -772,8 +777,10 @@ def _execute_claimed(job_id: str, kind: str, payload: dict) -> bool:
         extra = None
         if kind == KIND_SCRIPT and getattr(exc, "job_id", None):
             extra = {"resume_inference_job": str(exc.job_id)}
-        if not park(job_id, _scheduler.park_delay(reason), extra=extra):
-            fail_now(job_id, f"parked {MAX_PARKS} times waiting for a device: {exc}")
+        limit = RESOURCE_PARK_LIMIT if reason == "resources" else MAX_PARKS
+        if not park(job_id, _scheduler.park_delay(reason), extra=extra,
+                    max_parks=limit):
+            fail_now(job_id, f"parked {limit} times waiting for a device: {exc}")
     except PERMANENT_ERRORS as exc:
         traceback.print_exc()
         fail_now(job_id, f"permanent: {type(exc).__name__}: {exc}")
