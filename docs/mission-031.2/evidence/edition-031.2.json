@@ -1,0 +1,82 @@
+{
+ "database": "clipdesk_m0312_72dd4e",
+ "environment": "EXECUTION_MODE=LOCAL_DIRECT; no CREATIVE_MODEL/SCRIPT_MODEL override",
+ "report": {
+  "state": "partial",
+  "stage": "report",
+  "detail": "0 opportunities selected (fewer than three qualified)",
+  "report": "{'runs': [{'ideas': 0, 'label': 'Interesting developer tools and new software', 'run_id': '206c6aea-1df8-4fad-8e53-a2c7bacc2bf5', 'status': 'interrupted', 'topic_id': 'd5d706df-7fd2-4a83-87b1-f266142f5b5b', 'started_at': '2026-12-17T22:52:06.369579+00:00', 'interest_id': '4c74d6e5-300b-4eb2-ab17-f2328a8dd593', 'started_by_pipeline': True}, {'ideas': 2, 'label': 'Useful inventions and relatable technology humour', 'run_id': 'ace23f53-3c7a-4a2e-a01e-c9745e777475', 'status': 'partially_completed', 'topic_id': 'b6ca1ca9-2ddb-4881-9a68-a226684b065d', 'started_at': '2026-12-17T22:52:06.388374+00:00', 'interest_id': '97ebb340-0e11-4d11-8e6e-971634bf62c8', 'started_by_pipeline': True}, {'ideas': 0, 'label': 'Creative coding and unexpected product behaviour', 'run_id': '63f949f4-357c-4aef-b020-020682407d83', 'status': 'interrupted', 'topic_id': 'bb081b91-9292-41da-bdb3-a9a41e88013b', 'started_at': '2026-12-17T22:52:26.533637+00:00', 'interest_id': 'aa001613-df3f-4e2c-9658-70437555dee0', 'started_by_pipeline': True}], 'ideas': [], 'notes': [\"0 idea(s) qualified out of 2 saved by this pipeline's runs; the report is not padded to three\"], 'limits': {'parallel': 2, 'max_ideas': 5, 'queue_limit': 8, 'max_interests': 3, 'daily_run_budget': 4, 'deadline_minutes': 60}, 'context': {'note': 'the context refresh did not finish in time (queued); the last saved context was used', 'model': None, 'state': 'queued', 'detail': None, 'job_id': '8899e0fc-4107-4960-85d0-8fe85796829d', 'reused': False, 'v"
+ },
+ "runs": [
+  [
+   "206c6aea-1df8-4fad-8e53-a2c7bacc2bf5",
+   "interrupted",
+   "queued",
+   "Your computer did not pick this run up within 15 minutes. Everything finished so far is saved. Open ClipDesk on your computer, then Resume.",
+   "waiting for worker timed out"
+  ],
+  [
+   "ace23f53-3c7a-4a2e-a01e-c9745e777475",
+   "partially_completed",
+   "save",
+   "No source could be reached. 2 exploratory idea(s) from your channel context (deterministic); none is evidence-backed.",
+   "None"
+  ],
+  [
+   "63f949f4-357c-4aef-b020-020682407d83",
+   "interrupted",
+   "queued",
+   "Your computer did not pick this run up within 15 minutes. Everything finished so far is saved. Open ClipDesk on your computer, then Resume.",
+   "waiting for worker timed out"
+  ]
+ ],
+ "jobs": [
+  [
+   "channel_daily.v2",
+   "done",
+   "None"
+  ],
+  [
+   "channel_audit.v2",
+   "queued",
+   "None"
+  ],
+  [
+   "research_topic.v2",
+   "failed",
+   "the parent research run waited too long for a worker"
+  ],
+  [
+   "research_topic.v2",
+   "done",
+   "None"
+  ],
+  [
+   "research_topic.v2",
+   "failed",
+   "the parent research run waited too long for a worker"
+  ]
+ ],
+ "ideas": [
+  [
+   "3cbf8a12-870c-48f0-81e1-8b6f1f2c3eed",
+   "Useful inventions and relatable technology humour: the absurd constraint nobody tried",
+   "candidate",
+   "none"
+  ],
+  [
+   "964ec531-cc2d-47ae-af99-5c541e72fa72",
+   "Useful inventions and relatable technology humour: the before after transformation nobody tried",
+   "candidate",
+   "none"
+  ]
+ ],
+ "ai_usage_rows": 0,
+ "evidence_items": 32,
+ "golden_time": {
+  "load_average": 25.76,
+  "limit": 12.0,
+  "policy": "Load average is 25.76 (limit 12.0)."
+ },
+ "conclusion": "The scheduler fired the edition, but Golden Time refused every job class at load 25.76 and no model call was made (ai_usage=0). Not counted as gate evidence."
+}
