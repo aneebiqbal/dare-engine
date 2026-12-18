@@ -3647,6 +3647,84 @@ def _run_row(run_id: str) -> dict | None:
     }
 
 
+# A run in one of these states has stopped executing. ``delivered_at`` is the
+# separate finalization marker: a terminal status can be written before the
+# run's last candidates are delivered (a budget stop, a late device reply), so
+# the daily pipeline waits for both before it selects.
+TERMINAL_RUN_STATUSES = ("done", "partially_completed", "budget_exhausted",
+                         "completed", "failed", "cancelled", "canceled",
+                         "interrupted", "paused")
+
+
+def mark_delivered(run_id: str) -> bool:
+    """Record that a run's own ideas and recovered candidates are committed.
+
+    Idempotent: the first call wins, later calls change nothing. Never raises
+    on a database that has not applied migration 0116 yet.
+    """
+    try:
+        db.write_one(
+            "UPDATE research_runs SET delivered_at = now() "
+            "WHERE id = %s AND delivered_at IS NULL", (run_id,))
+        return True
+    except Exception:  # noqa: BLE001 - an old schema must not break the run
+        return False
+
+
+def finalize_run(run_id: str) -> bool:
+    """Deliver a run's stored candidates, then mark it finalized. Never raises.
+
+    ``candidate_recovery.deliver_for_run`` is idempotent (fingerprints and the
+    ``selected`` flag), so calling it from every terminal path and from the
+    reconciliation sweep cannot create a duplicate idea.
+    """
+    try:
+        from . import candidate_recovery
+
+        candidate_recovery.deliver_for_run(run_id)
+    except Exception:  # noqa: BLE001 - delivery is never allowed to fail a run
+        pass
+    return mark_delivered(run_id)
+
+
+def reconcile_runs(run_ids) -> int:
+    """Finalize terminal runs the daily pipeline is waiting on. Idempotent."""
+    handled = 0
+    for run_id in list(run_ids or []):
+        try:
+            rows = db.read("SELECT status, delivered_at FROM research_runs WHERE id = %s",
+                           (run_id,))
+            if not rows:
+                continue
+            status, delivered = rows[0][0], rows[0][1]
+            if delivered or status not in TERMINAL_RUN_STATUSES:
+                continue
+            if finalize_run(run_id):
+                handled += 1
+        except Exception:  # noqa: BLE001 - one run never stops the others
+            continue
+    return handled
+
+
+def reconcile_undelivered(limit: int = 20, grace_seconds: int = 120) -> int:
+    """Finalize runs whose process died between the terminal status and delivery.
+
+    The daily pipeline waits for ``delivered_at``; without this sweep a crashed
+    finalization would park it forever. Called by the scheduler's minute sweep.
+    """
+    try:
+        rows = db.read(
+            "SELECT id::text FROM research_runs WHERE delivered_at IS NULL "
+            "AND status = ANY(%s) "
+            "AND coalesce(finished_at, created_at) < now() - make_interval(secs => %s) "
+            "ORDER BY coalesce(finished_at, created_at) LIMIT %s",
+            (list(TERMINAL_RUN_STATUSES), int(grace_seconds), int(limit)),
+        )
+    except Exception:  # noqa: BLE001 - pre-migration or a brief outage
+        return 0
+    return reconcile_runs([r[0] for r in rows])
+
+
 def _run_extras(run_id: str) -> dict:
     """Interest and feedback recorded on the run (migration 0056).
 
@@ -6812,8 +6890,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "UPDATE research_runs SET status = 'running' "
-                    "WHERE id = %s AND status = 'waiting'", (run_id,),
+                    "UPDATE research_runs SET status = 'running', "
+                    "delivered_at = NULL WHERE id = %s AND status = 'waiting'", (run_id,),
                 )
     # Record the execution mode actually used for this run; it explains whether
     # a fallback was a model failure or a worker being offline.
@@ -7962,7 +8040,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     "UPDATE research_runs SET status = %s, stage = 'save', "
                     "source_counts = %s, ideas_count = %s, fallback = %s, "
                     "source_fallback = %s, ai_fallback = %s, counters = %s, "
-                    "result = %s, error = NULL, finished_at = now() WHERE id = %s",
+                    "result = %s, error = NULL, finished_at = now(), "
+                    "delivered_at = now() WHERE id = %s",
                     (
                         status, json.dumps(counters.get("providers", {})),
                         ideas_count, ai_fallback, False, ai_fallback,
@@ -8039,30 +8118,37 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             "outcome": OUTCOME_BUDGET_EXHAUSTED,
             "no_new_opportunities": not saved_ids,
         }
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE research_runs SET status = 'budget_exhausted', "
-                    "stage = %s, detail = %s, error = NULL, finished_at = now(), "
-                    "counters = %s, result = %s WHERE id = %s",
-                    (at, reason, json.dumps(counters), json.dumps(result), run_id),
-                )
+        # Deliver what the model already wrote BEFORE the run is marked
+        # terminal. The daily pipeline treats a terminal run as final, so a
+        # status written first let it select before these ideas existed
+        # (Mission 031.3: a real edition closed with 0 candidates).
+        delivered_created, pending_recovery = 0, 0
         if not saved_ids:
             # Out of time is not a reason to lose what the model already wrote.
             from . import candidate_recovery
 
             delivered = candidate_recovery.deliver_for_run(run_id, mode=mode) or {}
             pending_recovery = int(delivered.get("pending") or 0)
+            delivered_created = int(delivered.get("created") or 0)
             result["recovery_pending"] = pending_recovery
             counters["concepts_pending"] = pending_recovery
-            if delivered.get("created"):
-                db.write_one(
-                    "UPDATE research_runs SET ideas_count = %s, "
-                    "counters = counters || %s::jsonb WHERE id = %s",
-                    (int(delivered["created"]),
-                     json.dumps({"rescued": int(delivered["created"]),
-                                 "ideas": int(delivered["created"]),
-                                 "recovery_pending": pending_recovery}), run_id))
+            if delivered_created:
+                counters["rescued"] = int(counters.get("rescued") or 0) + delivered_created
+                counters["ideas"] = delivered_created
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET status = 'budget_exhausted', "
+                    "stage = %s, detail = %s, error = NULL, finished_at = now(), "
+                    "ideas_count = coalesce(ideas_count, 0) + %s, "
+                    "counters = counters || %s::jsonb, result = %s, "
+                    "delivered_at = now() WHERE id = %s",
+                    (at, reason, delivered_created,
+                     json.dumps({"rescued": delivered_created,
+                                 "ideas": delivered_created,
+                                 "recovery_pending": pending_recovery}),
+                     json.dumps(result), run_id),
+                )
         try:
             from . import research_events
 
@@ -8221,8 +8307,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         db.write_one(
             "UPDATE research_runs SET status = %s, stage = 'save', "
             "ideas_count = %s, detail = %s, error = %s, finished_at = now(), "
-            "counters = counters || %s::jsonb, result = result || %s::jsonb "
-            "WHERE id = %s",
+            "counters = counters || %s::jsonb, result = result || %s::jsonb, "
+            "delivered_at = now() WHERE id = %s",
             (status, made, detail,
              None if made else "no evidence: every source failed or returned nothing",
              json.dumps({"ideas": made, "rescued": made, "context_only": bool(made),
@@ -8256,7 +8342,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 cur.execute(
                     "UPDATE research_runs SET status = 'cancelled', "
                     "error = 'cancelled by owner', finished_at = now(), "
-                    "counters = %s, result = %s WHERE id = %s",
+                    "counters = %s, result = %s, "
+                    "delivered_at = coalesce(delivered_at, now()) WHERE id = %s",
                     (json.dumps(counters), json.dumps(cache), run_id),
                 )
         ideas.fail_pending_scripts(run_id, "the research run was cancelled")
@@ -8274,7 +8361,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 cur.execute(
                     "UPDATE research_runs SET status = 'paused', "
                     "detail = 'Paused at a safe checkpoint', error = NULL, "
-                    "counters = %s, result = %s WHERE id = %s",
+                    "counters = %s, result = %s, "
+                    "delivered_at = coalesce(delivered_at, now()) WHERE id = %s",
                     (json.dumps(counters), json.dumps(cache), run_id),
                 )
         try:
@@ -8291,11 +8379,15 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             "counters": counters, "idea_ids": saved_ids,
         }
     except Exception as exc:
+        # A crash must not leave the run looking final while its stored
+        # candidates are undelivered: deliver them, then mark the run delivered.
+        finalize_run(run_id)
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     "UPDATE research_runs SET status = 'failed', error = %s, "
-                    "finished_at = now(), counters = %s, result = %s WHERE id = %s",
+                    "finished_at = now(), counters = %s, result = %s, "
+                    "delivered_at = coalesce(delivered_at, now()) WHERE id = %s",
                     (str(exc)[-2000:], json.dumps(counters), json.dumps(cache), run_id),
                 )
         ideas.fail_pending_scripts(
@@ -9024,12 +9116,13 @@ def _stop_now(run_id: str) -> bool:
             cur.execute(
                 "UPDATE research_runs SET status = 'cancelled', error = %s, "
                 "detail = 'Cancelled. Everything finished before the cancel is kept.', "
-                "finished_at = now() "
+                "finished_at = now(), delivered_at = coalesce(delivered_at, now()) "
                 "WHERE id = %s AND status IN ('running', 'waiting', 'paused')",
                 (CANCEL_ERROR, run_id),
             )
             done = cur.rowcount > 0
     if done:
+        finalize_run(run_id)
         ideas.fail_pending_scripts(run_id, "the research run was cancelled")
         try:
             from . import research_events

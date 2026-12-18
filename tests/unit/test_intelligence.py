@@ -481,3 +481,34 @@ def test_retry_steer_forbids_the_mechanisms_already_spent():
         {"used_mechanisms": ["everyday_frustration", "myth_testing"]})
     assert "everyday_frustration, myth_testing" in prompt
     assert "DIFFERENT mechanism" in prompt
+
+
+def test_reconcile_runs_finalizes_only_terminal_undelivered_runs(monkeypatch):
+    """Mission 031.3: the pipeline waits for `delivered_at`. Only a terminal run
+    that has not been finalized is reconciled; a live or already-delivered run
+    is left exactly as it is."""
+    rows = {"run-1": ("budget_exhausted", None),
+            "run-2": ("running", None),
+            "run-3": ("done", "2026-12-18T00:00:00+00:00")}
+    monkeypatch.setattr(intelligence.db, "read",
+                        lambda sql, params=None: [rows[params[0]]])
+    marked = []
+    monkeypatch.setattr(intelligence, "finalize_run",
+                        lambda rid: marked.append(rid) or True)
+    assert intelligence.reconcile_runs(["run-1", "run-2", "run-3"]) == 1
+    assert marked == ["run-1"]
+
+
+def test_reconcile_undelivered_is_bounded_and_never_raises(monkeypatch):
+    monkeypatch.setattr(intelligence.db, "read", lambda sql, params=None: [("run-9",)])
+    marked = []
+    monkeypatch.setattr(intelligence, "reconcile_runs",
+                        lambda ids: marked.extend(ids) or len(ids))
+    assert intelligence.reconcile_undelivered(limit=5) == 1
+    assert marked == ["run-9"]
+
+    def boom(sql, params=None):
+        raise RuntimeError("no database")
+
+    monkeypatch.setattr(intelligence.db, "read", boom)
+    assert intelligence.reconcile_undelivered() == 0
