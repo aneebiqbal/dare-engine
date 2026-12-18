@@ -1346,6 +1346,11 @@ fn start_stack_inner(paths: &Paths, stack: &Stack, startup: &Startup) -> Result<
             .env("CLIPDESK_DISTRIBUTION", "desktop")
             .env("CLIPDESK_FFMPEG", ffmpeg.to_string_lossy().as_ref())
             .env("CLIPDESK_FFPROBE", ffprobe.to_string_lossy().as_ref())
+            // The app runs its Python from Contents/Resources/app inside the
+            // signed bundle. Python's default bytecode cache writes __pycache__
+            // next to every module, which adds files to the bundle and breaks
+            // `codesign --verify --deep` after the first run. Never write it.
+            .env("PYTHONDONTWRITEBYTECODE", "1")
             .env("PATH", child_path.as_str())
             .stdin(Stdio::null())
             .stdout(Stdio::from(out))
