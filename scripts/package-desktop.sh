@@ -335,8 +335,14 @@ PY
 # are absent, and the Tauri resource walker refuses to bundle them.
 find "$DIST" -xtype l -delete 2>/dev/null || true
 
-log "building the desktop bundle ($ARCH)"
-(cd "$ROOT/desktop" && npm run tauri build -- --target "$RUST_TARGET")
+log "building the desktop application bundle ($ARCH)"
+# Build the `.app` only. Tauri's default `dmg` target removes the `.app` after
+# it builds its own image, so a later seal step found nothing to sign and the
+# published DMG carried an unsigned bundle (Mission 031.1 needed a manual
+# extract-seal-rebuild). Building `app` leaves the bundle in place; the DMG is
+# created below from the sealed copy, so the verified artifact is the published
+# one and no manual repair is possible.
+(cd "$ROOT/desktop" && npm run tauri build -- --target "$RUST_TARGET" --bundles app)
 
 # --- 8. seal the bundle, then rebuild the DMG ------------------------------
 # Tauri's DMG can ship a bundle that was never sealed: the executable carries a
@@ -346,7 +352,19 @@ log "building the desktop bundle ($ARCH)"
 # seal, and rebuild the DMG from the sealed bundle so the published artifact
 # is the one that was verified.
 APP=$(ls -d "$ROOT"/desktop/src-tauri/target/*/release/bundle/macos/*.app 2>/dev/null | head -1)
-[ -n "$APP" ] || { echo "no .app bundle was produced" >&2; exit 1; }
+if [ -z "$APP" ]; then
+  # Defensive: if a Tauri build ever leaves only its own DMG, recover the app
+  # from it rather than failing or shipping an unsigned bundle.
+  SRC_DMG=$(ls -t "$ROOT"/desktop/src-tauri/target/*/release/bundle/dmg/*.dmg 2>/dev/null | head -1)
+  [ -n "$SRC_DMG" ] || { echo "no .app bundle was produced" >&2; exit 1; }
+  RECOVER="$WORK/app-recover"
+  rm -rf "$RECOVER" && mkdir -p "$RECOVER"
+  hdiutil attach -nobrowse -readonly -mountpoint "$RECOVER" "$SRC_DMG" >/dev/null
+  cp -Rc "$RECOVER/Clipdesk.app" "$WORK/Clipdesk.app"
+  hdiutil detach "$RECOVER" >/dev/null
+  APP="$WORK/Clipdesk.app"
+fi
+[ -d "$APP" ] || { echo "no .app bundle was produced" >&2; exit 1; }
 IDENT="${CLIPDESK_SIGNING_IDENTITY:--}"
 log "sealing the application bundle (identity '$IDENT')"
 codesign --force --deep --sign "$IDENT" "$APP"
@@ -378,6 +396,25 @@ if [ -z "$DMG" ]; then
   exit 1
 fi
 hdiutil verify "$DMG" >/dev/null
+# Inspect the mounted artifact, not just the staging copy: the published image
+# must contain the sealed, verifiable bundle.
+MOUNT="$WORK/dmg-verify"
+rm -rf "$MOUNT" && mkdir -p "$MOUNT"
+hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT" "$DMG" >/dev/null
+MOUNTED_APP="$MOUNT/Clipdesk.app"
+[ -d "$MOUNTED_APP" ] || { echo "the DMG does not contain Clipdesk.app" >&2; exit 1; }
+MOUNTED_VERSION="$(plutil -extract CFBundleShortVersionString raw "$MOUNTED_APP/Contents/Info.plist")"
+[ "$MOUNTED_VERSION" = "$BUNDLE_VERSION" ] || {
+  echo "the DMG app version $MOUNTED_VERSION != $BUNDLE_VERSION" >&2
+  exit 1
+}
+codesign --verify --deep --strict "$MOUNTED_APP"
+codesign -dv "$MOUNTED_APP" 2>&1 | grep -q "Sealed Resources" || {
+  echo "the DMG's application bundle was not sealed" >&2
+  exit 1
+}
+hdiutil detach "$MOUNT" >/dev/null
+log "mounted artifact verified: $MOUNTED_VERSION, sealed"
 ls -la "$DMG"
 shasum -a 256 "$DMG"
 echo "$DMG"

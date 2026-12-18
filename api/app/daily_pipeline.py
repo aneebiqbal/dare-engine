@@ -572,48 +572,10 @@ def _interest_stats(channel_id: str, interests: list[dict]) -> dict:
 def _run_states(run_ids: list[str]) -> dict:
     if not run_ids:
         return {}
-    rows = db.read("SELECT id::text, status, coalesce(ideas_count, 0), error FROM research_runs "
-                   "WHERE id::text = ANY(%s)", (run_ids,))
-    return {r[0]: {"status": r[1], "ideas": int(r[2] or 0), "error": r[3]} for r in rows}
-
-
-def _live_run_jobs(run_ids: list[str]) -> set[str]:
-    """Runs that still have a live executor job (a recent heartbeat).
-
-    A terminal status is not proof a run has finished writing: the executor can
-    mark a run terminal and then persist one last recovered idea. A live job is
-    the honest signal that writes may still be in flight. A job whose heartbeat
-    has gone stale is not live, so an orphaned executor cannot stall the report.
-    """
-    from . import intelligence
-
-    ids = [str(r) for r in run_ids if r]
-    if not ids:
-        return set()
-    rows = db.read(
-        "SELECT DISTINCT payload->>'run_id' FROM jobs "
-        "WHERE state = 'running' AND kind = ANY(%s) "
-        "AND payload->>'run_id' = ANY(%s) "
-        "AND coalesce(heartbeat_at, updated_at) > now() - interval '90 seconds'",
-        (list(intelligence._current_research_kinds()), ids))
-    return {str(r[0]) for r in rows if r and r[0]}
-
-
-def _runs_settled(runs: list[dict]) -> bool:
-    """Whether every run has finished writing and the edition may select.
-
-    An idle ``select`` is idempotent (it re-reads the stored ideas), so parking
-    here costs one scheduler tick and never loses work.
-    """
-    run_ids = [str(r.get("run_id")) for r in runs if r.get("run_id")]
-    if not run_ids:
-        return True
-    states = _run_states(run_ids)
-    for run_id in run_ids:
-        state = states.get(run_id) or {}
-        if state.get("status") in _LIVE_RUN:
-            return False
-    return not (_live_run_jobs(run_ids) & set(run_ids))
+    rows = db.read("SELECT id::text, status, coalesce(ideas_count, 0), error, "
+                   "delivered_at FROM research_runs WHERE id::text = ANY(%s)", (run_ids,))
+    return {r[0]: {"status": r[1], "ideas": int(r[2] or 0), "error": r[3],
+                   "delivered": r[4] is not None} for r in rows}
 
 
 def _queued_research_jobs() -> int:
@@ -765,6 +727,18 @@ def _start_one(rep: dict, slot: dict, user: dict) -> None:
                  (interest["id"],))
 
 
+def _awaiting(slot: dict) -> bool:
+    """A run the pipeline must still wait for.
+
+    Live, not yet started, or terminal but not finalized: a terminal status can
+    be written before the run's last candidates are delivered, so ``delivered``
+    (not the status alone) is what makes a run final.
+    """
+    if not slot.get("run_id"):
+        return slot.get("status") == "pending"
+    return not slot.get("delivered")
+
+
 def _step_research(rep: dict, ck: dict, user: dict) -> str | None:
     from . import intelligence
 
@@ -772,9 +746,14 @@ def _step_research(rep: dict, ck: dict, user: dict) -> str | None:
     runs = ck.get("runs") or []
     states = _run_states([r["run_id"] for r in runs if r.get("run_id")])
     for slot in runs:
-        if slot.get("run_id") in states:
-            slot["status"] = states[slot["run_id"]]["status"]
-            slot["ideas"] = states[slot["run_id"]]["ideas"]
+        rid = slot.get("run_id")
+        if rid in states:
+            slot["status"] = states[rid]["status"]
+            slot["ideas"] = states[rid]["ideas"]
+            slot["delivered"] = states[rid]["delivered"]
+        elif rid:
+            # The run row is gone: nothing is left to deliver or wait for.
+            slot["delivered"] = True
     remaining = (_parse(rep["deadline_at"]) - _now()).total_seconds()
     live = [s for s in runs if s.get("status") in _LIVE_RUN]
     if remaining <= 0:
@@ -817,15 +796,10 @@ def _step_research(rep: dict, ck: dict, user: dict) -> str | None:
             slot.update(status="not_started", reason=f"{type(exc).__name__}: {str(exc)[:160]}")
         # Persist after every start: a crash must not start the same run twice.
         _save(rep, checkpoint=ck)
-    if any(s.get("status") in _LIVE_RUN + ("pending",) for s in runs):
+    if any(_awaiting(s) for s in runs):
         live_labels = [s["label"] for s in runs if s.get("status") in _LIVE_RUN]
         rep["detail"] = ("Researching " + ", ".join(live_labels[:3])) if live_labels else \
             "Waiting for the research queue"
-        return None
-    if not _runs_settled(runs):
-        # A run can read as terminal while it is still writing a last idea;
-        # parking one tick lets the write land before the selection reads it.
-        rep["detail"] = "Waiting for the research runs to finish writing"
         return None
     return "select"
 
@@ -833,11 +807,6 @@ def _step_research(rep: dict, ck: dict, user: dict) -> str | None:
 def _step_select(rep: dict, ck: dict, user: dict) -> str:
     settings = ck.get("settings") or DEFAULTS
     runs = ck.get("runs") or []
-    if not _runs_settled(runs):
-        # Never select from a half-written run: park and re-read on the next
-        # tick. The selection is a pure function of the stored ideas, so a
-        # retry is idempotent and cannot double-count.
-        return None
     run_ids = [r["run_id"] for r in runs if r.get("run_id")]
     topic_to_interest = {}
     for interest in ck.get("interests") or []:
@@ -846,6 +815,17 @@ def _step_select(rep: dict, ck: dict, user: dict) -> str:
     for slot in runs:
         if slot.get("topic_id"):
             topic_to_interest[slot["topic_id"]] = slot["interest_id"]
+    # Finalize before selecting. A run can be terminal while its last ideas are
+    # still being delivered, and a device reply that finished after the run
+    # ended is recovered into an idea by the existing ledger sweep. Both are
+    # idempotent, so a second selection cannot duplicate anything.
+    try:
+        from . import intelligence, response_recovery
+
+        response_recovery.sweep(limit=20)
+        intelligence.reconcile_runs(run_ids)
+    except Exception:  # noqa: BLE001 - selection never fails on reconciliation
+        pass
     candidates = _candidate_ideas(rep["channel_id"], run_ids, topic_to_interest)
     prior = _prior_ideas(rep["channel_id"], [c["id"] for c in candidates])
     limit = int(settings.get("max_ideas") or 5)
@@ -1011,7 +991,14 @@ def execute_job(job_id: str, payload: dict) -> str:
 
 def reconcile() -> int:
     """Close reports whose job can no longer move them (retries spent, or the
-    job vanished). Called by the scheduler's minute sweep. Never raises."""
+    job vanished), and finalize runs whose process died before delivering.
+    Called by the scheduler's minute sweep. Never raises."""
+    try:
+        from . import intelligence
+
+        intelligence.reconcile_undelivered()
+    except Exception:  # noqa: BLE001 - a repair sweep must never raise
+        pass
     try:
         with db.session() as conn:
             with conn.cursor() as cur:
@@ -1067,13 +1054,6 @@ def enforce_deadlines() -> int:
                 db.write_one("UPDATE jobs SET available_at = now() WHERE id = %s "
                              "AND state = 'queued'", (rep["job_id"],))
             if overdue:
-                if not _runs_settled(ck.get("runs") or []):
-                    # A cancelled run may still be writing its last ideas. Leave
-                    # the report active and write it on the next sweep rather
-                    # than select a set that is still arriving.
-                    _save(rep, checkpoint=ck)
-                    handled += 1
-                    continue
                 ck.setdefault("notes", []).append(
                     "the deadline passed while the research queue was busy; the report was "
                     "written by the scheduler")

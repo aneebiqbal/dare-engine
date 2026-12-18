@@ -198,6 +198,7 @@ class _World:
                     "report": {}, "error": None, "deadline_at": deadline.isoformat(),
                     "created_at": NOW.isoformat(), "started_at": None, "finished_at": None}
         self.runs = {}              # run_id -> status
+        self.delivered = {}         # run_id -> finalization marker
         self.started = []           # (topic_id, force)
         self.cancelled = []
         self.saves = 0
@@ -216,9 +217,10 @@ class _World:
                                    else self.audits[0], "model": "ok"})
         mp.setattr(dp, "_interests", lambda c: [_interest(1), _interest(2), _interest(3)])
         mp.setattr(dp, "_interest_stats", lambda c, i: {})
-        mp.setattr(dp, "_run_states", lambda ids: {i: {"status": self.runs[i], "ideas": 1}
-                                                  for i in ids if i in self.runs})
-        mp.setattr(dp, "_live_run_jobs", lambda ids: set())
+        mp.setattr(dp, "_run_states", lambda ids: {
+            i: {"status": self.runs[i], "ideas": 1,
+                "delivered": self.delivered.get(i, self.runs[i] not in dp._LIVE_RUN)}
+            for i in ids if i in self.runs})
         mp.setattr(dp, "_queued_research_jobs", lambda: 0)
         mp.setattr(dp, "_runs_started_today", lambda c, d: sum(
             1 for r in self.rep["checkpoint"].get("runs") or [] if r.get("started_by_pipeline")))
@@ -280,46 +282,47 @@ def test_pipeline_runs_end_to_end_one_topic_at_a_time_and_reports(monkeypatch):
     assert w.step() == "done" and len(w.started) == 3   # a late claim changes nothing
 
 
-def test_selection_parks_while_a_run_is_still_writing(monkeypatch):
-    """Measured 2026-12-18: a run can read terminal while it is still writing a
-    recovered idea, so the edition selected before that idea existed and the
-    report closed with nothing. The selection must wait for the write, not race
-    it, and must not use a sleep."""
+def test_pipeline_waits_for_a_terminal_run_that_has_not_delivered(monkeypatch):
+    """Mission 031.3: a terminal status is not finalization. A budget stop used
+    to write `budget_exhausted` before it delivered the model's concepts, so the
+    pipeline selected 0 candidates and a human had to re-select."""
     w = _World(monkeypatch, audit_states=("done",))
+    monkeypatch.setattr(dp, "_interests", lambda c: [_interest(1)])
     w.step()
-    w.runs["run-i1"] = "done"
     w.step()
-    w.runs["run-i2"] = "done"
-    w.step()
-    assert w.started == ["i1", "i2", "i3"]
-    w.runs["run-i3"] = "budget_exhausted"          # terminal, but a write is live
-    monkeypatch.setattr(dp, "_live_run_jobs", lambda ids: {"run-i3"})
-    assert w.step() == "park"
+    assert w.started == ["i1"]
+    w.runs["run-i1"] = "budget_exhausted"      # terminal, but not finalized
+    w.delivered["run-i1"] = False
+    assert w.step() == "park"                  # must not select before delivery
     assert w.rep["checkpoint"]["stage"] == "research"
-    assert "finish writing" in (w.rep.get("detail") or "")
-    # The write lands; the same selection now sees the idea. No re-selection.
-    monkeypatch.setattr(dp, "_live_run_jobs", lambda ids: set())
-    w.ideas = [_idea(1, "How index fund fees eat your returns", run_id="run-i3")]
+    w.delivered["run-i1"] = True
+    w.ideas = [_idea(1, "How index fund fees eat your returns", run_id="run-i1")]
     assert w.step() == "done"
     assert [i["idea_id"] for i in w.rep["report"]["ideas"]] == ["d1"]
 
 
-def test_the_deadline_sweep_waits_for_a_run_that_is_still_writing(monkeypatch):
-    """The forced report path must not select a half-written set either."""
+def test_selection_recovers_a_late_device_reply_first(monkeypatch):
+    """A reply that finished on the device after the run ended is recovered into
+    an idea before the pipeline selects, not after the report is written."""
     w = _World(monkeypatch, audit_states=("done",))
+    monkeypatch.setattr(dp, "_interests", lambda c: [_interest(1)])
     w.step()
     w.step()
     w.runs["run-i1"] = "budget_exhausted"
-    w.rep["deadline_at"] = (NOW - datetime.timedelta(minutes=5)).isoformat()
-    monkeypatch.setattr(dp.db, "read", lambda sql, params=None: [("rep1", True)])
-    writes = []
-    monkeypatch.setattr(dp.db, "write_one", lambda sql, params=None: writes.append(sql))
-    monkeypatch.setattr(dp, "_live_run_jobs", lambda ids: {"run-i1"})
-    assert dp.enforce_deadlines() == 1
-    assert w.rep["state"] != "partial" and not w.rep.get("report")
-    monkeypatch.setattr(dp, "_live_run_jobs", lambda ids: set())
-    assert dp.enforce_deadlines() == 1
-    assert w.rep["state"] == "partial"
+    w.delivered["run-i1"] = True
+    from app import intelligence, response_recovery
+
+    monkeypatch.setattr(intelligence, "reconcile_runs", lambda ids: 0)
+
+    def late_reply(limit=20):
+        w.ideas = [_idea(1, "The idea the device replied with after the run ended",
+                        run_id="run-i1")]
+        return {"recovered": 1, "ideas": 1}
+
+    monkeypatch.setattr(response_recovery, "sweep", late_reply)
+    assert w.step() == "done"
+    assert [i["title"] for i in w.rep["report"]["ideas"]] == [
+        "The idea the device replied with after the run ended"]
 
 
 def test_pipeline_resume_never_starts_the_same_topic_twice(monkeypatch):

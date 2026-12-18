@@ -1,0 +1,11 @@
+-- Mission 031.3: a run's terminal status is not the same as its work being
+-- readable. A budget stop writes `budget_exhausted` before it delivers the
+-- concepts the model already returned, and a late device reply is recovered
+-- into an idea after the run ended. The daily pipeline treated "terminal" as
+-- "final" and selected before those ideas existed, so a real edition closed
+-- with 0 candidates and needed a human to re-select.
+--
+-- `delivered_at` is the explicit finalization marker: it is set only after the
+-- run's own ideas and recovered candidates are committed. The pipeline waits
+-- for it, and a scheduler sweep finalizes runs whose process died in between.
+ALTER TABLE research_runs ADD COLUMN IF NOT EXISTS delivered_at timestamptz;
