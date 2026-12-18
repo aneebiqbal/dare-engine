@@ -84,6 +84,20 @@ def test_interest_audit_prefers_unresearched_reuses_today_and_honours_the_limit(
     assert all(a["reason"] for a in out)
 
 
+def test_a_new_interest_is_researched_before_reusing_todays_results():
+    """A channel that adds a topic after a research day must still research it:
+    reusing today's finished runs must not fill the whole slate and skip the
+    interest that has never been researched."""
+    interests = [_interest(1), _interest(2), _interest(3), _interest(4)]
+    stats = {f"i{n}": {"run_today": {"id": f"run-{n}", "status": "done"}}
+             for n in (1, 2, 3)}
+    out = dp.assess_interests(interests, stats, limit=3, now=NOW)
+    by = {a["interest_id"]: a for a in out}
+    assert by["i4"]["verdict"] == "research" and by["i4"]["reason"] == "never researched"
+    assert sum(a["verdict"] == "reuse" for a in out) == 2
+    assert sum(a["verdict"] == "research" for a in out) == 1
+
+
 # --- selecting ideas ---------------------------------------------------------------------
 
 def _idea(n, title, interest="i1", **kw):
