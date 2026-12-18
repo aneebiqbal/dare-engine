@@ -172,6 +172,7 @@ export function RecordingStudio({ ideaId }: { ideaId: string }) {
 
       {/* Compact, real controls. The whole panel is a drop target: a creator
           with footage already on disk should not have to hunt for a picker. */}
+      <div className="flex flex-col gap-3">
       <div
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
