@@ -44,7 +44,6 @@ and `requireAdmin` (redirects to `/`).
 | `/admin/ai` | admin | `AdminAi` | provider/model/key presence, usage table | `/admin/ai-config`, `/admin/ai-usage` |
 | `/admin/audit` | admin | `AdminAudit` | audit log | `/admin/audit` |
 | `/admin/setup` | admin | `AdminSetup` | the same checks as `make doctor` | `/admin/setup`, `/admin/ai-config`, `/admin/storage` |
-| `/welcome` | public | `app/welcome/page.tsx` | landing page, Daily Mission preview | `/today` (fails silently for anonymous) |
 | `/signin` | public | `signin.tsx` | email/password + dev buttons | `/auth/csrf`, `/auth/sign-in`, `/auth/dev/sign-in` |
 | `/signup` | public | `signup.tsx` | invite code, email, name, password | `/auth/sign-up` |
 | `/reset` | public | `reset.tsx` | one-time token + new password | `/auth/reset-password` |

@@ -64,8 +64,8 @@ def test_w1_public_pages(browser, size):
     context = browser.new_context(viewport={"width": width, "height": height})
     page = context.new_page()
     try:
-        page.goto(f"{WEB}/welcome", wait_until="networkidle")
-        page.wait_for_selector("text=The Short is written", timeout=15000)
+        page.goto(f"{WEB}/landing", wait_until="networkidle")
+        page.wait_for_selector("h1[aria-label='Never run out of great video ideas.']", timeout=15000)
         page.goto(f"{WEB}/signin", wait_until="networkidle")
         page.wait_for_selector("text=Sign in to Clipdesk", timeout=15000)
         for path, text in [("/terms", "Terms of service"), ("/privacy", "Privacy policy")]:

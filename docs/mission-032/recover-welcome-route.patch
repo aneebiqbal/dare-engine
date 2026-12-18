@@ -1,0 +1,142 @@
+diff --git a/.claude/skills/clipdesk-ui/SKILL.md b/.claude/skills/clipdesk-ui/SKILL.md
+index 289cc319..fae2c496 100644
+--- a/.claude/skills/clipdesk-ui/SKILL.md
++++ b/.claude/skills/clipdesk-ui/SKILL.md
+@@ -329,7 +329,7 @@ Order:
+ 7. `/clips`, `/clips/[id]`, `/export/[id]`
+ 8. `/settings` and its sub-pages
+ 9. `/admin` and its sub-pages
+-10. `/help`, `/privacy`, `/terms`, `/welcome`, `/pricing`, `/styleguide`
++10. `/help`, `/privacy`, `/terms`, `/pricing`, `/styleguide`
+ 
+ Rules while working:
+ 
+diff --git a/docs/architecture-overview.md b/docs/architecture-overview.md
+index 283a8117..b27b999c 100644
+--- a/docs/architecture-overview.md
++++ b/docs/architecture-overview.md
+@@ -38,7 +38,6 @@ browser ──> Next.js web (web/) ──same-origin /api/* proxy──> FastAPI
+   - `/production`, `/production/[projectId]`
+   - `/channels`, `/channels/[id]`, `/channels/new`
+   - `/settings`, `/settings/devices`
+-  - `/welcome` (onboarding)
+ - **Shell.** `components/shell.tsx` wraps signed-in pages in `ActivityProvider` (`components/activity-provider.tsx`) and the `ContextRail`.
+   - Data comes from one `GET /dashboard`, then the cheap `GET /dashboard/activity` poll.
+   - The poll runs about every 4 s while something is active, 30 s when idle, and not at all in a hidden tab.
+diff --git a/docs/context/00-overview.md b/docs/context/00-overview.md
+index e4c8e503..97813303 100644
+--- a/docs/context/00-overview.md
++++ b/docs/context/00-overview.md
+@@ -23,7 +23,7 @@ database or a live AI key yet; the real gameplay fixture is missing.
+ | --- | --- | --- |
+ | `creator` | Today, mission editor, Live, Clips, clip review/trim/export, Results, History, Settings, Help, tours; upload and render their own clips | Any `/admin/*` route (403), other users' rows |
+ | `admin` | Everything a creator can, plus Users, Invites, Pool, Templates, Jobs, AI usage, Audit log, Setup status | — |
+-| anonymous | `/welcome`, `/signin`, `/signup`, `/reset`, `/terms`, `/privacy`, `/m/{slug}`, `/leaderboard`, `/creators/{id}` | Everything else (401) |
++| anonymous | `/signin`, `/signup`, `/reset`, `/terms`, `/privacy`, `/m/{slug}`, `/leaderboard`, `/creators/{id}` | Everything else (401) |
+ 
+ Roles are enforced in `api/app/users.py` (`require_admin`) and by the router
+ dependency in `api/app/main.py`. Every query is scoped by `user_id` unless the
+diff --git a/docs/context/06-web-app.md b/docs/context/06-web-app.md
+index 393b6711..5900c5fe 100644
+--- a/docs/context/06-web-app.md
++++ b/docs/context/06-web-app.md
+@@ -44,7 +44,6 @@ and `requireAdmin` (redirects to `/`).
+ | `/admin/ai` | admin | `AdminAi` | provider/model/key presence, usage table | `/admin/ai-config`, `/admin/ai-usage` |
+ | `/admin/audit` | admin | `AdminAudit` | audit log | `/admin/audit` |
+ | `/admin/setup` | admin | `AdminSetup` | the same checks as `make doctor` | `/admin/setup`, `/admin/ai-config`, `/admin/storage` |
+-| `/welcome` | public | `app/welcome/page.tsx` | landing page, Daily Mission preview | `/today` (fails silently for anonymous) |
+ | `/signin` | public | `signin.tsx` | email/password + dev buttons | `/auth/csrf`, `/auth/sign-in`, `/auth/dev/sign-in` |
+ | `/signup` | public | `signup.tsx` | invite code, email, name, password | `/auth/sign-up` |
+ | `/reset` | public | `reset.tsx` | one-time token + new password | `/auth/reset-password` |
+diff --git a/docs/landing/launch-infrastructure.md b/docs/landing/launch-infrastructure.md
+index 98918096..0cbc9376 100644
+--- a/docs/landing/launch-infrastructure.md
++++ b/docs/landing/launch-infrastructure.md
+@@ -123,7 +123,7 @@ Production is currently behind local on migrations (see `BUILD_STATE.md`);
+ 
+ `web/app/sitemap.ts` and `web/app/robots.ts` use `SITE_URL`
+ (`NEXT_PUBLIC_SITE_URL`, default `https://clipdesk.bpulse.dev`). The sitemap
+-lists `/landing`, `/landing/film`, `/welcome`, `/privacy`, `/terms`; robots
++lists `/`, `/landing`, `/landing/film`, `/privacy`, `/terms`; robots
+ disallows the signed-in application and `/api`.
+ 
+ ## Tests
+diff --git a/docs/pages.md b/docs/pages.md
+index 8492c5ee..1acfadf8 100644
+--- a/docs/pages.md
++++ b/docs/pages.md
+@@ -59,7 +59,7 @@ app code may not import (`make check`).
+ | `/admin/jobs` | Job queue and retry. |
+ | `/admin/ai` | AI usage and provider config. |
+ | `/admin/audit` | Audit log. |
+-| `/welcome`, `/leaderboard`, `/m/[slug]`, `/creators/[id]` | Public community pages. |
++| `/leaderboard`, `/m/[slug]`, `/creators/[id]` | Public community pages. |
+ | `/landing` | Public download page; owner slots for the `.dmg`, Windows installer, web origin and demo clip. |
+ | `/help` | In-app guide. |
+ 
+diff --git a/scripts/capture_after.py b/scripts/capture_after.py
+index ca51eb19..17eaee07 100644
+--- a/scripts/capture_after.py
++++ b/scripts/capture_after.py
+@@ -24,7 +24,6 @@ PASSWORD = "clipdesk-qa-1234"
+ 
+ PAGES = [
+     ("landing", "/landing"),
+-    ("welcome", "/welcome"),
+     ("dashboard", "/"),
+     ("today", "/today"),
+     ("admin", "/admin"),
+diff --git a/tests/acceptance/test_web_pages.py b/tests/acceptance/test_web_pages.py
+index 0a24aba1..abad548c 100644
+--- a/tests/acceptance/test_web_pages.py
++++ b/tests/acceptance/test_web_pages.py
+@@ -64,8 +64,8 @@ def test_w1_public_pages(browser, size):
+     context = browser.new_context(viewport={"width": width, "height": height})
+     page = context.new_page()
+     try:
+-        page.goto(f"{WEB}/welcome", wait_until="networkidle")
+-        page.wait_for_selector("text=The Short is written", timeout=15000)
++        page.goto(f"{WEB}/landing", wait_until="networkidle")
++        page.wait_for_selector("h1[aria-label='Never run out of great video ideas.']", timeout=15000)
+         page.goto(f"{WEB}/signin", wait_until="networkidle")
+         page.wait_for_selector("text=Sign in to Clipdesk", timeout=15000)
+         for path, text in [("/terms", "Terms of service"), ("/privacy", "Privacy policy")]:
+diff --git a/tests/screenshots/a11y.py b/tests/screenshots/a11y.py
+index 8bb648ff..45c0274b 100644
+--- a/tests/screenshots/a11y.py
++++ b/tests/screenshots/a11y.py
+@@ -18,7 +18,7 @@ BASE = os.environ.get("CLIPDESK_WEB_URL", "http://localhost:3100")
+ ONLY = {n.strip() for n in os.environ.get("CLIPDESK_A11Y_ONLY", "").split(",") if n.strip()}
+ 
+ CREATOR_PAGES = [
+-    ("welcome", "/welcome"),
++    ("landing", "/landing"),
+     ("dashboard", "/"),
+     ("today", "/today"),
+     ("mission", "/missions/m_0214"),
+diff --git a/tests/screenshots/capture.py b/tests/screenshots/capture.py
+index c3971b55..09fa7093 100644
+--- a/tests/screenshots/capture.py
++++ b/tests/screenshots/capture.py
+@@ -14,7 +14,7 @@ OUT = pathlib.Path(os.environ.get("CLIPDESK_SCREENS_DIR", ROOT / "docs" / "scree
+ BASE = os.environ.get("CLIPDESK_WEB_URL", "http://localhost:3100")
+ 
+ PAGES = [
+-    ("welcome", "/welcome"),
++    ("landing", "/landing"),
+     ("signin", "/signin"),
+     ("signup", "/signup"),
+     ("dashboard", "/"),
+diff --git a/tests/screenshots/redesign.py b/tests/screenshots/redesign.py
+index 568065d8..f9a423ec 100644
+--- a/tests/screenshots/redesign.py
++++ b/tests/screenshots/redesign.py
+@@ -59,7 +59,7 @@ MISSION_ID = MISSION_ID or "m_0001"
+ CLIP_ID = CLIP_ID or "c_0001"
+ 
+ PAGES = [
+-    ("welcome", "/welcome"),
++    ("landing", "/landing"),
+     ("signin", "/signin"),
+     ("signup", "/signup"),
+     ("dashboard", "/"),

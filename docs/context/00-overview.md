@@ -23,7 +23,7 @@ database or a live AI key yet; the real gameplay fixture is missing.
 | --- | --- | --- |
 | `creator` | Today, mission editor, Live, Clips, clip review/trim/export, Results, History, Settings, Help, tours; upload and render their own clips | Any `/admin/*` route (403), other users' rows |
 | `admin` | Everything a creator can, plus Users, Invites, Pool, Templates, Jobs, AI usage, Audit log, Setup status | — |
-| anonymous | `/welcome`, `/signin`, `/signup`, `/reset`, `/terms`, `/privacy`, `/m/{slug}`, `/leaderboard`, `/creators/{id}` | Everything else (401) |
+| anonymous | `/signin`, `/signup`, `/reset`, `/terms`, `/privacy`, `/m/{slug}`, `/leaderboard`, `/creators/{id}` | Everything else (401) |
 
 Roles are enforced in `api/app/users.py` (`require_admin`) and by the router
 dependency in `api/app/main.py`. Every query is scoped by `user_id` unless the

@@ -59,7 +59,7 @@ MISSION_ID = MISSION_ID or "m_0001"
 CLIP_ID = CLIP_ID or "c_0001"
 
 PAGES = [
-    ("welcome", "/welcome"),
+    ("landing", "/landing"),
     ("signin", "/signin"),
     ("signup", "/signup"),
     ("dashboard", "/"),

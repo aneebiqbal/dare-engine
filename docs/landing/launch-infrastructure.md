@@ -123,7 +123,7 @@ Production is currently behind local on migrations (see `BUILD_STATE.md`);
 
 `web/app/sitemap.ts` and `web/app/robots.ts` use `SITE_URL`
 (`NEXT_PUBLIC_SITE_URL`, default `https://clipdesk.bpulse.dev`). The sitemap
-lists `/landing`, `/landing/film`, `/welcome`, `/privacy`, `/terms`; robots
+lists `/`, `/landing`, `/landing/film`, `/privacy`, `/terms`; robots
 disallows the signed-in application and `/api`.
 
 ## Tests

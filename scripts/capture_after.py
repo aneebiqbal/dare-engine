@@ -24,7 +24,6 @@ PASSWORD = "clipdesk-qa-1234"
 
 PAGES = [
     ("landing", "/landing"),
-    ("welcome", "/welcome"),
     ("dashboard", "/"),
     ("today", "/today"),
     ("admin", "/admin"),

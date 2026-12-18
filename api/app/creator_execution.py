@@ -633,7 +633,7 @@ def first_action(candidate: dict, *, script: dict | None = None,
         return {"label": "Save for later", "href": f"/research/ideas/{idea_id}",
                 "kind": "link"}
     if not has_script:
-        return {"label": "See the action plan", "href": f"/research/ideas/{idea_id}?tab=plan",
+        return {"label": "See the action plan", "href": f"/research/ideas/{idea_id}?tab=script",
                 "kind": "link"}
     if fmt == "make_reveal":
         return {"label": "Start building and record", "href": f"/record/{idea_id}",

@@ -81,23 +81,23 @@ function Visual({ pick, prepare, busy, compact = false }: { pick: DailyPick; pre
   }
   if (compact) {
     return (
-      <div className="flex h-full w-full flex-col justify-between bg-graphite p-3 text-bg">
+      <div className="flex h-full w-full flex-col justify-between bg-surface-2 p-3 text-text">
         <span className="h-1.5 w-1.5 rounded-full bg-hi" aria-hidden="true" />
-        <p className="text-[0.6875rem] leading-[1.3] text-bg/60">Demonstration not prepared</p>
+        <p className="text-[0.6875rem] leading-[1.3] text-text/60">Demonstration not prepared</p>
       </div>
     );
   }
   return (
-    <div className="flex h-full w-full flex-col justify-between bg-graphite p-6 text-bg sm:p-8">
+    <div className="flex h-full w-full flex-col justify-between bg-surface-2 p-6 text-text sm:p-8">
       <div className="flex items-center gap-3">
         <span className="h-2 w-2 rounded-full bg-hi" aria-hidden="true" />
-        <p className="text-sm text-bg/70">{pick.format.label}</p>
+        <p className="text-sm text-text/70">{pick.format.label}</p>
       </div>
       <div>
         <p className="max-w-[22ch] text-2xl font-medium leading-[1.1] tracking-[-0.02em] sm:text-3xl">
           {pick.viewer_sees ?? pick.title}
         </p>
-        <p className="mt-4 text-sm text-bg/60">Demonstration not prepared yet.</p>
+        <p className="mt-4 text-sm text-text/60">Demonstration not prepared yet.</p>
         {prepare ? (
           <Button className="mt-4" onClick={prepare} disabled={busy}>
             {busy ? "Preparing…" : "Prepare demonstration"}
@@ -125,7 +125,7 @@ function Lead({
   return (
     <article className="overflow-hidden rounded-lg border border-border bg-surface">
       <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[1.5fr_1fr] lg:gap-10">
-        <div className="relative aspect-video self-start overflow-hidden rounded-md border border-border bg-graphite">
+        <div className="relative aspect-video self-start overflow-hidden rounded-md border border-border bg-surface-2">
           <Visual pick={pick} prepare={onPrepare} busy={preparing} />
         </div>
         <div className="flex flex-col justify-center gap-5">
@@ -178,7 +178,7 @@ function Row({
   const ready = pick.prep_ready && !(pick.ready_blockers?.length);
   return (
     <li className="flex gap-5 border-b border-border py-5 first:pt-0 last:border-b-0">
-      <div className="relative aspect-video w-40 shrink-0 self-start overflow-hidden rounded-md border border-border bg-graphite sm:w-52">
+      <div className="relative aspect-video w-40 shrink-0 self-start overflow-hidden rounded-md border border-border bg-surface-2 sm:w-52">
         <Visual pick={pick} prepare={onPrepare} busy={preparing} compact />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -399,7 +399,7 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
       >
         {open ? (
           <div className="flex flex-col gap-5">
-            <div className="relative aspect-video overflow-hidden rounded-md border border-border bg-graphite">
+            <div className="relative aspect-video overflow-hidden rounded-md border border-border bg-surface-2">
               <Visual pick={open} />
             </div>
             <Meta pick={open} />

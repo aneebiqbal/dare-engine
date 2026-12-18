@@ -38,7 +38,6 @@ browser ──> Next.js web (web/) ──same-origin /api/* proxy──> FastAPI
   - `/production`, `/production/[projectId]`
   - `/channels`, `/channels/[id]`, `/channels/new`
   - `/settings`, `/settings/devices`
-  - `/welcome` (onboarding)
 - **Shell.** `components/shell.tsx` wraps signed-in pages in `ActivityProvider` (`components/activity-provider.tsx`) and the `ContextRail`.
   - Data comes from one `GET /dashboard`, then the cheap `GET /dashboard/activity` poll.
   - The poll runs about every 4 s while something is active, 30 s when idle, and not at all in a hidden tab.

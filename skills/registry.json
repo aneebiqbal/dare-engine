@@ -162,8 +162,8 @@
     {
       "id": "creative-invention",
       "name": "Creative invention",
-      "version": "1.1.0",
-      "summary": "Generates a cited concept pool with the lab mechanisms, rejects broad and duplicate ideas, critiques and selects 4-5, then hands each selected concept to assisted preparation (invention package + working demo).",
+      "version": "1.2.0",
+      "summary": "Generates a cited concept pool that answers the seven viewer-experience questions, declares what kind of experiment it is, survives an independent viewer critic, and rejects tutorials and explanations disguised as experiments.",
       "model": "creative_model|script_model",
       "code": "app.invention:execute_lab_run",
       "inputs": "run_id, topic_id, user, optional job_id, mode",

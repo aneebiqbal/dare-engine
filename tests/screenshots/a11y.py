@@ -18,7 +18,7 @@ BASE = os.environ.get("CLIPDESK_WEB_URL", "http://localhost:3100")
 ONLY = {n.strip() for n in os.environ.get("CLIPDESK_A11Y_ONLY", "").split(",") if n.strip()}
 
 CREATOR_PAGES = [
-    ("welcome", "/welcome"),
+    ("landing", "/landing"),
     ("dashboard", "/"),
     ("today", "/today"),
     ("mission", "/missions/m_0214"),

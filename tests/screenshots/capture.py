@@ -14,7 +14,7 @@ OUT = pathlib.Path(os.environ.get("CLIPDESK_SCREENS_DIR", ROOT / "docs" / "scree
 BASE = os.environ.get("CLIPDESK_WEB_URL", "http://localhost:3100")
 
 PAGES = [
-    ("welcome", "/welcome"),
+    ("landing", "/landing"),
     ("signin", "/signin"),
     ("signup", "/signup"),
     ("dashboard", "/"),

@@ -329,7 +329,7 @@ Order:
 7. `/clips`, `/clips/[id]`, `/export/[id]`
 8. `/settings` and its sub-pages
 9. `/admin` and its sub-pages
-10. `/help`, `/privacy`, `/terms`, `/welcome`, `/pricing`, `/styleguide`
+10. `/help`, `/privacy`, `/terms`, `/pricing`, `/styleguide`
 
 Rules while working:
 

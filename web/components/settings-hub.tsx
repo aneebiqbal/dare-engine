@@ -16,7 +16,7 @@ import { Settings } from "./settings";
 import { Badge, Card, Skeleton } from "./ui";
 import { Section, WorkHeader } from "./work";
 
-const WEB_VERSION = "0.1.0";
+const WEB_VERSION = "0.3.0";
 
 type SystemStatus = Awaited<ReturnType<typeof api.systemStatus>>;
 

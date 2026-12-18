@@ -1,0 +1,455 @@
+diff --git a/api/app/growth.py b/api/app/growth.py
+new file mode 100644
+index 00000000..e8bb4d87
+--- /dev/null
++++ b/api/app/growth.py
+@@ -0,0 +1,90 @@
++"""Growth summary for the Clipdesk admin dashboard.
++
++Reads only canonical tables that already exist:
++
++* ``launch_signups``      — the public landing list (acquisition / conversion)
++* ``users``               — account creation
++* ``user_daily_usage``    — per-user daily activity (activation / retention)
++* ``billing_events``      — payment provider events (revenue)
++* ``launch_event_counts`` — anonymous landing click counters
++
++No new collection, no identifiers, no estimates. A dash or zero means the data
++has not been recorded, never that a number was modelled.
++"""
++from __future__ import annotations
++
++from fastapi import APIRouter, Request
++
++from . import db
++from .users import require_admin
++
++router = APIRouter()
++
++WINDOW_DAYS = 30
++
++_SIGNUPS_PER_DAY = (
++    "SELECT (created_at AT TIME ZONE 'UTC')::date AS day, count(*) "
++    "FROM launch_signups WHERE created_at > now() - interval '30 days' "
++    "GROUP BY 1 ORDER BY 1"
++)
++_USERS_PER_DAY = (
++    "SELECT (created_at AT TIME ZONE 'UTC')::date AS day, count(*) "
++    "FROM users WHERE created_at > now() - interval '30 days' "
++    "GROUP BY 1 ORDER BY 1"
++)
++_ACTIVE_PER_DAY = (
++    "SELECT day, count(DISTINCT user_id) FROM user_daily_usage "
++    "WHERE day > current_date - 30 GROUP BY day ORDER BY day"
++)
++_ACTIVATION = (
++    "SELECT (SELECT count(*) FROM users), "
++    "(SELECT count(DISTINCT user_id) FROM user_daily_usage)"
++)
++_BILLING = (
++    "SELECT type, count(*) FROM billing_events "
++    "WHERE received_at > now() - interval '30 days' GROUP BY type ORDER BY type"
++)
++_EVENTS = (
++    "SELECT day, name, count FROM launch_event_counts "
++    "WHERE day > current_date - 30 ORDER BY day DESC, name"
++)
++
++
++def _per_day(rows, key_name: str) -> list[dict]:
++    return [{"day": str(r[0]), key_name: int(r[1])} for r in rows]
++
++
++@router.get("/admin/growth/summary")
++def summary(request: Request):
++    """Counts only. Admin-gated, never cached by a shared proxy."""
++    require_admin(request)
++
++    activation = db.read(_ACTIVATION)
++    users_total, active_total = (int(activation[0][0]), int(activation[0][1])) if activation else (0, 0)
++    billing = db.read(_BILLING)
++
++    return {
++        "window_days": WINDOW_DAYS,
++        "signups": {
++            "total": int(db.read("SELECT count(*) FROM launch_signups")[0][0] or 0),
++            "per_day": _per_day(db.read(_SIGNUPS_PER_DAY), "count"),
++        },
++        "users": {
++            "total": users_total,
++            "per_day": _per_day(db.read(_USERS_PER_DAY), "count"),
++        },
++        "activation": {
++            "active_users": active_total,
++            "rate": round(active_total / users_total * 100, 2) if users_total else None,
++        },
++        "retention": [
++            {"day": str(r[0]), "active_users": int(r[1])} for r in db.read(_ACTIVE_PER_DAY)
++        ],
++        "revenue": {
++            "billing_events": int(sum(int(r[1]) for r in billing)) if billing else 0,
++            "by_type": {str(r[0]): int(r[1]) for r in billing},
++        },
++        "landing_events": [
++            {"day": str(r[0]), "name": str(r[1]), "count": int(r[2])} for r in db.read(_EVENTS)
++        ],
++    }
+diff --git a/docs/CLIPDESK_GROWTH_OPERATING_GUIDE.md b/docs/CLIPDESK_GROWTH_OPERATING_GUIDE.md
+new file mode 100644
+index 00000000..b5a037c2
+--- /dev/null
++++ b/docs/CLIPDESK_GROWTH_OPERATING_GUIDE.md
+@@ -0,0 +1,105 @@
++# Clipdesk Growth Operating Guide
++
++For Madiha (Digital Growth Specialist). Everything here is doable from the UI or
++a campaign link. Engineering is only needed for the one-time items in section 6.
++
++---
++
++## 1. Where to work
++
++| Surface | URL | Access |
++|---|---|---|
++| Growth dashboard | `https://clipdesk.bpulse.dev/admin/growth` | Admin |
++| Landing page | `https://clipdesk.bpulse.dev/landing` | Anyone |
++| Pricing | `https://clipdesk.bpulse.dev/pricing` | Anyone |
++| Admin → Insight → Growth | same as Growth dashboard | Admin |
++
++The Growth dashboard is under **Admin → Insight → Growth**.
++
++---
++
++## 2. What the dashboard shows
++
++All numbers come from existing Clipdesk tables. Nothing is modelled or imported.
++
++| Metric | Source | Meaning |
++|---|---|---|
++| Email signups | `launch_signups` | People who joined the landing list |
++| Accounts | `users` | Accounts created |
++| Activated users | `user_daily_usage` | Users with recorded activity |
++| Activation rate | derived | Activated / accounts |
++| Billing events | `billing_events` | Payment provider events, by type |
++| Signups per day | `launch_signups` | Last 30 days |
++| Active users per day | `user_daily_usage` | Distinct active users per day |
++| Landing engagement | `launch_event_counts` | Anonymous click counters |
++
++A dash or zero means the data has not been recorded.
++
++---
++
++## 3. Campaign links
++
++The landing page and the app are served from one origin. Use UTM parameters on
++any link you share:
++
++```
++https://clipdesk.bpulse.dev/landing?utm_source=youtube&utm_medium=community&utm_campaign=launch
++```
++
++`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` are all
++supported by the backend's analytics intake. The landing click counters already
++record pre-signup engagement; account creation is recorded in `users`.
++
++---
++
++## 4. Privacy
++
++- The landing page counts **anonymous clicks only**. No cookies, no identifiers,
++  no IP storage. Do Not Track and Global Privacy Control are honoured.
++- The growth dashboard reads counts. It never returns an email address or a
++  user identifier.
++- Do not add third-party analytics without updating `/privacy` first.
++
++---
++
++## 5. SEO
++
++- `/` redirects to `/landing`, so the marketing page owns the canonical URL and
++  the two are never duplicate content.
++- `robots.txt` allows `/landing`, `/landing/film`, `/pricing`, `/privacy`,
++  `/terms`; it disallows the signed-in desk, the admin center and the share
++  pages.
++- `sitemap.xml` lists the five indexable pages.
++- `/pricing`, `/privacy` and `/terms` each define their own title, description,
++  canonical and social preview.
++
++**Editing metadata:** Clipdesk's page metadata is defined in code
++(`web/app/*/page.tsx`). Changing a title or description is a normal web deploy,
++not a database edit. There is deliberately no CMS: the landing copy lives in
++`web/components/landing/content.ts` and the section components, and a
++database-backed editor is a recommended next step if daily edits are needed.
++
++---
++
++## 6. One-time setup (engineering / owner)
++
++| Variable | Purpose |
++|---|---|
++| `NEXT_PUBLIC_SITE_URL` | Canonical origin for metadata, canonicals and sitemap |
++| `NEXT_PUBLIC_REPO_URL` | Repository URL shown on the landing page |
++| `NEXT_PUBLIC_COMMUNITY_URL` | Optional community link |
++| `NEXT_PUBLIC_CONTACT_EMAIL` | Optional public contact address |
++| `LAUNCH_SIGNUP_ENABLED` | Landing email list switch (keep off until launch) |
++
++The Growth dashboard is a read-only endpoint (`GET /admin/growth/summary`) over
++existing tables. No migration is required.
++
++---
++
++## 7. Checklist
++
++1. Share a UTM link to `/landing`.
++2. Check **Landing engagement** for clicks and **Signups per day** for emails.
++3. Watch **Accounts** and **Activated users** for conversion and activation.
++4. Check **Active users per day** for retention.
++5. Check **Billing events** for revenue movement.
+diff --git a/tests/unit/test_growth.py b/tests/unit/test_growth.py
+new file mode 100644
+index 00000000..a8db186c
+--- /dev/null
++++ b/tests/unit/test_growth.py
+@@ -0,0 +1,87 @@
++"""Growth summary: admin-gated, counts only, no identifiers."""
++import json
++import pathlib
++import sys
++import types
++
++import pytest
++
++ROOT = pathlib.Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(ROOT / "api"))
++sys.path.insert(0, str(ROOT / "shared"))
++
++from fastapi import HTTPException  # noqa: E402
++
++from app import growth  # noqa: E402
++
++
++def test_route_is_admin_gated(monkeypatch):
++    paths = {(r.path, tuple(sorted(r.methods))) for r in growth.router.routes}
++    assert ("/admin/growth/summary", ("GET",)) in paths
++
++    anon = types.SimpleNamespace(cookies={}, headers={}, client=None)
++    with pytest.raises(HTTPException) as e:
++        growth.summary(anon)
++    assert e.value.status_code == 401
++
++    def not_admin(request):
++        raise HTTPException(status_code=403, detail="admin role required")
++
++    monkeypatch.setattr(growth, "require_admin", not_admin)
++    with pytest.raises(HTTPException) as e:
++        growth.summary(anon)
++    assert e.value.status_code == 403
++
++
++def test_summary_reads_canonical_tables_and_returns_counts(monkeypatch):
++    monkeypatch.setattr(growth, "require_admin", lambda request: {"role": "admin"})
++
++    def read(sql, params=None):
++        if sql == "SELECT count(*) FROM launch_signups":
++            return [(12,)]
++        if sql == growth._SIGNUPS_PER_DAY:
++            return [("2026-12-05", 2), ("2026-12-04", 1)]
++        if sql == growth._USERS_PER_DAY:
++            return [("2026-12-05", 1)]
++        if sql == growth._ACTIVE_PER_DAY:
++            return [("2026-12-05", 4)]
++        if sql == growth._ACTIVATION:
++            return [(20, 8)]
++        if sql == growth._BILLING:
++            return [("checkout_succeeded", 3), ("subscription_cancelled", 1)]
++        if sql == growth._EVENTS:
++            return [("2026-12-05", "hero_get", 7)]
++        raise AssertionError(f"unexpected SQL: {sql}")
++
++    monkeypatch.setattr(growth.db, "read", read)
++    out = growth.summary(types.SimpleNamespace())
++
++    assert out["signups"]["total"] == 12
++    assert out["signups"]["per_day"] == [
++        {"day": "2026-12-05", "count": 2},
++        {"day": "2026-12-04", "count": 1},
++    ]
++    assert out["activation"] == {"active_users": 8, "rate": 40.0}
++    assert out["retention"] == [{"day": "2026-12-05", "active_users": 4}]
++    assert out["revenue"]["billing_events"] == 4
++    assert out["revenue"]["by_type"] == {"checkout_succeeded": 3, "subscription_cancelled": 1}
++    assert out["landing_events"] == [{"day": "2026-12-05", "name": "hero_get", "count": 7}]
++
++    # No email address or free-text identifier may ever leave the endpoint.
++    assert "@" not in json.dumps(out)
++
++
++def test_activation_rate_is_null_without_accounts(monkeypatch):
++    monkeypatch.setattr(growth, "require_admin", lambda request: {"role": "admin"})
++
++    def read(sql, params=None):
++        if sql == "SELECT count(*) FROM launch_signups":
++            return [(0,)]
++        if sql == growth._ACTIVATION:
++            return [(0, 0)]
++        return []
++
++    monkeypatch.setattr(growth.db, "read", read)
++    out = growth.summary(types.SimpleNamespace())
++    assert out["activation"]["rate"] is None
++    assert out["revenue"]["billing_events"] == 0
+diff --git a/web/app/admin/growth/page.tsx b/web/app/admin/growth/page.tsx
+new file mode 100644
+index 00000000..aab1d2ee
+--- /dev/null
++++ b/web/app/admin/growth/page.tsx
+@@ -0,0 +1,18 @@
++import { Suspense } from "react";
++import { AppPage } from "@/components/app-page";
++import { AdminGrowth } from "@/components/admin/growth";
++import { PageState } from "@/components/ui";
++import { requireAdmin } from "@/lib/server";
++
++export const dynamic = "force-dynamic";
++
++export default async function Page() {
++  const user = await requireAdmin();
++  return (
++    <AppPage user={user} eyebrow="Admin" title="Growth" header={false}>
++      <Suspense fallback={<PageState loading />}>
++        <AdminGrowth />
++      </Suspense>
++    </AppPage>
++  );
++}
+diff --git a/web/components/admin/growth.tsx b/web/components/admin/growth.tsx
+new file mode 100644
+index 00000000..1dc5f442
+--- /dev/null
++++ b/web/components/admin/growth.tsx
+@@ -0,0 +1,125 @@
++"use client";
++
++import { useEffect, useState } from "react";
++import { Block, Figure, Figures, Ledger, LedgerRow, PageHead, Unavailable } from "@/components/dash/kit";
++import { InlineError } from "@/components/dashboard-sections";
++import { Button, Skeleton } from "@/components/ui";
++import { api } from "@/lib/api";
++import { errorMessage } from "@/lib/research-api";
++
++interface Summary {
++  window_days: number;
++  signups: { total: number; per_day: { day: string; count: number }[] };
++  users: { total: number; per_day: { day: string; count: number }[] };
++  activation: { active_users: number; rate: number | null };
++  retention: { day: string; active_users: number }[];
++  revenue: { billing_events: number; by_type: Record<string, number> };
++  landing_events: { day: string; name: string; count: number }[];
++}
++
++function latest(rows: { day: string; [key: string]: unknown }[]) {
++  return [...rows].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 8);
++}
++
++export function AdminGrowth() {
++  const [data, setData] = useState<Summary | null>(null);
++  const [error, setError] = useState<string | null>(null);
++
++  const load = () => {
++    setError(null);
++    api
++      .adminGrowthSummary()
++      .then(setData)
++      .catch((exc) => setError(errorMessage(exc, "Could not load the growth summary.")));
++  };
++
++  useEffect(() => {
++    void load();
++  }, []);
++
++  if (error) return <InlineError message={error} onRetry={() => void load()} />;
++  if (!data) return <Skeleton className="h-64" />;
++
++  const topEvents = [...data.landing_events]
++    .sort((a, b) => b.count - a.count)
++    .slice(0, 8);
++  const revenueTypes = Object.entries(data.revenue.by_type);
++
++  return (
++    <div className="flex flex-col gap-12">
++      <PageHead
++        index="Growth"
++        title={<>Organic growth, from real usage</>}
++        lede={`Counts from the last ${data.window_days} days, read from the canonical Clipdesk tables. A dash means it has not been recorded, not that it was estimated.`}
++        actions={
++          <Button variant="ghost" size="sm" onClick={() => void load()}>
++            Refresh
++          </Button>
++        }
++      />
++
++      <Figures>
++        <Figure label="Email signups" value={data.signups.total} hint="Landing list" />
++        <Figure label="Accounts" value={data.users.total} hint="Created all time" />
++        <Figure
++          label="Activated users"
++          value={data.activation.active_users}
++          hint={data.activation.rate === null ? "No accounts yet" : `${data.activation.rate}% of accounts`}
++        />
++        <Figure
++          label="Billing events"
++          value={data.revenue.billing_events}
++          hint={revenueTypes.length ? revenueTypes.map(([t, n]) => `${t} ${n}`).join(" · ") : "None recorded"}
++        />
++      </Figures>
++
++      <div className="grid gap-8 lg:grid-cols-2">
++        <Block title="Signups per day" subtitle="Public landing list">
++          {data.signups.per_day.length === 0 ? (
++            <Unavailable>No signups in the window.</Unavailable>
++          ) : (
++            <Ledger label="Signups per day">
++              {latest(data.signups.per_day).map((row) => (
++                <LedgerRow key={row.day} title={row.day} detail={`${row.count} signup${row.count === 1 ? "" : "s"}`} />
++              ))}
++            </Ledger>
++          )}
++        </Block>
++
++        <Block title="Active users per day" subtitle="Distinct users with recorded activity">
++          {data.retention.length === 0 ? (
++            <Unavailable>No activity in the window.</Unavailable>
++          ) : (
++            <Ledger label="Active users per day">
++              {latest(data.retention).map((row) => (
++                <LedgerRow key={row.day} title={row.day} detail={`${row.active_users} active`} />
++              ))}
++            </Ledger>
++          )}
++        </Block>
++      </div>
++
++      <Block title="Landing engagement" subtitle="Anonymous click counters — no cookies, no identifiers">
++        {topEvents.length === 0 ? (
++          <Unavailable>No landing events recorded.</Unavailable>
++        ) : (
++          <Ledger label="Top landing events">
++            {topEvents.map((row) => (
++              <LedgerRow
++                key={`${row.day}-${row.name}`}
++                title={row.name}
++                detail={row.day}
++                meta={`${row.count}`}
++              />
++            ))}
++          </Ledger>
++        )}
++      </Block>
++
++      <p className="text-[0.8125rem] leading-[1.5] text-muted">
++        Collected first-party by Clipdesk. Bot filtering and internal traffic exclusion are applied by the
++        backend. No rankings, reviews or paid numbers are shown or implied.
++      </p>
++    </div>
++  );
++}

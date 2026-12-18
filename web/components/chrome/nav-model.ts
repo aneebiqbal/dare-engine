@@ -31,10 +31,10 @@ export const CREATOR_NAV: NavGroup[] = [
     label: "Create",
     rows: [
       {
-        href: "/discover",
+        href: "/",
         label: "Discover",
         icon: "spark",
-        also: ["/", "/today", "/research", "/ideas"],
+        also: ["/today", "/research", "/ideas"],
       },
       {
         href: "/create",
@@ -123,7 +123,7 @@ export function navFor(role: string | undefined, pathname: string): NavGroup[] {
 }
 
 export function isActive(row: NavRow, pathname: string): boolean {
-  if (row.href === "/") return pathname === "/";
+  if (row.href === "/") return pathname === "/" || (row.also ?? []).some((p) => under(pathname, p));
   if ((row.not ?? []).some((p) => under(pathname, p))) return false;  return under(pathname, row.href) || (row.also ?? []).some((p) => under(pathname, p));
 }
 
