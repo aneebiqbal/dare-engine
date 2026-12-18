@@ -1,0 +1,16 @@
+[
+    {
+        "id": "eac07d2e-11e5-4f6b-b2d4-3351cf9bb353",
+        "state": "done",
+        "action": "prepare_demonstration",
+        "idea_id": "090d2100-e195-426f-a113-d0c0e22a1677",
+        "created_at": "2026-12-18T00:44:14.482204+00:00"
+    },
+    {
+        "id": "d281bb63-5c94-4110-9308-83484b73c71c",
+        "state": "done",
+        "action": "prepare_demonstration",
+        "idea_id": "ce911533-e913-4381-bef4-9171fbfb75c7",
+        "created_at": "2026-12-18T00:44:14.491456+00:00"
+    }
+]

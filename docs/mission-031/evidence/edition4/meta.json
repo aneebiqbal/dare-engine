@@ -1,0 +1,26 @@
+{
+  "mission": "031.3",
+  "purpose": "a fresh unattended daily edition under the race-safe finalization contract",
+  "database": "clipdesk_m0313 (throwaway, Docker clipdesk-test-db-1:15432)",
+  "distribution": "desktop",
+  "execution_mode": "LOCAL_DIRECT",
+  "creative_model": "none overridden; the hardware-aware router chose qwen3:8b",
+  "golden_time_mode": "overnight (load-average limit 24; the host ran other stacks at load 20-46)",
+  "manual_resselection": false,
+  "report_state": "partial",
+  "report_detail": "2 opportunities selected (fewer than three qualified)",
+  "runs": [
+    {"label": "game development shortcuts", "status": "partially_completed", "ideas": 0, "delivered": true},
+    {"label": "local AI models on a laptop", "status": "done", "ideas": 1, "delivered": true},
+    {"label": "developer tooling experiments", "status": "done", "ideas": 2, "delivered": true}
+  ],
+  "candidates": 3,
+  "selected": 2,
+  "dropped": 1,
+  "drop_reason": "no evidence attached",
+  "preparation_actions": 2,
+  "preparation_states": ["done", "done"],
+  "preview_tokens": "2 of 2 workshop versions carry a 32-character preview_token",
+  "reselect_flag": null,
+  "note": "All three runs reached delivered_at before selection. No human re-selected anything. The previous Mission 031.1 edition needed a manual re-selection; this one did not."
+}
