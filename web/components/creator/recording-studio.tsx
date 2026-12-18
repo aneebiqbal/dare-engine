@@ -34,6 +34,7 @@ export function RecordingStudio({ ideaId }: { ideaId: string }) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [marks, setMarks] = useState<{ at: number; kind: string }[]>([]);
   const [saved, setSaved] = useState<IdeaRecording | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -169,9 +170,20 @@ export function RecordingStudio({ ideaId }: { ideaId: string }) {
         </div>
       </Card>
 
-      {/* Compact, real controls. */}
-      <div className="flex flex-col gap-3">
-        <Card>
+      {/* Compact, real controls. The whole panel is a drop target: a creator
+          with footage already on disk should not have to hunt for a picker. */}
+      <div
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const f = e.dataTransfer.files?.[0];
+          if (f) void upload(f, f.name);
+        }}
+        className={dragging ? "rounded-md ring-1 ring-hi" : undefined}
+      >
+      <Card>
           <p className="folio">Capture</p>
           <div className="mt-3 flex flex-col gap-2">
             {!recording ? (
@@ -184,6 +196,9 @@ export function RecordingStudio({ ideaId }: { ideaId: string }) {
                          const f = e.target.files?.[0];
                          if (f) void upload(f, f.name);
                        }} />
+                <p className="text-[0.68rem] text-muted">
+                  {busy === "upload" ? "Importing…" : "Drag a video or audio file onto this panel, or import one."}
+                </p>
               </>
             ) : (
               <>
@@ -202,6 +217,7 @@ export function RecordingStudio({ ideaId }: { ideaId: string }) {
             </p>
           ) : null}
         </Card>
+      </div>
 
         <Card>
           <div className="flex items-center justify-between">
