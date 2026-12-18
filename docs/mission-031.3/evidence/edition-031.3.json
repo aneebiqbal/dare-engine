@@ -1,0 +1,110 @@
+{
+ "database": "clipdesk_m0312_46aab3",
+ "environment": "EXECUTION_MODE=LOCAL_DIRECT; no CREATIVE_MODEL/SCRIPT_MODEL override",
+ "load_average_during_run": {
+  "start": "12.85",
+  "peak": "43.28",
+  "at_close": "17.18",
+  "golden_time_limit": 12.0
+ },
+ "report": {
+  "id": "b69aa697-b54d-4172-b875-71f0fc037d8e",
+  "state": "partial",
+  "stage": "report",
+  "detail": "0 opportunities selected (fewer than three qualified)",
+  "notes": [
+   "0 idea(s) qualified out of 2 saved by this pipeline's runs; the report is not padded to three"
+  ]
+ },
+ "runs": [
+  [
+   "35bd0ee8-f80e-49db-a0db-c8d33d40693d",
+   "partially_completed",
+   "save",
+   "No source could be reached. 2 exploratory idea(s) from your channel context (deterministic); none is evidence-backed.",
+   "None"
+  ],
+  [
+   "626c48c5-4651-4646-a55a-68150be6da8d",
+   "interrupted",
+   "queued",
+   "Your computer did not pick this run up within 15 minutes. Everything finished so far is saved. Open ClipDesk on your computer, then Resume.",
+   "waiting for worker timed out"
+  ],
+  [
+   "93314764-1510-4b03-9eee-10d30c0e32c5",
+   "interrupted",
+   "queued",
+   "Your computer did not pick this run up within 15 minutes. Everything finished so far is saved. Open ClipDesk on your computer, then Resume.",
+   "waiting for worker timed out"
+  ]
+ ],
+ "jobs": [
+  [
+   "channel_daily.v2",
+   "done",
+   "None"
+  ],
+  [
+   "channel_audit.v2",
+   "queued",
+   "None"
+  ],
+  [
+   "research_topic.v2",
+   "done",
+   "None"
+  ],
+  [
+   "research_topic.v2",
+   "failed",
+   "the parent research run waited too long for a worker"
+  ],
+  [
+   "research_topic.v2",
+   "failed",
+   "the parent research run waited too long for a worker"
+  ]
+ ],
+ "ideas": [
+  [
+   "332b9050-1bdc-46c2-9e52-a6eee1b6d30f",
+   "Useful inventions and relatable technology humour: the absurd constraint nobody tried",
+   "candidate",
+   "none"
+  ],
+  [
+   "70edd5a2-0d50-4256-84ce-002f7824fa53",
+   "Useful inventions and relatable technology humour: the before after transformation nobody tried",
+   "candidate",
+   "none"
+  ]
+ ],
+ "ai_usage_rows": 0,
+ "evidence_by_provider": [
+  [
+   "hackernews",
+   "algolia.search",
+   "14"
+  ],
+  [
+   "stackexchange",
+   "search.advanced",
+   "8"
+  ],
+  [
+   "rss",
+   "feed.entry",
+   "7"
+  ],
+  [
+   "rss",
+   "extract.trafilatura",
+   "3"
+  ]
+ ],
+ "golden_time": {
+  "research_topic": "admitted at load 10.07; refused at load 24-43"
+ },
+ "conclusion": "The scheduler fired the edition and it closed partial with 0 qualified. Two topic runs were never picked up (Golden Time refused heavyweight work at load 24-43) and one found no source, so the two saved ideas are deterministic exploratory fallbacks, not model concepts. ai_usage=0: no model call was made. Not counted as evidence that the creative gates work."
+}
