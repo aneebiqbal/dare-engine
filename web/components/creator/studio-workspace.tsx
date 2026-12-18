@@ -87,18 +87,20 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
     void load();
   }, [load]);
 
-  // The next action, from real state only.
-  const next = !workshop?.current
-    ? { step: "Prepare" as const, line: "Prepare your demonstration." }
-    : !recordingId
-      ? { step: "Record" as const, line: "Record the demonstration." }
-      : !detail?.transcript
-        ? { step: "Understand" as const, line: "Understand the footage — transcribe what actually happened." }
-        : voiceovers.length === 0
-          ? { step: "Narrate" as const, line: "Record one line of narration per clip." }
-          : !draft?.draft || draft.draft.state === "failed"
-            ? { step: "Edit" as const, line: "Create your first draft." }
-            : { step: "Finish" as const, line: "Your draft is ready to review." };
+  // The next action, from real state only. A recording that exists (captured or
+  // imported, with or without a prepared demonstration) is ahead of preparation:
+  // the creator's next step is to understand that footage, not to prepare again.
+  const next = recordingId
+    ? !detail?.transcript
+      ? { step: "Understand" as const, line: "Understand the footage — transcribe what actually happened." }
+      : voiceovers.length === 0
+        ? { step: "Narrate" as const, line: "Record one line of narration per clip." }
+        : !draft?.draft || draft.draft.state === "failed"
+          ? { step: "Edit" as const, line: "Create your first draft." }
+          : { step: "Finish" as const, line: "Your draft is ready to review." }
+    : !workshop?.current
+      ? { step: "Prepare" as const, line: "Prepare your demonstration." }
+      : { step: "Record" as const, line: "Record the demonstration." };
 
   useEffect(() => {
     if (!loading && !placed.current) {
