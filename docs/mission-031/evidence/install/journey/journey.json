@@ -1,0 +1,24 @@
+{
+  "mission": "031.3",
+  "artifact": "Clipdesk_0.3.0_arm64.dmg (sha256 6af60f9baf6b10f9739ce6d6dcd04ee92d4daa92e3def81eeb0d393bffb95f72)",
+  "method": "the packaged app launched with its own HOME, so a clean installation with its own database, credential and ports (3210/3211/3212/55434). Every step was a real browser action against the packaged web UI (Playwright Chromium).",
+  "account": {"email": "creator@m0313.local", "created_in_ui": true, "local_onboarding_open": true},
+  "channel": {"name": "M0313 Dev Lab", "id": "9c78dd2c-0153-4dad-b070-f5b2f48f8eb7", "wizard_steps": 7, "category": "Technology", "niche": "Developer productivity"},
+  "intelligence": {"interests": ["local AI models on a laptop", "developer tooling experiments", "game development shortcuts", "software experiments"], "daily_deadline_minutes": 60},
+  "discovery_edition": {
+    "trigger": "Discover ideas (POST /me/channels/{id}/daily/run)",
+    "runs": [{"label": "software experiments", "status": "done", "ideas": 1, "delivered": true}],
+    "selected": [{"title": "AI Experiments That Don't Make Sense", "verdict": "VIABLE", "score": 86.25, "idea_id": "b4f45497-8a48-4c20-923c-15b553e8e7f9"}],
+    "preparation": "prepare_demonstration queued by the edition and completed; a workshop version with a 32-character preview_token",
+    "manual_resselection": false
+  },
+  "concept_preview": {"script": "3 beats, ready", "demonstration": "Test AI Tool", "fact_check": "1 unsupported claim found and corrected by the creator"},
+  "choose": {"action": "Approve as claim-free (creative_demo) after correcting the claim", "status": "approved"},
+  "working_experience": {"preview_token": "d3b7f5044e61b71816a5670d31fe546e", "rendered": true},
+  "import": {"file": "demo-footage.mp4", "bytes": 37354, "duration_seconds": 22.72, "resolution": "1280x720", "origin": "a real Chromium capture of the prepared demonstration, recorded for this journey (not the owner's footage)"},
+  "analysis": {"job": "detect_moments", "state": "done", "windows": [{"start": 0.0, "end": 12.0, "reasons": ["steady action"]}]},
+  "edit": {"timeline": "1 clip, 22.7s, caption burned", "editor": "/studio/{ideaId}/edit"},
+  "export": {"file": "exported.mp4", "bytes": 98652, "duration_seconds": 22.766667, "resolution": "1280x720", "codecs": "h264/aac", "sha256_prefix": "59d9660e3475dbbf", "captions": "exported.srt"},
+  "restart": {"before": {"users": 1, "channels": 1, "ideas": 1, "recordings": 1, "drafts": 1, "moments": 1}, "after": {"users": 1, "channels": 1, "ideas": 1, "recordings": 1, "drafts": 1, "moments": 1}, "idea_status": "approved/approved", "draft_state": "ready"},
+  "screenshots": ["01_signup.png", "03_channel_new.png", "channel.png", "idea.png", "facts.png", "correct.png", "approved_claimfree.png", "studio.png", "record_step.png", "imported.png", "moments.png", "editor.png", "exported.png", "after_restart_idea.png", "after_restart_editor.png"]
+}

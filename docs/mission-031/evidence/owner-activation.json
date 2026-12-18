@@ -1,0 +1,15 @@
+{
+  "mission": "031.3",
+  "owner_database": "postgresql://clipdesk@127.0.0.1:55432/clipdesk (the owner's real database; read and written only through owner-scoped rows)",
+  "mechanism": "the three certified experiences were created/renewed with the product's own ideas.save_idea and workshop storage, owner-scoped to the owner's user and channel. No other user's record was copied and no certification preview_token was reused: each demonstration carries a token derived from this install's own session secret.",
+  "experiences": [
+    {"title": "I Built a Game With One Finger", "id": "14f8f295-7980-446a-8971-97b9105ce484", "experiment_class": "ORIGINAL_INTERACTIVE_INVENTION", "script": "concise, 3 beats, 92 words, completeness ready", "demonstration": "One Finger Rally (the certified one-button canvas racing game)"},
+    {"title": "DOM vs Canvas: Which Renderer Actually Wins?", "id": "94e802e9-b41b-4eb1-a5cc-e8da18139ef0", "experiment_class": "SOFTWARE_COMPARISON", "script": "concise, 3 beats, 98 words, completeness ready", "demonstration": "the certified DOM-vs-canvas measured comparison"},
+    {"title": "Which Legacy Browser APIs Still Work?", "id": "f37c3130-d837-4042-bf2d-8151eb5ace51", "experiment_class": "REAL_TOOL_EXPERIMENT", "script": "concise, 3 beats, 105 words, completeness ready", "demonstration": "the certified live legacy-API test"}
+  ],
+  "owner_counts": {"before": {"ideas": 22, "workshop_versions": 12, "recordings": 1, "channels": 1}, "after": {"ideas": 25, "workshop_versions": 15, "recordings": 1, "channels": 1}},
+  "preservation": "every pre-existing owner row is unchanged; only three new ideas and three new workshop versions were added",
+  "demo_access": "the workshop preview endpoint returns the certified demonstration for a fresh owner-scoped token (HTTP 200, the demonstration HTML)",
+  "owner_interface": "NOT DRIVEN: the owner's credentials are not available to this session, so the authenticated owner interface was not used. The rows are owner-scoped and the preview endpoint resolves; the owner's own sign-in was not exercised.",
+  "defect_found_and_fixed": "the first pass stored a thin script with no hook and an empty qualification, so the ideas read as ready without a recordable package. The three rows were repaired in place with the product's concise contract (repair recorded as a new script version)."
+}
