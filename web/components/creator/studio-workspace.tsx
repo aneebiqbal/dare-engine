@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { executionApi, type RecordingDetail, type Voiceover, type WorkshopStatus } from "@/lib/execution-api";
+import { executionApi, type ActionPlan, type RecordingDetail, type Voiceover, type WorkshopStatus } from "@/lib/execution-api";
 import { draftApi, type DraftStatus } from "@/lib/draft-api";
 import { Button, Card, Skeleton, Status } from "@/components/ui";
 import { CreativeWorkshop } from "./creative-workshop";
@@ -21,6 +21,32 @@ import { MomentsWorkspace } from "./moments-workspace";
 
 const STEPS = ["Invent", "Prepare", "Record", "Understand", "Moments", "Narrate", "Edit", "Finish"] as const;
 
+/** One practical instruction at a time, derived from the real action plan. */
+function Director({ plan }: { plan: ActionPlan }) {
+  const rows: [string, string][] = [
+    ["What to open", plan.tools[0] ?? plan.first_action?.label ?? ""],
+    ["What to show", plan.capture[0] ?? ""],
+    ["What to do", plan.objective ?? ""],
+    ["What to capture", plan.outcome ?? ""],
+    ["When to stop", plan.moments[0] ? `after ${plan.moments[0].label.toLowerCase()}` : (plan.outcome ?? "")],
+  ].filter(([, v]) => Boolean(v.trim())) as [string, string][];
+  if (!rows.length) return null;
+  return (
+    <Card>
+      <h2 className="text-sm font-semibold">The director</h2>
+      <p className="mt-1 text-xs text-muted">One thing at a time. Nothing to memorize.</p>
+      <dl className="mt-3 flex flex-col gap-2">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex gap-3">
+            <dt className="w-28 shrink-0 pt-0.5 text-xs text-muted">{k}</dt>
+            <dd className="min-w-0 text-sm">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
 export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: string | null }) {
   const [step, setStep] = useState<(typeof STEPS)[number]>("Invent");
   const [workshop, setWorkshop] = useState<WorkshopStatus | null>(null);
@@ -28,6 +54,7 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
   const [detail, setDetail] = useState<RecordingDetail | null>(null);
   const [draft, setDraft] = useState<DraftStatus | null>(null);
   const [voiceovers, setVoiceovers] = useState<Voiceover[]>([]);
+  const [plan, setPlan] = useState<ActionPlan | null>(null);
   const [loading, setLoading] = useState(true);
   // Open on the next real action, not always on Invent: a prepared idea starts
   // at Prepare, a demonstrated one at Record.
@@ -36,16 +63,18 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [ws, rec, dr, vo] = await Promise.all([
+      const [ws, rec, dr, vo, fb] = await Promise.all([
         executionApi.workshopStatus(ideaId).catch(() => null),
         executionApi.recordings(ideaId).catch(() => null),
         draftApi.status(ideaId).catch(() => null),
         executionApi.voiceovers(ideaId).catch(() => null),
+        executionApi.filmability(ideaId).catch(() => null),
       ]);
       setWorkshop(ws);
       setRecordingId(rec?.current_id ?? null);
       setDraft(dr);
       setVoiceovers(vo?.voiceovers ?? []);
+      setPlan(fb?.action_plan ?? null);
       if (rec?.current_id) {
         setDetail(await executionApi.recordingDetail(rec.current_id).catch(() => null));
       }
@@ -133,6 +162,9 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
         <CreativeWorkshop ideaId={ideaId} title={title} />
       ) : null}
 
+      {step === "Record" ? (
+        plan ? <Director plan={plan} /> : null
+      ) : null}
       {step === "Record" ? (
         <RecordingCapture
           ideaId={ideaId}
