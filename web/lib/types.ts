@@ -607,6 +607,7 @@ export type Project = {
   id: string;
   name: string;
   game_id: string | null;
+  idea_id: string | null;
   recording_id: string | null;
   stream_id: string | null;
   vision: boolean;

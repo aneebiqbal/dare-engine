@@ -14,6 +14,7 @@ import { api } from "@/lib/api";
 import type { Project, VideoIdea } from "@/lib/types";
 import { Button, Card, Skeleton, Status } from "@/components/ui";
 import { Icon } from "@/components/icons";
+import { readinessOf } from "./idea-parts";
 
 const PATHS = [
   { id: "record", icon: "film", title: "Record something", body: "Screen, camera or both" },
@@ -54,7 +55,8 @@ export function CreateWorkspace({ channelId = null }: { channelId?: string | nul
       // as a draft: the studio opens on Record, where capture and import live.
       const title = path === "record" ? "New recording" : "Imported footage";
       const idea = await api.createIdea({ title, brief: title, channel_id: channelId ?? undefined });
-      router.push(`/create?idea=${idea.id}`);
+      // Both paths land on the Record step: capture and import live there.
+      router.push(`/create?idea=${idea.id}&step=Record`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start");
       setBusy(null);
@@ -149,7 +151,22 @@ export function CreateWorkspace({ channelId = null }: { channelId?: string | nul
                 >
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="truncate text-sm font-semibold">{i.title}</span>
-                    <span className="text-xs text-muted">Continue your recording</span>
+                    <span className="text-xs text-muted">{readinessOf(i).label}</span>
+                  </span>
+                  <Icon name="arrow" size={16} className="shrink-0 text-muted" />
+                </button>
+              </li>
+            ))}
+            {(projects ?? []).map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => router.push(p.idea_id ? `/create?idea=${p.idea_id}` : "/production")}
+                  className="flex w-full items-center justify-between gap-4 rounded-xl border border-border bg-surface px-4 py-3 text-left transition-colors duration-1 ease-out hover:bg-surface-2"
+                >
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="truncate text-sm font-semibold">{p.name}</span>
+                    <span className="text-xs text-muted">Project · {p.stage.replace(/_/g, " ")}</span>
                   </span>
                   <Icon name="arrow" size={16} className="shrink-0 text-muted" />
                 </button>

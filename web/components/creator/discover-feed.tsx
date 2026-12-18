@@ -99,13 +99,26 @@ function Visual({ pick, prepare, busy, compact = false }: { pick: DailyPick; pre
         </p>
         <p className="mt-4 text-sm text-text/60">Demonstration not prepared yet.</p>
         {prepare ? (
-          <Button className="mt-4" onClick={prepare} disabled={busy}>
-            {busy ? "Preparing…" : "Prepare demonstration"}
-          </Button>
+          // The card's own action row already carries this on every viewport;
+          // inside the panel it only fits at sm and up.
+          <div className="mt-4 hidden sm:block">
+            <Button onClick={prepare} disabled={busy}>
+              {busy ? "Preparing…" : "Prepare demonstration"}
+            </Button>
+          </div>
         ) : null}
       </div>
     </div>
   );
+}
+
+/** An unavailable model is a connection state, not a creator error. */
+function prepareErrorText(e: unknown): string {
+  const msg = e instanceof Error ? e.message : "";
+  if (/model.*unavailable|unavailable.*model|no inference|not configured|could not be reached/i.test(msg)) {
+    return "Preparing a demonstration needs your computer's AI, which is not connected right now. You can record it yourself, or connect a device in Settings.";
+  }
+  return msg || "Could not prepare the demonstration";
 }
 
 function Lead({
@@ -144,14 +157,13 @@ function Lead({
             {FACE[pick.face_camera] ?? pick.face_camera}
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            {ready ? (
-              <Button onClick={() => onMake(pick.id as string)}>Make this video</Button>
-            ) : (
-              <Button onClick={onPrepare} disabled={preparing}>
+            <Button onClick={() => onMake(pick.id as string)}>Make this video</Button>
+            {!ready ? (
+              <Button variant="outline" onClick={onPrepare} disabled={preparing}>
                 {preparing ? "Preparing…" : "Prepare demonstration"}
               </Button>
-            )}
-            <Button variant="outline" onClick={() => onPreview(pick)}>
+            ) : null}
+            <Button variant="ghost" onClick={() => onPreview(pick)}>
               Preview
             </Button>
             <Status kind={ready ? "done" : "preview"}>{ready ? "Ready" : "Prepare"}</Status>
@@ -177,8 +189,8 @@ function Row({
 }) {
   const ready = pick.prep_ready && !(pick.ready_blockers?.length);
   return (
-    <li className="flex gap-5 border-b border-border py-5 first:pt-0 last:border-b-0">
-      <div className="relative aspect-video w-40 shrink-0 self-start overflow-hidden rounded-md border border-border bg-surface-2 sm:w-52">
+    <li className="flex flex-col gap-4 border-b border-border py-5 first:pt-0 last:border-b-0 sm:flex-row sm:gap-5">
+      <div className="relative aspect-video w-full shrink-0 self-start overflow-hidden rounded-md border border-border bg-surface-2 sm:w-40 lg:w-52">
         <Visual pick={pick} prepare={onPrepare} busy={preparing} compact />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -274,7 +286,7 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
       const prepared = (fresh.items ?? []).find((i) => i.id === pick.id);
       if (prepared?.preview) setOpen(prepared);
     } catch (e) {
-      setPrepareError(e instanceof Error ? e.message : "Could not prepare the demonstration");
+      setPrepareError(prepareErrorText(e));
     } finally {
       setPreparing(null);
     }

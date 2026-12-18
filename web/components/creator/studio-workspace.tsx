@@ -24,11 +24,15 @@ const STEPS = ["Invent", "Prepare", "Record", "Understand", "Moments", "Narrate"
 /** One practical instruction at a time, derived from the real action plan. */
 function Director({ plan }: { plan: ActionPlan }) {
   const rows: [string, string][] = [
-    ["What to open", plan.tools[0] ?? plan.first_action?.label ?? ""],
+    ["What to open", plan.tools.join(" · ")],
     ["What to show", plan.capture[0] ?? ""],
-    ["What to do", plan.objective ?? ""],
+    ["What to do", plan.build_or_try ?? plan.objective ?? ""],
     ["What to capture", plan.outcome ?? ""],
-    ["When to stop", plan.moments[0] ? `after ${plan.moments[0].label.toLowerCase()}` : (plan.outcome ?? "")],
+    ["When to stop", plan.moments[0]
+      ? `after ${plan.moments[0].label.toLowerCase()}`
+      : plan.outcome
+        ? "when the result is on screen"
+        : ""],
   ].filter(([, v]) => Boolean(v.trim())) as [string, string][];
   if (!rows.length) return null;
   return (
@@ -47,8 +51,17 @@ function Director({ plan }: { plan: ActionPlan }) {
   );
 }
 
-export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: string | null }) {
-  const [step, setStep] = useState<(typeof STEPS)[number]>("Invent");
+export function StudioWorkspace({
+  ideaId,
+  title,
+  initialStep = null,
+}: {
+  ideaId: string;
+  title?: string | null;
+  /** Open on a specific step (e.g. Record from "Record something"), once. */
+  initialStep?: (typeof STEPS)[number] | null;
+}) {
+  const [step, setStep] = useState<(typeof STEPS)[number]>(initialStep ?? "Invent");
   const [workshop, setWorkshop] = useState<WorkshopStatus | null>(null);
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [detail, setDetail] = useState<RecordingDetail | null>(null);
@@ -58,7 +71,9 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
   const [loading, setLoading] = useState(true);
   // Open on the next real action, not always on Invent: a prepared idea starts
   // at Prepare, a demonstrated one at Record.
-  const placed = useRef(false);
+  // An explicit entry step wins once; otherwise the studio opens on the next
+  // real action derived from state.
+  const placed = useRef(initialStep !== null);
 
   const load = useCallback(async () => {
     setLoading(true);

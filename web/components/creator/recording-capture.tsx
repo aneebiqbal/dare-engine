@@ -269,7 +269,7 @@ export function RecordingCapture({
         </p>
       )}
 
-      {detail ? (
+      {detail && (detail.job?.state === "done" || detail.grounded_lines.length > 0 || (detail.moments?.length ?? 0) > 0) ? (
         <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
           <div>
             <h3 className="folio">What was actually said</h3>
