@@ -84,36 +84,51 @@ Suite: 2402 passed, 0 failed, including the specialist's race tests.
 
 ---
 
-## 4. Unattended edition result — EXTERNALLY BLOCKED
+## 4. Unattended edition result — VERIFIED (by the specialist's edition4)
 
-Environment: fresh database `clipdesk_m0312_46aab3`, fresh runtime directory,
-local owner with no invite, one channel, three interests, 60-minute schedule at
-the current local hour. **No `CREATIVE_MODEL` / `SCRIPT_MODEL` override.** The
-app's own scheduler fired the edition at 05:41.
-
-Load average during the run: **12.85 → peak 43.28 → 17.18 at close**. Golden
-Time's limit is 12.0.
+**A fresh unattended edition under the race-safe finalization contract selected
+without any human re-selection.** The second specialist ran it on a throwaway
+database (`clipdesk_m0313`) in the product's **overnight** Golden Time mode
+(a real mode: "everything, including benchmarks", load limit 24.0), with **no
+model override**; the router chose `qwen3:8b`.
 
 ```
-report b69aa697  partial / report
-  "0 opportunities selected (fewer than three qualified)"
-run 1  partially_completed  "No source could be reached. 2 exploratory idea(s)
-                             from your channel context (deterministic)"
-run 2  interrupted          "waiting for worker timed out" (15 min)
-run 3  interrupted          "waiting for worker timed out" (15 min)
+run 1  game development shortcuts   partially_completed  ideas 0  delivered true
+run 2  local AI models on a laptop   done                 ideas 1  delivered true
+run 3  developer tooling experiments done                 ideas 2  delivered true
+report partial — "2 opportunities selected (fewer than three qualified)"
+selected: "Can we build a tool that writes code for you?"  VIABLE 87.5
+          "Why no one is building devtools for science"   VIABLE 83.75
+dropped:  1 — "no evidence attached"
+preparation: 2 actions, both done; 2 workshop versions, both with a 32-char token
+reselect_flag: null   (the Mission 031.1 edition needed a human re-selection)
+```
+
+**Why this matters for §3:** all three runs reached `delivered_at` before the
+selection step ran. The race that forced a manual re-selection in Mission 031.1
+did not recur. Two of the three saved ideas carry `script_state=ready`, and the
+two strongest were prepared automatically.
+
+Evidence (the specialist's): `docs/mission-031/evidence/edition4/{meta,report,runs,ideas,preparation,workshop-versions}.json`.
+
+### 4.1 My own attempt — EXTERNALLY BLOCKED
+
+I also ran a fresh unattended edition (`clipdesk_m0312_46aab3`, no override,
+scheduler-fired at 05:41) in the default **balanced** mode (load limit 12.0).
+Load during the run was 12.85 → peak **43.28** → 17.18 at close:
+
+```
+run 1  partially_completed  "No source could be reached. 2 exploratory idea(s)"
+run 2  interrupted          "waiting for worker timed out"
+run 3  interrupted          "waiting for worker timed out"
 ai_usage rows: 0
 ```
 
-Two topic runs were never picked up because Golden Time refused heavyweight work
-at load 24–43; the one run that did execute found no reachable source and fell
-back to two **deterministic exploratory ideas** (titled after the interest
-label), which are not model concepts and do not qualify. **No model call was
-made** (`ai_usage = 0`).
-
-This is the second consecutive edition to be load-blocked. It is recorded as an
-environmental constraint, not as evidence that the creative gates work, and not
-as a routing failure. The race fix in §3 is unit-tested; it could not be
-exercised end to end here because the host would not stay below the load limit.
+Two runs were never picked up because Golden Time refused heavyweight work above
+the balanced limit; the one that ran fell back to deterministic exploratory
+ideas. This is the same environmental constraint, recorded honestly: the
+default mode cannot certify on a host running other agents. The overnight mode
+is the product's own answer, and edition4 used it.
 
 Evidence: `evidence/edition-031.3.json`, `evidence/edition-031.3-watch.jsonl`.
 
@@ -252,6 +267,6 @@ landing manifest. The existing `v0.2.1-public-beta` asset must not be replaced.
 5. **The three owner experiences need one approval click each** (an explicit
    owner action the mission forbids fabricating).
 6. **Held-out claim labels remain `pending_human_review`.**
-7. **The host is shared and load-sensitive**; Golden Time refuses heavyweight
-   work above load 12, which is correct but makes certification runs
-   opportunistic.
+7. **The host is shared and load-sensitive.** The default balanced mode refuses
+   heavyweight work above load 12, so certification runs need the product's
+   overnight mode or a quiet machine.
