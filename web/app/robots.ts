@@ -6,19 +6,30 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/landing", "/privacy", "/terms"],
+        // The marketing surface is indexable; the signed-in workspace is not.
+        // `/` is the Discover feed for a signed-in creator and the launch page
+        // for a visitor, so `/landing` owns the canonical marketing URL.
+        allow: ["/landing", "/landing/film", "/pricing", "/privacy", "/terms"],
         disallow: [
-          "/admin",
-          "/api",
+          "/",
+          "/create",
+          "/library",
           "/settings",
+          "/studio",
+          "/record",
+          "/ideas",
           "/research",
           "/production",
           "/channels",
           "/clips",
+          "/admin",
+          "/api",
           "/signin",
           "/signup",
           "/reset",
           "/verify",
+          "/help",
+          "/styleguide",
         ],
       },
     ],

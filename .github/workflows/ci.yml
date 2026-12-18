@@ -62,6 +62,20 @@ jobs:
           python -m pytest tests/acceptance --ignore=tests/acceptance/test_web_pages.py
           -v -s --timeout=300 --timeout-method=thread --durations=20 2>&1 | tee acceptance.log
 
+      # The four creator destinations (Discover /, Create, Library, Settings),
+      # certified in a real browser. This file was ignored while it still drove
+      # the retired /today /live /remote product; it is repaired and runs here.
+      - name: Web page acceptance
+        env:
+          DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@localhost:15432/clipdesk_test
+          CLIPDESK_API_URL: http://localhost:18000
+          CLIPDESK_WEB_URL: http://localhost:13100
+          COMPOSE_PROJECT_NAME: clipdesk-test
+          CLIPDESK_RESEARCH_FIXTURES: ${{ github.workspace }}/tests/fixtures/acceptance/research.json
+        run: >-
+          python -m pytest tests/acceptance/test_web_pages.py
+          -v --timeout=300 --timeout-method=thread 2>&1 | tee web-acceptance.log
+
       - name: Tear down acceptance stack
         if: always()
         run: |

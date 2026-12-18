@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import packageJson from "../package.json";
 import { api, type Me, type Settings as SettingsData } from "@/lib/api";
 import {
   errorMessage,
@@ -16,7 +17,8 @@ import { Settings } from "./settings";
 import { Badge, Card, Skeleton } from "./ui";
 import { Section, WorkHeader } from "./work";
 
-const WEB_VERSION = "0.3.0";
+// The authoritative web application version (web/package.json), not a copy.
+const WEB_VERSION = packageJson.version;
 
 type SystemStatus = Awaited<ReturnType<typeof api.systemStatus>>;
 
