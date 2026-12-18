@@ -241,3 +241,43 @@ def test_repair_hint_routes_first_person_claims_to_creator_supplied():
              "source_ids": [], "status": "CREATOR_VERIFICATION_REQUIRED"}
     hint = ideas.repair_hint(claim, RECORDS)
     assert hint["action"] == "creator_supplied"
+
+
+def test_a_claim_correction_rederives_the_script_state():
+    """A correction that introduces a first-hand result must not leave the
+    script labelled ready: the honesty gate rejects it and the state follows."""
+    from app import scripts
+
+    script = {
+        "title": "AI Experiments That Don't Make Sense",
+        "why_now": "Hacker News discussion of AI experiment flood",
+        "audience": "People who already care about developer productivity",
+        "angle": "Developer productivity: common mistakes",
+        "hook": "Ever wonder why some AI tools create chaos instead of solutions?",
+        "alternative_hooks": ["Ever wonder why some AI tools create chaos instead of solutions?"],
+        "narrative": [
+            {"beat": "Misaligned Problem", "duration_seconds": 15,
+             "narration": "I'm going to create an AI tool that predicts user behavior based on fake data points.\n"
+                          "We'll see whether this model actually helps developers solve real issues without "
+                          "addressing actual user pain points."},
+            {"beat": "Over-Engineered Approach", "duration_seconds": 15,
+             "narration": "Next, I'll build a system that auto-generates code snippets for common tasks.\n"
+                          "I'll test it against real user workflows to check if it's useful in practice."},
+            {"beat": "User Feedback Loop", "duration_seconds": 15,
+             "narration": "Finally, I'll design an AI that suggests improvements to code quality metrics.\n"
+                          "I'll run it through real user scenarios to see if it solves meaningful problems."},
+        ],
+        "payoff": "A visible test of purpose in software experiments",
+        "shot_list": ["a", "b"], "thumbnail_concept": "x",
+        "alternative_titles": ["a", "b"], "estimated_minutes": 1,
+        "production_effort": "low", "used_fact_ids": [],
+        "experiment_status": "PROPOSED_EXPERIMENT",
+    }
+    assert scripts.completeness(script)[0] is True
+    corrected, state = ideas._corrected_script(
+        script,
+        "I'm going to create an AI tool that predicts user behavior based on fake data points.",
+        "In my experience, the tool crashes before you even start.")
+    assert corrected is not None
+    assert scripts.completeness(corrected)[0] is False
+    assert state != "ready", "a corrected script must not stay labelled ready"

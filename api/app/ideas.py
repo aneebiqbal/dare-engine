@@ -1431,7 +1431,8 @@ def revalidate_one_claim(idea_id: str, claim_id: str, request: Request,
     with db.session() as conn:
         with conn.cursor() as cur:
             if new_text and new_text != old_sentence:
-                script = _replace_sentence(idea.get("script") or {}, old_sentence, new_text)
+                script, state = _corrected_script(
+                    idea.get("script") or {}, old_sentence, new_text)
                 if script is None:
                     raise HTTPException(
                         409, "that sentence is no longer in the current script; reload")
@@ -1457,11 +1458,11 @@ def revalidate_one_claim(idea_id: str, claim_id: str, request: Request,
                     (idea_id, version, json.dumps(script), json.dumps(kept),
                      f"claim correction: {claim_id}", user["id"]))
                 cur.execute(
-                    "UPDATE video_ideas SET script = %s, claims = %s, updated_at = now(), "
-                    "approved_version = NULL, approval_fingerprint = NULL, "
+                    "UPDATE video_ideas SET script = %s, claims = %s, script_state = %s, "
+                    "updated_at = now(), approved_version = NULL, approval_fingerprint = NULL, "
                     "edited_fields = ARRAY(SELECT DISTINCT unnest(edited_fields || %s)) "
                     "WHERE id = %s",
-                    (json.dumps(script), json.dumps(kept), ["script"], idea_id))
+                    (json.dumps(script), json.dumps(kept), state, ["script"], idea_id))
             else:
                 row["script_version"] = match.get("script_version", expected)
                 row["script_fingerprint"] = match.get("script_fingerprint")
@@ -1740,6 +1741,22 @@ def _replace_sentence(script: dict, old: str, new: str) -> dict | None:
             beat["narration"] = beat["narration"].replace(old, new, 1)
             return out
     return None
+
+
+def _corrected_script(script: dict, old: str, new: str) -> tuple[dict | None, str]:
+    """Replace one sentence, repair the honesty contract, re-derive the state.
+
+    A correction can introduce a phrase the honesty gate rejects (a first-hand
+    "In my experience" inside a proposed experiment), so ``script_state`` must
+    be derived from the corrected body rather than left at its previous value.
+    Returns ``(script, state)``; ``script`` is None when the sentence is gone.
+    """
+    updated = _replace_sentence(script, old, new)
+    if updated is None:
+        return None, "none"
+    updated = scripts.repair_unrun_narration(updated)
+    complete, _reason = scripts.completeness(updated)
+    return updated, scripts.script_state(complete)
 
 
 def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> int:
