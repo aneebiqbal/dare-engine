@@ -8039,30 +8039,32 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             "outcome": OUTCOME_BUDGET_EXHAUSTED,
             "no_new_opportunities": not saved_ids,
         }
+        # Out of time is not a reason to lose what the model already wrote.
+        # Deliver *before* the terminal status: a run that reads as finished
+        # while it is still writing a recovered idea lets the daily edition
+        # select before that idea exists (measured 2026-12-18: the second
+        # topic run's watchable idea arrived after the first selection step).
+        delivered_created = 0
+        if not saved_ids:
+            from . import candidate_recovery
+
+            delivered = candidate_recovery.deliver_for_run(run_id, mode=mode) or {}
+            pending_recovery = int(delivered.get("pending") or 0)
+            delivered_created = int(delivered.get("created") or 0)
+            result["recovery_pending"] = pending_recovery
+            counters["concepts_pending"] = pending_recovery
+            if delivered_created:
+                counters["rescued"] = delivered_created
+                counters["ideas"] = delivered_created
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     "UPDATE research_runs SET status = 'budget_exhausted', "
                     "stage = %s, detail = %s, error = NULL, finished_at = now(), "
-                    "counters = %s, result = %s WHERE id = %s",
-                    (at, reason, json.dumps(counters), json.dumps(result), run_id),
+                    "ideas_count = %s, counters = %s, result = %s WHERE id = %s",
+                    (at, reason, max(len(saved_ids), delivered_created),
+                     json.dumps(counters), json.dumps(result), run_id),
                 )
-        if not saved_ids:
-            # Out of time is not a reason to lose what the model already wrote.
-            from . import candidate_recovery
-
-            delivered = candidate_recovery.deliver_for_run(run_id, mode=mode) or {}
-            pending_recovery = int(delivered.get("pending") or 0)
-            result["recovery_pending"] = pending_recovery
-            counters["concepts_pending"] = pending_recovery
-            if delivered.get("created"):
-                db.write_one(
-                    "UPDATE research_runs SET ideas_count = %s, "
-                    "counters = counters || %s::jsonb WHERE id = %s",
-                    (int(delivered["created"]),
-                     json.dumps({"rescued": int(delivered["created"]),
-                                 "ideas": int(delivered["created"]),
-                                 "recovery_pending": pending_recovery}), run_id))
         try:
             from . import research_events
 

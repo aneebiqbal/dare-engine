@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-05",
+  "updated": "2026-12-18",
   "profiles": {
     "fast": {
       "max_resident_gb": 8,
@@ -100,11 +100,12 @@
       },
       "measured_footprint": {
         "context_length": 8192,
-        "vram_gb": 18.16,
+        "vram_gb": 18.49,
         "context_length_2": 16384,
-        "vram_gb_2": 18.16,
+        "vram_gb_2": 18.51,
         "measured_at": "2026-12-17",
-        "method": "ollama /api/ps size_vram after an empty-prompt load"
+        "method": "ollama /api/ps size_vram after an empty-prompt load",
+        "generation_margin_gb": 3.7
       },
       "measured_2026_12_05": {
         "creative_tok_s": 28.5,
@@ -161,7 +162,8 @@
         "context_length": 8192,
         "vram_gb": 23.13,
         "measured_at": "2026-12-17",
-        "method": "ollama /api/ps size_vram after an empty-prompt load"
+        "method": "ollama /api/ps size_vram after an empty-prompt load",
+        "generation_margin_gb": 1.13
       }
     },
     "muse-glimmer:30b-mlx": {
@@ -250,7 +252,8 @@
         "context_length_2": 16384,
         "vram_gb_2": 12.05,
         "measured_at": "2026-12-17",
-        "method": "ollama /api/ps size_vram after an empty-prompt load"
+        "method": "ollama /api/ps size_vram after an empty-prompt load",
+        "generation_margin_gb": 1.5
       }
     },
     "qwen2.5-coder-16k:latest": {
@@ -337,7 +340,8 @@
         "context_length": 8192,
         "vram_gb": 3.88,
         "measured_at": "2026-12-17",
-        "method": "ollama /api/ps size_vram after an empty-prompt load"
+        "method": "ollama /api/ps size_vram after an empty-prompt load",
+        "generation_margin_gb": 1.24
       }
     },
     "qwen3:8b": {
@@ -368,7 +372,8 @@
         "context_length_2": 16384,
         "vram_gb_2": 7.03,
         "measured_at": "2026-12-17",
-        "method": "ollama /api/ps size_vram after an empty-prompt load"
+        "method": "ollama /api/ps size_vram after an empty-prompt load",
+        "generation_margin_gb": 1.23
       },
       "note": "Mid-tier creative model for 16 GB machines: 5.8 GB at the pipeline window, so it fits where the 27B/35B do not. Added 2026-12-17 after the 16 GB tier had no fitting creative model."
     },

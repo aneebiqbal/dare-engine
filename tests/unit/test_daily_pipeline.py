@@ -218,6 +218,7 @@ class _World:
         mp.setattr(dp, "_interest_stats", lambda c, i: {})
         mp.setattr(dp, "_run_states", lambda ids: {i: {"status": self.runs[i], "ideas": 1}
                                                   for i in ids if i in self.runs})
+        mp.setattr(dp, "_live_run_jobs", lambda ids: set())
         mp.setattr(dp, "_queued_research_jobs", lambda: 0)
         mp.setattr(dp, "_runs_started_today", lambda c, d: sum(
             1 for r in self.rep["checkpoint"].get("runs") or [] if r.get("started_by_pipeline")))
@@ -277,6 +278,48 @@ def test_pipeline_runs_end_to_end_one_topic_at_a_time_and_reports(monkeypatch):
     assert report["dropped"][0]["reason"] == "no evidence attached"
     assert report["limits"]["parallel"] == 1 and report["context"]["state"] == "done"
     assert w.step() == "done" and len(w.started) == 3   # a late claim changes nothing
+
+
+def test_selection_parks_while_a_run_is_still_writing(monkeypatch):
+    """Measured 2026-12-18: a run can read terminal while it is still writing a
+    recovered idea, so the edition selected before that idea existed and the
+    report closed with nothing. The selection must wait for the write, not race
+    it, and must not use a sleep."""
+    w = _World(monkeypatch, audit_states=("done",))
+    w.step()
+    w.runs["run-i1"] = "done"
+    w.step()
+    w.runs["run-i2"] = "done"
+    w.step()
+    assert w.started == ["i1", "i2", "i3"]
+    w.runs["run-i3"] = "budget_exhausted"          # terminal, but a write is live
+    monkeypatch.setattr(dp, "_live_run_jobs", lambda ids: {"run-i3"})
+    assert w.step() == "park"
+    assert w.rep["checkpoint"]["stage"] == "research"
+    assert "finish writing" in (w.rep.get("detail") or "")
+    # The write lands; the same selection now sees the idea. No re-selection.
+    monkeypatch.setattr(dp, "_live_run_jobs", lambda ids: set())
+    w.ideas = [_idea(1, "How index fund fees eat your returns", run_id="run-i3")]
+    assert w.step() == "done"
+    assert [i["idea_id"] for i in w.rep["report"]["ideas"]] == ["d1"]
+
+
+def test_the_deadline_sweep_waits_for_a_run_that_is_still_writing(monkeypatch):
+    """The forced report path must not select a half-written set either."""
+    w = _World(monkeypatch, audit_states=("done",))
+    w.step()
+    w.step()
+    w.runs["run-i1"] = "budget_exhausted"
+    w.rep["deadline_at"] = (NOW - datetime.timedelta(minutes=5)).isoformat()
+    monkeypatch.setattr(dp.db, "read", lambda sql, params=None: [("rep1", True)])
+    writes = []
+    monkeypatch.setattr(dp.db, "write_one", lambda sql, params=None: writes.append(sql))
+    monkeypatch.setattr(dp, "_live_run_jobs", lambda ids: {"run-i1"})
+    assert dp.enforce_deadlines() == 1
+    assert w.rep["state"] != "partial" and not w.rep.get("report")
+    monkeypatch.setattr(dp, "_live_run_jobs", lambda ids: set())
+    assert dp.enforce_deadlines() == 1
+    assert w.rep["state"] == "partial"
 
 
 def test_pipeline_resume_never_starts_the_same_topic_twice(monkeypatch):

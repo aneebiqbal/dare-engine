@@ -140,6 +140,33 @@ def footprint_gb(model: dict, context: int | None = None) -> float:
     return round(size + max(_KV_MARGIN_GB, size * _KV_MARGIN_RATIO), 1)
 
 
+def generation_margin_gb(model: dict, context: int | None = None) -> float:
+    """Measured extra memory a real generation needs above the resident base.
+
+    The 27B measured 18.5 GB resident but reached 22.2 GB while generating a
+    long script, so the 2 GB admission headroom covers the prompt and not the
+    KV growth. The margin is the measured peak working set minus the measured
+    base at the pipeline's own context windows; it is deliberately not scaled
+    with context, because the measured growth did not scale (the 27B base grew
+    0.02 GB from 8,192 to 16,384 while its generation peak was 22.2 GB).
+    """
+    point = model.get("measured_footprint") or {}
+    margin = point.get("generation_margin_gb")
+    if not isinstance(margin, (int, float)) or float(margin) <= 0:
+        return 0.0
+    return round(float(margin), 1)
+
+
+def admission_gb(model: dict, context: int | None = None) -> float:
+    """What admitting this model for one call really costs, in GB.
+
+    The resident footprint plus the measured generation working-set margin.
+    Selection and Golden Time both use this, so a model is never admitted on
+    the strength of its base footprint alone.
+    """
+    return round(footprint_gb(model, context) + generation_margin_gb(model, context), 1)
+
+
 def _fallback_chain(capability: str) -> list[str]:
     return registry().get("capability_fallback", {}).get(
         capability, [capability, "reasoning", "fast"])
@@ -187,7 +214,7 @@ def select(capability: str, *, profile: str = "automatic",
                     model.get("resident_gb") or model.get("size_gb") or 0) \
                     > float(max_resident_gb):
                 continue
-            size = footprint_gb(model, context)
+            size = admission_gb(model, context)
             # A model already resident has already been paid for: its memory
             # is not part of what this call still needs, so it is reusable even
             # when the measured free memory is smaller than it. Without this, a

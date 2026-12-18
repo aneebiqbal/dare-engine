@@ -458,6 +458,9 @@ def inference_policy(capability: str | None = None, *, kind: str | None = None,
         details = (model_router.models().get(selected) or {}) if selected else {}
     resident = float(details.get("resident_gb") or details.get("size_gb") or 0.0)
     footprint = model_router.footprint_gb(details, context) if details else None
+    # Admission uses the resident footprint plus the measured generation
+    # working-set margin, so a model is never admitted on its base size alone.
+    needed = model_router.admission_gb(details, context) if details else None
     on_battery = sample.get("power") == "battery"
     heavy_ac, heavy_battery, small_battery, remote_heavy = _MODE_POWER.get(
         current, _MODE_POWER["balanced"])
@@ -480,9 +483,9 @@ def inference_policy(capability: str | None = None, *, kind: str | None = None,
     if machine:
         result["reason"] = " ".join(machine)
         return result
-    if available is not None and footprint is not None and not warm \
-            and float(available) < footprint + model_router.headroom_gb():
-        result["reason"] = (f"the {selected} model needs about {footprint} GB plus "
+    if available is not None and needed is not None and not warm \
+            and float(available) < needed + model_router.headroom_gb():
+        result["reason"] = (f"the {selected} model needs about {needed} GB plus "
                             f"{model_router.headroom_gb():g} GB of headroom but only "
                             f"{available} GB is free")
         return result

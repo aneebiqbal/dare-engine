@@ -58,6 +58,24 @@ def test_memory_limit_excludes_large_models():
     assert model_router.select("creative", profile="quality", available_gb=4) is None
 
 
+def test_admission_includes_the_measured_generation_working_set():
+    """The 27B's resident footprint is 18.5 GB but it reached 22.2 GB while
+    generating a long script. Admitting it on the base alone would let it
+    thrash; the measured margin must be part of the fit check."""
+    model = model_router.models()["qwen3.8:27b-mlx"]
+    base = model_router.footprint_gb(model, 8192)
+    need = model_router.admission_gb(model, 8192)
+    assert need > base + 3.0
+    # A machine that can hold the base but not the generation working set must
+    # not be admitted; one that can hold both gets the stronger model.
+    assert model_router.select("creative", profile="quality",
+                               available_gb=need - 1, context=8192,
+                               headroom_gb=0) == "qwen3:8b"
+    assert model_router.select("creative", profile="quality",
+                               available_gb=need, context=8192,
+                               headroom_gb=0) == "qwen3.8:27b-mlx"
+
+
 def test_resident_model_is_reused_over_a_better_cold_one():
     # Both can reason; the cold 27B scores higher, but the warm 14B must win so
     # the batch does not pay a model switch.
@@ -333,8 +351,14 @@ def test_admission_keeps_headroom_over_the_model():
     assert model_router.select(
         "creative", profile="automatic", available_gb=6.0,
         context=8192, headroom_gb=model_router.headroom_gb()) is None
-    picked = model_router.select(
+    # The 27B's resident base is 18.5 GB but its measured generation working
+    # set is 22.2 GB; 21 GB free cannot hold that plus headroom, so the 8B is
+    # the strongest model that fits. 25 GB can.
+    assert model_router.select(
         "creative", profile="automatic", available_gb=21.0,
+        context=8192, headroom_gb=model_router.headroom_gb()) == "qwen3:8b"
+    picked = model_router.select(
+        "creative", profile="automatic", available_gb=25.0,
         context=8192, headroom_gb=model_router.headroom_gb())
     assert picked == "qwen3.8:27b-mlx"
     # A resident model has already been paid for, so headroom does not evict it.

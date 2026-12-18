@@ -577,6 +577,45 @@ def _run_states(run_ids: list[str]) -> dict:
     return {r[0]: {"status": r[1], "ideas": int(r[2] or 0), "error": r[3]} for r in rows}
 
 
+def _live_run_jobs(run_ids: list[str]) -> set[str]:
+    """Runs that still have a live executor job (a recent heartbeat).
+
+    A terminal status is not proof a run has finished writing: the executor can
+    mark a run terminal and then persist one last recovered idea. A live job is
+    the honest signal that writes may still be in flight. A job whose heartbeat
+    has gone stale is not live, so an orphaned executor cannot stall the report.
+    """
+    from . import intelligence
+
+    ids = [str(r) for r in run_ids if r]
+    if not ids:
+        return set()
+    rows = db.read(
+        "SELECT DISTINCT payload->>'run_id' FROM jobs "
+        "WHERE state = 'running' AND kind = ANY(%s) "
+        "AND payload->>'run_id' = ANY(%s) "
+        "AND coalesce(heartbeat_at, updated_at) > now() - interval '90 seconds'",
+        (list(intelligence._current_research_kinds()), ids))
+    return {str(r[0]) for r in rows if r and r[0]}
+
+
+def _runs_settled(runs: list[dict]) -> bool:
+    """Whether every run has finished writing and the edition may select.
+
+    An idle ``select`` is idempotent (it re-reads the stored ideas), so parking
+    here costs one scheduler tick and never loses work.
+    """
+    run_ids = [str(r.get("run_id")) for r in runs if r.get("run_id")]
+    if not run_ids:
+        return True
+    states = _run_states(run_ids)
+    for run_id in run_ids:
+        state = states.get(run_id) or {}
+        if state.get("status") in _LIVE_RUN:
+            return False
+    return not (_live_run_jobs(run_ids) & set(run_ids))
+
+
 def _queued_research_jobs() -> int:
     from . import research_worker
 
@@ -783,12 +822,22 @@ def _step_research(rep: dict, ck: dict, user: dict) -> str | None:
         rep["detail"] = ("Researching " + ", ".join(live_labels[:3])) if live_labels else \
             "Waiting for the research queue"
         return None
+    if not _runs_settled(runs):
+        # A run can read as terminal while it is still writing a last idea;
+        # parking one tick lets the write land before the selection reads it.
+        rep["detail"] = "Waiting for the research runs to finish writing"
+        return None
     return "select"
 
 
 def _step_select(rep: dict, ck: dict, user: dict) -> str:
     settings = ck.get("settings") or DEFAULTS
     runs = ck.get("runs") or []
+    if not _runs_settled(runs):
+        # Never select from a half-written run: park and re-read on the next
+        # tick. The selection is a pure function of the stored ideas, so a
+        # retry is idempotent and cannot double-count.
+        return None
     run_ids = [r["run_id"] for r in runs if r.get("run_id")]
     topic_to_interest = {}
     for interest in ck.get("interests") or []:
@@ -1018,6 +1067,13 @@ def enforce_deadlines() -> int:
                 db.write_one("UPDATE jobs SET available_at = now() WHERE id = %s "
                              "AND state = 'queued'", (rep["job_id"],))
             if overdue:
+                if not _runs_settled(ck.get("runs") or []):
+                    # A cancelled run may still be writing its last ideas. Leave
+                    # the report active and write it on the next sweep rather
+                    # than select a set that is still arriving.
+                    _save(rep, checkpoint=ck)
+                    handled += 1
+                    continue
                 ck.setdefault("notes", []).append(
                     "the deadline passed while the research queue was busy; the report was "
                     "written by the scheduler")
