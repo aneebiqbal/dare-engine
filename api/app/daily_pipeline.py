@@ -240,10 +240,13 @@ def assess_interests(interests: list[dict], stats: dict, limit: int,
             scored.append((99, order, {**entry, "verdict": "skip", "reason": "paused"}))
             continue
         if today and today.get("status") in _LIVE_RUN + _FINISHED_RUN:
+            # Reuse today's run, but never ahead of an interest that still needs
+            # its first (or a stale) run: a channel that adds a topic after a
+            # research day would otherwise never research the new one.
             reason = ("researched earlier today; its results are reused"
                       if today.get("status") in _FINISHED_RUN
                       else "a research run for it is already going; it is reused")
-            scored.append((0, order, {**entry, "verdict": "reuse", "run_id": today.get("id"),
+            scored.append((3, order, {**entry, "verdict": "reuse", "run_id": today.get("id"),
                                       "reason": reason}))
             continue
         if age_days is None:

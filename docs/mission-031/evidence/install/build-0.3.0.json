@@ -1,0 +1,22 @@
+{
+  "mission": "031.3",
+  "command": "scripts/package-desktop.sh",
+  "result": "the standard command produced a sealed, verified DMG with no manual repair",
+  "change": "tauri build --target aarch64-apple-darwin --bundles app (the dmg target removes the .app after building its own image, so the old seal step found nothing to sign)",
+  "artifact": "desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.3.0_arm64.dmg",
+  "size": 308155390,
+  "sha256": "99e1844871789d9d9a842fe6414dee925fdc42fcffa87d24c711697cb260b23e",
+  "bundle_version": "0.3.0",
+  "arch": "arm64",
+  "signature": "ad-hoc, sealed (Sealed Resources version=2 rules=13 files=2709)",
+  "codesign_verify": "codesign --verify --deep --strict passes on the mounted app",
+  "hdiutil_verify": "VALID",
+  "mounted_inspection": {
+    "sealed": true,
+    "version": "0.3.0",
+    "fixtures": "none (llm_recorded.json, research_sample.json, __pycache__ absent)",
+    "owner_data": "none (no db_password, no .env, no ports.json)",
+    "migrations": "0116_research_run_finalization.sql present"
+  },
+  "manual_repair": "none"
+}
