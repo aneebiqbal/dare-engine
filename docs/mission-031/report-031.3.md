@@ -235,8 +235,8 @@ repair.
 
 | Fact | Value |
 | --- | --- |
-| Size | 308,231,199 bytes (293.9 MiB) |
-| SHA-256 | `6af60f9baf6b10f9739ce6d6dcd04ee92d4daa92e3def81eeb0d393bffb95f72` |
+| Size | 308,077,527 bytes (293.8 MiB) |
+| SHA-256 | `c5c862fd1e7c0225c0b1a040f66bd80092d0fa6ceb51b453fe016ae51825d1bc` |
 | Bundle version | 0.3.0 |
 | Architecture | arm64 |
 | Signature | ad-hoc, sealed (`Sealed Resources version=2 rules=13 files=2709`) |
@@ -245,12 +245,23 @@ repair.
 | Migrations | through `0116_research_run_finalization.sql` |
 | Manual repair | none |
 
-Earlier builds in this session (`99e18448…`, `15d7b81c…`) are recorded as
-superseded; no checksum was reused.
+Earlier builds in this session (`99e18448…`, `15d7b81c…`, `6af60f9b…`) are
+recorded as superseded; no checksum was reused.
 
 **Gate H: VERIFIED.**
 
 Evidence: `evidence/install/build-0.3.0.json`.
+
+**The installed copy's seal.** The owner's installed app runs its Python from
+`Contents/Resources/app` inside the signed bundle, and Python's default bytecode
+cache wrote `__pycache__` there — measured six directories and
+`codesign --verify --deep` failing with "a sealed resource is missing or
+invalid". Removing them restored the seal, and the children now run with
+`PYTHONDONTWRITEBYTECODE=1` so it cannot recur. The rebuild carrying that fix is
+the artifact in §8, and it was installed for the owner and relaunched: after the
+run the bundle holds **0 `__pycache__` directories** and
+`codesign --verify --deep --strict` still passes, with the owner's data intact
+(1 user, 1 channel, 25 ideas, 15 versions, 106 migrations).
 
 ---
 
@@ -315,9 +326,10 @@ manifest's version (0.3.0), architecture (arm64), size and checksum agree.
 | `codesign -dv \| grep -q` could fail on EPIPE under `pipefail` | capture the output before grep |
 | A new interest was never researched once the daily slate filled with reuse verdicts | reuse now ranks below an interest that still needs its first or a stale run |
 | A claim correction left `script_state` at its old value, so a script the honesty gate rejected still read `ready` | the correction repairs the narration and derives the state from the corrected body |
+| The installed app wrote `__pycache__` into its signed bundle, so `codesign --verify --deep` failed after the first run | the children run with `PYTHONDONTWRITEBYTECODE=1`; removing the caches restored the seal and the fix keeps them from being written |
 
-Full suite after every fix: **2403 passed, 3 skipped, 0 failed**. Licence gate:
-ok.
+Full suite on the merged tree: **2404 passed, 3 skipped, 0 failed**. Licence
+gate: ok.
 
 ---
 
