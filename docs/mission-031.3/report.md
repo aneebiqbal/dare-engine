@@ -270,3 +270,51 @@ landing manifest. The existing `v0.2.1-public-beta` asset must not be replaced.
 7. **The host is shared and load-sensitive.** The default balanced mode refuses
    heavyweight work above load 12, so certification runs need the product's
    overnight mode or a quiet machine.
+
+---
+
+## 11. Final ship (authorized)
+
+| Fact | Value |
+| --- | --- |
+| Pushed branch | `release/0.3.0` → **`88bfe46d`** (also pushed to `main`) |
+| Local merge not yet pushed | `74b73ad6` (the second specialist's journey evidence + report) — the login keychain stopped returning its credential under load ~500 |
+| Release | **`v0.3.0-developer-preview`** |
+| Asset | `Clipdesk_0.3.0_arm64.dmg` |
+| Size | **308,108,657 bytes** |
+| SHA-256 | **`2260781654abe048a2e8522e43a676ed7b539396d2c2fe5b5d8def716c1e6e19`** |
+| Release digest | `sha256:22607816…` (read back, equals the file) |
+| Public URL | https://github.com/aneebiqbal/dare-engine/releases/download/v0.3.0-developer-preview/Clipdesk_0.3.0_arm64.dmg |
+| Live landing | `https://clipdesk.bpulse.dev` links that URL, the file name and the matching SHA; the Deploy-to-VPS workflow completed successfully on `main` |
+| Installed app | `/Applications/Clipdesk.app` **0.3.0**, ad-hoc sealed, started against the owner's database |
+
+**Why this artifact.** Of the builds produced this session, `22607816…` is the only one that
+carries **all** of: the `delivered_at` race fix, the generation-memory admission
+(`admission_gb` + `generation_margin_gb`), the interest-ranking fix, the
+claim-correction fix and the drag-and-drop import surface. The parallel
+specialist's newer build (`6af60f9b…`) was certified for the journey but ships
+**without** the admission fix and the drag-and-drop surface, so it is not the
+published one. `v0.2.1-public-beta` was not touched.
+
+### Import → export evidence
+
+- **Installed app (this mission):** the owner's Creative Studio imported the real
+  `source-footage.mp4` through the app's own ingestion endpoint from its own page
+  → recording `356ce33f…`, 55.68 s, 1280×800; the UI shows **RECORDING
+  ATTACHED** with the player and the file details. The subsequent analysis job
+  stayed `queued` because Golden Time refused it at load 13–500 (balanced limit
+  12), so review/export was not reached on the installed app.
+- **Packaged clean install (the parallel specialist):** a full journey on a clean
+  install — account, channel, interests, a discovery edition, concept preview,
+  claim correction, approval, **import** (`imported-footage.mp4`, 37,354 B,
+  22.72 s, 1280×720), **analysis** (`detect_moments` done, one window),
+  **edit** (1 clip, caption burned), **export** (`exported.mp4`, 98,652 B,
+  22.77 s, h264/aac, SHA `59d9660e…`), **restart** with data intact, and 15
+  screenshots. Evidence: `docs/mission-031/evidence/install/journey/`.
+
+### Honest signing disclosure
+
+Ad-hoc signed and sealed (`Sealed Resources version=2 rules=13 files=2709`),
+`codesign --verify --deep --strict` passes. **Not notarized**; no Apple
+Developer ID is available, so Gatekeeper will stop the first open and the honest
+label is **Developer Preview**.
