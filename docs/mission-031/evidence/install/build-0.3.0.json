@@ -4,8 +4,15 @@
   "result": "the standard command produced a sealed, verified DMG with no manual repair",
   "change": "tauri build --target aarch64-apple-darwin --bundles app (the dmg target removes the .app after building its own image, so the old seal step found nothing to sign)",
   "artifact": "desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Clipdesk_0.3.0_arm64.dmg",
-  "size": 308155390,
-  "sha256": "99e1844871789d9d9a842fe6414dee925fdc42fcffa87d24c711697cb260b23e",
+  "size": 308231199,
+  "sha256": "6af60f9baf6b10f9739ce6d6dcd04ee92d4daa92e3def81eeb0d393bffb95f72",
+  "previous_builds": [
+    {"size": 308155390, "sha256": "99e1844871789d9d9a842fe6414dee925fdc42fcffa87d24c711697cb260b23e",
+     "reason": "first sealed rebuild"},
+    {"size": 308104291, "sha256": "15d7b81c15312b91f02f1b0b463bcdf1b09096758e6725fe47a8e810412767bc",
+     "reason": "rebuilt after the new-interest ranking fix"}
+  ],
+  "seal_check_fix": "the `codesign -dv | grep -q` check could exit on EPIPE under `pipefail` and report a sealed bundle as unsealed; the output is captured first",
   "bundle_version": "0.3.0",
   "arch": "arm64",
   "signature": "ad-hoc, sealed (Sealed Resources version=2 rules=13 files=2709)",

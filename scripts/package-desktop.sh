@@ -369,7 +369,11 @@ IDENT="${CLIPDESK_SIGNING_IDENTITY:--}"
 log "sealing the application bundle (identity '$IDENT')"
 codesign --force --deep --sign "$IDENT" "$APP"
 codesign --verify --deep --strict "$APP"
-codesign -dv "$APP" 2>&1 | grep -q "Sealed Resources" || {
+# Capture before grep: `grep -q` closes the pipe early and codesign can exit on
+# EPIPE, which `pipefail` would report as a seal failure even when the seal is
+# present (intermittent under load).
+SEAL_INFO="$(codesign -dv "$APP" 2>&1 || true)"
+printf '%s\n' "$SEAL_INFO" | grep -q "Sealed Resources" || {
   echo "the application bundle was not sealed" >&2
   exit 1
 }
@@ -409,7 +413,8 @@ MOUNTED_VERSION="$(plutil -extract CFBundleShortVersionString raw "$MOUNTED_APP/
   exit 1
 }
 codesign --verify --deep --strict "$MOUNTED_APP"
-codesign -dv "$MOUNTED_APP" 2>&1 | grep -q "Sealed Resources" || {
+MOUNTED_SEAL_INFO="$(codesign -dv "$MOUNTED_APP" 2>&1 || true)"
+printf '%s\n' "$MOUNTED_SEAL_INFO" | grep -q "Sealed Resources" || {
   echo "the DMG's application bundle was not sealed" >&2
   exit 1
 }
