@@ -327,6 +327,7 @@ manifest's version (0.3.0), architecture (arm64), size and checksum agree.
 | A new interest was never researched once the daily slate filled with reuse verdicts | reuse now ranks below an interest that still needs its first or a stale run |
 | A claim correction left `script_state` at its old value, so a script the honesty gate rejected still read `ready` | the correction repairs the narration and derives the state from the corrected body |
 | The installed app wrote `__pycache__` into its signed bundle, so `codesign --verify --deep` failed after the first run | the children run with `PYTHONDONTWRITEBYTECODE=1`; removing the caches restored the seal and the fix keeps them from being written |
+| The bundled Next.js web server writes a fetch cache into `Contents/Resources/web-standalone/.next/cache`, which also adds files to the signed bundle | **NOT FIXED** — a real, demonstrated defect; the cache was removed to restore the seal, and it returns on the next cached fetch. `cacheHandler` / `NEXT_CACHE_HANDLER_PATH` is the lever, but the fix was not completed here |
 
 Full suite on the merged tree: **2404 passed, 3 skipped, 0 failed**. Licence
 gate: ok.
@@ -337,16 +338,19 @@ gate: ok.
 
 1. **This session's newer artifact is not the published one.** The published
    `v0.3.0-developer-preview` is the parallel specialist's build; this session's
-   `6af60f9b…` (which adds the claim-correction, interest-ranking and seal-check
-   fixes) could not be published because the `gh` token has no push. The exact
-   owner action is in §9.
+   `c5c862fd…` (which adds the claim-correction, interest-ranking, seal-check and
+   bytecode fixes) could not be published because the `gh` token has no push.
+   The exact owner action is in §9.
 2. **The owner's authenticated interface was not driven.** The three experiences
    are owner-scoped and their demonstrations resolve, but the owner's own
    sign-in is untested (no owner credentials).
-3. **No Developer ID / notarization**, so no Gatekeeper claim can be made; the
+3. **The installed app's seal is broken again by its own web server.** The
+   bundled Next.js server writes a fetch cache into the signed bundle; the
+   Python bytecode half is fixed, the web-cache half is not.
+4. **No Developer ID / notarization**, so no Gatekeeper claim can be made; the
    honest label remains Developer Preview.
-4. **The installed journey used an isolated install on a loaded shared host**;
+5. **The installed journey used an isolated install on a loaded shared host**;
    the creative model was `qwen3:4b` for that run. The owner's own machine was
    not used.
-5. **The caption review's overlap** with the demonstration's status line is a
+6. **The caption review's overlap** with the demonstration's status line is a
    cosmetic note, not a material defect; no shared editing code was changed.
