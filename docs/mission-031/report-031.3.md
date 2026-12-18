@@ -137,9 +137,14 @@ record copied).
 | Which Legacy Browser APIs Still Work? | REAL_TOOL_EXPERIMENT | 3 beats, ready | the certified live legacy-API test |
 
 Owner counts: **before** 22 ideas / 12 versions / 1 recording / 1 channel;
-**after** 25 / 15 / 1 / 1. Every pre-existing row is unchanged. The workshop
-preview endpoint returns the certified demonstration for a fresh owner-scoped
-token (HTTP 200).
+**after** 25 ideas / 15 versions / **4 recordings** / 1 channel. The three new
+ideas and three new versions are this mission's; the three extra recordings
+(`source-footage.mp4`, 55.68 s) were attached to two existing owner ideas by the
+parallel specialist's import attempt. They are owner-scoped and were **left in
+place** (deleting owner data is forbidden), recorded here so the change is
+visible. Every pre-existing row is otherwise unchanged. The workshop preview
+endpoint returns the certified demonstration for a fresh owner-scoped token
+(HTTP 200).
 
 **A defect was found and repaired in place.** The first pass stored a thin script
 with no hook and an empty qualification, so the ideas read as ready without a
