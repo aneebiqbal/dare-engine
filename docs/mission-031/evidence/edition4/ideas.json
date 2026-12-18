@@ -1,0 +1,1131 @@
+[
+    {
+        "id": "22ad4ce8-cc75-4461-ac27-8cf35eae2e3d",
+        "title": "Can you run AI models on a phone? (And why it's a game-changer)",
+        "run_id": "b32efdbc-5640-46af-abde-ee9814365fbb",
+        "script": {
+            "hook": "Can you run AI models on a phone?\nLet's find out.",
+            "angle": "Unexpected Connection",
+            "title": "Can you run AI models on a phone? (And why it's a game-changer)",
+            "payoff": "This could change how creators work—no cloud, no limits.",
+            "shorts": [
+            ],
+            "concise": true,
+            "why_now": "e1: 'Can AI run on a phone?' is a growing question in the indie dev community.",
+            "audience": "Indie creators, developers",
+            "narrative": [
+                {
+                    "beat": "Lightweight Framework",
+                    "role": "curiosity",
+                    "show": "",
+                    "broll": "No separate B-roll. Stay on the action.",
+                    "sound": "Room tone. No music under the question.",
+                    "action": "Ask the question to the lens and stop.",
+                    "camera": "Close-up. Eyes to the lens, then the object.",
+                    "visual": "",
+                    "editing": "Cut before the answer.",
+                    "purpose": "Lightweight Framework",
+                    "narration": "I'm going to show you how to run AI models on a phone using a lightweight framework.\nThis makes it possible to run models without needing a powerful computer.",
+                    "transition": "Hard cut to the setup.",
+                    "duration_seconds": 11
+                },
+                {
+                    "beat": "No Cloud Needed",
+                    "role": "discovery",
+                    "show": "",
+                    "broll": "No separate B-roll. Stay on the action.",
+                    "sound": "Keep the room. No whoosh.",
+                    "action": "Do the step on camera. Let the result appear on screen.",
+                    "camera": "Screen or hands, large enough to read.",
+                    "visual": "",
+                    "editing": "Cut on the action. Hold on what appears.",
+                    "purpose": "No Cloud Needed",
+                    "narration": "We'll see whether running AI models locally on a phone is feasible.\nThis could change how creators access and use AI tools on the go.",
+                    "transition": "Cut to the next step.",
+                    "duration_seconds": 11
+                },
+                {
+                    "beat": "Real-Time Performance",
+                    "role": "payoff",
+                    "show": "",
+                    "broll": "No separate B-roll. Stay on the action.",
+                    "sound": "Let the last line sit. No button sting.",
+                    "action": "State what the viewer can do now. Show it once.",
+                    "camera": "You and the result in one frame.",
+                    "visual": "",
+                    "editing": "End on the result, not on a goodbye.",
+                    "purpose": "Real-Time Performance",
+                    "narration": "The process requires minimal setup, so even those new to AI can start using models right away.\nThis lowers the barrier to entry for developers.",
+                    "transition": "End.",
+                    "duration_seconds": 11
+                }
+            ],
+            "shot_list": [
+                "Lightweight Framework: Lightweight Framework",
+                "No Cloud Needed: No Cloud Needed",
+                "Real-Time Performance: Real-Time Performance"
+            ],
+            "word_count": 79,
+            "next_action": "Fact-check 2 flagged claim(s): correct, re-source or remove each one before approval.",
+            "claim_review": {
+                "version": "clipdesk-claim-review-1",
+                "excluded": {
+                    "framing": 3,
+                    "opinion": 1,
+                    "question": 1,
+                    "proposed_experiment": 3
+                }
+            },
+            "package_error": null,
+            "used_fact_ids": [
+            ],
+            "package_source": "deterministic+model",
+            "recording_prep": [
+                "Set up and rehearse the demonstration: A live demo of running a model on a phone with a lightweight framework.",
+                "Make sure the end result is captured on camera: A working AI model running on a mobile device with minimal setup.",
+                "Rehearse the opening line: Can you run AI models on a phone? Let's find out."
+            ],
+            "target_seconds": 45.0,
+            "package_missing": [
+                "broll_requirements",
+                "shorts"
+            ],
+            "package_pending": [
+            ],
+            "honesty_repaired": true,
+            "alternative_hooks": [
+                "Can you run AI models on a phone? Let's find out.",
+                "What if you could run AI models on your phone instead of in the cloud?"
+            ],
+            "demo_requirements": [
+                "A live demo of running a model on a phone with a lightweight framework."
+            ],
+            "estimated_minutes": 1,
+            "experiment_status": "PROPOSED_EXPERIMENT",
+            "production_effort": "medium",
+            "thumbnail_concept": "A phone screen showing a running AI model with minimal setup",
+            "alternative_titles": [
+                "Running AI Models on Your Phone",
+                "Mobile AI Without the Cloud",
+                "AI on the Go: No Cloud Required"
+            ],
+            "broll_requirements": [
+            ],
+            "publishing_description": "Explore how AI models can run directly on a phone. Discover the benefits of lightweight frameworks and real-time performance for creators."
+        },
+        "status": "candidate",
+        "concept": {
+            "effort": "quick",
+            "premise": "We explore how to run AI models on a phone and why it's a big deal for creators.",
+            "surprise": "AI can run on a phone with the right tools—no internet required.",
+            "archetype": "unexpected_connection",
+            "mechanism": "unexpected_connection",
+            "demonstration": "A live demo of running a model on a phone with a lightweight framework.",
+            "creator_action": "Running an AI model on a mobile device using a lightweight framework.",
+            "visible_result": "A working AI model running on a mobile device with minimal setup.",
+            "humor_mechanism": "Funny misunderstanding: thinking AI needs a desktop.",
+            "audience_problem": "An indie dev who wants to run AI on their phone but doesn't know how.",
+            "experiment_class": "REAL_TOOL_EXPERIMENT",
+            "existing_coverage": [
+            ],
+            "experiment_status": "PROPOSED_EXPERIMENT",
+            "why_keep_watching": "You'll see AI running on a phone with no internet connection.",
+            "unique_contribution": "A practical guide to running AI on a phone, with real-world results.",
+            "viewer_transformation": "A creator who now sees the potential of mobile AI."
+        },
+        "script_state": "ready",
+        "qualification": {
+            "gates": [
+            ],
+            "demand": {
+                "indirect": 4,
+                "observed": 8,
+                "demand_match": true
+            },
+            "signals": [
+                "30f91993-6863-4726-ba86-7c0e8b586c8c",
+                "c6bc0354-ed41-4c4a-9c43-0f8504156491",
+                "e561d91f-20cf-4779-8232-aaf352cb6ff9",
+                "34259f41-7548-4bcd-90af-f32417b0aebe",
+                "497f5ec8-6fac-40e9-a382-2ee964b0b543",
+                "1cb874b9-af4e-4cd9-a983-d7279adf1537",
+                "55f1aabd-feeb-4f49-84cd-9fffee292bad",
+                "67a58c1f-a03e-473f-a288-f5c658d08ad7",
+                "6c4ab06b-6000-4408-8e41-19b4e1bd050a",
+                "8f25fb11-6893-4c33-8443-1eab16956aa1",
+                "c36a5422-92c8-4a65-9733-6c87b7c1e136",
+                "9be0fb91-84fa-499a-bee3-b9b214fb881e"
+            ],
+            "creative": {
+                "defects": [
+                ],
+                "concept_score": 4,
+                "critique_source": "deterministic",
+                "critique_fallback": true
+            },
+            "repairable": [
+            ],
+            "channel_fit": {
+                "gates": [
+                ],
+                "matched": [
+                    "ai",
+                    "creator",
+                    "game",
+                    "indie",
+                    "who",
+                    "work"
+                ],
+                "format_match": true,
+                "production_match": null
+            },
+            "specificity": {
+                "hook": 4,
+                "title": 4,
+                "payoff": 3
+            },
+            "uncertainty": [
+                "fabricated_evidence"
+            ],
+            "evidence_refs": [
+            ],
+            "classification": "CONTENT_GAP_HYPOTHESIS",
+            "outcome_pending": false,
+            "creative_quality": {
+                "lenses": [
+                ],
+                "scores": {
+                    "payoff": {
+                        "score": 2,
+                        "reasons": [
+                            "the payoff happens on camera (fix)",
+                            "no vague-promise or walkthrough defect"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "curiosity": {
+                        "score": 3,
+                        "reasons": [
+                            "premise or hook holds a tension ('instead')",
+                            "title names a concrete subject and act",
+                            "names the unknown the video resolves"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "feasibility": {
+                        "score": 3,
+                        "reasons": [
+                            "heavy to produce: needs more than one session or resources ('a model')"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "originality": {
+                        "score": 3,
+                        "reasons": [
+                            "no opportunity lens"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "reach_potential": {
+                        "score": 3,
+                        "reasons": [
+                            "curiosity 3/4: a real open question",
+                            "rests on something everyday, not one tool version",
+                            "a payoff that travels without a trade audience"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "audience_relevance": {
+                        "score": 2,
+                        "reasons": [
+                            "matches the channel's niche/audience/pillars on: indi"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    }
+                },
+                "defects": [
+                ],
+                "version": "creative-quality-2",
+                "defect_codes": [
+                ],
+                "primary_lens": null,
+                "viewer_critic": {
+                    "method": "deterministic viewer critic; no audience prediction",
+                    "passed": 6,
+                    "verdict": "WEAK",
+                    "critical": [
+                        "visual_interest"
+                    ],
+                    "questions": [
+                        {
+                            "id": "voluntary_watch",
+                            "answer": "yes",
+                            "reason": "the hook holds an open question and promises something visible",
+                            "question": "Would a stranger voluntarily watch this?"
+                        },
+                        {
+                            "id": "visual_interest",
+                            "answer": "no",
+                            "reason": "nothing observable is described on screen",
+                            "question": "What visually interesting thing happens on screen?"
+                        },
+                        {
+                            "id": "premise_clarity",
+                            "answer": "yes",
+                            "reason": "the premise names the subject, the act and the question",
+                            "question": "Is the premise understandable in one sentence?"
+                        },
+                        {
+                            "id": "uncertainty",
+                            "answer": "yes",
+                            "reason": "the concept names a turn or holds an unresolved question",
+                            "question": "Is the outcome genuinely uncertain or surprising?"
+                        },
+                        {
+                            "id": "recordable",
+                            "answer": "yes",
+                            "reason": "one creator can record the described act in a single session",
+                            "question": "Can an ordinary creator record it in one session?"
+                        },
+                        {
+                            "id": "silent_possible",
+                            "answer": "no",
+                            "reason": "no silent capture path is described; a note, not a rejection",
+                            "question": "Can it be filmed without unnecessary speaking?"
+                        },
+                        {
+                            "id": "payoff",
+                            "answer": "yes",
+                            "reason": "the viewer gets a visible result, a takeaway or a reveal",
+                            "question": "Is there a satisfying payoff?"
+                        },
+                        {
+                            "id": "not_already_suggested",
+                            "answer": "yes",
+                            "reason": "no stored idea shares this premise, demonstration and payoff",
+                            "question": "Has this exact experience already been suggested?"
+                        }
+                    ],
+                    "watchable": false,
+                    "weaknesses": [
+                        "What visually interesting thing happens on screen? nothing observable is described on screen",
+                        "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
+                    ]
+                },
+                "near_duplicates": [
+                ]
+            },
+            "deferred_reasons": [
+            ],
+            "opportunity_lens": null,
+            "algorithm_version": "ccie-qualification-2",
+            "evidence_authority": {
+                "news": 0,
+                "total": 0,
+                "video": 0,
+                "official": 0,
+                "authoritative": 0,
+                "social_discussion": 0
+            }
+        }
+    },
+    {
+        "id": "ce911533-e913-4381-bef4-9171fbfb75c7",
+        "title": "Why no one is building devtools for science (and what to do about it)",
+        "run_id": "38dbfbe5-c05a-4103-bc94-a9d13737f3ab",
+        "script": null,
+        "status": "candidate",
+        "concept": {
+            "effort": "moderate",
+            "premise": "A HN post asks if developers want to build tools for science—why isn't anyone answering?",
+            "surprise": "A working prototype of a science-focused devtool and an analysis of the HN discussion.",
+            "archetype": "UNANSWERED_QUESTION",
+            "mechanism": "UNANSWERED_QUESTION",
+            "demonstration": "We explore the HN thread, look for patterns in the responses, and test a prototype tool for scientific workflows.",
+            "creator_action": "Testing a prototype of a science-focused devtool and analyzing the HN thread.",
+            "visible_result": "A working prototype of a science-focused devtool and an analysis of the HN discussion.",
+            "humor_mechanism": "Role reversal",
+            "audience_problem": "Developers interested in building tools for science but unsure how to proceed.",
+            "experiment_class": "REAL_TOOL_EXPERIMENT",
+            "existing_coverage": [
+            ],
+            "experiment_status": "PROPOSED_EXPERIMENT",
+            "why_keep_watching": "A real-world example of a devtool for science and an analysis of the HN discussion.",
+            "unique_contribution": "A real-world example of a devtool for science and an analysis of the HN discussion.",
+            "viewer_transformation": "Understanding why science devtools are not being built and how to start building them."
+        },
+        "script_state": "none",
+        "qualification": {
+            "gates": [
+            ],
+            "demand": {
+                "indirect": 2,
+                "observed": 6,
+                "demand_match": true
+            },
+            "rescued": true,
+            "signals": [
+                "a8d36019-bef7-4488-ab27-0b424e7a69b4",
+                "2ab81587-6adb-4265-8d0e-7249d405f131",
+                "71e920d9-d305-49e6-9677-fbb5521c637c",
+                "ad214b73-1d88-4164-9e4d-e710c89544e6",
+                "0b719c5f-aa59-4ed9-807f-b73bc8a38a18",
+                "506b2abc-df6c-4a7e-be95-d3b71f04a872",
+                "c9111381-b513-4676-bc50-2bb391efa6e8",
+                "5721af4a-9c5b-4dbd-83e1-d9247833e77e"
+            ],
+            "creative": {
+                "defects": [
+                    "WEAK_VIEWER_PROMISE"
+                ],
+                "concept_score": 4,
+                "critique_source": "deterministic",
+                "critique_fallback": true
+            },
+            "repairable": [
+            ],
+            "channel_fit": {
+                "gates": [
+                ],
+                "matched": [
+                    "developer",
+                    "test",
+                    "tool",
+                    "work"
+                ],
+                "format_match": false,
+                "production_match": null
+            },
+            "specificity": {
+                "hook": 4,
+                "title": 3,
+                "payoff": 2
+            },
+            "uncertainty": [
+            ],
+            "evidence_refs": [
+                {
+                    "id": "e1",
+                    "url": "https://news.ycombinator.com/item?id=48295946",
+                    "title": "Ask HN: Are you interested in building devtools/infra for science?",
+                    "summary": "I used to be a regular backend developer, then I started a biology PhD. It seems like lots of people do computational work, but the landscape of devtools is pretty sparse. This is ",
+                    "provider": "hackernews",
+                    "authority": "social",
+                    "published_at": "2026-05-27T15:40:48+00:00"
+                }
+            ],
+            "classification": "EVERGREEN_OPPORTUNITY",
+            "outcome_pending": false,
+            "creative_quality": {
+                "lenses": [
+                    {
+                        "lens": "AUDIENCE_QUESTION",
+                        "fields": [
+                            "sources"
+                        ],
+                        "reason": "cites a viewer question: e1 'Ask HN: Are you interested in building devtools/infra for science? I u'",
+                        "evidence_ids": [
+                            "e1"
+                        ]
+                    },
+                    {
+                        "lens": "MISSING_DEMONSTRATION",
+                        "fields": [
+                            "premise"
+                        ],
+                        "reason": "says sources stop short: 'no one is'",
+                        "evidence_ids": [
+                        ]
+                    }
+                ],
+                "scores": {
+                    "payoff": {
+                        "score": 1,
+                        "reasons": [
+                            "the payoff happens on camera (transformation)",
+                            "payoff defect: WEAK_VIEWER_PROMISE"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "curiosity": {
+                        "score": 3,
+                        "reasons": [
+                            "rests on an open question: AUDIENCE_QUESTION, MISSING_DEMONSTRATION",
+                            "title names a concrete subject and act",
+                            "names the unknown the video resolves"
+                        ],
+                        "evidence_ids": [
+                            "e1"
+                        ]
+                    },
+                    "feasibility": {
+                        "score": 4,
+                        "reasons": [
+                            "a single-session screen or camera recording"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "originality": {
+                        "score": 4,
+                        "reasons": [
+                            "no copy, near-duplicate or generic format found"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "reach_potential": {
+                        "score": 2,
+                        "reasons": [
+                            "curiosity 3/4: a real open question",
+                            "names a scale or a first/last a stranger can feel"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "audience_relevance": {
+                        "score": 3,
+                        "reasons": [
+                            "matches the channel's niche/audience/pillars on: develo",
+                            "cites a viewer question: e1 'Ask HN: Are you interested in building devtools/infra for science? I u'"
+                        ],
+                        "evidence_ids": [
+                            "e1"
+                        ]
+                    }
+                },
+                "defects": [
+                    {
+                        "code": "WEAK_VIEWER_PROMISE",
+                        "field": "promise",
+                        "reason": "the promise is a vague learning promise: 'explore'",
+                        "fixable": false,
+                        "evidence_ids": [
+                        ]
+                    }
+                ],
+                "version": "creative-quality-2",
+                "defect_codes": [
+                    "WEAK_VIEWER_PROMISE"
+                ],
+                "primary_lens": "AUDIENCE_QUESTION",
+                "viewer_critic": {
+                    "method": "deterministic viewer critic; no audience prediction",
+                    "passed": 7,
+                    "verdict": "WATCHABLE",
+                    "critical": [
+                    ],
+                    "questions": [
+                        {
+                            "id": "voluntary_watch",
+                            "answer": "yes",
+                            "reason": "the hook holds an open question and promises something visible",
+                            "question": "Would a stranger voluntarily watch this?"
+                        },
+                        {
+                            "id": "visual_interest",
+                            "answer": "yes",
+                            "reason": "an observable on-screen act is described",
+                            "question": "What visually interesting thing happens on screen?"
+                        },
+                        {
+                            "id": "premise_clarity",
+                            "answer": "yes",
+                            "reason": "the premise names the subject, the act and the question",
+                            "question": "Is the premise understandable in one sentence?"
+                        },
+                        {
+                            "id": "uncertainty",
+                            "answer": "yes",
+                            "reason": "the concept names a turn or holds an unresolved question",
+                            "question": "Is the outcome genuinely uncertain or surprising?"
+                        },
+                        {
+                            "id": "recordable",
+                            "answer": "yes",
+                            "reason": "one creator can record the described act in a single session",
+                            "question": "Can an ordinary creator record it in one session?"
+                        },
+                        {
+                            "id": "silent_possible",
+                            "answer": "no",
+                            "reason": "no silent capture path is described; a note, not a rejection",
+                            "question": "Can it be filmed without unnecessary speaking?"
+                        },
+                        {
+                            "id": "payoff",
+                            "answer": "yes",
+                            "reason": "the viewer gets a visible result, a takeaway or a reveal",
+                            "question": "Is there a satisfying payoff?"
+                        },
+                        {
+                            "id": "not_already_suggested",
+                            "answer": "yes",
+                            "reason": "no stored idea shares this premise, demonstration and payoff",
+                            "question": "Has this exact experience already been suggested?"
+                        }
+                    ],
+                    "watchable": true,
+                    "weaknesses": [
+                        "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
+                    ]
+                },
+                "near_duplicates": [
+                ]
+            },
+            "deferred_reasons": [
+                "craft_concept_cites_audience_evidence",
+                "rescued_defect:WEAK_VIEWER_PROMISE",
+                "rescued_after_hard_gates"
+            ],
+            "opportunity_lens": "AUDIENCE_QUESTION",
+            "algorithm_version": "ccie-qualification-2",
+            "evidence_authority": {
+                "news": 0,
+                "total": 1,
+                "video": 0,
+                "official": 0,
+                "authoritative": 0,
+                "social_discussion": 1
+            }
+        }
+    },
+    {
+        "id": "090d2100-e195-426f-a113-d0c0e22a1677",
+        "title": "Can we build a tool that writes code for you? (and why it's not working yet)",
+        "run_id": "38dbfbe5-c05a-4103-bc94-a9d13737f3ab",
+        "script": {
+            "hook": "A HN post claims you can build software by writing a goal, but it's not working yet—why?",
+            "angle": "Contradictory advice",
+            "title": "Can we build a tool that writes code for you? (and why it's not working yet)",
+            "payoff": "A working example of code generated by the Sgai tool and an analysis of its limitations.",
+            "shorts": [
+                {
+                    "hook": "Goals are vague.",
+                    "title": "4",
+                    "script": "Goals are vague. Code is precise. So the tool has to translate between the two. And that's not always easy. Sometimes, the tool gets stuck. Sometimes, it just makes things worse. We'll write a goal and see what the tool will test whether. We'll time each rebuild, and we'll see whether the code actually works.",
+                    "source": "script_excerpt",
+                    "from_beat": "4"
+                },
+                {
+                    "hook": "We'll write a goal and see what the tool will test whether.",
+                    "title": "5",
+                    "script": "We'll write a goal and see what the tool will test whether. We'll time each rebuild, and we'll see whether the code actually works. Or if it just looks like code. The tool might not understand what you're asking for. It might generate code that's syntactically correct but semantically wrong.",
+                    "source": "script_excerpt",
+                    "from_beat": "5"
+                }
+            ],
+            "why_now": "A HN post claims you can build software by writing a goal, but it's not working yet—why?",
+            "audience": "Working developers, indie creators",
+            "narrative": [
+                {
+                    "beat": "1",
+                    "role": "curiosity",
+                    "show": "Screen showing a HN post titled 'Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → working code)'",
+                    "broll": "Capture this. Screen showing a HN post titled 'Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → working code)'",
+                    "sound": "Room tone. No music under the question.",
+                    "action": "Ask the question to the lens and stop.",
+                    "camera": "Close-up. Eyes to the lens, then the object.",
+                    "visual": "Screen showing a HN post titled 'Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → working code)'",
+                    "editing": "Cut before the answer.",
+                    "purpose": "The idea is simple: write a goal, and the tool writes the code.",
+                    "narration": "Some people think you can build software by writing a goal.\nNot a line of code, just a goal.\nAnd then, magic happens—code is written.",
+                    "transition": "Hard cut to the setup.",
+                    "duration_seconds": 10
+                },
+                {
+                    "beat": "2",
+                    "role": "setup",
+                    "show": "Screen showing a code file named 'GOAL.md' with a simple goal written in it",
+                    "broll": "Capture this. Screen showing a code file named 'GOAL.md' with a simple goal written in it",
+                    "sound": "Light room tone.",
+                    "action": "Show the setup you will use. Name it in one line.",
+                    "camera": "Medium shot, then the setup filling the frame.",
+                    "visual": "Screen showing a code file named 'GOAL.md' with a simple goal written in it",
+                    "editing": "One setup shot. No montage.",
+                    "purpose": "But the tool isn't working yet. Why?",
+                    "narration": "The tool isn't working yet.\nNot because it's impossible, but because it's still in early stages.\nThe question is: why isn't it working?",
+                    "transition": "Cut to the first discovery.",
+                    "duration_seconds": 10
+                },
+                {
+                    "beat": "3",
+                    "role": "discovery",
+                    "show": "Camera on creator, then cut to screen showing a code editor with the 'GOAL.md' file open",
+                    "broll": "Capture this. Camera on creator, then cut to screen showing a code editor with the 'GOAL.md' file open",
+                    "sound": "Keep the room. No whoosh.",
+                    "action": "Do the step on camera. Let the result appear on screen.",
+                    "camera": "Screen or hands, large enough to read.",
+                    "visual": "Camera on creator, then cut to screen showing a code editor with the 'GOAL.md' file open",
+                    "editing": "Cut on the action. Hold on what appears.",
+                    "purpose": "We're going to test it. Let's see what happens.",
+                    "narration": "We're going to test it.\nWe'll write a goal, run the tool, and see if it will test whether working code.\nOr if it just produces a lot of confusion.",
+                    "transition": "Cut to the next step.",
+                    "duration_seconds": 10
+                },
+                {
+                    "beat": "4",
+                    "role": "escalation",
+                    "show": "Screen showing a code snippet with a goal written in natural language",
+                    "broll": "Capture this. Screen showing a code snippet with a goal written in natural language",
+                    "sound": "Drop any music under this step.",
+                    "action": "Do the harder step. Stay with the difficulty.",
+                    "camera": "Tighter on the problem, then the attempt.",
+                    "visual": "Screen showing a code snippet with a goal written in natural language",
+                    "editing": "Shorter cuts. Hold when something almost fails.",
+                    "purpose": "Goals are vague. Code is precise.",
+                    "narration": "Goals are vague.\nCode is precise.\nSo the tool has to translate between the two.\nAnd that's not always easy.\nSometimes, the tool gets stuck.\nSometimes, it just makes things worse.",
+                    "transition": "Cut into the turn.",
+                    "duration_seconds": 10
+                },
+                {
+                    "beat": "5",
+                    "role": "discovery",
+                    "show": "Screen showing the creator typing in a code editor",
+                    "broll": "Capture this. Screen showing the creator typing in a code editor",
+                    "sound": "Keep the room. No whoosh.",
+                    "action": "Do the step on camera. Let the result appear on screen.",
+                    "camera": "Screen or hands, large enough to read.",
+                    "visual": "Screen showing the creator typing in a code editor",
+                    "editing": "Cut on the action. Hold on what appears.",
+                    "purpose": "We'll write a goal and see what the tool produces.",
+                    "narration": "We'll write a goal and see what the tool will test whether.\nWe'll time each rebuild, and we'll see whether the code actually works.\nOr if it just looks like code.",
+                    "transition": "Cut to the next step.",
+                    "duration_seconds": 10
+                },
+                {
+                    "beat": "6",
+                    "role": "escalation",
+                    "show": "Screen showing a code output that looks like gibberish",
+                    "broll": "Capture this. Screen showing a code output that looks like gibberish",
+                    "sound": "Drop any music under this step.",
+                    "action": "Do the harder step. Stay with the difficulty.",
+                    "camera": "Tighter on the problem, then the attempt.",
+                    "visual": "Screen showing a code output that looks like gibberish",
+                    "editing": "Shorter cuts. Hold when something almost fails.",
+                    "purpose": "The tool might not understand what you're asking for.",
+                    "narration": "The tool might not understand what you're asking for.\nIt might generate code that's syntactically correct but semantically wrong.\nOr worse, it might generate code that doesn't even compile.",
+                    "transition": "Cut into the turn.",
+                    "duration_seconds": 10
+                },
+                {
+                    "beat": "7",
+                    "role": "humor",
+                    "show": "Split screen showing code output and a code editor with the goal written in it",
+                    "broll": "Capture this. Split screen showing code output and a code editor with the goal written in it",
+                    "sound": "Humor cue. One dry aside, then silence.",
+                    "action": "One dry aside, then back to the point.",
+                    "camera": "Same frame as the previous shot.",
+                    "visual": "Split screen showing code output and a code editor with the goal written in it",
+                    "editing": "Leave the pause. Cut any explanation of the joke.",
+                    "purpose": "We'll analyze the code and see what it can and can't do.",
+                    "narration": "We'll analyze the code and see what it can and can't do.\nWe'll look for patterns, mistakes, and maybe even a few clever ideas that the tool managed to pull off.",
+                    "transition": "Cut back to the point.",
+                    "duration_seconds": 10
+                },
+                {
+                    "beat": "8",
+                    "role": "twist",
+                    "show": "Screen showing the creator holding a laptop, looking at the code",
+                    "broll": "Capture this. Screen showing the creator holding a laptop, looking at the code",
+                    "sound": "Quiet under the turn.",
+                    "action": "Say the turn in one line. Show the thing that changes it.",
+                    "camera": "The reveal fills the frame.",
+                    "visual": "Screen showing the creator holding a laptop, looking at the code",
+                    "editing": "Hold the reveal. No cutaway during the line.",
+                    "purpose": "The goal is to build a tool that writes code for you.",
+                    "narration": "The goal is to build a tool that writes code for you.\nBut right now, the tool is still in early stages.\nIt's not perfect.\nBut it's worth testing.",
+                    "transition": "Cut to the payoff.",
+                    "duration_seconds": 10
+                },
+                {
+                    "beat": "9",
+                    "role": "payoff",
+                    "show": "Screen showing the creator typing in the code editor, then cutting to a final analysis screen",
+                    "broll": "Capture this. Screen showing the creator typing in the code editor, then cutting to a final analysis screen",
+                    "sound": "Let the last line sit. No button sting.",
+                    "action": "State what the viewer can do now. Show it once.",
+                    "camera": "You and the result in one frame.",
+                    "visual": "Screen showing the creator typing in the code editor, then cutting to a final analysis screen",
+                    "editing": "End on the result, not on a goodbye.",
+                    "purpose": "Let's see what the tool can do, and what it can't.",
+                    "narration": "Let's see what the tool can do, and what it can't.\nAnd maybe, in the process, we'll figure out what kind of code we really need to write.",
+                    "transition": "End.",
+                    "duration_seconds": 10
+                }
+            ],
+            "shot_list": [
+                "1: Screen showing a HN post titled 'Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → working code)'",
+                "2: Screen showing a code file named 'GOAL.md' with a simple goal written in it",
+                "3: Camera on creator, then cut to screen showing a code editor with the 'GOAL.md' file open",
+                "4: Screen showing a code snippet with a goal written in natural language",
+                "5: Screen showing the creator typing in a code editor",
+                "6: Screen showing a code output that looks like gibberish",
+                "7: Split screen showing code output and a code editor with the goal written in it",
+                "8: Screen showing the creator holding a laptop, looking at the code",
+                "9: Screen showing the creator typing in the code editor, then cutting to a final analysis screen"
+            ],
+            "structure": [
+                {
+                    "beat": "1",
+                    "point": "The idea is simple: write a goal, and the tool writes the code.",
+                    "fact_ids": [
+                    ]
+                },
+                {
+                    "beat": "2",
+                    "point": "But the tool isn't working yet. Why?",
+                    "fact_ids": [
+                    ]
+                },
+                {
+                    "beat": "3",
+                    "point": "We're going to test it. Let's see what happens.",
+                    "fact_ids": [
+                    ]
+                },
+                {
+                    "beat": "4",
+                    "point": "Goals are vague. Code is precise.",
+                    "fact_ids": [
+                    ]
+                },
+                {
+                    "beat": "5",
+                    "point": "We'll write a goal and see what the tool produces.",
+                    "fact_ids": [
+                    ]
+                },
+                {
+                    "beat": "6",
+                    "point": "The tool might not understand what you're asking for.",
+                    "fact_ids": [
+                    ]
+                },
+                {
+                    "beat": "7",
+                    "point": "We'll analyze the code and see what it can and can't do.",
+                    "fact_ids": [
+                    ]
+                },
+                {
+                    "beat": "8",
+                    "point": "The goal is to build a tool that writes code for you.",
+                    "fact_ids": [
+                    ]
+                },
+                {
+                    "beat": "9",
+                    "point": "Let's see what the tool can do, and what it can't.",
+                    "fact_ids": [
+                    ]
+                }
+            ],
+            "topped_up": false,
+            "plan_bound": true,
+            "word_count": 257,
+            "model_calls": 1,
+            "next_action": "Review the script, then approve it for production.",
+            "claim_review": {
+                "version": "clipdesk-claim-review-1",
+                "excluded": {
+                    "framing": 20,
+                    "opinion": 1,
+                    "question": 2,
+                    "proposed_experiment": 7
+                }
+            },
+            "package_error": null,
+            "used_fact_ids": [
+            ],
+            "package_source": "deterministic+model",
+            "recording_prep": [
+                "Set up and rehearse the demonstration: We test the Sgai tool by writing a goal and see if it produces working code.",
+                "Make sure the end result is captured on camera: A working example of code generated by the Sgai tool and an analysis of its limitations.",
+                "Prepare the on-screen visuals in order: Screen showing a HN post titled 'Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → working code)'; Screen showing a code file named 'GOAL.md' with a simple goal written in it; Camera on creator, then cut to screen showing a code editor with the 'GOAL.md' file open; Screen showing a code snippet with a goal written in natural language",
+                "Rehearse the opening line: A HN post claims you can build software by writing a goal, but it's not working yet—why?"
+            ],
+            "repaired_beats": [
+            ],
+            "package_missing": [
+            ],
+            "package_pending": [
+            ],
+            "honesty_repaired": true,
+            "alternative_hooks": [
+                "A HN post claims you can build software by writing a goal, but it's not working yet—why?"
+            ],
+            "demo_requirements": [
+                "We test the Sgai tool by writing a goal and see if it produces working code."
+            ],
+            "estimated_minutes": 6,
+            "experiment_status": "PROPOSED_EXPERIMENT",
+            "production_effort": "medium",
+            "repaired_sections": [
+            ],
+            "thumbnail_concept": "A screen showing code generated by the Sgai tool with text overlay asking 'Can we build a tool that writes code for you?'",
+            "alternative_titles": [
+                "Testing the Limits of AI Code Generation",
+                "Why Automated Code Writing Isn't Working Yet",
+                "A Goal, a Tool, and the Code It Produces"
+            ],
+            "broll_requirements": [
+                "Screen showing a HN post titled 'Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → working code)'",
+                "Screen showing a code file named 'GOAL.md' with a simple goal written in it",
+                "Camera on creator, then cut to screen showing a code editor with the 'GOAL.md' file open",
+                "Screen showing a code snippet with a goal written in natural language",
+                "Screen showing the creator typing in a code editor",
+                "Screen showing a code output that looks like gibberish",
+                "Split screen showing code output and a code editor with the goal written in it",
+                "Screen showing the creator holding a laptop, looking at the code"
+            ],
+            "publishing_description": "We test the Sgai tool by writing a goal and see if it produces working code. The result is a working example of code generated by the tool and an analysis of its limitations."
+        },
+        "status": "candidate",
+        "concept": {
+            "effort": "moderate",
+            "premise": "A HN post claims you can build software by writing a goal, but it's not working yet—why?",
+            "surprise": "A working example of code generated by the Sgai tool and an analysis of its limitations.",
+            "archetype": "CONTRADICTORY_ADVICE",
+            "mechanism": "CONTRADICTORY_ADVICE",
+            "demonstration": "We test the Sgai tool by writing a goal and see if it produces working code.",
+            "creator_action": "Testing the Sgai tool by writing a goal and seeing if it produces working code.",
+            "visible_result": "A working example of code generated by the Sgai tool and an analysis of its limitations.",
+            "humor_mechanism": "Unexpected combination",
+            "audience_problem": "Developers who want to build software by writing a goal but are unsure if it works.",
+            "experiment_class": "REAL_TOOL_EXPERIMENT",
+            "existing_coverage": [
+            ],
+            "experiment_status": "PROPOSED_EXPERIMENT",
+            "why_keep_watching": "A real-world example of a tool that claims to write code for you and an analysis of its limitations.",
+            "unique_contribution": "A working example of code generated by the Sgai tool and an analysis of its limitations.",
+            "viewer_transformation": "Understanding the current state of goal-driven software development and its limitations."
+        },
+        "script_state": "ready",
+        "qualification": {
+            "gates": [
+            ],
+            "demand": {
+                "indirect": 2,
+                "observed": 6,
+                "demand_match": true
+            },
+            "rescued": true,
+            "signals": [
+                "a8d36019-bef7-4488-ab27-0b424e7a69b4",
+                "2ab81587-6adb-4265-8d0e-7249d405f131",
+                "71e920d9-d305-49e6-9677-fbb5521c637c",
+                "ad214b73-1d88-4164-9e4d-e710c89544e6",
+                "0b719c5f-aa59-4ed9-807f-b73bc8a38a18",
+                "506b2abc-df6c-4a7e-be95-d3b71f04a872",
+                "c9111381-b513-4676-bc50-2bb391efa6e8",
+                "5721af4a-9c5b-4dbd-83e1-d9247833e77e"
+            ],
+            "creative": {
+                "defects": [
+                ],
+                "concept_score": 4,
+                "critique_source": "deterministic",
+                "critique_fallback": true
+            },
+            "repairable": [
+                "video_only_evidence"
+            ],
+            "channel_fit": {
+                "gates": [
+                ],
+                "matched": [
+                    "developer",
+                    "development",
+                    "productivity",
+                    "software",
+                    "test",
+                    "tool",
+                    "who",
+                    "work"
+                ],
+                "format_match": true,
+                "production_match": null
+            },
+            "specificity": {
+                "hook": 4,
+                "title": 3,
+                "payoff": 3
+            },
+            "uncertainty": [
+            ],
+            "evidence_refs": [
+                {
+                    "id": "e4",
+                    "url": "https://github.com/sandgardenhq/sgai",
+                    "title": "Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → working code)",
+                    "summary": "Hey HN,<p>We built Sgai to experiment with a different model of AI-assisted development.<p>Instead of prompting step-by-step, you define an outcome in GOAL.md (what should be built",
+                    "provider": "hackernews",
+                    "authority": "social",
+                    "published_at": "2026-02-25T16:39:23+00:00"
+                }
+            ],
+            "classification": "EVERGREEN_OPPORTUNITY",
+            "outcome_pending": false,
+            "creative_quality": {
+                "lenses": [
+                    {
+                        "lens": "CONTRADICTORY_ADVICE",
+                        "fields": [
+                            "premise"
+                        ],
+                        "reason": "tests firm advice: e4 'Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → workin'",
+                        "evidence_ids": [
+                            "e4"
+                        ]
+                    }
+                ],
+                "scores": {
+                    "payoff": {
+                        "score": 2,
+                        "reasons": [
+                            "the payoff happens on camera (transformation)",
+                            "no vague-promise or walkthrough defect"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "curiosity": {
+                        "score": 4,
+                        "reasons": [
+                            "premise or hook holds a tension ('claims')",
+                            "rests on an open question: CONTRADICTORY_ADVICE",
+                            "title names a concrete subject and act",
+                            "names the unknown the video resolves"
+                        ],
+                        "evidence_ids": [
+                            "e4"
+                        ]
+                    },
+                    "feasibility": {
+                        "score": 4,
+                        "reasons": [
+                            "a single-session screen or camera recording"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "originality": {
+                        "score": 4,
+                        "reasons": [
+                            "no copy, near-duplicate or generic format found"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "reach_potential": {
+                        "score": 2,
+                        "reasons": [
+                            "curiosity 4/4: a real open question",
+                            "a payoff that travels without a trade audience"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    },
+                    "audience_relevance": {
+                        "score": 2,
+                        "reasons": [
+                            "matches the channel's niche/audience/pillars on: develo"
+                        ],
+                        "evidence_ids": [
+                        ]
+                    }
+                },
+                "defects": [
+                ],
+                "version": "creative-quality-2",
+                "defect_codes": [
+                ],
+                "primary_lens": "CONTRADICTORY_ADVICE",
+                "viewer_critic": {
+                    "method": "deterministic viewer critic; no audience prediction",
+                    "passed": 7,
+                    "verdict": "WATCHABLE",
+                    "critical": [
+                    ],
+                    "questions": [
+                        {
+                            "id": "voluntary_watch",
+                            "answer": "yes",
+                            "reason": "the hook holds an open question and promises something visible",
+                            "question": "Would a stranger voluntarily watch this?"
+                        },
+                        {
+                            "id": "visual_interest",
+                            "answer": "yes",
+                            "reason": "an observable on-screen act is described",
+                            "question": "What visually interesting thing happens on screen?"
+                        },
+                        {
+                            "id": "premise_clarity",
+                            "answer": "yes",
+                            "reason": "the premise names the subject, the act and the question",
+                            "question": "Is the premise understandable in one sentence?"
+                        },
+                        {
+                            "id": "uncertainty",
+                            "answer": "yes",
+                            "reason": "the concept names a turn or holds an unresolved question",
+                            "question": "Is the outcome genuinely uncertain or surprising?"
+                        },
+                        {
+                            "id": "recordable",
+                            "answer": "yes",
+                            "reason": "one creator can record the described act in a single session",
+                            "question": "Can an ordinary creator record it in one session?"
+                        },
+                        {
+                            "id": "silent_possible",
+                            "answer": "no",
+                            "reason": "no silent capture path is described; a note, not a rejection",
+                            "question": "Can it be filmed without unnecessary speaking?"
+                        },
+                        {
+                            "id": "payoff",
+                            "answer": "yes",
+                            "reason": "the viewer gets a visible result, a takeaway or a reveal",
+                            "question": "Is there a satisfying payoff?"
+                        },
+                        {
+                            "id": "not_already_suggested",
+                            "answer": "yes",
+                            "reason": "no stored idea shares this premise, demonstration and payoff",
+                            "question": "Has this exact experience already been suggested?"
+                        }
+                    ],
+                    "watchable": true,
+                    "weaknesses": [
+                        "Can it be filmed without unnecessary speaking? no silent capture path is described; a note, not a rejection"
+                    ]
+                },
+                "near_duplicates": [
+                ]
+            },
+            "deferred_reasons": [
+                "rescued_after_hard_gates"
+            ],
+            "opportunity_lens": "CONTRADICTORY_ADVICE",
+            "algorithm_version": "ccie-qualification-2",
+            "evidence_authority": {
+                "news": 0,
+                "total": 1,
+                "video": 0,
+                "official": 0,
+                "authoritative": 0,
+                "social_discussion": 1
+            }
+        }
+    }
+]

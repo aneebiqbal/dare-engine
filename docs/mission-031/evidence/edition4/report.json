@@ -1,0 +1,283 @@
+{
+    "state": "partial",
+    "detail": "2 opportunities selected (fewer than three qualified)",
+    "report": {
+        "runs": [
+            {
+                "ideas": 0,
+                "label": "game development shortcuts",
+                "run_id": "b8892a40-caf5-4a70-b7f2-d07551f5eb04",
+                "status": "partially_completed",
+                "topic_id": "72073d72-340b-44f0-8473-9efb873e275b",
+                "delivered": true,
+                "started_at": "2026-12-18T00:14:09.154961+00:00",
+                "interest_id": "34ae362d-dfdb-4db5-8e77-78bd42154642",
+                "started_by_pipeline": true
+            },
+            {
+                "ideas": 1,
+                "label": "local AI models on a laptop",
+                "run_id": "b32efdbc-5640-46af-abde-ee9814365fbb",
+                "status": "done",
+                "topic_id": "4e9ee333-879b-4d94-be19-38009a603e86",
+                "delivered": true,
+                "started_at": "2026-12-18T00:14:09.173273+00:00",
+                "interest_id": "4dd76139-230d-42da-b928-55e145e06d9f",
+                "started_by_pipeline": true
+            },
+            {
+                "ideas": 2,
+                "label": "developer tooling experiments",
+                "run_id": "38dbfbe5-c05a-4103-bc94-a9d13737f3ab",
+                "status": "done",
+                "topic_id": "0bb5a5ff-356b-416a-9748-1b7c16c2cc28",
+                "delivered": true,
+                "started_at": "2026-12-18T00:29:41.599137+00:00",
+                "interest_id": "77564339-7153-4a93-b6dc-3d54aff4f6e8",
+                "started_by_pipeline": true
+            }
+        ],
+        "ideas": [
+            {
+                "angle": "Contradictory advice",
+                "score": 87.5,
+                "title": "Can we build a tool that writes code for you? (and why it's not working yet)",
+                "run_id": "38dbfbe5-c05a-4103-bc94-a9d13737f3ab",
+                "idea_id": "090d2100-e195-426f-a113-d0c0e22a1677",
+                "verdict": "VIABLE",
+                "why_now": "e4: Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → working code)",
+                "evidence": 1,
+                "interest": "developer tooling experiments",
+                "interest_id": "77564339-7153-4a93-b6dc-3d54aff4f6e8"
+            },
+            {
+                "angle": "Audience question",
+                "score": 83.75,
+                "title": "Why no one is building devtools for science (and what to do about it)",
+                "run_id": "38dbfbe5-c05a-4103-bc94-a9d13737f3ab",
+                "idea_id": "ce911533-e913-4381-bef4-9171fbfb75c7",
+                "verdict": "VIABLE",
+                "why_now": "e1: Ask HN: Are you interested in building devtools/infra for science?",
+                "evidence": 1,
+                "interest": "developer tooling experiments",
+                "interest_id": "77564339-7153-4a93-b6dc-3d54aff4f6e8"
+            }
+        ],
+        "notes": [
+            "2 idea(s) qualified out of 3 saved by this pipeline's runs; the report is not padded to three",
+            "2 idea(s) queued for automatic preparation"
+        ],
+        "limits": {
+            "parallel": 2,
+            "max_ideas": 5,
+            "queue_limit": 8,
+            "max_interests": 3,
+            "daily_run_budget": 6,
+            "deadline_minutes": 60
+        },
+        "context": {
+            "note": "the context refresh did not finish in time (queued); the last saved context was used",
+            "model": null,
+            "state": "queued",
+            "detail": null,
+            "job_id": "33750e89-cefa-48a1-a2dd-c5d13db963d0",
+            "reused": false,
+            "version": 0,
+            "youtube": null,
+            "requested_at": "2026-12-18T00:09:58.047317+00:00"
+        },
+        "dropped": [
+            {
+                "title": "Can you run AI models on a phone? (And why it's a game-changer)",
+                "reason": "no evidence attached",
+                "idea_id": "22ad4ce8-cc75-4461-ac27-8cf35eae2e3d"
+            }
+        ],
+        "interests": [
+            {
+                "ideas": 0,
+                "label": "game development shortcuts",
+                "reason": "never researched",
+                "verdict": "research",
+                "approved": 0,
+                "rejected": 0,
+                "topic_id": null,
+                "interest_id": "34ae362d-dfdb-4db5-8e77-78bd42154642",
+                "last_researched_at": null
+            },
+            {
+                "ideas": 0,
+                "label": "local AI models on a laptop",
+                "reason": "never researched",
+                "verdict": "research",
+                "approved": 0,
+                "rejected": 0,
+                "topic_id": null,
+                "interest_id": "4dd76139-230d-42da-b928-55e145e06d9f",
+                "last_researched_at": null
+            },
+            {
+                "ideas": 0,
+                "label": "developer tooling experiments",
+                "reason": "never researched",
+                "verdict": "research",
+                "approved": 0,
+                "rejected": 0,
+                "topic_id": null,
+                "interest_id": "77564339-7153-4a93-b6dc-3d54aff4f6e8",
+                "last_researched_at": null
+            }
+        ],
+        "generated_at": "2026-12-18T00:44:14.479124+00:00",
+        "opportunities": {
+            "state": "done",
+            "detail": "2 opportunities from 7 proposed",
+            "slate_id": "48554dbe-9b39-44ed-a850-2ded21ebe7b7",
+            "reason_fewer": "2 distinct, producible opportunities out of 7 proposed (5 failed the creative gates). Fewer is honest: the rest were weak or the same video.",
+            "requested_at": "2026-12-18T00:44:14.476938+00:00"
+        },
+        "elapsed_seconds": 2056,
+        "preparation_queued": [
+            "eac07d2e-11e5-4f6b-b2d4-3351cf9bb353",
+            "d281bb63-5c94-4110-9308-83484b73c71c"
+        ]
+    },
+    "checkpoint": {
+        "runs": [
+            {
+                "ideas": 0,
+                "label": "game development shortcuts",
+                "run_id": "b8892a40-caf5-4a70-b7f2-d07551f5eb04",
+                "status": "partially_completed",
+                "topic_id": "72073d72-340b-44f0-8473-9efb873e275b",
+                "delivered": true,
+                "started_at": "2026-12-18T00:14:09.154961+00:00",
+                "interest_id": "34ae362d-dfdb-4db5-8e77-78bd42154642",
+                "started_by_pipeline": true
+            },
+            {
+                "ideas": 1,
+                "label": "local AI models on a laptop",
+                "run_id": "b32efdbc-5640-46af-abde-ee9814365fbb",
+                "status": "done",
+                "topic_id": "4e9ee333-879b-4d94-be19-38009a603e86",
+                "delivered": true,
+                "started_at": "2026-12-18T00:14:09.173273+00:00",
+                "interest_id": "4dd76139-230d-42da-b928-55e145e06d9f",
+                "started_by_pipeline": true
+            },
+            {
+                "ideas": 2,
+                "label": "developer tooling experiments",
+                "run_id": "38dbfbe5-c05a-4103-bc94-a9d13737f3ab",
+                "status": "done",
+                "topic_id": "0bb5a5ff-356b-416a-9748-1b7c16c2cc28",
+                "delivered": true,
+                "started_at": "2026-12-18T00:29:41.599137+00:00",
+                "interest_id": "77564339-7153-4a93-b6dc-3d54aff4f6e8",
+                "started_by_pipeline": true
+            }
+        ],
+        "audit": {
+            "note": "the context refresh did not finish in time (queued); the last saved context was used",
+            "model": null,
+            "state": "queued",
+            "detail": null,
+            "job_id": "33750e89-cefa-48a1-a2dd-c5d13db963d0",
+            "reused": false,
+            "version": 0,
+            "youtube": null,
+            "requested_at": "2026-12-18T00:09:58.047317+00:00"
+        },
+        "stage": "finished",
+        "settings": {
+            "enabled": true,
+            "run_hour": 0,
+            "timezone": "Asia/Karachi",
+            "max_ideas": 5,
+            "quiet_end": null,
+            "quiet_start": null,
+            "max_interests": 3,
+            "daily_run_budget": 6,
+            "deadline_minutes": 60
+        },
+        "interests": [
+            {
+                "ideas": 0,
+                "label": "game development shortcuts",
+                "reason": "never researched",
+                "verdict": "research",
+                "approved": 0,
+                "rejected": 0,
+                "topic_id": null,
+                "interest_id": "34ae362d-dfdb-4db5-8e77-78bd42154642",
+                "last_researched_at": null
+            },
+            {
+                "ideas": 0,
+                "label": "local AI models on a laptop",
+                "reason": "never researched",
+                "verdict": "research",
+                "approved": 0,
+                "rejected": 0,
+                "topic_id": null,
+                "interest_id": "4dd76139-230d-42da-b928-55e145e06d9f",
+                "last_researched_at": null
+            },
+            {
+                "ideas": 0,
+                "label": "developer tooling experiments",
+                "reason": "never researched",
+                "verdict": "research",
+                "approved": 0,
+                "rejected": 0,
+                "topic_id": null,
+                "interest_id": "77564339-7153-4a93-b6dc-3d54aff4f6e8",
+                "last_researched_at": null
+            }
+        ],
+        "selection": {
+            "ideas": [
+                {
+                    "angle": "Contradictory advice",
+                    "score": 87.5,
+                    "title": "Can we build a tool that writes code for you? (and why it's not working yet)",
+                    "run_id": "38dbfbe5-c05a-4103-bc94-a9d13737f3ab",
+                    "idea_id": "090d2100-e195-426f-a113-d0c0e22a1677",
+                    "verdict": "VIABLE",
+                    "why_now": "e4: Show HN: Sgai – Goal-driven multi-agent software dev (GOAL.md → working code)",
+                    "evidence": 1,
+                    "interest": "developer tooling experiments",
+                    "interest_id": "77564339-7153-4a93-b6dc-3d54aff4f6e8"
+                },
+                {
+                    "angle": "Audience question",
+                    "score": 83.75,
+                    "title": "Why no one is building devtools for science (and what to do about it)",
+                    "run_id": "38dbfbe5-c05a-4103-bc94-a9d13737f3ab",
+                    "idea_id": "ce911533-e913-4381-bef4-9171fbfb75c7",
+                    "verdict": "VIABLE",
+                    "why_now": "e1: Ask HN: Are you interested in building devtools/infra for science?",
+                    "evidence": 1,
+                    "interest": "developer tooling experiments",
+                    "interest_id": "77564339-7153-4a93-b6dc-3d54aff4f6e8"
+                }
+            ],
+            "dropped": [
+                {
+                    "title": "Can you run AI models on a phone? (And why it's a game-changer)",
+                    "reason": "no evidence attached",
+                    "idea_id": "22ad4ce8-cc75-4461-ac27-8cf35eae2e3d"
+                }
+            ],
+            "candidates": 3
+        },
+        "opportunities": {
+            "state": "done",
+            "detail": "2 opportunities from 7 proposed",
+            "slate_id": "48554dbe-9b39-44ed-a850-2ded21ebe7b7",
+            "reason_fewer": "2 distinct, producible opportunities out of 7 proposed (5 failed the creative gates). Fewer is honest: the rest were weak or the same video.",
+            "requested_at": "2026-12-18T00:44:14.476938+00:00"
+        }
+    }
+}
