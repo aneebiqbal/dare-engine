@@ -642,6 +642,8 @@ export const api = {
       }[];
     }>("/admin/creator-channels"),
   ideas: (params = "") => get<{ items: VideoIdea[] }>(`/ideas${params}`),
+  createIdea: (body: { brief: string; title?: string; channel_id?: string }) =>
+    post<{ id: string; title: string }>("/ideas", body),
   idea: (id: string) =>
     get<VideoIdea & { versions: NonNullable<VideoIdea["versions"]>; blocking_claims: Claim[] }>(
       `/ideas/${id}`,

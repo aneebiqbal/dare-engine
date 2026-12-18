@@ -7,8 +7,8 @@ export const dynamic = "force-dynamic";
 export default async function HelpPage() {
   const user = await requireUser();
   return (
-    <AppPage user={user} eyebrow="Help" title="Guide and tours">
-      <Help role={user.role} />
+    <AppPage user={user} eyebrow="Help" title="Guide">
+      <Help />
     </AppPage>
   );
 }

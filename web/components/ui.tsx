@@ -12,6 +12,7 @@ import {
   type ButtonHTMLAttributes,
   type HTMLAttributes,
   type InputHTMLAttributes,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -219,17 +220,40 @@ export function Tabs({
   active: string;
   onChange: (id: string) => void;
 }) {
+  // Roving tabindex + arrow/Home/End: one tab in the tab order, and the arrows
+  // move both selection and focus, which is the ARIA tabs keyboard contract.
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const onKeyDown = (event: ReactKeyboardEvent) => {
+    const i = tabs.findIndex((t) => t.id === active);
+    if (i < 0) return;
+    let next = -1;
+    if (event.key === "ArrowRight") next = (i + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    if (next >= 0) {
+      event.preventDefault();
+      onChange(tabs[next].id);
+      refs.current[tabs[next].id]?.focus();
+    }
+  };
   return (
     <div
       role="tablist"
+      aria-orientation="horizontal"
       className="flex flex-wrap gap-1 rounded-[14px] bg-surface-2 p-1 ring-1 ring-border"
     >
       {tabs.map((tab) => (
         <button
           key={tab.id}
+          ref={(el) => {
+            refs.current[tab.id] = el;
+          }}
           role="tab"
           aria-selected={active === tab.id}
+          tabIndex={active === tab.id ? 0 : -1}
           onClick={() => onChange(tab.id)}
+          onKeyDown={onKeyDown}
           className={`flex min-h-[2.75rem] shrink-0 items-center whitespace-nowrap rounded-full px-4 py-2 text-sm transition-colors duration-1 ease-out ${
             active === tab.id
               ? "bg-surface text-text ring-1 ring-border"

@@ -134,11 +134,15 @@ export function StudioWorkspace({ ideaId, title }: { ideaId: string; title?: str
       ) : null}
 
       {step === "Record" ? (
-        <RecordingCapture ideaId={ideaId} onUnderstood={async () => {
-          if (recordingId) {
-            setDetail(await executionApi.recordingDetail(recordingId).catch(() => null));
-          }
-        }} />
+        <RecordingCapture
+          ideaId={ideaId}
+          onRecorded={load}
+          onUnderstood={async () => {
+            if (recordingId) {
+              setDetail(await executionApi.recordingDetail(recordingId).catch(() => null));
+            }
+          }}
+        />
       ) : null}
 
       {step === "Moments" ? (

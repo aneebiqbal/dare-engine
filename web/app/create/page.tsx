@@ -1,5 +1,5 @@
 import { AppPage } from "@/components/app-page";
-import { Create } from "@/components/create";
+import { CreateWorkspace } from "@/components/creator/create-workspace";
 import { StudioWorkspace } from "@/components/creator/studio-workspace";
 import { requireUser } from "@/lib/server";
 
@@ -30,8 +30,8 @@ export default async function CreatePage({
   }
 
   return (
-    <AppPage user={user} eyebrow="Create" title="What is worth creating today?" header={false}>
-      <Create initialChannel={channel ?? ""} initialIdea="" />
+    <AppPage user={user} eyebrow="Create" title="What are we making today?" header={false}>
+      <CreateWorkspace channelId={channel ?? null} />
     </AppPage>
   );
 }

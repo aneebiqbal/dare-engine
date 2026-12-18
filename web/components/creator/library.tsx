@@ -9,6 +9,7 @@ import { errorText } from "@/lib/channel-api";
 import { pipelinesApi, relativeTime, type IdeaSummary } from "@/lib/dashboard-api";
 import type { Clip } from "@/lib/types";
 import { FEED_PAGE, isReady, loadIdeas } from "./studio";
+import { readinessOf } from "./idea-parts";
 
 /**
  * Everything finished and reusable: scripts, recordings, Shorts and videos at
@@ -200,7 +201,7 @@ export function Library() {
                   key={i.id}
                   href={`/create?idea=${i.id}`}
                   title={i.title}
-                  detail={[i.display_status, i.channel_name, relativeTime(i.updated_at ?? i.created_at)].filter(Boolean).join(" · ")}
+                  detail={[readinessOf(i).label, i.channel_name, relativeTime(i.updated_at ?? i.created_at)].filter(Boolean).join(" · ")}
                   actions={<Go href={`/create?idea=${i.id}`}>Continue</Go>}
                 />
               ))}

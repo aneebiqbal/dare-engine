@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { api, type HelpAnswer } from "@/lib/api";
 import { Badge, Button, Card, Field, Input, Notice, PageState } from "@/components/ui";
-import { replayTour } from "./tour";
 
 function Guide({ text }: { text: string }) {
   const blocks = text.split(/\n{2,}/).filter(Boolean);
@@ -45,7 +44,7 @@ function Guide({ text }: { text: string }) {
   );
 }
 
-export function Help({ role = "creator" }: { role?: string }) {
+export function Help() {
   const [guide, setGuide] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<HelpAnswer | null>(null);
@@ -78,9 +77,6 @@ export function Help({ role = "creator" }: { role?: string }) {
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <Badge tone="muted">Ask the guide</Badge>
-            <Button variant="ghost" size="sm" data-testid="help-replay-tour" onClick={() => replayTour(role)}>
-              Replay tour
-            </Button>
           </div>
           <Field label="How do I…">
             <Input

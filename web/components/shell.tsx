@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Me } from "@/lib/api";
-import { Tour } from "./tour";
 import { ActivityProvider } from "./activity-provider";
 import { ActivityButton } from "./chrome/activity";
 import { AssistantDock } from "./assistant-dock";
@@ -25,7 +24,6 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
 
   // The sidebar is hidden below `md`, so the collapsed flag only has a visual
   // effect on a wide viewport. Reading matchMedia during the initial state
@@ -38,26 +36,6 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
-
-  useEffect(() => {
-    const open = () => setTourOpen(true);
-    window.addEventListener("clipdesk:tour", open);
-    return () => window.removeEventListener("clipdesk:tour", open);
-  }, []);
-
-  // First sign-in: open the tour on the dashboard unless it was finished or
-  // skipped. It does not follow the user to every page.
-  useEffect(() => {
-    if (pathname !== "/") return;
-    const tourId = user.role === "admin" ? "admin" : "creator";
-    api
-      .tours()
-      .then((list) => {
-        const progress = list.find((t) => t.tour_id === tourId);
-        if (!progress || (!progress.completed && !progress.skipped)) setTourOpen(true);
-      })
-      .catch(() => {});
-  }, [user.role, pathname]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -100,7 +78,6 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
       user={user}
       collapsed={collapsed}
       onToggle={() => setCollapsed((v) => !v)}
-      onReplayTour={() => setTourOpen(true)}
     />
   );
 
@@ -224,8 +201,6 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
             temporary panel from the top bar; the assistant is a floating dock.
             The creative canvas owns the width. */}
         {!focusEditor ? <AssistantDock /> : null}
-
-        {tourOpen && <Tour tourId={user.role === "admin" ? "admin" : "creator"} onClose={() => setTourOpen(false)} />}
 
         {/* Mission 024: report a problem from anywhere, tied to this page and build. */}
         {!focusEditor ? <FeedbackButton /> : null}

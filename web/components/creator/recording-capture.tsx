@@ -12,7 +12,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { executionApi, type IdeaRecording, type UnderstandJob } from "@/lib/execution-api";
 import { Button, Card, Notice, Skeleton, Status, useToast } from "@/components/ui";
 
-export function RecordingCapture({ ideaId, onUnderstood }: { ideaId: string; onUnderstood?: () => void }) {
+export function RecordingCapture({
+  ideaId,
+  onUnderstood,
+  onRecorded,
+}: {
+  ideaId: string;
+  onUnderstood?: () => void;
+  onRecorded?: () => void;
+}) {
   const toast = useToast();
   const [state, setState] = useState<{ current_id: string | null; recordings: IdeaRecording[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -123,6 +131,8 @@ export function RecordingCapture({ ideaId, onUnderstood }: { ideaId: string; onU
       }
       toast("Recording saved to this idea.", "success");
       await load();
+      // The studio must learn a recording happened without a manual refresh.
+      onRecorded?.();
     } catch (e) {
       toast(e instanceof Error ? e.message : "Could not save the recording", "danger");
     } finally {

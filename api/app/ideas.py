@@ -11,6 +11,7 @@ import datetime
 import json
 import threading
 import time
+import uuid
 
 import jsonschema
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -1276,6 +1277,56 @@ def ideas_index(request: Request, status: str | None = None,
     if recommendation:
         items = [i for i in items if i["recommendation"]["state"] == recommendation][:50]
     return {"items": items, "recommendation_counts": counts}
+
+
+@router.post("/ideas")
+def create_idea(request: Request, payload: dict):
+    """A creator's own idea, described in ordinary language.
+
+    Nothing is fabricated: the brief is stored verbatim in `editorial.brief`
+    and the required concept fields carry the creator's own words until a real
+    preparation run deepens them. No research, no claims, no demo is invented.
+    """
+    user = current_user(request)
+    brief = str(payload.get("brief") or "").strip()
+    if not brief:
+        raise HTTPException(422, "describe the idea first")
+    title = str(payload.get("title") or "").strip() or brief[:80]
+    channel_id = payload.get("channel_id")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            if channel_id:
+                cur.execute(
+                    "SELECT c.id FROM creator_channels c JOIN creator_profiles p "
+                    "ON p.id = c.profile_id WHERE p.user_id = %s AND c.id = %s",
+                    (user["id"], channel_id),
+                )
+                if not cur.fetchone():
+                    raise HTTPException(404, "channel not found")
+            cur.execute(
+                "INSERT INTO video_ideas (fingerprint, title, angle, audience, why_now, "
+                "hook, promise, platform, language, sources, editorial, rules_applied, "
+                "claims, script, status, current_version, owner_id, channel_id, "
+                "opportunity_type, demand_signal_ids, angles, gaps, qualification, "
+                "concept) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'[]',%s,'[]','[]',NULL,"
+                "'candidate',0,%s,%s,NULL,'[]','[]','[]','{}','{}') RETURNING id",
+                (
+                    f"custom:{uuid.uuid4().hex}",
+                    title,
+                    brief,
+                    "",
+                    brief,
+                    "",
+                    "",
+                    "youtube_long",
+                    None,
+                    json.dumps({"brief": brief, "origin": "creator"}),
+                    user["id"],
+                    channel_id,
+                ),
+            )
+            idea_id = str(cur.fetchone()[0])
+    return {"id": idea_id, "title": title}
 
 
 @router.get("/admin/creator-ideas", dependencies=[Depends(require_admin)])
