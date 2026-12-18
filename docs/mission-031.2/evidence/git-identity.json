@@ -1,0 +1,44 @@
+{
+  "repository": "aneebiqbal/dare-engine",
+  "fork": "fizza04/dare-engine",
+  "licence": "MIT",
+  "date": "2026-12-18",
+  "consolidated_commits": [
+    {
+      "commit": "70b6a196",
+      "branch": "mission/029-public-release",
+      "author": "aneeb",
+      "title": "feat(mission031): strict relevance, an independent viewer critic, honest experiment classes",
+      "files": 13,
+      "suite": "2342 passed, 2 skipped, 0 failed"
+    },
+    {
+      "commit": "50d8359e",
+      "title": "docs(mission031): the adaptive-intelligence half's evidence and report",
+      "note": "the hardware/router/dedupe/skill half of Mission 031"
+    },
+    {
+      "commit": "b50a9db3",
+      "title": "integrate(mission031): adaptive intelligence half, and the preview_token repair"
+    }
+  ],
+  "release_branch": {
+    "name": "release/0.3.0",
+    "head": "a26477bb",
+    "head_note": "merge of the integration specialist's final doc commits (873e2ab4) with this mission's hardware/benchmark work",
+    "based_on": "722056c1",
+    "worktree": "/Users/mac/Desktop/products/clipdesk-m031-2",
+    "pushed": false,
+    "push_note": "AGENTS.md: do not push or deploy unless the task authorizes it. The mission authorizes commits, not a push."
+  },
+  "refs": {
+    "origin/main": "50d8359e",
+    "origin/mission/029-public-release": "f226692d",
+    "local/mission/029-public-release": "70b6a196",
+    "local/release/0.3.0": "34bb7edb"
+  },
+  "uncommitted_at_consolidation": {
+    "shared_worktree": "api/app/channel_context.py (a concurrent specialist's in-flight Mission 030.2/030.3 audit reclassification)",
+    "handling": "left untouched; no reset, no overwrite, no stash"
+  }
+}

@@ -1,0 +1,62 @@
+{
+ "tasks": "benchmarks/datasets/model_router_tasks.json (capability=creative, 10 tasks)",
+ "identical_tasks": true,
+ "models": {
+  "qwen3:4b": {
+   "calls": 10,
+   "schema_valid": 10,
+   "valid_json": 10,
+   "median_tokens_per_s": 83.1,
+   "median_wall_s": 2.8,
+   "total_wall_s": 32.7,
+   "peak_working_set_gb": 5.12,
+   "clean_footprint_gb": null
+  },
+  "qwen3:8b": {
+   "calls": 10,
+   "schema_valid": 10,
+   "valid_json": 10,
+   "median_tokens_per_s": 35.5,
+   "median_wall_s": 39.2,
+   "total_wall_s": 420.7,
+   "peak_working_set_gb": 7.03,
+   "clean_footprint_gb": null
+  },
+  "qwen2.5-coder:14b": {
+   "calls": 10,
+   "schema_valid": 10,
+   "valid_json": 10,
+   "median_tokens_per_s": 20.5,
+   "median_wall_s": 31.4,
+   "total_wall_s": 327.3,
+   "peak_working_set_gb": 11.93,
+   "clean_footprint_gb": {
+    "8192": 10.43
+   }
+  },
+  "qwen3.8:27b-mlx": {
+   "calls": 10,
+   "schema_valid": 10,
+   "valid_json": 10,
+   "median_tokens_per_s": 22.3,
+   "median_wall_s": 29.1,
+   "total_wall_s": 358.4,
+   "peak_working_set_gb": 22.2,
+   "clean_footprint_gb": {
+    "8192": 18.49,
+    "16384": 18.51
+   }
+  },
+  "qwen3.6:35b-mlx": {
+   "calls": 10,
+   "schema_valid": 10,
+   "valid_json": 10,
+   "median_tokens_per_s": 83.0,
+   "median_wall_s": 5.5,
+   "total_wall_s": 149.7,
+   "peak_working_set_gb": 24.26,
+   "clean_footprint_gb": null
+  }
+ },
+ "caveat": "Wall time and tok/s were taken while the shared host ran other stacks; they are recorded for honesty, not as a speed ranking. Schema validity and the memory peaks do not depend on speed."
+}
