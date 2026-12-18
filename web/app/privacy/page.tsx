@@ -1,7 +1,22 @@
+import type { Metadata } from "next";
 import { Page } from "@/components/page";
 import { Card, Eyebrow } from "@/components/ui";
+import { SITE_URL } from "@/components/landing/content";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Privacy policy | Clipdesk",
+  description:
+    "What Clipdesk stores, why, and the controls you have. Local-first by design; the landing page counts anonymous clicks only.",
+  alternates: { canonical: `${SITE_URL}/privacy` },
+  openGraph: {
+    title: "Privacy policy | Clipdesk",
+    description: "What Clipdesk stores and the controls you have.",
+    url: `${SITE_URL}/privacy`,
+  },
+  robots: { index: true, follow: true },
+};
 
 export default function Privacy() {
   return (

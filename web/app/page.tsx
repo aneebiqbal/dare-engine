@@ -3,20 +3,20 @@ import { DiscoverFeed } from "@/components/creator/discover-feed";
 import { LandingPage } from "@/components/landing-page";
 import { api } from "@/lib/api";
 import { getMe } from "@/lib/server";
-import "./landing/landing.css";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 /**
  * The front door (Mission 027).
  *
- * A signed-out visitor sees the launch page. A signed-in creator lands on
- * Discover: a small editorial feed of today's genuinely different video
- * concepts, not a dashboard of internal stages.
+ * A signed-out visitor goes to `/landing`, which owns the marketing surface
+ * and its canonical URL, so `/` and `/landing` are never duplicate content.
+ * A signed-in creator lands on Discover.
  */
 export default async function Home() {
   const user = await getMe();
-  if (!user) return <div className="cd"><LandingPage /></div>;
+  if (!user) redirect("/landing");
 
   let channelId = "";
   try {

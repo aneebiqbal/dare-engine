@@ -1,7 +1,23 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Card, Eyebrow } from "@/components/ui";
+import { SITE_URL } from "@/components/landing/content";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Pricing | Clipdesk",
+  description:
+    "Clipdesk is free for local-first creation on your own Mac. Optional cloud plans add managed research, sync and team production.",
+  alternates: { canonical: `${SITE_URL}/pricing` },
+  openGraph: {
+    title: "Pricing | Clipdesk",
+    description: "Free local-first creation, optional cloud plans.",
+    url: `${SITE_URL}/pricing`,
+  },
+  twitter: { card: "summary_large_image", title: "Pricing | Clipdesk" },
+  robots: { index: true, follow: true },
+};
 
 const FREE = [
   "Local media import (SSD/folder)",

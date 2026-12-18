@@ -6,13 +6,33 @@ import { AppChrome } from "@/components/app-chrome";
 import { ToastProvider } from "@/components/ui";
 import { ThemeScript } from "@/components/theme-script";
 import { ErrorReporter } from "@/components/error-reporter";
+import { SITE_URL } from "@/components/landing/content";
 import { getMe } from "@/lib/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Clipdesk — creative intelligence for your channel",
   description:
     "Research what your audience wants, rank private premises into one selected video, and write a complete script — with the AI on your own Mac.",
+  applicationName: "Clipdesk",
+  icons: { icon: "/landing/brand/clipdesk-mark.svg" },
+  openGraph: {
+    type: "website",
+    siteName: "Clipdesk",
+    title: "Clipdesk — creative intelligence for your channel",
+    description:
+      "Research what your audience wants, rank private premises into one selected video, and write a complete script — with the AI on your own Mac.",
+    images: [{ url: "/landing/og/og-default.png", width: 1200, height: 630, alt: "Clipdesk" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Clipdesk — creative intelligence for your channel",
+    description:
+      "Research what your audience wants, rank private premises into one selected video, and write a complete script — with the AI on your own Mac.",
+    images: ["/landing/og/og-default.png"],
+  },
+  robots: { index: false, follow: false },
 };
 
 /* Both typefaces are SIL OFL 1.1 and self-hosted (licences sit beside the files).

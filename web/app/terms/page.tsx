@@ -1,7 +1,21 @@
+import type { Metadata } from "next";
 import { Page } from "@/components/page";
 import { Card, Eyebrow } from "@/components/ui";
+import { SITE_URL } from "@/components/landing/content";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Terms of service | Clipdesk",
+  description: "The terms that govern use of Clipdesk.",
+  alternates: { canonical: `${SITE_URL}/terms` },
+  openGraph: {
+    title: "Terms of service | Clipdesk",
+    description: "The terms that govern use of Clipdesk.",
+    url: `${SITE_URL}/terms`,
+  },
+  robots: { index: true, follow: true },
+};
 
 export default function Terms() {
   return (

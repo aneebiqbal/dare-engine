@@ -100,6 +100,7 @@ export const ADMIN_NAV: NavGroup[] = [
     label: "Insight",
     rows: [
       { href: "/admin/analytics", label: "Analytics", icon: "chart", also: ["/admin/ai"] },
+      { href: "/admin/growth", label: "Growth", icon: "chart", also: [] },
       {
         href: "/admin/system",
         label: "System settings",

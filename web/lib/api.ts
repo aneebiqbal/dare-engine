@@ -491,6 +491,16 @@ export const api = {
   ),
   adminTemplates: (params = "") => get<List<unknown>>(`/admin/templates${params}`),
   adminOverview: () => get<AdminOverview>("/admin/overview"),
+  adminGrowthSummary: () =>
+    get<{
+      window_days: number;
+      signups: { total: number; per_day: { day: string; count: number }[] };
+      users: { total: number; per_day: { day: string; count: number }[] };
+      activation: { active_users: number; rate: number | null };
+      retention: { day: string; active_users: number }[];
+      revenue: { billing_events: number; by_type: Record<string, number> };
+      landing_events: { day: string; name: string; count: number }[];
+    }>("/admin/growth/summary"),
   adminProjects: () => get<{ items: Project[] }>("/admin/projects"),
   adminResearchRun: (run_id: string) => get<ResearchRun>(`/admin/research/${run_id}`),
   poolBulk: (ids: string[], action: "approve" | "reject" | "assign", user_id?: string) =>

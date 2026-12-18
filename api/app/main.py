@@ -48,6 +48,7 @@ from .hooks import router as hooks_router
 from .launch import router as launch_router
 from .feedback import router as feedback_router
 from .learning import router as learning_router
+from .growth import router as growth_router
 from .ideas import router as ideas_router
 from .invention import router as invention_router
 from .keys import router as keys_router
@@ -288,6 +289,7 @@ for router in (
 app.include_router(hooks_router)
 # Public landing page: anonymous visitors have no CSRF cookie and these routes carry no session privilege.
 app.include_router(launch_router)
+app.include_router(growth_router)
 
 
 @app.get("/healthz")
