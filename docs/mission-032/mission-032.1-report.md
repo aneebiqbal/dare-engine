@@ -83,9 +83,27 @@ Import of a real 6 s / 640×360 clip was stored as a real recording
 (`duration_seconds=6.0`, `has_audio=true`). Analysis admission returned a real
 queued job.
 
-## 6. Independent review (§18)
+## 6. Independent review (§18) and the corrections it drove
 
-See the accompanying reviewer findings (separate section below when returned).
+An independent reviewer drove the running app as Alice and read the artifacts.
+Their findings, and what happened to each:
+
+| # | Finding | Severity | Action |
+| --- | --- | --- | --- |
+| 1 | "Record something" / "Import footage" landed on the workshop, not recording | blocker | **Fixed**: both now open `/create?idea=…&step=Record`; the studio honours the entry step |
+| 2 | "Prepare demonstration" 503s with the raw model error | blocker | **Fixed copy**: an unavailable model now explains the connection state instead of leaking the raw message. The 503 itself is the compute blocker in §7 |
+| 3 | A queued understand job printed "No speech was detected" | material | **Fixed**: the transcript block only renders when the job is done or results exist |
+| 4 | The lead Discover card had no "Make this video" | material | **Fixed**: the lead always offers it |
+| 5 | The director duplicated the outcome and leaked the raw brief | material | **Fixed**: uses `build_or_try` / `tools`; "when to stop" is no longer a copy of the outcome |
+| 6 | Settings is an integrator console | material | Not redesigned here (see §7) |
+| 7 | Continue-creating mislabelled every row and fetched projects without rendering them | minor | **Fixed**: real readiness label; projects render |
+| 8 | Mobile Discover clipped the lead button and wrapped row meta one word per line | minor | **Fixed**: rows stack below `sm`; the in-panel prepare button is hidden below `sm` |
+
+The reviewer also confirmed the honest parts: real recording attach/import, a
+real `understand` job admission, a substantial editor, and honest empty states
+("No approved demonstration yet", "NO TRANSCRIPT", "Clipdesk does not publish
+for you"). They flagged that the editor/export path could not be exercised
+because analysis never completes — the same compute blocker as §7.
 
 ## 7. Honest blockers — not done
 
@@ -98,6 +116,9 @@ See the accompanying reviewer findings (separate section below when returned).
   mission forbids bypassing model-admission and thermal safety.
 - **Editor usability (§13)** was not re-certified on a populated editor,
   because no clip can reach `clips_ready` without analysis.
+- **Settings is still an integrator console (§4/§9)** — diagnostics, research
+  sources and gateway quotas dominate the creator's settings page. Not
+  redesigned here; it needs a creator-first information architecture.
 - **Release 0.4.0 (§20)** was not prepared or published: no release
   authorization was given, and the mission forbids replacing 0.3.0.
 - **Owner's installed application and data were preserved**; no release asset
