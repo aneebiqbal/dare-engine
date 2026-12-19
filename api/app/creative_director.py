@@ -601,7 +601,11 @@ def professional_proposal(plan: dict, context: dict, opts: dict | None = None) -
     # 4. Graphics, only when the content supports them.
     existing = [g for g in ((plan.get("graphics") or {}).get("items") or [])
                 if isinstance(g, dict)]
-    g_cmds = graphics_commands(fmt, plan, context, regions)
+    # Size overlays against the canvas the treatment will actually produce, not
+    # the plan's previous aspect: a 9:16 treatment must not inherit a 16:9 title.
+    graphics_plan = dict(plan)
+    graphics_plan["style"] = style
+    g_cmds = graphics_commands(fmt, graphics_plan, context, regions)
     if existing:
         changes.append(_change(
             "Keep your graphics",

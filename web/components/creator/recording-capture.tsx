@@ -12,6 +12,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { executionApi, type IdeaRecording, type UnderstandJob } from "@/lib/execution-api";
 import { Button, Card, Notice, Skeleton, Status, useToast } from "@/components/ui";
 
+/** One colour per honest analysis state; coral is only for a real failure. */
+function analysisTone(state: string | undefined): "running" | "queued" | "done" | "failed" | "muted" {
+  switch (state) {
+    case "analyzing":
+      return "running";
+    case "waiting":
+      return "queued";
+    case "connect_intelligence":
+      return "muted";
+    case "complete":
+    case "complete_silent":
+      return "done";
+    case "failed":
+      return "failed";
+    default:
+      return "muted";
+  }
+}
+
 export function RecordingCapture({
   ideaId,
   onUnderstood,
@@ -48,6 +67,17 @@ export function RecordingCapture({
   useEffect(() => {
     void load();
   }, [load]);
+
+  // A recording that was already analysed (before a refresh or a retake) shows
+  // its real state on arrival; the creator never has to press anything to see it.
+  const currentId = state?.current_id ?? state?.recordings[0]?.id;
+  useEffect(() => {
+    if (!currentId) {
+      setDetail(null);
+      return;
+    }
+    void executionApi.understandState(currentId).then(setDetail).catch(() => null);
+  }, [currentId]);
 
   const stop = useCallback(() => {
     if (recording) recording.stop();
@@ -169,6 +199,7 @@ export function RecordingCapture({
   };
 
   const current = state?.recordings.find((r) => r.id === state.current_id) ?? state?.recordings[0];
+  const analysis = detail?.analysis ?? null;
 
   return (
     <Card>
@@ -244,22 +275,28 @@ export function RecordingCapture({
                 {current.marks.map((m: { at: number; kind: string }) => `${m.at}s ${m.kind}`).join(" · ")}
               </p>
             ) : null}
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void understand(current.id)}>
-                {busy === `understand:${current.id}` ? "Analysing…" : "Understand this recording"}
+                {busy === `understand:${current.id}`
+                  ? "Analysing…"
+                  : analysis?.state === "connect_intelligence"
+                    ? "Try again"
+                    : analysis?.state === "complete" || analysis?.state === "complete_silent"
+                      ? "Understand again"
+                      : "Understand this recording"}
               </Button>
               {detail?.job && detail.job.state !== "done" ? (
                 <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void understand(current.id, true)}>
                   Redo
                 </Button>
               ) : null}
+              {analysis ? <Status kind={analysisTone(analysis.state)}>{analysis.label}</Status> : null}
             </div>
-            {detail?.job && detail.job.state !== "done" ? (
-              <p className="mt-2 text-xs text-muted">
-                {detail.job.state === "failed"
-                  ? `Processing failed: ${detail.job.error ?? "unknown error"}`
-                  : `Processing on your device… ${detail.job.stage ?? detail.job.state}`}
-              </p>
+            {analysis?.detail ? (
+              <p className="mt-2 text-xs text-muted" data-testid="analysis-detail">{analysis.detail}</p>
+            ) : null}
+            {analysis?.action ? (
+              <p className="mt-1 text-xs text-accent">{analysis.action}</p>
             ) : null}
           </div>
         </div>
@@ -269,7 +306,8 @@ export function RecordingCapture({
         </p>
       )}
 
-      {detail && (detail.job?.state === "done" || detail.grounded_lines.length > 0 || (detail.moments?.length ?? 0) > 0) ? (
+      {detail && (analysis?.state === "complete" || analysis?.state === "complete_silent"
+        || detail.grounded_lines.length > 0 || (detail.moments?.length ?? 0) > 0) ? (
         <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
           <div>
             <h3 className="folio">What was actually said</h3>
@@ -279,8 +317,10 @@ export function RecordingCapture({
                   <li key={i} dir="auto" className="text-[0.9375rem]">• {line}</li>
                 ))}
               </ol>
-            ) : (
+            ) : analysis?.state === "complete_silent" ? (
               <p className="mt-1 text-xs text-muted">No speech was detected in this recording.</p>
+            ) : (
+              <p className="mt-1 text-xs text-muted">No short spoken lines to show.</p>
             )}
           </div>
           {detail.moments && detail.moments.length ? (

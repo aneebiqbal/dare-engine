@@ -340,6 +340,17 @@ export type IdeaRecording = {
   marks?: { at: number; kind: string; note?: string }[];
 };
 
+export type RecordingAnalysis = {
+  recording_id: string;
+  state: "analyzing" | "waiting" | "connect_intelligence" | "complete"
+    | "complete_silent" | "failed" | "ready";
+  label: string;
+  detail: string;
+  action: string | null;
+  manual_editing: boolean;
+  advanced: boolean;
+};
+
 export type RecordingDetail = {
   id: string;
   filename: string | null;
@@ -349,6 +360,7 @@ export type RecordingDetail = {
   transcript: { start: number; end: number; text: string }[] | null;
   moments: { start: number; end: number; score: number; reasons: string[] }[] | null;
   grounded_lines: string[];
+  analysis?: RecordingAnalysis | null;
 };
 
 export type UnderstandJob = {

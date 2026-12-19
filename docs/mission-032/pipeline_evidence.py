@@ -38,8 +38,9 @@ def multipart(fields: dict, file_field: str, filename: str, payload: bytes) -> t
 
 
 def upload_recording(client, idea_id: str, path: pathlib.Path, kind: str) -> dict:
-    body, ctype = multipart({"kind": kind}, "file", path.name, path.read_bytes())
-    return client.call("POST", f"/execution/ideas/{idea_id}/recordings", raw=body, ctype=ctype)
+    body, ctype = multipart({}, "file", path.name, path.read_bytes())
+    return client.call("POST", f"/execution/ideas/{idea_id}/recordings?kind={kind}",
+                       raw=body, ctype=ctype)
 
 
 def wait_job(client, recording_id: str, timeout: float = 300.0) -> dict:

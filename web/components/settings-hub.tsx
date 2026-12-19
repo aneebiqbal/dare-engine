@@ -13,7 +13,8 @@ import {
 } from "@/lib/research-api";
 import { EmailVerification, PlanUsage, PrivacyPanel, SessionsPanel } from "./account-security";
 import { OrganizationSummary } from "./organization-settings";
-import { Settings } from "./settings";
+import { Settings, PreferencesCard } from "./settings";
+import { SettingsSections } from "./settings-sections";
 import { Badge, Card, Skeleton } from "./ui";
 import { Section, WorkHeader } from "./work";
 
@@ -23,12 +24,6 @@ const WEB_VERSION = packageJson.version;
 type SystemStatus = Awaited<ReturnType<typeof api.systemStatus>>;
 
 type LinkItem = { href: string; label: string; body: string };
-
-const LOCAL: LinkItem[] = [
-  { href: "/settings/devices", label: "This computer", body: "Pair a device and see whether it is online." },
-  { href: "/settings/pipelines", label: "Pipeline Center", body: "Real research, inference and media pipelines in use." },
-  { href: "/admin/models", label: "Local AI models", body: "Install, load and free the models on your device." },
-];
 
 const ADVANCED: LinkItem[] = [
   { href: "/admin/users", label: "Users", body: "Roles and password resets." },
@@ -45,24 +40,6 @@ const ADVANCED: LinkItem[] = [
   { href: "/admin/long-form", label: "Long-form", body: "Assemble clips into one video." },
   { href: "/admin/templates", label: "Templates", body: "Clip templates." },
 ];
-
-function LinkGrid({ items, wide = false }: { items: LinkItem[]; wide?: boolean }) {
-  return (
-    <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((item, i) => (
-        <li key={item.href} className={wide && i === 0 ? "sm:col-span-2 lg:col-span-2" : ""}>
-          <Link
-            href={item.href}
-            className="flex h-full flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3 transition hover:bg-surface-2"
-          >
-            <span className="app-h3">{item.label}</span>
-            <span className="text-sm text-muted">{item.body}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** A divided list, not a grid of identical cards (SKILL §4). */
 function LinkList({ items }: { items: LinkItem[] }) {
@@ -436,54 +413,44 @@ export function SettingsHub({
 }) {
   const admin = user.role === "admin";
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-12">
       <WorkHeader eyebrow="Settings" title="Settings" />
 
-      <Section title="This computer & local AI">
-        {admin ? (
-          <LinkGrid items={LOCAL} wide />
-        ) : (
-          // Pipeline Center reads an admin-only endpoint; creators see their
-          // running work in the Activity panel instead.
-          <p className="text-sm text-muted">
-            Your running research and AI work is in the Activity panel on the right.
-          </p>
-        )}
-      </Section>
-
-      <ResearchSources />
-
-      <ResearchGateway admin={admin} />
-
-      <Diagnostics />
-
-      <Section title="Account">
-        <Settings user={user} initial={initial} loadError={loadError} />
-      </Section>
-
-      <Section title="Security">
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <EmailVerification />
-          <SessionsPanel />
+      <Section title="Workspace">
+        <div className="flex flex-col gap-4">
+          <Settings user={user} initial={initial} loadError={loadError} />
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <EmailVerification />
+            <SessionsPanel />
+          </div>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <OrganizationSummary />
+            <PlanUsage />
+          </div>
+          <PrivacyPanel exportUrl={api.exportAccountUrl()} hasPassword={Boolean(user.email)} />
         </div>
       </Section>
 
-      <Section title="Organization and plan">
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <OrganizationSummary />
-          <PlanUsage />
-        </div>
-      </Section>
+      <SettingsSections user={user} />
 
-      <Section title="Privacy">
-        <PrivacyPanel exportUrl={api.exportAccountUrl()} hasPassword={Boolean(user.email)} />
+      <Section title="Editing">
+        <PreferencesCard initial={initial} loadError={loadError} />
       </Section>
 
       {admin ? (
         <Section title="Advanced">
-          <LinkList items={ADVANCED} />
+          <div className="flex flex-col gap-8">
+            <Diagnostics />
+            <ResearchSources />
+            <ResearchGateway admin={admin} />
+            <LinkList items={ADVANCED} />
+          </div>
         </Section>
-      ) : null}
+      ) : (
+        <Section title="Advanced">
+          <Diagnostics />
+        </Section>
+      )}
     </div>
   );
 }

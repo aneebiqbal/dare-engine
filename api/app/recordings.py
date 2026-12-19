@@ -224,7 +224,8 @@ def analysis_state(user: dict, recording_id: str, job: dict | None,
             return {**base, "state": "complete",
                     "label": "Basic analysis complete.",
                     "detail": f"{len(detail.get('transcript') or [])} spoken words and "
-                              f"{len(detail.get('moments') or [])} moments were found.",
+                              f"{len(detail.get('moments') or [])} "
+                              f"moment{'' if len(detail.get('moments') or []) == 1 else 's'} were found.",
                     "action": None}
         return {**base, "state": "complete_silent",
                 "label": "Basic analysis complete. No speech was found.",
