@@ -154,6 +154,11 @@ then explicit manual edits — two real captions and a 1.6× zoom on the result.
 plus a before/after zoom pair confirm the progression, the captions and the
 intentional zoom. Reproduce with `make_long_footage.py` + `make_long_export.py`.
 
+Manual edits are reversible on the real plan: `set_caption` → `draft/undo`
+restores the previous caption and re-renders, `draft/redo` re-applies it
+(verified on this idea: "A drawer of tangled cables." → "UNDO TEST" → undo →
+redo, `state=ready` each time).
+
 ## 9. Three creator journeys (final source)
 
 Re-run against the rebuilt isolated runtime with real browser interactions.
@@ -191,13 +196,19 @@ not to a browser difference. With the cookie awaited, all three browsers agree.
 
 - Process ownership audited: the isolated stack is one Compose project
   (`clipdesk-iso-m032`, ports 21176–21182); its paired worker is one host
-  process with a per-file token. The owner's production worker (PID 2911) and
-  the other isolated stacks (m023, m0221, mission008, di3clipdesk) are **not**
-  ours and were left running.
-- The host was shared and heavily loaded during the session; Docker registry
-  metadata stalled twice and recovered. No Docker restart was performed (it
-  would have disrupted the owner and other tenants).
-- Cleanup is performed at the end (§13).
+  process (`local/worker_client.py … --token-file /tmp/m032_worker_token`). The
+  owner's production worker (PID 2911, `clipdesk.bpulse.dev`) and the other
+  isolated stacks (m023, m0221, mission008, di3clipdesk) are **not** ours and
+  were left running.
+- The host was shared and heavily loaded during the session (load average peaked
+  above 130); Docker registry metadata stalled twice and recovered. No Docker
+  restart was performed (it would have disrupted the owner and other tenants),
+  and no safety threshold was changed to obtain a passing result.
+- Cleanup performed at the end: the isolated Compose project is stopped, the
+  per-file worker token and its host worker process are removed, and the
+  temporary host web server is stopped. The owner's application, its
+  `~/Library/Application Support/com.clipdesk.missions` data, the keychain and
+  the production worker are untouched.
 
 ## 12. Canonical UI skill
 
