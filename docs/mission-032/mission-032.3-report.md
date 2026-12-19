@@ -170,9 +170,9 @@ Per-stage screenshots and `journeys-report.json` are in `evidence/`.
 | **B** | Create → Import footage → import → Understand → Edit → Export | 15 words, 1 moment | ready | clean |
 | **C** | Create → Start with an idea → custom brief → Prepare → Record → import 55 s → Understand → Edit → Export | 96 words, 3 moments | ready | one transient preset-preview 422 |
 
-Journey C's screenshot shows the real transcript on arrival ("The left keeps
-every frame." / "The right cuts the dead time." for B) and a fully populated
-editor (timeline, captions, style presets, Download MP4).
+Journey B's screenshot shows the real transcript on arrival ("The left keeps
+every frame." / "The right cuts the dead time.") and journey A's editor is fully
+populated (timeline, captions, style presets, Download MP4).
 
 **Restart persistence:** opening journey C's idea, doing a full `reload()`, and
 returning to the Record step shows the recording and its stored analysis on
