@@ -297,8 +297,10 @@ No tag, release or asset was created.
 
 ## Final identity
 
-- Branch `mission/032-creator-experience`, HEAD **`9331be8f`**, working tree
-  clean. Nothing pushed.
+- Branch `mission/032-creator-experience`, based on `main` (`458f1608`), every
+  Mission 032.1 / 032.2 / 032.3 commit present, working tree clean. Nothing
+  pushed. `main` is an ancestor, so the branch fast-forwards into the current
+  `main`.
 - Mission 032.1 (8) + 032.2 (7) + 032.3 (7) commits all present; `main` is an
   ancestor, so the branch is a clean fast-forward into the current `main`.
 - Installed application: `/Applications/Clipdesk.app` **0.4.0**, `arm64`,
