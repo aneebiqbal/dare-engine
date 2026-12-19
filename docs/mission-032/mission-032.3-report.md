@@ -297,7 +297,7 @@ No tag, release or asset was created.
 
 ## Final identity
 
-- Branch `mission/032-creator-experience`, HEAD **`81fc1ee6`**, working tree
+- Branch `mission/032-creator-experience`, HEAD **`9331be8f`**, working tree
   clean. Nothing pushed.
 - Mission 032.1 (8) + 032.2 (7) + 032.3 (7) commits all present; `main` is an
   ancestor, so the branch is a clean fast-forward into the current `main`.
