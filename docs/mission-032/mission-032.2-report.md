@@ -245,8 +245,9 @@ API `/healthz/version` after the final deploy reports
 Owner's app, database, keychain and paired production worker untouched.
 
 Gates after the final deploy: browser acceptance **14 passed**; unit
-**2368 passed, 2 skipped**; `scripts/check_licenses.py` **ok** (14 allowlisted
-licences).
+**2368 passed, 2 skipped**; security suite **47 passed, 1 skipped**;
+`scripts/security_check.py` against the isolated runtime **89 checks, 0
+failed**; `scripts/check_licenses.py` **ok** (14 allowlisted licences).
 
 ---
 
