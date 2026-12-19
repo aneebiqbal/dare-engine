@@ -219,6 +219,11 @@ recording rows link to the generic `/production` board because
 the Director card for a brand-new custom idea is necessarily generic until the
 workshop plan exists.
 
+The verified findings were written into the canonical skill as
+`.claude/skills/clipdesk-ui/SKILL.md` **Part 14 / v11.1.0**: Settings organised
+by the creator's task, honest derived machine state, media truth in every
+image, and the offline evidence denominator.
+
 All eight corrections were re-deployed and re-verified in the browser after the
 build: the Download MP4 control fires a real browser download (158,985-byte
 `…-draft.mp4`) and the editor URL is unchanged; Discover shows the server's
