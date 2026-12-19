@@ -11,13 +11,15 @@ import pathlib
 import subprocess
 import tempfile
 
-import numpy as np
-
 from . import db, media, storage
 
 
 def _audio_peaks(path: str, buckets: int = 240) -> list[float]:
-    """Peak absolute amplitude per bucket from mono 8 kHz PCM."""
+    """Peak absolute amplitude per bucket from mono 8 kHz PCM.
+
+    Pure standard library: the API image carries no numpy, and a peak per
+    bucket is a max over samples, not a linear-algebra problem.
+    """
     cmd = [
         "ffmpeg", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "8000",
         "-f", "s16le", "-",
@@ -25,17 +27,23 @@ def _audio_peaks(path: str, buckets: int = 240) -> list[float]:
     proc = subprocess.run(cmd, capture_output=True)
     if proc.returncode != 0 or not proc.stdout:
         return []
-    samples = np.frombuffer(proc.stdout, dtype=np.int16)
-    if samples.size == 0:
+    import array
+
+    samples = array.array("h")
+    samples.frombytes(proc.stdout)
+    if not samples:
         return []
-    step = max(1, samples.size // max(1, buckets))
+    step = max(1, len(samples) // max(1, buckets))
     peaks = []
-    for start in range(0, samples.size, step):
+    for start in range(0, len(samples), step):
         chunk = samples[start:start + step]
-        peaks.append(float(np.abs(chunk.astype(np.int32)).max()) / 32768.0)
+        if not chunk:
+            break
+        low, high = min(chunk), max(chunk)
+        peaks.append(round(max(abs(low), abs(high)) / 32768.0, 4))
         if len(peaks) >= buckets:
             break
-    return [round(p, 4) for p in peaks]
+    return peaks
 
 
 def waveform(user_id: str, recording_id: str, buckets: int = 240) -> list[float]:
