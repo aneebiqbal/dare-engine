@@ -134,6 +134,28 @@ def plan_from_idea(idea: dict, script: dict | None = None,
         for n, item in enumerate(items, start=1):
             item["index"] = n
 
+    basis = "planned scene timings" if scenes else "no script scenes"
+    # Deterministic baseline (Mission 032.2): a spontaneous recording or an
+    # imported file often has no script yet. Editing must not wait on
+    # intelligence, so the whole take becomes one clip the creator can trim,
+    # split and reorder. It is labelled as a baseline, never as a scene.
+    if not items and duration > 0:
+        items = [{
+            "index": 1,
+            "scene": "Whole take",
+            "source_start": 0.0,
+            "source_end": round(duration, 3),
+            "timeline_start": 0.0,
+            "timeline_end": round(duration, 3),
+            "speed": 1.0,
+            "caption": "",
+            "narration": "",
+            "clamped": False,
+            "baseline": True,
+        }]
+        total = round(duration, 3)
+        basis = "whole take (no script scenes)"
+
     return {
         "idea_id": idea.get("id"),
         "title": idea.get("title"),
@@ -143,7 +165,7 @@ def plan_from_idea(idea: dict, script: dict | None = None,
         "missing": missing,
         "planned_duration_seconds": round(total, 3),
         "captions": any(i["caption"] for i in items),
-        "basis": "planned scene timings" if scenes else "no script scenes",
+        "basis": basis,
     }
 
 

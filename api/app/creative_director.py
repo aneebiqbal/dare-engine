@@ -96,6 +96,49 @@ def _marks_from_sidecar(source_path: str | None) -> list[dict]:
     return out
 
 
+def _segments_from_words(words: list) -> list[dict]:
+    """Group a flat word list into spoken segments, unchanged.
+
+    The same pause/punctuation rule ``recordings.grounded_lines`` uses, but the
+    words are kept verbatim: the Director reasons about what was said, so it must
+    never see a simplified line.
+    """
+    segments: list[dict] = []
+    current: list[tuple[float, float, str]] = []
+    last_end: float | None = None
+
+    def flush() -> None:
+        if not current:
+            return
+        segments.append({
+            "start": round(min(w[0] for w in current), 3),
+            "end": round(max(w[1] for w in current), 3),
+            "text": " ".join(w[2] for w in current).strip(),
+        })
+        current.clear()
+
+    for word in words if isinstance(words, list) else []:
+        if not isinstance(word, dict):
+            continue
+        text = str(word.get("text") or "").strip()
+        if not text:
+            continue
+        try:
+            start = float(word.get("start") or 0)
+            end = float(word.get("end") or start)
+        except (TypeError, ValueError):
+            continue
+        if last_end is not None and start - last_end > 0.7:
+            flush()
+        current.append((start, end, text))
+        last_end = end
+        if text.endswith((".", "!", "?")):
+            flush()
+            last_end = None
+    flush()
+    return segments
+
+
 def gather_context(user: dict, idea: dict, plan: dict | None = None) -> dict:
     """The Director's real context for one idea, from persisted rows only.
 
@@ -120,6 +163,12 @@ def gather_context(user: dict, idea: dict, plan: dict | None = None) -> dict:
                     "width": int(row[5] or 0), "height": int(row[6] or 0),
                 }
                 transcript = row[8] if isinstance(row[8], dict) else None
+                # The recording stores a flat list of spoken words; the
+                # Director's context contract is ``{"segments": [...]}``. Both
+                # describe the same real words, so normalize once here instead
+                # of every consumer re-deriving it.
+                if isinstance(row[8], list):
+                    transcript = {"segments": _segments_from_words(row[8])}
                 moments = row[9] if isinstance(row[9], list) else None
                 cur.execute(
                     "SELECT source_width, source_height, samples, clicks "

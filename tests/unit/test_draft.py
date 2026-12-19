@@ -249,3 +249,21 @@ def test_distinct_target_skips_a_duplicate_and_finds_the_real_edit():
     history = [{"plan": edited}, {"plan": duplicate}, {"plan": original}]
     target = draft._distinct_target(history)
     assert target is not None and target["plan"] == original
+
+
+def test_plan_falls_back_to_the_whole_take_without_scenes():
+    plan = draft.plan_from_idea({"id": "i-1", "title": "Imported take", "script": {}},
+                                source={"recording_id": "r", "filename": "take.mp4",
+                                        "duration_seconds": 6.1})
+    assert len(plan["items"]) == 1
+    assert plan["items"][0]["baseline"] is True
+    assert plan["items"][0]["source_start"] == 0.0
+    assert plan["items"][0]["source_end"] == 6.1
+    assert plan["planned_duration_seconds"] == 6.1
+    assert plan["basis"] == "whole take (no script scenes)"
+
+
+def test_plan_without_a_recording_has_no_baseline_item():
+    plan = draft.plan_from_idea({"id": "i-1", "title": "Nothing yet", "script": {}})
+    assert plan["source"] is None
+    assert plan["items"] == []

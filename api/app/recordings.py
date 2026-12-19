@@ -162,6 +162,109 @@ def _recording_json(row) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Honest analysis state (Mission 032.2)
+# ---------------------------------------------------------------------------
+# A missing provider is a connection state, not an active operation. The UI
+# needs one answer per recording: is anything running, is it waiting on a
+# resource, or is the next thing the creator's own edit? These labels are the
+# contract; the worker's durable job is the mechanism.
+
+ANALYSIS_STATES = (
+    "analyzing", "waiting", "connect_intelligence", "complete",
+    "complete_silent", "failed", "ready",
+)
+
+
+def _device_counts(user_id: str) -> tuple[int, int]:
+    """(paired, online) device counts for one owner."""
+    from .worker_protocol import ONLINE_WINDOW_SECONDS
+
+    rows = db.read(
+        "SELECT count(*), count(*) FILTER (WHERE last_seen_at > now() "
+        "- make_interval(secs => %s)) FROM worker_devices "
+        "WHERE user_id = %s AND status = 'paired'",
+        (ONLINE_WINDOW_SECONDS, user_id),
+    )
+    return int(rows[0][0] or 0), int(rows[0][1] or 0)
+
+
+def analysis_state(user: dict, recording_id: str, job: dict | None,
+                   detail: dict) -> dict:
+    """The recording's real processing state, with the one next action.
+
+    Basic analysis (duration, dimensions, waveform, audio presence, scene
+    changes) is deterministic and always available; the transcript and moment
+    ranking need an available transcription model. The state never claims a
+    result that does not exist, and never presents a queued job as active work.
+    """
+    from . import execution
+
+    has_speech = bool(detail.get("transcript"))
+    has_moments = bool(detail.get("moments"))
+    base = {
+        "recording_id": recording_id,
+        # Editing never waits on intelligence: the plan is derived from the
+        # real recording, so the creator can always trim, split and export.
+        "manual_editing": True,
+        "advanced": has_speech or has_moments,
+    }
+    if job is None:
+        if has_speech or has_moments:
+            return {**base, "state": "complete",
+                    "label": "Basic analysis complete.",
+                    "detail": "Transcription and moments are stored on this recording.",
+                    "action": None}
+        return {**base, "state": "ready",
+                "label": "Ready to edit manually.",
+                "detail": "No analysis has run yet. Import is complete; the editor can use this footage now.",
+                "action": "Open the editor and cut the take, or run Understand for a transcript."}
+    state = str(job.get("state") or "")
+    if state == "done":
+        if has_speech or has_moments:
+            return {**base, "state": "complete",
+                    "label": "Basic analysis complete.",
+                    "detail": f"{len(detail.get('transcript') or [])} spoken words and "
+                              f"{len(detail.get('moments') or [])} moments were found.",
+                    "action": None}
+        return {**base, "state": "complete_silent",
+                "label": "Basic analysis complete. No speech was found.",
+                "detail": "This recording has no detectable speech. Caption it manually or cut it as silent footage.",
+                "action": "Open the editor and add captions."}
+    if state == "running":
+        return {**base, "state": "analyzing",
+                "label": "Analyzing your footage.",
+                "detail": f"On your computer · {job.get('stage') or 'working'}",
+                "action": None}
+    if state == "failed":
+        return {**base, "state": "failed",
+                "label": "Advanced analysis unavailable.",
+                "detail": job.get("error") or "The analysis job failed.",
+                "action": "Retry Understand, or edit manually now."}
+    # queued: distinguish "a computer will pick this up" from "nothing can".
+    if not execution.can_infer():
+        return {**base, "state": "connect_intelligence",
+                "label": "Connect intelligence to continue.",
+                "detail": "No inference mode is configured, so transcription is queued but cannot run.",
+                "action": "Pair a computer or configure a provider in Settings → Intelligence. Editing works without it."}
+    if execution.mode() == execution.REMOTE_WORKER:
+        paired, online = _device_counts(user["id"])
+        if online == 0 and paired > 0:
+            return {**base, "state": "waiting",
+                    "label": "Waiting for available resources.",
+                    "detail": "A computer is paired but offline. The queued job resumes by itself when it returns.",
+                    "action": "Start the Clipdesk worker on that computer. Editing works without it."}
+        if online == 0:
+            return {**base, "state": "connect_intelligence",
+                    "label": "Connect intelligence to continue.",
+                    "detail": "Transcription is queued, but no computer is paired to run it.",
+                    "action": "Pair this computer in Settings → Intelligence. Editing works without it."}
+    return {**base, "state": "waiting",
+            "label": "Waiting for available resources.",
+            "detail": "Transcription is queued for an available computer.",
+            "action": "Editing works now; the transcript lands when a computer picks it up."}
+
+
+# ---------------------------------------------------------------------------
 # Grounded narration: only what was actually said
 # ---------------------------------------------------------------------------
 
@@ -403,6 +506,7 @@ def recording_understand_state(recording_id: str, request: Request):
     out = _recording_json(_owned_recording(user, recording_id))
     out["job"] = job
     out["grounded_lines"] = grounded_lines(out.get("transcript"))
+    out["analysis"] = analysis_state(user, recording_id, job, out)
     return out
 
 
