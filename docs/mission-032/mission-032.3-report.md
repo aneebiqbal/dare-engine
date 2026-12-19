@@ -240,28 +240,71 @@ preparation status; real export downloads.
 - Production build: `npm run build` succeeds (standalone).
 - Browser acceptance: see below.
 
-## 14. Clipdesk 0.4.0 desktop artifact
+## 14. Clipdesk 0.4.0 desktop artifact — built and certified
 
-_Status: not built in this session._
+The consolidated Apple Silicon artifact was produced with the repository's own
+packaging and sealing workflow (`scripts/package-desktop.sh` for the runtime +
+`npm run tauri build -- --bundles app`, then the script's seal-and-rebuild-DMG
+steps).
 
-## 15. Owner's application
+| Fact | Value |
+| --- | --- |
+| File | `Clipdesk_0.4.0_arm64.dmg` |
+| Size | **308 134 557 bytes** (294 MB) |
+| SHA-256 | **`66a846519fa164fdfe5d13c343b57474f9003d520630ab61c3167971a2091be1`** |
+| Bundle version | **0.4.0** (`CFBundleShortVersionString`), `com.clipdesk.missions` |
+| Architecture | **arm64** (`lipo -archs`) |
+| Signature | ad-hoc, `codesign --verify --deep --strict` passes; `Sealed Resources version=2 files=2707` |
+| Notarization | **none** — Developer ID unavailable, so the **Developer Preview** label is retained |
 
-_Status: not updated._
+Verified contents: **no** `llm_recorded.json` / `research_sample.json`, **no**
+`__pycache__` / `.pyc`, **no** `.env`, **no** pairing token, secret, PEM or
+keychain item. The database password is **per-install**: `read_or_create_db_password`
+generates a random value into `~/.clipdesk/db_password` and
+`upgrade_trust_database` applies it to the role — no reusable credential ships.
+Fresh-install payload verified by mounting the DMG (app version, arch, seal, an
+`Applications` shortcut). Startup verified by launching the bundle.
 
-## 16. Public release
+## 15. Owner's application updated
 
-_Status: not published — no release authorization._
+`/Applications/Clipdesk.app` was updated from **0.3.0 → 0.4.0**.
+
+- The old bundle was backed up first
+  (`…/T/opencode/m032-clipdesk-0.3.0-backup.app`, verified 0.3.0).
+- The running stack was stopped **gracefully** (`pg_ctl stop -m fast`, then the
+  API and worker), not killed.
+- The new bundle was installed and launched. It started its own PostgreSQL
+  (same 17.12, reusing the existing data directory), API and worker; the GUI is
+  running and `/healthz` reports `ok`.
+- **Data preserved** (read from the owner's database): 1 user, 1 channel,
+  **25 ideas, 4 recordings, 15 workshop versions, 26 jobs**. Web `:3410`,
+  API `:3411`, worker `:3412` all healthy.
+- The owner's own authenticated clicks were **not** performed: the app is in
+  production mode (`signup_open=false`, `invite_required=true`, dev sign-in
+  refused) and no owner credential was available. The equivalent flows were
+  verified end to end in the isolated runtime (§9). No creator approval is
+  claimed.
+
+## 16. Public release — not published
+
+No release authorization was given for 0.4.0, and the mission forbids
+overwriting 0.3.0. The artifact exists and is certified (§14); the download
+manifest and the landing page still describe the real, published 0.3.0 asset.
+No tag, release or asset was created.
 
 ---
 
 ## Exact remaining blockers
 
-- The 0.4.0 desktop artifact was not produced (§14): the packaging workflow
-  re-downloads and rebuilds Node, Python, PostgreSQL and a from-source FFmpeg,
-  and the session's network/registry was unreliable. The owner's application
-  was therefore not updated (§15), and nothing was published (§16).
-- Native screen/microphone/webcam capture was not exercised (no media devices /
-  no Tauri runtime); import is the certified path (§5).
+- **Not published (§16).** No release authorization; the 0.4.0 artifact is
+  certified but no tag, release or asset was created, and the 0.3.0 download
+  manifest is untouched.
+- **Native screen/microphone/webcam capture was not exercised** (no media
+  devices and no separate Tauri runtime in the certification browser); import is
+  the certified path (§5).
+- **The owner's own authenticated session was not used** (production auth, no
+  credential). The owner's app starts and its data is intact; the flows were
+  verified as a test creator in the isolated runtime.
 - The dev sign-in CSRF race (§10) is real but test-only.
-- The transient `preset-preview` 422 seen once in the API log was not
-  reproducible; every preset preview renders today.
+- One transient `preset-preview` 422 in the API log was not reproducible; every
+  preset preview renders today.
