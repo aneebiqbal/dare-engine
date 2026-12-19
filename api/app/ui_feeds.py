@@ -248,14 +248,29 @@ def project_clips(project_id: str, request: Request):
 def my_recordings(request: Request):
     """The signed-in user's own studio recordings, for "Attach" on a production
     project (`POST /projects/{id}/attach` accepts only the owner's recordings;
-    `/studio/recordings` is the admin studio's list)."""
+    `/studio/recordings` is the admin studio's list).
+
+    Each row also carries the project the take currently belongs to, so Library
+    can open the real creative project instead of a generic board. A take that
+    was never attached reports `idea_id: null` and stays an import candidate.
+    """
     user = current_user(request)
     rows = db.read(
-        "SELECT id::text, filename, duration_seconds, created_at FROM studio_recordings "
-        "WHERE user_id = %s ORDER BY created_at DESC LIMIT 50", (user["id"],))
+        "SELECT r.id::text, r.filename, r.duration_seconds, r.created_at, "
+        "       ir.idea_id::text, ir.kind, i.title, i.status "
+        "FROM studio_recordings r "
+        "LEFT JOIN LATERAL ("
+        "  SELECT idea_id, kind FROM idea_recordings WHERE recording_id = r.id "
+        "  ORDER BY created_at DESC LIMIT 1"
+        ") ir ON true "
+        "LEFT JOIN video_ideas i ON i.id = ir.idea_id "
+        "WHERE r.user_id = %s ORDER BY r.created_at DESC LIMIT 50", (user["id"],))
     return {"items": [{"id": rid, "filename": name,
                        "duration_seconds": float(dur) if dur is not None else 0.0,
-                       "created_at": _iso(created)} for rid, name, dur, created in rows]}
+                       "created_at": _iso(created),
+                       "idea_id": idea_id, "idea_kind": kind,
+                       "idea_title": idea_title, "idea_status": idea_status}
+                      for rid, name, dur, created, idea_id, kind, idea_title, idea_status in rows]}
 
 
 # --- channel workspace: one read for the channel page -------------------------

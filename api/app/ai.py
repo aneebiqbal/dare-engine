@@ -350,6 +350,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
                 on_wait=_on_wait.get(),
                 run_id=_research_run_id.get(),
                 max_tokens=max_tokens, think=think,
+                text=text,
                 **extra,
             )
             reported = device_usage or {}

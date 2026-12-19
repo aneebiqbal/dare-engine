@@ -417,7 +417,8 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
                   on_wait=None, run_id: str | None = None,
                   on_partial=None, parkable: bool = False,
                   max_tokens: int | None = None,
-                  think: bool | None = None) -> dict:
+                  think: bool | None = None,
+                  text: bool = False) -> dict | str:
     """Run one inference job remotely and return ``(result, usage)``.
 
     ``usage`` carries the device-reported model, token counts and latency, or
@@ -427,6 +428,10 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     the device has written so far (its live output) whenever a poll brings
     more, while the whole reply is still being written; never with a tail
     whose head was cut off.
+
+    ``text=True`` returns the device's raw reply. A schema-less call asks for an
+    artifact (a demonstration page), and parsing that as JSON discards a real
+    generation — the local path has always returned it verbatim.
     """
     capability = _capability(kind)
     # The stamped model is part of the question: a registry or config change
@@ -520,6 +525,8 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
             _event(run_id, "model_idle", "Inference finished; model returning to idle",
                    stage="inference", model=body.get("model"),
                    duration_ms=int((time.monotonic() - started) * 1000))
+            if text:
+                return output, job.get("usage")
             parsed = _parse_output(output)
             # A chat model occasionally returns a bare array for a schema that
             # wraps the array in one required property. Normalise that one shape

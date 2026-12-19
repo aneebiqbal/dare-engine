@@ -17,7 +17,16 @@ import { readinessOf } from "./idea-parts";
  * "published" as one state, so this page does not pretend to tell them apart.
  */
 
-type Recording = { id: string; filename: string; duration_seconds: number; created_at: string | null };
+type Recording = {
+  id: string;
+  filename: string;
+  duration_seconds: number;
+  created_at: string | null;
+  idea_id: string | null;
+  idea_kind: string | null;
+  idea_title: string | null;
+  idea_status: string | null;
+};
 type Kind = "all" | "scripts" | "recordings" | "shorts" | "published";
 type Part<T> = { items: T[]; error: string | null; loaded: boolean };
 
@@ -127,7 +136,10 @@ export function Library() {
     () => ideas.items.filter((i) => i.display_status === "ready_to_publish" && hit(i.title, i.channel_name)),
     [ideas.items, hit],
   );
-  const recs = useMemo(() => recordings.items.filter((r) => hit(r.filename)), [recordings.items, hit]);
+  const recs = useMemo(
+    () => recordings.items.filter((r) => hit(r.filename, r.idea_title)),
+    [recordings.items, hit],
+  );
   const shorts = useMemo(
     () => clips.items.filter((c) => FINISHED_CLIP.has(c.state) && hit(c.export_title, c.title)),
     [clips.items, hit],
@@ -278,19 +290,38 @@ export function Library() {
             part={recordings}
             count={recs.length}
             onRetry={() => void loadRecordings()}
-            emptyText={none("recordings", "No recordings yet. Record a script, or upload a take, from Production.")}
-            action={!searching ? <Go href="/production">Open Production</Go> : null}
+            emptyText={none("recordings", "No recordings yet. Record a script, or upload a take, from the Record step.")}
+            action={!searching ? <Go href="/create?step=Record">Record or import</Go> : null}
           >
             <Ledger label="Recordings">
-              {recs.map((r) => (
-                <LedgerRow
-                  key={r.id}
-                  title={<span className="break-all">{r.filename}</span>}
-                  detail={relativeTime(r.created_at) ?? undefined}
-                  meta={clock(r.duration_seconds) ?? undefined}
-                  actions={<Go href="/production">Use in Production</Go>}
-                />
-              ))}
+              {recs.map((r) => {
+                const attached = Boolean(r.idea_id);
+                const status = attached
+                  ? readinessOf({ status: r.idea_status ?? undefined }).label
+                  : "Not attached to a project";
+                return (
+                  <LedgerRow
+                    key={r.id}
+                    href={attached ? `/create?idea=${r.idea_id}` : undefined}
+                    title={<span className="break-all">{r.filename}</span>}
+                    detail={[
+                      attached ? r.idea_title ?? "Project" : "Import candidate",
+                      status,
+                      relativeTime(r.created_at) ?? undefined,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    meta={clock(r.duration_seconds) ?? undefined}
+                    actions={
+                      attached ? (
+                        <Go href={`/create?idea=${r.idea_id}`}>Open project</Go>
+                      ) : (
+                        <Go href="/production">Import into a project</Go>
+                      )
+                    }
+                  />
+                );
+              })}
             </Ledger>
           </Group>
         ) : null}

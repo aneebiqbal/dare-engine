@@ -117,3 +117,23 @@ def test_outcome_validation_catches_a_page_with_no_reset_path():
 def test_outcome_validation_catches_an_absent_payoff():
     gates = workshop.validate_outcome(GOOD, {"payoff": "fifty eight meetings"})
     assert "payoff_text_absent" in gates
+
+
+def test_a_custom_ideas_brief_becomes_the_demonstration():
+    """A creator's own idea has an empty concept and its brief in `angle`.
+
+    The automatic preparation path used to pass the empty concept, so the model
+    was asked for a demonstration of nothing and answered with an unrelated
+    page. The brief must reach every concept field.
+    """
+    idea = {"title": "Paper bridge collapse",
+            "angle": "Hang coins from a paper bridge until it folds.",
+            "concept": {}}
+    concept = workshop.concept_of(idea)
+    assert concept["title"] == "Paper bridge collapse"
+    assert concept["premise"] == "Paper bridge collapse"
+    assert concept["demonstration"] == "Hang coins from a paper bridge until it folds."
+    assert concept["visible_result"] == "Hang coins from a paper bridge until it folds."
+    prompt = workshop.prompt_for(concept)
+    assert "Paper bridge collapse" in prompt
+    assert "Hang coins from a paper bridge until it folds." in prompt

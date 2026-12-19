@@ -225,7 +225,7 @@ def _prepare_demonstration(user: dict, idea: dict, payload: dict) -> dict:
     from . import workshop
 
     try:
-        html, meta = workshop.generate(user, idea["concept"] or {},
+        html, meta = workshop.generate(user, workshop.concept_of(idea),
                                         title=idea.get("title"))
     except Exception as exc:  # noqa: BLE001 - the model's absence is a real block
         if getattr(exc, "status_code", None) == 503:
@@ -282,7 +282,7 @@ def _repair_demonstration(user: dict, idea: dict, payload: dict) -> dict:
     if not gates:
         return {"version_id": str(row[0]), "repaired": False, "gates": []}
     try:
-        html, meta = workshop.generate(user, idea["concept"] or {},
+        html, meta = workshop.generate(user, workshop.concept_of(idea),
                                         previous_html=row[1], title=idea.get("title"))
     except Exception as exc:  # noqa: BLE001
         if getattr(exc, "status_code", None) == 503:
@@ -425,8 +425,8 @@ def execute(job_id: str, payload: dict) -> bool:
         return True
     with db.session(direct=True) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT id, concept, script FROM video_ideas WHERE id = %s",
-                        (row["idea_id"],))
+            cur.execute("SELECT id, title, angle, concept, script, editorial "
+                        "FROM video_ideas WHERE id = %s", (row["idea_id"],))
             idea_row = cur.fetchone()
             cur.execute("SELECT id FROM users WHERE id = %s", (row["user_id"],))
             user_row = cur.fetchone()
@@ -437,8 +437,9 @@ def execute(job_id: str, payload: dict) -> bool:
                             "error = 'the idea or its owner no longer exists', "
                             "updated_at = now() WHERE id = %s", (action_id,))
         return True
-    idea = {"id": str(idea_row[0]), "concept": idea_row[1] or {},
-            "script": idea_row[2] or {}, "title": ""}
+    idea = {"id": str(idea_row[0]), "title": idea_row[1] or "",
+            "angle": idea_row[2] or "", "concept": idea_row[3] or {},
+            "script": idea_row[4] or {}, "editorial": idea_row[5] or {}}
     user = {"id": str(user_row[0])}
     try:
         result = _RUNNERS[spec["run"]](user, idea, payload)

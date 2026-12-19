@@ -217,3 +217,39 @@ def test_job_body_carries_the_callers_deadline(monkeypatch):
     assert before + 359 <= late <= _time.time() + 361
     assert captured["body"]["budget_seconds"] == 360.0
     _json.dumps(captured["body"])  # must stay JSON-serialisable for the queue
+
+
+def test_text_call_returns_the_artifact_verbatim(monkeypatch):
+    """A schema-less call asks for an artifact (a demonstration page).
+
+    Parsing the reply as JSON discards a real generation: the page's first `{`
+    is CSS, so `_parse_output` raised and the workshop reported the model as
+    unavailable. The local path always returned the artifact itself.
+    """
+    html = ('<!doctype html><html><body><h1>Paper bridge</h1>'
+            '<style>#bridge{color:red}</style></body></html>')
+
+    class _Sess:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def cursor(self):
+            return self
+
+        def fetchone(self):
+            return None
+
+    class _DB:
+        def session(self):
+            return _Sess()
+
+    monkeypatch.setattr(remote_inference, "db", _DB())
+    monkeypatch.setattr(remote_inference, "_enqueue", lambda *a: "j1")
+    monkeypatch.setattr(remote_inference, "_fetch",
+                        lambda cur, job_id: {"state": "done", "result": {"output": html},
+                                             "usage": None})
+    out, _usage = remote_inference.complete_json("u1", "workshop_demo", "s", "p", text=True)
+    assert out == html

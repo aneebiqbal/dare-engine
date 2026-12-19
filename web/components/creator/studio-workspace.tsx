@@ -120,9 +120,12 @@ export function StudioWorkspace({
         : !draft?.draft || draft.draft.state === "failed"
           ? { step: "Edit" as const, line: "Create your first draft." }
           : { step: "Finish" as const, line: "Your draft is ready to review." }
-    : !workshop?.current
+    : !(workshop?.versions?.length ?? 0)
       ? { step: "Prepare" as const, line: "Prepare your demonstration." }
-      : { step: "Record" as const, line: "Record the demonstration." };
+      : !workshop?.current
+        ? { step: "Prepare" as const,
+            line: "Review the prepared demonstration, then record it." }
+        : { step: "Record" as const, line: "Record the demonstration." };
 
   useEffect(() => {
     if (!loading && !placed.current) {

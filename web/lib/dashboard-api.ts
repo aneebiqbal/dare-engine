@@ -1123,7 +1123,18 @@ export const pipelinesApi = {
   admin: () => dashboardRequest<AdminPipelines>("GET", "/admin/ui/pipelines"),
   /** The signed-in user's own studio recordings (attachable to a project). */
   myRecordings: () =>
-    dashboardRequest<{ items: { id: string; filename: string; duration_seconds: number; created_at: string | null }[] }>(
+    dashboardRequest<{
+      items: {
+        id: string;
+        filename: string;
+        duration_seconds: number;
+        created_at: string | null;
+        idea_id: string | null;
+        idea_kind: string | null;
+        idea_title: string | null;
+        idea_status: string | null;
+      }[];
+    }>(
       "GET",
       "/me/ui/recordings",
     ),

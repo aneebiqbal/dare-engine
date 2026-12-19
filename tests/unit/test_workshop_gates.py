@@ -204,3 +204,24 @@ document.getElementById('clipdesk-control').addEventListener('click',()=>{
 });
 </script></body></html>"""
     assert "status_only_result" in gates(html)
+
+
+def test_a_result_written_with_inner_html_is_a_real_write():
+    """`innerHTML` is how a page composes a rich result.
+
+    Measured 2026-12-19: the 35B produced a paper-bridge page that set
+    `result.innerHTML = 'COINS: … | STRESS: CRITICAL'` and was refused as
+    skeletal, so a good demonstration never reached the creator.
+    """
+    html = """<!DOCTYPE html><html><body>
+<button id="clipdesk-control">Add coin</button>
+<div id="clipdesk-result">Coins: 0</div>
+<script>
+let coins = 0;
+document.getElementById('clipdesk-control').addEventListener('click', () => {
+  coins += 1;
+  document.getElementById('clipdesk-result').innerHTML =
+    'COINS: ' + coins + ' | STRESS: ' + Math.min(coins * 12, 100) + '%';
+});
+</script></body></html>"""
+    assert "skeletal_result" not in gates(html)

@@ -263,8 +263,16 @@ def validate_demo(html: str) -> list[str]:
             or re.search(rf"getElementById\(\s*['\"]{re.escape(name)}['\"]\s*\)\s*\.\s*"
                          r"(?:textContent|innerText)", scripts)
             for name in names)
+        # innerHTML composes a rich result, but assigning an empty string is a
+        # clear, not content: the nine-identical-tiles sketch relies on it.
+        writes_html = any(
+            re.search(rf"\b{re.escape(name)}\s*\.\s*innerHTML\s*=\s*"
+                      rf"(?!\s*['\"]\s*['\"])", scripts)
+            or re.search(rf"getElementById\(\s*['\"]{re.escape(name)}['\"]\s*\)\s*\.\s*"
+                         rf"innerHTML\s*=\s*(?!\s*['\"]\s*['\"])", scripts)
+            for name in names)
         draws = re.search(r"createElement\(\s*['\"](?:canvas|svg)['\"]", scripts, re.I)
-        if not writes_text and not draws:
+        if not (writes_text or writes_html or draws):
             gates.append("skeletal_result")
     # A fake progress bar is not a demonstration. Measured 2026-12-18: the 8B
     # answered "use AI to design a game" with "Step 1 of 10: Building game
@@ -347,13 +355,20 @@ def _token(version_id: str) -> str:
     return hmac.new(secret, f"workshop:{version_id}".encode(), hashlib.sha256).hexdigest()[:32]
 
 
-def _concept_of(idea: dict) -> dict:
+def concept_of(idea: dict) -> dict:
+    """The workshop prompt fields for an idea.
+
+    A creator's own idea carries its brief in `angle` and an empty `concept`
+    until a preparation run deepens it; the demonstration must still be about
+    the creator's idea, so the brief is the fallback for every concept field.
+    """
     concept = idea.get("concept") if isinstance(idea.get("concept"), dict) else {}
+    brief = idea.get("angle") or ""
     return {
         "title": idea.get("title") or concept.get("premise") or "The demonstration",
-        "premise": concept.get("premise") or idea.get("title") or "",
-        "demonstration": concept.get("demonstration") or idea.get("angle") or "",
-        "visible_result": concept.get("visible_result") or concept.get("premise") or "",
+        "premise": concept.get("premise") or idea.get("title") or brief,
+        "demonstration": concept.get("demonstration") or brief,
+        "visible_result": concept.get("visible_result") or concept.get("premise") or brief,
     }
 
 
@@ -488,8 +503,8 @@ def workshop_generate(idea_id: str, request: Request, payload: dict | None = Non
                         "ORDER BY created_at DESC LIMIT 1", (idea_id,))
             row = cur.fetchone()
             previous = row[0] if row else None
-    contract = outcome_contract(_concept_of(idea))
-    html, meta = generate(user, _concept_of(idea), instruction, previous,
+    contract = outcome_contract(concept_of(idea))
+    html, meta = generate(user, concept_of(idea), instruction, previous,
                           title=idea.get("title"))
     outcome_gates = validate_outcome(html, contract)
     with db.session() as conn:
