@@ -6,7 +6,7 @@
   ["/clips/", "Retitle, trim, pick a layout, add a voice-over, then export."],
   ["/clips", "Upload a recording or watch a render."],
   ["/export/", "Write the metadata with AI, then download the package."],
-  ["/settings", "Your account, research sources and this computer's local AI."],
+  ["/settings", "Your workspace, intelligence, recording, editing and performance — in that order."],
   ["/help", "Ask the guide, or replay the tour."],
   ["/admin/users", "Change roles and issue password reset links."],
   ["/admin/invites", "Sign-up is invite-only. Create a code for a creator."],
