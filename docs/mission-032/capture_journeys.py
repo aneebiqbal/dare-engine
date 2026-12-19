@@ -64,6 +64,12 @@ def import_file(page, path: pathlib.Path) -> None:
 
 
 def understand_and_wait(page, log: list[str]) -> None:
+    # Wait for the imported recording's card, then press its real button.
+    try:
+        page.wait_for_selector("button:has-text('Understand this recording')", timeout=60000)
+    except Exception:  # noqa: BLE001 - reported below
+        log.append("understand: no recording card appeared")
+        return
     page.locator("button:has-text('Understand this recording')").first.click()
     page.wait_for_timeout(1500)
     # The honest state line: wait for a real result, never a queued job.
@@ -158,11 +164,15 @@ def journey_c(page, log: list[str]) -> None:
 
 
 def main() -> None:
+    import sys
+    only = set(sys.argv[1].split(",")) if len(sys.argv) > 1 else None
     OUT.mkdir(parents=True, exist_ok=True)
     report: dict[str, list[str]] = {}
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for name, fn in (("A", journey_a), ("B", journey_b), ("C", journey_c)):
+            if only and name not in only:
+                continue
             ctx = browser.new_context(viewport={"width": 1440, "height": 900})
             page = ctx.new_page()
             page.set_default_timeout(60000)

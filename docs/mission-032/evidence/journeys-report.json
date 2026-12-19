@@ -8,15 +8,15 @@
  "B": [
   "analysis: TIMEOUT",
   "export: ready",
-  "console errors: ['Failed to load resource: the server responded with a status of 403 (Forbidden)']"
+  "console errors: []"
  ],
  "C": [
-  "C prepare url: http://localhost:21177/create?idea=743ecd8f-4437-4eaa-873b-54f5dc79b9ea",
+  "C prepare url: http://localhost:21177/create?idea=29b352c2-0bfa-4a79-9720-61527528bb5c",
   "analysis: 96 spoken words and 3 moments were found.",
   "export: ready",
-  "console errors: ['Failed to load resource: the server responded with a status of 403 (Forbidden)', 'Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)']"
+  "console errors: ['Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)']"
  ],
  "restart": [
-  "continue-creating rows still listed: 0"
+  "journey C idea still listed after reload: False"
  ]
 }

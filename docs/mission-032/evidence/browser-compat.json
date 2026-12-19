@@ -1,0 +1,35 @@
+[
+ {
+  "browser": "chromium",
+  "auth_lands_on_discover": true,
+  "url": "http://localhost:21177/",
+  "library_rows": 72,
+  "editor_export_button": 1,
+  "editor_video": 2,
+  "editor_timeline": 2,
+  "download_attribute": "",
+  "console_errors": []
+ },
+ {
+  "browser": "firefox",
+  "auth_lands_on_discover": true,
+  "url": "http://localhost:21177/",
+  "library_rows": 72,
+  "editor_export_button": 1,
+  "editor_video": 2,
+  "editor_timeline": 2,
+  "download_attribute": "",
+  "console_errors": []
+ },
+ {
+  "browser": "webkit",
+  "auth_lands_on_discover": true,
+  "url": "http://localhost:21177/",
+  "library_rows": 72,
+  "editor_export_button": 1,
+  "editor_video": 2,
+  "editor_timeline": 2,
+  "download_attribute": "",
+  "console_errors": []
+ }
+]
