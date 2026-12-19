@@ -219,6 +219,12 @@ recording rows link to the generic `/production` board because
 the Director card for a brand-new custom idea is necessarily generic until the
 workshop plan exists.
 
+All eight corrections were re-deployed and re-verified in the browser after the
+build: the Download MP4 control fires a real browser download (158,985-byte
+`…-draft.mp4`) and the editor URL is unchanged; Discover shows the server's
+reason; the presets are legible; the mobile Record card stacks with one-line
+status; the editor waveform renders.
+
 ---
 
 ## 9. Git and runtime identities
@@ -228,10 +234,19 @@ Branch `mission/032-creator-experience`; commits after `d683b839`:
 - `b8a11c33` honest analysis states + offline baseline draft + Director transcript fix
 - `8743e45d` creator-first Settings + readable analysis state + Director aspect fix + three exports
 - `a85feafb` dependency-free waveforms + journey evidence
+- `db2bdd78` settings hint names the new sections
+- `96a2de55` the review's blocker and material findings corrected
+- `983eaca2` evidence for the review corrections
 
-Runtime `clipdesk-iso-m032` (project), DB `clipdesk_iso_m032`, deployment
-`iso-m032`, web `:21177`, API `:21176`, worker `:21178`, DB `:21179`.
-Owner's app, database, keychain and paired worker untouched.
+Runtime `clipdesk-iso-m032` (Compose project), DB `clipdesk_iso_m032`,
+deployment `iso-m032`, web `:21177`, API `:21176`, worker `:21178`, DB `:21179`.
+API `/healthz/version` after the final deploy reports
+`source_digest 582f0b97…` with `latest_migration 0116_research_run_finalization.sql`.
+Owner's app, database, keychain and paired production worker untouched.
+
+Gates after the final deploy: browser acceptance **14 passed**; unit
+**2368 passed, 2 skipped**; `scripts/check_licenses.py` **ok** (14 allowlisted
+licences).
 
 ---
 
