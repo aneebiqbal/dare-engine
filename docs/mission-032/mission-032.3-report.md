@@ -216,11 +216,12 @@ not to a browser difference. With the cookie awaited, all three browsers agree.
   above 130); Docker registry metadata stalled twice and recovered. No Docker
   restart was performed (it would have disrupted the owner and other tenants),
   and no safety threshold was changed to obtain a passing result.
-- Cleanup performed at the end: the isolated Compose project is stopped, the
-  per-file worker token and its host worker process are removed, and the
-  temporary host web server is stopped. The owner's application, its
-  `~/Library/Application Support/com.clipdesk.missions` data, the keychain and
-  the production worker are untouched.
+- Cleanup performed: the isolated Compose project was stopped and removed
+  (`docker compose … down`), the per-file worker token and its host worker
+  process were removed, and the temporary host web server was stopped. Ports
+  21176–21182 are free. The owner's application (now 0.4.0, GUI running), its
+  data, the keychain and the production worker (PID 2911) are untouched; the
+  other isolated stacks and the owner's 26 staged files are untouched.
 
 ## 12. Canonical UI skill
 
@@ -291,6 +292,24 @@ No release authorization was given for 0.4.0, and the mission forbids
 overwriting 0.3.0. The artifact exists and is certified (§14); the download
 manifest and the landing page still describe the real, published 0.3.0 asset.
 No tag, release or asset was created.
+
+---
+
+## Final identity
+
+- Branch `mission/032-creator-experience`, HEAD **`81fc1ee6`**, working tree
+  clean. Nothing pushed.
+- Mission 032.1 (8) + 032.2 (7) + 032.3 (7) commits all present; `main` is an
+  ancestor, so the branch is a clean fast-forward into the current `main`.
+- Installed application: `/Applications/Clipdesk.app` **0.4.0**, `arm64`,
+  `com.clipdesk.missions`, ad-hoc sealed, GUI running.
+- Artifact: `Clipdesk_0.4.0_arm64.dmg`, 308 134 557 bytes, SHA-256
+  `66a846519fa164fdfe5d13c343b57474f9003d520630ab61c3167971a2091be1`.
+- Owner's production worker PID 2911, owner's data (25 ideas, 4 recordings),
+  3 stashes, 13 worktrees and the owner's 26 staged files: untouched.
+- Gates: unit + security **2418 passed / 3 skipped**; `security_check.py`
+  **89 / 0 failed**; licence **ok**; `tsc --noEmit` **clean**; browser
+  acceptance **14 passed**; production build **ok**.
 
 ---
 
