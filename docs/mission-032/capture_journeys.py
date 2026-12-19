@@ -31,6 +31,26 @@ def shot(page, name: str) -> None:
     page.screenshot(path=str(OUT / f"{name}.png"), full_page=False)
 
 
+def sign_in(page) -> None:
+    for _ in range(3):
+        page.goto(f"{WEB}/signin", wait_until="domcontentloaded")
+        # The dev sign-in is a state-changing route: it needs the double-submit
+        # CSRF cookie, which the page fetches on mount. Clicking before it
+        # lands is a real 403, so wait for the cookie.
+        for _ in range(40):
+            if any(c.get("name") == "clipdesk_csrf" for c in page.context.cookies()):
+                break
+            page.wait_for_timeout(250)
+        page.click('[data-testid="signin-alice"]')
+        try:
+            page.wait_for_url("**/", timeout=30000)
+            page.wait_for_timeout(4000)
+            return
+        except Exception:  # noqa: BLE001 - a retry is cheaper than a failed journey
+            continue
+    raise RuntimeError("sign-in did not land on the workspace")
+
+
 def wait_text(page, text: str, timeout: float = 120000) -> bool:
     try:
         page.wait_for_selector(f"text={text}", timeout=timeout)
@@ -47,7 +67,7 @@ def understand_and_wait(page, log: list[str]) -> None:
     page.locator("button:has-text('Understand this recording')").first.click()
     page.wait_for_timeout(1500)
     # The honest state line: wait for a real result, never a queued job.
-    for _ in range(120):
+    for _ in range(240):
         detail = page.locator("[data-testid='analysis-detail']").first
         try:
             text = detail.inner_text()
@@ -61,13 +81,14 @@ def understand_and_wait(page, log: list[str]) -> None:
 
 
 def open_editor_and_export(page, log: list[str]) -> None:
-    page.locator("button:has-text('Edit')").first.click()
-    page.wait_for_timeout(1200)
+    page.locator("ol button").filter(has_text="Edit").first.click()
+    page.wait_for_timeout(1500)
     page.locator("button:has-text('Open the editor')").first.click()
-    page.wait_for_selector("button:has-text('Export')", timeout=120000)
+    page.wait_for_url("**/studio/*/edit", timeout=60000)
+    page.wait_for_selector("button:has-text('Export'), button:has-text('Render again')", timeout=120000)
     page.wait_for_timeout(2500)
-    page.locator("button:has-text('Export')").first.click()
-    for _ in range(90):
+    page.locator("button:has-text('Export'), button:has-text('Render again')").first.click()
+    for _ in range(120):
         if page.locator("text=Export ready").count() or page.locator("button:has-text('Render again')").count():
             log.append("export: ready")
             return
@@ -76,6 +97,7 @@ def open_editor_and_export(page, log: list[str]) -> None:
 
 
 def journey_a(page, log: list[str]) -> None:
+    sign_in(page)
     page.goto(f"{WEB}/", wait_until="domcontentloaded")
     page.wait_for_timeout(4000)
     shot(page, "journey-A-1-discover")
@@ -96,6 +118,7 @@ def journey_a(page, log: list[str]) -> None:
 
 
 def journey_b(page, log: list[str]) -> None:
+    sign_in(page)
     page.goto(f"{WEB}/create", wait_until="domcontentloaded")
     page.wait_for_timeout(3500)
     shot(page, "journey-B-1-create")
@@ -112,6 +135,7 @@ def journey_b(page, log: list[str]) -> None:
 
 
 def journey_c(page, log: list[str]) -> None:
+    sign_in(page)
     page.goto(f"{WEB}/create", wait_until="domcontentloaded")
     page.wait_for_timeout(3500)
     page.locator("button:has-text('Start with an idea')").first.click()
@@ -163,9 +187,10 @@ def main() -> None:
         page.click('[data-testid="signin-alice"]')
         page.wait_for_timeout(2500)
         page.goto(f"{WEB}/create", wait_until="domcontentloaded")
-        page.wait_for_timeout(4000)
-        rows = page.locator("text=Mission 032.3").count()
-        report["restart"] = [f"continue-creating rows still listed: {rows}"]
+        page.wait_for_timeout(5000)
+        # Journey C's custom idea must still be listed after a full reload.
+        listed = page.locator("text=/paper bridge/").count()
+        report["restart"] = [f"journey C idea still listed after reload: {listed > 0}"]
         print("--- restart ---")
         print("  ", report["restart"][0])
         ctx.close()
