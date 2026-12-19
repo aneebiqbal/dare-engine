@@ -304,7 +304,11 @@ No tag, release or asset was created.
 - Mission 032.1 (8) + 032.2 (7) + 032.3 (7) commits all present; `main` is an
   ancestor, so the branch is a clean fast-forward into the current `main`.
 - Installed application: `/Applications/Clipdesk.app` **0.4.0**, `arm64`,
-  `com.clipdesk.missions`, ad-hoc sealed, GUI running.
+  `com.clipdesk.missions`, ad-hoc sealed, GUI running. Its API reports
+  `source_digest 9095e92c…`, `source_files 266`,
+  `latest_migration 0116_research_run_finalization.sql` — **equal** to
+  `scripts/source_digest.py` on this worktree, so the installed binary is built
+  from exactly this source.
 - Artifact: `Clipdesk_0.4.0_arm64.dmg`, 308 134 557 bytes, SHA-256
   `66a846519fa164fdfe5d13c343b57474f9003d520630ab61c3167971a2091be1`.
 - Owner's production worker PID 2911, owner's data (25 ideas, 4 recordings),
