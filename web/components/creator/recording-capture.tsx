@@ -187,7 +187,9 @@ export function RecordingCapture({
         const next = await executionApi.understandState(id);
         setDetail(next);
         const st = next.job?.state;
+        // Nothing can run: stop polling and let the honest state speak.
         if (st === "done" || st === "failed" || st === undefined) break;
+        if (next.analysis?.state === "connect_intelligence") break;
         delay = Math.min(delay * 1.5, 8000);
       }
       onUnderstood?.();
@@ -256,14 +258,14 @@ export function RecordingCapture({
       ) : null}
 
       {current ? (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] bg-surface-2 p-3">
+        <div className="mt-4 flex flex-col gap-3 rounded-[var(--radius-md)] bg-surface-2 p-3 sm:flex-row sm:items-center">
           <video
             src={`/api/execution/recordings/${current.id}/file`}
             controls
-            className="h-28 w-48 rounded-[var(--radius)] bg-black object-contain"
+            className="h-40 w-full shrink-0 rounded-[var(--radius)] bg-black object-contain sm:h-28 sm:w-48"
           />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{current.filename ?? "Recording"}</p>
+          <div className="min-w-0 w-full flex-1">
+            <p className="text-sm font-medium break-words">{current.filename ?? "Recording"}</p>
             <p className="text-xs text-muted">
               {current.duration_seconds ? `${current.duration_seconds.toFixed(1)}s · ` : ""}
               {current.width ? `${current.width}×${current.height} · ` : ""}
@@ -278,7 +280,9 @@ export function RecordingCapture({
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void understand(current.id)}>
                 {busy === `understand:${current.id}`
-                  ? "Analysing…"
+                  ? analysis?.state === "analyzing"
+                    ? "Analysing…"
+                    : analysis?.state === "waiting" ? "Waiting…" : "Checking…"
                   : analysis?.state === "connect_intelligence"
                     ? "Try again"
                     : analysis?.state === "complete" || analysis?.state === "complete_silent"

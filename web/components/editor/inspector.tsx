@@ -372,18 +372,18 @@ function StyleInspector({ plan, ideaId, advanced, busy, captionsOn, onToggleCapt
               type="button"
               disabled={busy}
               onClick={() => void onCommit([{ op: "set_style", style: preset.style }])}
-              className="group relative overflow-hidden rounded-[10px] border border-border bg-surface-2 p-3 text-left transition-colors hover:bg-surface-3 disabled:opacity-50"
+              className="group flex flex-col gap-2 overflow-hidden rounded-[10px] border border-border bg-surface-2 p-3 text-left transition-colors hover:bg-surface-3 disabled:opacity-50"
             >
-              <span aria-hidden className="absolute inset-0">
+              <span aria-hidden className="relative block h-24 w-full overflow-hidden rounded-[6px] border border-border">
                 <PresetPreview ideaId={ideaId} style={preset.style} />
               </span>
-              <span className="relative flex items-center justify-between gap-2">
+              <span className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">{preset.label}</span>
                 <span className="rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[0.62rem] uppercase tracking-[0.08em] text-muted">
                   {preset.style.aspect ?? "auto"}
                 </span>
               </span>
-              <span className="relative mt-0.5 block text-xs text-muted">{preset.hint}</span>
+              <span className="block text-xs text-muted">{preset.hint}</span>
             </button>
           ))}
         </div>

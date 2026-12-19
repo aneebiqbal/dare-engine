@@ -199,8 +199,10 @@ def analysis_state(user: dict, recording_id: str, job: dict | None,
     """
     from . import execution
 
-    has_speech = bool(detail.get("transcript"))
-    has_moments = bool(detail.get("moments"))
+    words = len(detail.get("transcript") or [])
+    moments = len(detail.get("moments") or [])
+    has_speech = words > 0
+    has_moments = moments > 0
     base = {
         "recording_id": recording_id,
         # Editing never waits on intelligence: the plan is derived from the
@@ -208,11 +210,31 @@ def analysis_state(user: dict, recording_id: str, job: dict | None,
         "manual_editing": True,
         "advanced": has_speech or has_moments,
     }
+
+    def plural(count: int, noun: str) -> str:
+        return f"{count} {noun}{'' if count == 1 else 's'}"
+
+    def result_label() -> str:
+        if has_speech:
+            return "Analysis complete."
+        if has_moments:
+            return "Basic analysis complete."
+        return "Basic analysis complete. No speech was found."
+
+    def result_detail() -> str:
+        if has_speech:
+            return (f"{plural(words, 'spoken word')} and "
+                    f"{plural(moments, 'moment')} were found.")
+        if has_moments:
+            return f"{plural(moments, 'moment')} were found; no speech was detected."
+        return ("This recording has no detectable speech. Caption it manually or "
+                "cut it as silent footage.")
+
     if job is None:
         if has_speech or has_moments:
             return {**base, "state": "complete",
-                    "label": "Basic analysis complete.",
-                    "detail": "Transcription and moments are stored on this recording.",
+                    "label": result_label(),
+                    "detail": result_detail(),
                     "action": None}
         return {**base, "state": "ready",
                 "label": "Ready to edit manually.",
@@ -222,10 +244,8 @@ def analysis_state(user: dict, recording_id: str, job: dict | None,
     if state == "done":
         if has_speech or has_moments:
             return {**base, "state": "complete",
-                    "label": "Basic analysis complete.",
-                    "detail": f"{len(detail.get('transcript') or [])} spoken words and "
-                              f"{len(detail.get('moments') or [])} "
-                              f"moment{'' if len(detail.get('moments') or []) == 1 else 's'} were found.",
+                    "label": result_label(),
+                    "detail": result_detail(),
                     "action": None}
         return {**base, "state": "complete_silent",
                 "label": "Basic analysis complete. No speech was found.",

@@ -54,7 +54,7 @@ async function proxy(req: NextRequest, method: string) {
   // strict CSP, no-store, nosniff). Forward them when the API sets them.
   for (const name of ["content-security-policy", "cache-control",
                       "x-content-type-options", "accept-ranges", "content-range",
-                      "content-length", "etag", "last-modified"]) {
+                      "content-length", "etag", "last-modified", "content-disposition"]) {
     const value = res.headers.get(name);
     if (value) out.set(name, value);
   }

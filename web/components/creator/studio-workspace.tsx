@@ -107,7 +107,14 @@ export function StudioWorkspace({
   // the creator's next step is to understand that footage, not to prepare again.
   const next = recordingId
     ? !detail?.transcript
-      ? { step: "Understand" as const, line: "Understand the footage — transcribe what actually happened." }
+      ? detail?.analysis?.state === "connect_intelligence"
+        ? { step: "Edit" as const,
+            line: "Connect a computer to transcribe — or edit this footage now." }
+        : detail?.analysis?.state === "waiting"
+          ? { step: "Understand" as const,
+              line: "Transcription is queued and resumes when a computer is available." }
+          : { step: "Understand" as const,
+              line: "Understand the footage — transcribe what actually happened." }
       : voiceovers.length === 0
         ? { step: "Narrate" as const, line: "Record one line of narration per clip." }
         : !draft?.draft || draft.draft.state === "failed"

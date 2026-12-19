@@ -1692,3 +1692,74 @@ repeated metadata and a wall of mono labels. The rules below are the replacement
 - Inspect the images for congestion, repeated lines, mono-label noise and a
   primary action that is not obvious. A feed that looks like an admin table is
   not done.
+
+---
+
+# Part 14 — Offline truth and honest machine state (skill v11.1, 2026-12-19)
+
+Parts 1–13 govern the interface. Part 14 governs what the interface must claim
+when the machine — or its intelligence — is not available. Triggered by
+Mission 032.2. A surface that only works with a live model, or that reports a
+queued job as a result, is not done.
+
+## BE. Settings is organised by the creator's task
+
+- Sections, in order: **Workspace, Intelligence, Recording, Editing, Daily
+  discovery, Performance, Advanced.**
+- Diagnostic detail, source adapters, gateway quotas and the admin link list
+  live under **Advanced**, collapsed by default. A creator is never asked to
+  configure infrastructure they do not understand.
+- **Intelligence** shows the real provider state in plain words: *Local
+  intelligence ready*, *Local intelligence not configured*, *Optional remote
+  intelligence available*, *Waiting for computer resources*. It always carries
+  a standing **"Basic editing available without AI"** badge, names the selected
+  provider and its real capabilities, and offers a **real** connection test that
+  runs one small prompt. It states that footage is processed on the own
+  computer and that a remote provider is optional and never uploads without
+  authorization.
+- **Performance** explains the existing policies (Battery saver, Balanced,
+  Performance, Hybrid, Manual) in creator language, with measured free memory,
+  load, power and the last deferral reason. Raw scheduler stages are hidden.
+
+## BF. Machine state is derived, honest and actionable
+
+- A recording's analysis state is derived from the **real durable job** plus the
+  real execution mode — never from a spinner. The vocabulary: *Analyzing your
+  footage*, *Waiting for available resources*, *Connect intelligence to
+  continue*, *Basic analysis complete*, *Advanced analysis unavailable*,
+  *Ready to edit manually*.
+- A queued job is **never** presented as an active operation or as a result.
+  The transcript/moment panel renders only when results exist; a silent take is
+  labelled "No speech was detected", not as a failure.
+- The state is shown **on arrival** for a recording that was already analysed;
+  the creator never has to press anything (or refresh) to see it.
+- A missing provider is a connection state with a recovery action, not an error
+  dialog. Editing is always offered as the next action.
+
+## BG. Media truth in every image
+
+- Every deterministic media operation (probe, metadata, thumbnail, waveform,
+  scene change) must run in the image that serves it. A missing dependency that
+  turns a waveform into HTTP 500 is a release blocker, not a cosmetic issue.
+  Prefer the standard library over adding a package for a max over samples.
+- An overlay is sized against the canvas the treatment will **actually**
+  produce. Sizing a 9:16 title with a 16:9 ratio is a defect.
+
+## BH. Evidence
+
+- Certify the offline path with the generative provider genuinely unrequired:
+  import original footage, probe it, edit, render, export a playable file.
+- Capture Settings at 1440×900 and 390×844, light and dark, with a paired
+  computer and (by reasoning over the code paths) without one.
+- Report the exact provider reality: which local providers are reachable, which
+  are not, and whether any remote provider is configured. Never claim a provider
+  is available because one exists on the machine but is not configured.
+
+## BI. Skill evolution
+
+- v11.1.0 (2026-12-19): added Part 14 — Settings organised by the creator's
+  task, honest derived machine state, media truth in every image, and the
+  offline evidence denominator. Parts 1–13 remain in force. Triggered by
+  Mission 032.2.
+- Current version: **11.1.0**.
+

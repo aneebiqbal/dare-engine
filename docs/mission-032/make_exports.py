@@ -65,7 +65,7 @@ def main() -> None:
     commands = [
         {"op": "split_clip", "index": 1, "at": 3.2},
         {"op": "reorder_clips", "order": [2, 1]},
-        {"op": "trim_clip", "index": 1, "source_start": 0.4, "source_end": 3.2},
+        {"op": "trim_clip", "index": 2, "source_start": 0.4, "source_end": 3.2},
         {"op": "set_caption", "index": 1, "caption": "Every frame kept."},
         {"op": "set_caption", "index": 2, "caption": "Dead time cut."},
     ]

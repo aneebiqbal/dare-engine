@@ -241,6 +241,7 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
   const [sent, setSent] = useState<string | null>(null);
   const [preparing, setPreparing] = useState<string | null>(null);
   const [prepareError, setPrepareError] = useState<string | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!channelId) return;
@@ -260,12 +261,14 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
   const run = async () => {
     if (!channelId) return;
     setBusy(true);
+    setRunError(null);
     try {
       await channelApi.runDaily(channelId);
       // The pipeline is durable; the feed catches up when it lands.
       setTimeout(() => void load(), 4000);
-    } catch {
-      /* the feed stays as it is; the Brain reports the failure elsewhere */
+    } catch (e) {
+      // A dead button is a defect: say what the server said, in the feed.
+      setRunError(e instanceof Error ? e.message : "Discovery could not run");
     } finally {
       setBusy(false);
     }
@@ -348,6 +351,10 @@ export function DiscoverFeed({ channelId }: { channelId: string | null }) {
           {busy ? "Discovering…" : "Run today’s discovery"}
         </Button>
       </header>
+
+      {runError ? (
+        <p className="text-sm text-danger" role="status">{runError}</p>
+      ) : null}
 
       {error ? (
         <Card>

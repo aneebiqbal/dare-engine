@@ -700,6 +700,7 @@ export function EditorWorkspace({ ideaId }: { ideaId: string }) {
           <span className="text-xs text-muted">The rendered MP4 reflects the current plan.</span>
           <a
             href={draftApi.url(ideaId)}
+            download
             className="inline-flex min-h-[2.25rem] items-center gap-2 rounded-full bg-hi px-4 text-xs font-medium text-hi-ink transition-transform active:scale-[0.97]"
           >
             <Icon name="download" size={13} />
