@@ -164,13 +164,25 @@ redo, `state=ready` each time).
 Re-run against the rebuilt isolated runtime with real browser interactions.
 Per-stage screenshots and `journeys-report.json` are in `evidence/`.
 
-- **A** Discover → Make this video → Record → import → Understand (15 words,
-  1 moment) → Edit → Export ready.
-- **B** Create → Import footage → import → Understand → Edit → Export ready.
-- **C** Create → Start with an idea → custom brief → Prepare → Record → import
-  (55 s take) → Understand (96 words, 3 moments) → Edit → Export ready.
+| Journey | Path | Analysis | Export | Console |
+| --- | --- | --- | --- | --- |
+| **A** | Discover → Make this video → Record → import → Understand → Edit → Export | 15 words, 1 moment | ready | clean |
+| **B** | Create → Import footage → import → Understand → Edit → Export | 15 words, 1 moment | ready | clean |
+| **C** | Create → Start with an idea → custom brief → Prepare → Record → import 55 s → Understand → Edit → Export | 96 words, 3 moments | ready | one transient preset-preview 422 |
 
-Restart persistence: the journey C idea is still listed after a full reload.
+Journey C's screenshot shows the real transcript on arrival ("The left keeps
+every frame." / "The right cuts the dead time." for B) and a fully populated
+editor (timeline, captions, style presets, Download MP4).
+
+**Restart persistence:** opening journey C's idea, doing a full `reload()`, and
+returning to the Record step shows the recording and its stored analysis on
+arrival — "96 spoken words and 3 moments were found." — with no click
+(`desktop-restart-persistence.png`).
+
+An earlier run's journey B analysis timeout was a harness race (it read the
+detail before the imported card existed); the recording's analysis was
+independently verified complete through the API. With the harness fixed, all
+three journeys pass.
 
 ## 10. Browser compatibility
 
