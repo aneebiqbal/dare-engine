@@ -1755,11 +1755,62 @@ queued job as a result, is not done.
   are not, and whether any remote provider is configured. Never claim a provider
   is available because one exists on the machine but is not configured.
 
+## BJ. A prepared demonstration is about the creator's idea
+
+- Automatic preparation reads the idea's real fields. A creator's own idea has an
+  empty `concept` and its brief in `angle`; passing the empty concept asks the
+  model for a demonstration of nothing and it answers with an unrelated page.
+- A schema-less model call asks for an **artifact** (a demonstration page). The
+  reply is the artifact, verbatim. Parsing it as JSON — where the first `{` is
+  CSS — turns a real generation into "the model is unavailable".
+- A validation gate must recognise every real write to the result element.
+  `innerHTML` composes a rich result; assigning an empty string is a clear, not
+  content, and the nine-identical-tiles sketch still fails.
+
+## BK. Library opens the real project
+
+- A library row links to the project it belongs to, never to a generic board.
+  The recordings read carries the idea it is attached to; a take that was never
+  attached says so and stays an import candidate.
+- Each row shows a readable status and the one next action. No second
+  project-management system.
+
+## BL. Mobile editor and floating controls
+
+- The inspector is reachable at 390 px: a tool tap opens a bottom drawer with the
+  same panels as the desktop column. The primary export action stays visible.
+- A fixed floating control must not sit over a focused field on a phone, where
+  the keyboard shrinks the visual viewport but `position: fixed` does not move.
+  Hide it while a field is focused. Page content reserves bottom clearance on
+  small screens.
+- No horizontal overflow on an ordinary phone viewport; no clipped primary
+  button.
+
+## BM. Preparation status is real
+
+- A preparation action reports its durable state — queued, running, done,
+  blocked, failed — with the actual reason and elapsed time measured from the
+  row's own timestamps. A model cold start is not a failure; a validation failure
+  after three attempts is, and says which gate.
+- Completion is never asserted from a timeout. A real preparation is verified by
+  fetching the stored artifact and validating it.
+
+## BN. Export downloads are real downloads
+
+- An export control carries the `download` attribute and the proxy forwards
+  `content-disposition`, so the browser saves the file instead of navigating the
+  editor away. Verify with a real browser download event, not an HTTP 200.
+
 ## BI. Skill evolution
 
+- v11.2.0 (2026-12-19): Part 14 extended with the Mission 032.3 verified
+  findings — a demonstration is about the creator's idea, a schema-less artifact
+  is returned verbatim, Library opens the real project, the mobile editor and its
+  floating controls, real preparation status, and real export downloads.
+  Parts 1–13 remain in force.
 - v11.1.0 (2026-12-19): added Part 14 — Settings organised by the creator's
   task, honest derived machine state, media truth in every image, and the
   offline evidence denominator. Parts 1–13 remain in force. Triggered by
   Mission 032.2.
-- Current version: **11.1.0**.
+- Current version: **11.2.0**.
 

@@ -7,7 +7,7 @@
  * project, the stage and the exact build, and it never changes the learning
  * model on its own. The creator can attach a screenshot they authorise.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Button, Dialog, Textarea, useToast } from "@/components/ui";
 
@@ -56,6 +56,24 @@ export function FeedbackButton() {
   const [note, setNote] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  // A fixed button floats over a focused field on a phone, where the keyboard
+  // shrinks the visual viewport but `position: fixed` does not move. Hide it
+  // while a field is focused; it returns the moment the creator blurs.
+  const [fieldFocused, setFieldFocused] = useState(false);
+
+  useEffect(() => {
+    const onIn = (e: FocusEvent) => {
+      const t = e.target as HTMLElement | null;
+      setFieldFocused(!!t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    };
+    const onOut = () => setFieldFocused(false);
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => {
+      document.removeEventListener("focusin", onIn);
+      document.removeEventListener("focusout", onOut);
+    };
+  }, []);
 
   const stage = useMemo(() => stageFor(pathname), [pathname]);
   const ideaId = useMemo(() => ideaFor(pathname), [pathname]);
@@ -89,7 +107,9 @@ export function FeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-4 right-4 z-40 rounded-full border-[1.5px] border-text bg-surface px-3.5 py-2 text-[0.7rem] font-[560] uppercase tracking-[0.12em] text-text shadow-[0_6px_20px_rgba(0,0,0,.18)] transition-transform active:scale-[0.97]"
+        className={`fixed bottom-4 right-4 z-40 rounded-full border-[1.5px] border-text bg-surface px-3.5 py-2 text-[0.7rem] font-[560] uppercase tracking-[0.12em] text-text shadow-[0_6px_20px_rgba(0,0,0,.18)] transition-transform active:scale-[0.97] ${
+          fieldFocused ? "hidden" : ""
+        }`}
       >
         Feedback
       </button>
