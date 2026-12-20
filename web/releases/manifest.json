@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "channel": "developer-preview",
   "web_portal_url": "https://clipdesk.bpulse.dev",
   "demo_clip": {
@@ -12,10 +12,10 @@
       "title": "macOS (Apple Silicon)",
       "body": "The local engine: capture, SSD import, MLX Whisper, models and rendering. Nothing heavy leaves the Mac. Local signup, no invite.",
       "requirements": "macOS 13+, Apple Silicon (M1 and later)",
-      "file": "Clipdesk_0.3.0_arm64.dmg",
-      "url": "https://github.com/aneebiqbal/dare-engine/releases/download/v0.3.0-developer-preview/Clipdesk_0.3.0_arm64.dmg",
-      "size": 308108657,
-      "sha256": "2260781654abe048a2e8522e43a676ed7b539396d2c2fe5b5d8def716c1e6e19",
+      "file": "Clipdesk_0.4.0_arm64.dmg",
+      "url": "https://github.com/aneebiqbal/dare-engine/releases/download/v0.4.0-developer-preview/Clipdesk_0.4.0_arm64.dmg",
+      "size": 308134557,
+      "sha256": "66a846519fa164fdfe5d13c343b57474f9003d520630ab61c3167971a2091be1",
       "signing": "Ad-hoc signed and sealed, not notarized — Developer Preview. Gatekeeper will stop the first open; right-click the app and choose Open."
     },
     {
