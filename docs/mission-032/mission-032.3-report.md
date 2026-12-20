@@ -327,6 +327,16 @@ should keep the standalone cache outside the bundle; it is not fixed here
 because it is unrelated to Mission 032 and would invalidate the published
 artifact.
 
+**Second, smaller limitation on the installed copy.** The desktop bundle embeds
+`releases/manifest.json` at build time, and the artifact was built from
+`2c668991`, where that file still named 0.3.0 — the manifest is only updated
+*after* publication, as §2 of the mission requires. So the app's own `/landing`
+page (which the Tauri shell does not open; it opens `/desktop`) advertises the
+previous download. The public page is unaffected: `clipdesk.bpulse.dev` reads
+the deployed manifest and shows 0.4.0 (verified). A future release should build
+the bundle with the release manifest it is meant to ship, or read it from the
+data directory.
+
 ## 16. Public release — published as an immutable Developer Preview
 
 Authorized release. The artifact from §14 was published through the repository's
