@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Clipdesk — the launch film",
   description: "Forty-three seconds on what Clipdesk does: research, original ideas, scripts and Shorts, on your own machine.",
   alternates: { canonical: "/landing/film" },
+  robots: { index: true, follow: true },
   openGraph: {
     title: "Clipdesk — the launch film",
     description: "Your creative brain, on autopilot. A 43-second look.",

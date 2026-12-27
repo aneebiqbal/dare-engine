@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Card, Eyebrow } from "@/components/ui";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = publicPageMetadata(
+  "Clipdesk pricing",
+  "Clipdesk is free and open source. Local research, transcription and export run on your own machine. No paid plan exists today.",
+  "/pricing",
+);
 
 const FREE = [
   "Local media import (SSD/folder)",

@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
 import { Page } from "@/components/page";
 import { Card, Eyebrow } from "@/components/ui";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = publicPageMetadata(
+  "Clipdesk privacy policy",
+  "Draft privacy policy for Clipdesk. It describes the account details the app stores and what it does not collect.",
+  "/privacy",
+);
 
 export default function Privacy() {
   return (

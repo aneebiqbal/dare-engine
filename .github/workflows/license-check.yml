@@ -15,6 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The copyleft scan diffs against the PR base. A shallow checkout
+          # makes that three-dot diff list unrelated files.
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -27,8 +31,12 @@ jobs:
       # rejected even if it is not yet in the provenance manifest.
       - name: No copyleft headers in changed files
         run: |
-          git fetch --no-tags --depth=1 origin "${{ github.base_ref || 'main' }}" || true
-          base="${{ github.base_ref || 'origin/main' }}"
+          # pull_request sets github.base_ref to the local name `main`, which
+          # actions/checkout does not create. Diff against the remote-tracking
+          # ref so the scan sees only this change, not every tracked fixture.
+          base_ref="${{ github.base_ref || 'main' }}"
+          git fetch --no-tags origin "$base_ref" || true
+          base="origin/${base_ref}"
           if git rev-parse --verify "$base" >/dev/null 2>&1; then
             files=$(git diff --name-only "$base"...HEAD)
           else

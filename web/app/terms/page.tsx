@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
 import { Page } from "@/components/page";
 import { Card, Eyebrow } from "@/components/ui";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = publicPageMetadata(
+  "Clipdesk terms of service",
+  "Draft terms of service for Clipdesk. You own your recordings; Clipdesk provides the research and production tools.",
+  "/terms",
+);
 
 export default function Terms() {
   return (

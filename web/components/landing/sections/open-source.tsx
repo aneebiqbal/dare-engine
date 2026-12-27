@@ -79,7 +79,8 @@ export function OpenSource({ repo }: { repo: RepoFacts }) {
           <div className="cd-oss__licence" data-reveal>
             <p className="cd-label">The licence, plainly</p>
             <p>
-              Clipdesk is released under the <a href={LINKS.license}>MIT licence</a>, © 2026 Breakthrough Pulse. Use
+              Clipdesk is released under the <a href={LINKS.license}>MIT licence</a>, © 2026{" "}
+              <a href={LINKS.studio}>Breakthrough Pulse</a>. Use
               it, modify it and host it yourself, freely. Bundled desktop components keep{" "}
               <a href={LINKS.licences}>their own licences</a>. The optional voice-over add-on is GPL and is off by
               default.

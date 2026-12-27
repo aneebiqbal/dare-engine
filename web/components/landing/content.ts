@@ -9,7 +9,10 @@ const REPO = (process.env.NEXT_PUBLIC_REPO_URL || "https://github.com/aneebiqbal
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://clipdesk.bpulse.dev").replace(/\/$/, "");
 
+export const STUDIO_URL = "https://www.bpulse.dev";
+
 export const LINKS = {
+  studio: STUDIO_URL,
   repo: REPO,
   repoLabel: REPO.replace(/^https?:\/\/(www\.)?github\.com\//, ""),
   star: REPO,

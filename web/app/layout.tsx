@@ -7,12 +7,18 @@ import { ToastProvider } from "@/components/ui";
 import { ThemeScript } from "@/components/theme-script";
 import { ErrorReporter } from "@/components/error-reporter";
 import { getMe } from "@/lib/server";
+import { SITE_URL } from "@/components/landing/content";
+import { noIndex } from "@/lib/seo";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Clipdesk — creative intelligence for your channel",
   description:
     "Research what your audience wants, rank private premises into one selected video, and write a complete script — with the AI on your own Mac.",
+  // Public marketing pages opt back into indexing. Auth and the signed-in
+  // workspace inherit this and stay out of search results.
+  robots: noIndex,
 };
 
 /* Both typefaces are SIL OFL 1.1 and self-hosted (licences sit beside the files).

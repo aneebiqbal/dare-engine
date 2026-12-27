@@ -92,7 +92,7 @@ export function Footer() {
 
       <div className="cd-wrap cd-ft__base">
         <p>
-          Built by {MAKER} · {LICENSE_NAME} licensed · © 2026
+          Built by <a href={LINKS.studio}>{MAKER}</a> · {LICENSE_NAME} licensed · © 2026
         </p>
         <a href="#top">Back to top ↑</a>
       </div>
