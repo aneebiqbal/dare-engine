@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/components/landing/content";
 
-/* The public, indexable surface. `/` is the signed-in Discover feed, so the
-   marketing page at `/landing` owns the canonical URL. */
+/**
+ * Public Clipdesk URLs. `/` is the signed-out landing page and the product
+ * URL published on www.bpulse.dev. `/landing` stays reachable and canonicalises
+ * to `/`, so it is not listed here.
+ */
 const PUBLIC: { path: string; priority: number; changeFrequency: "weekly" | "monthly" }[] = [
-  { path: "/landing", priority: 1, changeFrequency: "weekly" },
+  { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/landing/film", priority: 0.7, changeFrequency: "monthly" },
   { path: "/pricing", priority: 0.8, changeFrequency: "monthly" },
   { path: "/privacy", priority: 0.3, changeFrequency: "monthly" },
@@ -12,6 +15,10 @@ const PUBLIC: { path: string; priority: number; changeFrequency: "weekly" | "mon
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
-  return PUBLIC.map((p) => ({ url: `${SITE_URL}${p.path}`, lastModified, changeFrequency: p.changeFrequency, priority: p.priority }));
+  return PUBLIC.map((p) => ({
+    url: p.path === "/" ? SITE_URL : `${SITE_URL}${p.path}`,
+    lastModified: "2026-12-28",
+    changeFrequency: p.changeFrequency,
+    priority: p.priority,
+  }));
 }

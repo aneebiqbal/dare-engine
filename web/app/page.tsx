@@ -1,8 +1,10 @@
+import type { Metadata } from "next";
 import { AppPage } from "@/components/app-page";
 import { DiscoverFeed } from "@/components/creator/discover-feed";
 import { LandingPage } from "@/components/landing-page";
 import { api } from "@/lib/api";
 import { getMe } from "@/lib/server";
+import { LANDING_JSON_LD, landingMetadata, noIndex } from "@/lib/seo";
 import "./landing/landing.css";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +16,27 @@ export const dynamic = "force-dynamic";
  * Discover: a small editorial feed of today's genuinely different video
  * concepts, not a dashboard of internal stages.
  */
+export async function generateMetadata(): Promise<Metadata> {
+  const user = await getMe();
+  if (user) {
+    return {
+      title: "Discover",
+      robots: noIndex,
+    };
+  }
+  return landingMetadata("/");
+}
+
 export default async function Home() {
   const user = await getMe();
-  if (!user) return <div className="cd"><LandingPage /></div>;
+  if (!user) {
+    return (
+      <div className="cd">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(LANDING_JSON_LD) }} />
+        <LandingPage />
+      </div>
+    );
+  }
 
   let channelId = "";
   try {
