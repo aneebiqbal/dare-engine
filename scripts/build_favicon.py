@@ -35,7 +35,6 @@ LIME, GRAPHITE = (0xD4, 0xFF, 0x45), (0x15, 0x15, 0x15)
 
 # The maskable safe zone is a circle of 80% of the icon; the artwork must fit.
 SAFE_RADIUS_RATIO = 0.4
-MARK_RADIUS_RATIO = 18 / 64
 
 
 def fail(message: str) -> None:
@@ -96,14 +95,15 @@ def check() -> None:
     radius = re.search(r'<circle cx="32" cy="32" r="([\d.]+)"', MASTER.read_text())
     if not radius:
         fail("cannot read the master SVG geometry")
-    if MARK_RADIUS_RATIO > SAFE_RADIUS_RATIO:
-        fail(f"mark radius {MARK_RADIUS_RATIO:.2f} leaves the maskable safe circle")
+    mark_ratio = float(radius.group(1)) / 64
+    if mark_ratio > SAFE_RADIUS_RATIO:
+        fail(f"mark radius {mark_ratio:.2f} leaves the maskable safe circle")
 
     ratio = contrast(LIME, GRAPHITE)
     if ratio < 4.5:
         fail(f"lime/graphite contrast is {ratio:.1f}:1, below 4.5:1")
 
-    print(f"ok: ico {sorted(sizes)} · 180/192/512 png · contrast {ratio:.1f}:1 · safe zone {MARK_RADIUS_RATIO:.0%}")
+    print(f"ok: ico {sorted(sizes)} · 180/192/512 png · contrast {ratio:.1f}:1 · safe zone {mark_ratio:.0%}")
 
 
 def build() -> None:
