@@ -12,6 +12,12 @@ export const metadata: Metadata = {
     url: "/landing/film",
     images: [{ url: "/landing/og/og-film.png", width: 1200, height: 630, alt: "Clipdesk launch film poster" }],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Clipdesk — the launch film",
+    description: "Your creative brain, on autopilot. A 43-second look.",
+    images: ["/landing/og/og-film.png"],
+  },
 };
 
 /**

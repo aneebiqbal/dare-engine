@@ -10,6 +10,9 @@ it to suggest that Breakthrough Pulse endorses your product.
 | --- | --- |
 | `clipdesk-mark.svg` | The mark on light backgrounds |
 | `clipdesk-mark-on-dark.svg` | The mark on dark backgrounds |
+| `clipdesk-app-icon.svg` | App icon and favicon master: the mark on the lime tile |
+| `clipdesk-app-icon-16.svg` | The 16px favicon form: the dot is dropped |
+| `clipdesk-app-icon-512.png` | The app icon as a full-bleed 512px tile |
 | `clipdesk-lockup-light.png`, `clipdesk-lockup-dark.png` | Mark + wordmark |
 | `og-default.png`, `og-film.png`, `og-open-source.png` | 1200 × 630 link previews |
 
@@ -32,3 +35,12 @@ emphasised word per headline), both SIL Open Font License 1.1. Geist for text.
 
 Two hemispheres — research on the left, invention on the right — and the live
 thought between them. Keep clear space of half the mark's width on every side.
+
+The app icon puts the same mark on a lime tile so it reads on both light and
+dark browser chrome. At 16px the dot cannot resolve: a one-pixel dot inside a
+lime slot reads as the letter H, so `clipdesk-app-icon-16.svg` drops it and
+lets the negative space between the hemispheres carry the mark. From 32px up,
+use the dot.
+
+The favicon set is generated from these two SVGs by
+`scripts/build_favicon.py`; do not hand-edit `favicon.ico` or the PNGs.

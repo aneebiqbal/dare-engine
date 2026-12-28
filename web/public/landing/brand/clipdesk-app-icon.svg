@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Clipdesk">
+  <title>Clipdesk</title>
+  <!--
+    The app icon: the brand mark on a lime tile. Two hemispheres, the live
+    thought between them. This is the full form, used at 32px and above; the
+    16px frame is clipdesk-app-icon-16.svg, where the dot cannot resolve.
+    The mark sits inside the 80% maskable safe circle, and the tile is opaque
+    so it reads on light and dark browser chrome.
+  -->
+  <rect width="64" height="64" rx="14" fill="#D4FF45"/>
+  <circle cx="32" cy="32" r="18" fill="#151515"/>
+  <rect x="27.25" y="0" width="9.5" height="64" fill="#D4FF45"/>
+  <circle cx="32" cy="32" r="4.75" fill="#151515"/>
+</svg>

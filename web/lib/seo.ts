@@ -11,6 +11,13 @@ export const LANDING_TITLE = "Clipdesk — your creative brain, on autopilot";
 export const LANDING_DESCRIPTION =
   "Clipdesk is an open-source, local-first creative intelligence and video production platform. It researches what your audience wants, ranks private premises into one selected video, writes a complete script and prepares it for production — with the AI on your own Mac.";
 
+/**
+ * The SERP description, not the OG one: Google shows roughly 155 characters
+ * and cuts mid-sentence, so this is written to end at a full stop.
+ */
+export const LANDING_META_DESCRIPTION =
+  "Clipdesk researches what your audience wants, picks one original video idea and writes the full script — on your own Mac. Open source.";
+
 /** Public marketing and legal routes. Everything else stays out of the index. */
 export const PUBLIC_PATHS = ["/", "/landing", "/landing/film", "/pricing", "/privacy", "/terms"] as const;
 
@@ -65,7 +72,7 @@ export function landingMetadata(canonicalPath: "/" | "/landing" = "/"): Metadata
   return {
     metadataBase: new URL(SITE_URL),
     title: LANDING_TITLE,
-    description: LANDING_DESCRIPTION,
+    description: LANDING_META_DESCRIPTION,
     applicationName: "Clipdesk",
     alternates: { canonical: canonicalPath },
     keywords: [
@@ -98,7 +105,8 @@ export function landingMetadata(canonicalPath: "/" | "/landing" = "/"): Metadata
       description: LANDING_DESCRIPTION,
       images: ["/landing/og/og-default.png"],
     },
-    icons: { icon: "/landing/brand/clipdesk-mark.svg" },
+    // Icons come from the app/favicon.ico, app/apple-icon.png and
+    // app/manifest.ts file conventions, not from a metadata string.
     robots: indexable,
   };
 }
@@ -108,6 +116,7 @@ export function publicPageMetadata(title: string, description: string, path: str
     metadataBase: new URL(SITE_URL),
     title,
     description,
+    applicationName: "Clipdesk",
     alternates: { canonical: path },
     openGraph: {
       type: "website",
@@ -115,6 +124,20 @@ export function publicPageMetadata(title: string, description: string, path: str
       siteName: "Clipdesk",
       title,
       description,
+      images: [
+        {
+          url: "/landing/og/og-default.png",
+          width: 1200,
+          height: 630,
+          alt: "Clipdesk — never run out of great video ideas.",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/landing/og/og-default.png"],
     },
     robots: indexable,
   };
@@ -147,7 +170,7 @@ export const LANDING_JSON_LD = {
       "@id": STUDIO_ORG_ID,
       name: STUDIO_NAME,
       url: STUDIO_URL,
-      sameAs: [...STUDIO_SAME_AS],
+      sameAs: [...STUDIO_SAME_AS, LINKS.repo],
     },
   ],
 };

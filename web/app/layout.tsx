@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
@@ -16,9 +16,22 @@ export const metadata: Metadata = {
   title: "Clipdesk — creative intelligence for your channel",
   description:
     "Research what your audience wants, rank private premises into one selected video, and write a complete script — with the AI on your own Mac.",
+  applicationName: "Clipdesk",
+  // The workspace is a dark shell in both themes; the launch page exports its
+  // own porcelain viewport. Installing it from the app keeps the dark chrome.
+  appleWebApp: { capable: true, title: "Clipdesk", statusBarStyle: "black-translucent" },
+  // Next 15 emits only `mobile-web-app-capable`; Safari still reads the
+  // Apple-prefixed name to open an installed app without the browser chrome.
+  other: { "apple-mobile-web-app-capable": "yes" },
   // Public marketing pages opt back into indexing. Auth and the signed-in
   // workspace inherit this and stay out of search results.
   robots: noIndex,
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#151515",
 };
 
 /* Both typefaces are SIL OFL 1.1 and self-hosted (licences sit beside the files).
